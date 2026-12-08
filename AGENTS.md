@@ -10,7 +10,8 @@ Guidance for AI agents working in the `sigma` repository.
 - Go version: 1.27.0 (godebug default=go1.27)
 - License: Apache 2.0
 - Entry point: `main.go` -> `cmd.Execute()`
-- Default port: 3000
+- Listen ports are hardcoded in `pkg/consts/consts.go`, not config: server `3000`,
+  worker `3001`, distribution `3002`, web `8080`.
 - Default credentials: username `sigma`; the initial password is randomly generated on first start and printed in the server logs unless `auth.admin.password` is configured.
 
 ## Build & Run
@@ -25,14 +26,35 @@ docker run --name sigma -p 3000:3000 --rm tosone/sigma:nightly-alpine
 # Run locally (needs a config file, default /etc/sigma/config.yaml)
 go run . server -c conf/config.yaml
 
-# Subcommands: server, worker, builder, distribution, tools
+# Static-only web front end on :8080, using web/dist from config-dev
+go run . web -c conf/config-dev.yaml
+
+# Subcommands: server, worker, web, builder, distribution, tools
 ```
+
+`make build-cli` builds `bin/sigma-cli` from `cmd/cli` as a separate binary
+(`CGO_ENABLED=0`), not as a subcommand of `sigma`.
 
 Build tags required for tests/lint/build:
 
 ```text
 exclude_graphdriver_btrfs,containers_image_openpgp
 ```
+
+## Web UI
+
+- `sigma server` serves the built UI itself through `pkg/web` when
+  `http.static.enabled` is true (enabled in `conf/config.yaml`, disabled by
+  default in code).
+- `sigma web` is a static-only front end on `consts.WebPort` (`8080`). The Helm
+  web Deployment runs it; the gateway sends `/` and `/swagger/` there while
+  `/api/v1/` and `/v2/` go straight to the server and distribution services.
+- Swagger ships in the image at `/app/swagger` and is served at `/swagger/`;
+  missing swagger files are 404s, never SPA fallbacks.
+- No nginx server runs as part of sigma: the image runs `sigma server` and the
+  chart's web container runs `sigma web`. `gateway.className: nginx` refers to
+  the NGINX Gateway Fabric controller, not to a sigma container. Do not add
+  nginx or another static proxy back.
 
 ## Common Commands
 
@@ -81,8 +103,9 @@ make clean
 - Tests are excluded for generated or infrastructure-only packages such as
   `pkg/api`, `pkg/dal/models`, `pkg/dal/query`, `pkg/dal/cmd`, `pkg/testkit`,
   `pkg/version`, and various `mocks` subpackages.
-- Some storage tests (`pkg/storage/cos`, `pkg/storage/oss`) are skipped on PRs and require secret env vars (`COS_*`, `OSS_*`).
-- The `pkg/storage/...` test suites are **not** run as automated unit tests because they depend on cloud/object-storage resources. Maintainers run them manually with real credentials. Do not run or modify these test files as part of unrelated changes.
+- `pkg/storage/cos` and `pkg/storage/oss` tests are excluded from CI: they read
+  `COS_*`/`OSS_*` credentials and `t.Skip` when unset. Maintainers run them
+  manually; do not run or modify them for unrelated changes.
 - Mocks are generated via `go.uber.org/mock` into a `mocks` subpackage as
   `mocks/*_mocks.go` with package name `mocks` (for example
   `pkg/service/token/mocks/token_mocks.go`), and are regenerated with
@@ -188,6 +211,13 @@ import { useTranslation } from "@/i18n/useTranslation";
   is `SIGMA_DAEMON_BUILDER_TLSVERIFY`, and underscores inside a path segment are
   optional. Structured lists (`scm.providers`, `namespace.initialize`) stay YAML-only.
 - Supports `sqlite3`, `turso`, `mysql`, `postgresql`; `redis` (none/external); cache (inmemory/redis); workqueue (inmemory/redis/database); locker (inmemory/redis); storage (filesystem/s3/cos/oss); `trace` (enabled/endpoint/protocol/insecure/sampleRatio/serviceName).
+- `http.static` controls the built UI (`enabled`, `dir`, `spa`, `cacheControl`,
+  `immutablePrefixes`, `immutableCacheControl`). Keep `index.html` revalidated
+  (`no-cache`) and keep fingerprinted `/assets/` files immutable.
+- `conf/config.yaml`, `conf/config-full.yaml` and `docs/configuration.md` +
+  `docs/zh/configuration.md` mirror the schema; the docs also carry a
+  hand-maintained env-var table with defaults. Update all of them when adding or
+  renaming a config leaf.
 
 ### Logging
 
@@ -205,7 +235,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 
 - Distributed tracing is powered by OpenTelemetry. Initialization lives in
   `pkg/telemetry/trace.go` and is invoked from each long-lived subcommand
-  (`server`, `worker`, `distribution`) via `telemetry.Init(*config.GetConfig())`.
+  (`server`, `worker`, `distribution`, `web`) via `telemetry.Init(*config.GetConfig())`.
   The `builder` subcommand is a one-shot CLI and intentionally skips trace init.
 - The tracer provider is configured from the `trace:` section of the config:
   `enabled`, `endpoint` (OTLP collector), `protocol` (`grpc` or `http`),
@@ -231,14 +261,14 @@ import { useTranslation } from "@/i18n/useTranslation";
 
 ### Linting rules (`.golangci.yml`)
 
-- Enabled linters: asciicheck, bidichk, bodyclose, copyloopvar, cyclop (max 50), gocritic, gosec, misspell, prealloc, unconvert, unparam, varnamelen, whitespace.
+- Enabled linters: asciicheck, bidichk, bodyclose, copyloopvar, cyclop (max 50), gocritic, gosec, misspell, modernize, prealloc, unconvert, unparam, varnamelen, whitespace.
 - Imports ordered by: standard, blank, default, `github.com/go-sigma/sigma` prefix, dot. (enforced by `gci`/`goimports`).
 - `cyclop` is disabled for `*_test.go`.
 
 ## Project Structure
 
 ```text
-cmd/                     CLI entrypoints (server, worker, builder, distribution, tools, cli)
+cmd/                     CLI entrypoints + the standalone sigma-cli (cmd/cli)
 main.go                  Program entry; calls cmd.Execute()
 pkg/
   app/                   Application assembly layer
@@ -268,7 +298,7 @@ pkg/
       setting/           System setting repositories
       user/              User repositories
       webhook/           Webhook repositories
-    migrations/          SQL migrations per DB (mysql/postgresql/sqlite3)
+    migrations/          SQL migrations per DB (mysql/postgresql/sqlite3/turso)
     redis/               Redis client
   server/
     request.go           Handler wrap + request binding/validation
@@ -298,9 +328,10 @@ pkg/
   telemetry/             OpenTelemetry tracer provider init + shutdown
   utils/                 Misc utilities
   version/               Build-time version info (set via -ldflags)
+  web/                   `sigma web` static front end + shared static handler
 conf/                    Example config files & TLS certs
-deploy/sigma/            Helm chart
-build/                   Dockerfile and entrypoint for server/builder image targets
+deploy/sigma/            Helm chart (web Deployment runs `sigma web`; compression is opt-in via NginxProxy)
+build/                   Dockerfile for the server/builder image targets (image CMD runs `sigma server`)
 architecture/            Cross-module design documents (index: architecture/README.md)
 docs/                    VitePress documentation site
 e2e/                     End-to-end test scripts
@@ -318,10 +349,10 @@ Directory rules:
 
 ## CI Workflows (`.github/workflows/`)
 
-- **lint.yml**: Go 1.27 + Bun web build + golangci-lint v2.15.0 + hadolint on `build/Dockerfile`. Triggers on `main`/`dev` PRs.
-- **test.yml**: Go 1.27 + Bun web build; runs application tests on PostgreSQL and database tests on `sqlite3`, `turso`, `postgresql`, and `mysql`. Uses MySQL 8.0, Postgres 15, Redis 7, and rs3 services. Uploads coverage to Coveralls.
+- **lint.yml**: Go 1.27 + Bun web build + golangci-lint v2.15.0 + hadolint on `build/Dockerfile`. Triggers on `dev` PRs.
+- **test.yml**: Go 1.27 + Bun web build; runs application tests on PostgreSQL and database tests on `sqlite3`, `turso`, `postgresql`, and `mysql`. Uses MySQL 9, Postgres 18, Redis 7 and rs3 services. Uploads coverage to Coveralls.
 - **govulncheck.yml**: runs the pinned `go tool govulncheck` (with the project build tags) to scan for known reachable vulnerabilities, writing the report to the job summary. Non-blocking (`continue-on-error`): findings are reported but do not fail the workflow. Triggers on `dev` push/PR.
-- **e2e.yml**, **image-build.yml**, **gh-pages.yml**: end-to-end, image build, docs deploy.
+- **e2e.yml** builds the image and runs `e2e/push.sh` with k6; **image-build.yml** builds both architectures; **gh-pages.yml** deploys docs.
 
 ## Important Files
 
@@ -330,6 +361,8 @@ Directory rules:
 - `pkg/server/errcode/xerrors.go` - `NewHTTPError`, `ErrCode`, `HTTPErrCodeInternalError`.
 - `pkg/dal/dig.go` - DI registration for all repositories + authorizer.
 - `pkg/server/handlers/systems/handler.go` - canonical handler example.
+- `pkg/web/static.go` - static/SPA handler shared by `sigma server` and `sigma web`.
+- `pkg/web/serve.go` - standalone `sigma web` HTTP server.
 - `pkg/testkit/gin.go` - `NewGin()` test helper.
 - `pkg/telemetry/trace.go` - OpenTelemetry tracer provider init + shutdown.
 - `Makefile` - all build/lint/test/generation targets.
@@ -350,3 +383,5 @@ Directory rules:
 - Do not add `log.Logger.WithContext(ctx)` calls; use the context directly or `slog.FromContext(ctx)`.
 - Do not call `telemetry.Init` from the `builder` subcommand — it is a one-shot CLI and uses env vars, not the YAML config.
 - Do not create manual spans in handlers/services; rely on the auto-instrumentation in `pkg/telemetry` and `pkg/app/helper.go`.
+- Do not add nginx or a separate static-file proxy; the UI is served in-process by `pkg/web`.
+- Do not add config keys for listen ports; use the constants in `pkg/consts/consts.go`.
