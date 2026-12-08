@@ -134,8 +134,9 @@ http:
     immutableCacheControl: public, max-age=31536000, immutable
   tls:
     enabled: false
-    certificate: ./conf/sigma.test.io.crt
-    key: ./conf/sigma.test.io.key
+    # TLS 证书和私钥路径。仅当 tls.enabled 为 true 时才会读取，启用前请自行提供证书对。
+    certificate: ./conf/server.crt
+    key: ./conf/server.key
 
 storage:
   rootdirectory: ./storage
