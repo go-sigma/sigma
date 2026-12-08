@@ -130,8 +130,10 @@ http:
     immutableCacheControl: public, max-age=31536000, immutable
   tls:
     enabled: false
-    certificate: ./conf/sigma.test.io.crt
-    key: ./conf/sigma.test.io.key
+    # TLS certificate and private key paths. Both are only read when tls is
+    # enabled; provide your own pair before turning it on.
+    certificate: ./conf/server.crt
+    key: ./conf/server.key
 
 storage:
   rootdirectory: ./storage
