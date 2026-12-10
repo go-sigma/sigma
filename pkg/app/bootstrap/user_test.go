@@ -108,8 +108,8 @@ func TestInitUser(t *testing.T) {
 				return digCon
 			},
 			afterCheck: func(t *testing.T, c *dig.Container) {
-				var userRepository repouser.UserRepository
-				require.NoError(t, c.Invoke(func(f repouser.UserRepository) { userRepository = f }))
+				var userRepository repouser.User
+				require.NoError(t, c.Invoke(func(f repouser.User) { userRepository = f }))
 				var passwordSvc password.Service
 				require.NoError(t, c.Invoke(func(s password.Service) { passwordSvc = s }))
 
@@ -164,8 +164,8 @@ func TestInitUser(t *testing.T) {
 				return digCon
 			},
 			afterCheck: func(t *testing.T, c *dig.Container) {
-				var userRepository repouser.UserRepository
-				require.NoError(t, c.Invoke(func(f repouser.UserRepository) { userRepository = f }))
+				var userRepository repouser.User
+				require.NoError(t, c.Invoke(func(f repouser.User) { userRepository = f }))
 
 				ctx := t.Context()
 				count, err := userRepository.Count(ctx)
@@ -236,7 +236,7 @@ func TestInitUser(t *testing.T) {
 
 func TestEnsureUserSkipsExistingUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	mock := repousermocks.NewMockUserRepository(ctrl)
+	mock := repousermocks.NewMockUser(ctrl)
 	user := &models.User{ID: "user-1", Username: "sigma"}
 	mock.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(user, nil)
 
@@ -247,7 +247,7 @@ func TestEnsureUserSkipsExistingUser(t *testing.T) {
 
 func TestEnsureUserCreatesMissingUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	mock := repousermocks.NewMockUserRepository(ctrl)
+	mock := repousermocks.NewMockUser(ctrl)
 	user := &models.User{ID: "user-1", Username: "sigma"}
 	gomock.InOrder(
 		mock.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(nil, gorm.ErrRecordNotFound),
@@ -261,7 +261,7 @@ func TestEnsureUserCreatesMissingUser(t *testing.T) {
 
 func TestEnsureUserToleratesConcurrentCreate(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	mock := repousermocks.NewMockUserRepository(ctrl)
+	mock := repousermocks.NewMockUser(ctrl)
 	user := &models.User{ID: "user-1", Username: "sigma"}
 	gomock.InOrder(
 		mock.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(nil, gorm.ErrRecordNotFound),
@@ -277,7 +277,7 @@ func TestEnsureUserToleratesConcurrentCreate(t *testing.T) {
 
 func TestEnsureUserReturnsCreateError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	mock := repousermocks.NewMockUserRepository(ctrl)
+	mock := repousermocks.NewMockUser(ctrl)
 	user := &models.User{ID: "user-1", Username: "sigma"}
 	createErr := errors.New("connection reset by peer")
 	gomock.InOrder(
@@ -293,7 +293,7 @@ func TestEnsureUserReturnsCreateError(t *testing.T) {
 
 func TestEnsureUserReturnsLookupError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	mock := repousermocks.NewMockUserRepository(ctrl)
+	mock := repousermocks.NewMockUser(ctrl)
 	user := &models.User{ID: "user-1", Username: "sigma"}
 	lookupErr := errors.New("database unavailable")
 	mock.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(nil, lookupErr)

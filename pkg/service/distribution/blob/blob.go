@@ -61,10 +61,10 @@ type service struct {
 	dig.In
 
 	Config       *config.Configuration
-	RepoBlob     reporegistry.BlobRepository
-	RepoNs       reponamespace.NamespaceRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	QuotaUsage   reporegistry.QuotaUsageRepository
+	RepoBlob     reporegistry.Blob
+	RepoNs       reponamespace.Namespace
+	RepoRegistry reporegistry.Repository
+	QuotaUsage   reporegistry.QuotaUsage
 	Storage      storage.StorageDriver
 }
 
@@ -132,10 +132,10 @@ func (s *service) DeleteBlob(ctx context.Context, namespaceID string, digestStr 
 		return errcode.DSErrCodeUnknown
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		if err := reporegistry.NewBlobRepository(tx).DeleteByID(ctx, blobObj.ID); err != nil {
+		if err := reporegistry.NewBlob(tx).DeleteByID(ctx, blobObj.ID); err != nil {
 			return err
 		}
-		return reporegistry.NewQuotaUsageRepository(tx).ReleaseGlobal(ctx, blobObj.Size)
+		return reporegistry.NewQuotaUsage(tx).ReleaseGlobal(ctx, blobObj.Size)
 	})
 	if err != nil {
 		slog.Error("delete blob failed", "err", err, "digest", digestStr)
@@ -233,10 +233,10 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 					capacity = s.Config.Storage.Capacity
 				}
 				createErr := query.Q.Transaction(func(tx *query.Query) error {
-					if err := reporegistry.NewQuotaUsageRepository(tx).ReserveGlobal(uploadCtx, blobSize, capacity); err != nil {
+					if err := reporegistry.NewQuotaUsage(tx).ReserveGlobal(uploadCtx, blobSize, capacity); err != nil {
 						return err
 					}
-					return reporegistry.NewBlobRepository(tx).Create(uploadCtx, &models.Blob{
+					return reporegistry.NewBlob(tx).Create(uploadCtx, &models.Blob{
 						ID:          uuid.NewV7String(),
 						Digest:      digestStr,
 						Size:        blobSize,

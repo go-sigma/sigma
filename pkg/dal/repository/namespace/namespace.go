@@ -31,10 +31,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/namespace_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace NamespaceRepository
+//go:generate go tool mockgen -destination=mocks/namespace_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace Namespace
 
-// NamespaceRepository defines namespace repository operations
-type NamespaceRepository interface {
+// Namespace defines namespace repository operations
+type Namespace interface {
 	// Create creates a new namespace
 	Create(ctx context.Context, namespace *models.Namespace) error
 	// FindAll finds all namespaces
@@ -76,8 +76,8 @@ type namespaceRepository struct {
 	tx *query.Query
 }
 
-// NewNamespaceRepository creates a new namespace repository with the optional query transaction
-func NewNamespaceRepository(txs ...*query.Query) NamespaceRepository {
+// NewNamespace creates a new namespace repository with the optional query transaction
+func NewNamespace(txs ...*query.Query) Namespace {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

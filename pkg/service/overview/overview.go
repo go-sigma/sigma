@@ -64,7 +64,7 @@ type service struct {
 	dig.In
 
 	Config       *config.Configuration
-	RepoOverview repooverview.OverviewRepository
+	RepoOverview repooverview.Overview
 	AnalyticsSvc svcanalytics.Service
 }
 

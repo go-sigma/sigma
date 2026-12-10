@@ -40,16 +40,16 @@ import (
 // 	ctrl := gomock.NewController(t)
 // 	defer ctrl.Finish()
 
-// 	daoMockArtifactRepository := daomock.NewMockArtifactRepository(ctrl)
-// 	daoMockBlobRepository := daomock.NewMockBlobRepository(ctrl)
-// 	daoMockTagRepository := daomock.NewMockTagRepository(ctrl)
-// 	daoMockRepositoryRepository := daomock.NewMockRepositoryRepository(ctrl)
+// 	daoMockArtifact := daomock.NewMockArtifact(ctrl)
+// 	daoMockBlob := daomock.NewMockBlob(ctrl)
+// 	daoMockTag := daomock.NewMockTag(ctrl)
+// 	daoMockRepository := daomock.NewMockRepository(ctrl)
 
 // 	handler := handlerNew(inject{
-// 		artifactRepository:   daoMockArtifactRepository,
-// 		blobRepository:       daoMockBlobRepository,
-// 		tagRepository:        daoMockTagRepository,
-// 		repositoryRepository: daoMockRepositoryRepository,
+// 		artifactRepository:   daoMockArtifact,
+// 		blobRepository:       daoMockBlob,
+// 		tagRepository:        daoMockTag,
+// 		repositoryRepository: daoMockRepository,
 // 	})
 // 	assert.NotNil(t, handler)
 
@@ -66,12 +66,12 @@ func TestFactory(t *testing.T) {
 	digCon := dig.New()
 	require.NoError(t, digCon.Provide(func() *config.Configuration { return &config.Configuration{} }))
 	require.NoError(t, digCon.Provide(func() authz.Authorizer { return nil }))
-	require.NoError(t, digCon.Provide(func() repoaudit.AuditRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.RepositoryRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.ArtifactRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.TagRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.BlobRepository { return nil }))
+	require.NoError(t, digCon.Provide(func() repoaudit.Audit { return nil }))
+	require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Repository { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Artifact { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Tag { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Blob { return nil }))
 	require.NoError(t, digCon.Provide(func() svcmanifest.Service { return nil }))
 	require.NoError(t, digCon.Provide(func() storage.StorageDriver { return nil }))
 	require.NoError(t, digCon.Provide(func() workq.Producer { return nil }))

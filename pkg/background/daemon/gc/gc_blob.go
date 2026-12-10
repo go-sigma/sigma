@@ -48,8 +48,8 @@ type gcBlob struct {
 	successCount int64
 	failedCount  int64
 
-	blobRepository   reporegistry.BlobRepository
-	daemonRepository repodaemon.DaemonRepository
+	blobRepository   reporegistry.Blob
+	daemonRepository repodaemon.Daemon
 	storageDriver    storage.StorageDriver
 	locker           lock.Locker
 }
@@ -160,13 +160,13 @@ func (g *gcBlob) deleteBlobObject(ctx context.Context, runner models.DaemonGcBlo
 		return &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: runner.ID, Resource: blob.Digest, Status: enums.GcRecordStatusFailed, Message: fmt.Appendf(nil, "delete blob object failed: %v", err)}
 	}
 	err := query.Q.Transaction(func(tx *query.Query) error {
-		if err := reporegistry.NewBlobRepository(tx).DeleteByID(ctx, blob.ID); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		if err := reporegistry.NewBlob(tx).DeleteByID(ctx, blob.ID); err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		if err := reporegistry.NewQuotaUsageRepository(tx).ReleaseGlobal(ctx, blob.Size); err != nil {
+		if err := reporegistry.NewQuotaUsage(tx).ReleaseGlobal(ctx, blob.Size); err != nil {
 			return err
 		}
-		return repodaemon.NewDaemonRepository(tx).UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
+		return repodaemon.NewDaemon(tx).UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
 			"status": enums.TaskCommonStatusSuccess,
 		})
 	})

@@ -24,10 +24,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/uuid"
 )
 
-//go:generate go tool mockgen -destination=mocks/setting_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/setting SettingRepository
+//go:generate go tool mockgen -destination=mocks/setting_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/setting Setting
 
-// SettingRepository defines setting repository operations
-type SettingRepository interface {
+// Setting defines setting repository operations
+type Setting interface {
 	// Create creates a new setting
 	Create(ctx context.Context, key string, val []byte) error
 	// Update updates a setting by key
@@ -42,8 +42,8 @@ type settingRepository struct {
 	tx *query.Query
 }
 
-// NewSettingRepository creates a new setting repository with the optional query transaction
-func NewSettingRepository(txs ...*query.Query) SettingRepository {
+// NewSetting creates a new setting repository with the optional query transaction
+func NewSetting(txs ...*query.Query) Setting {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

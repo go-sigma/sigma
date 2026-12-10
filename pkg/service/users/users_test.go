@@ -34,7 +34,7 @@ import (
 
 func TestListUsers(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 	items := []*models.User{{ID: "user-1"}}
 	userRepository.EXPECT().
 		ListWithoutUsername(gomock.Any(), []string{"admin"}, true, nil, api.Pagination{}, api.Sortable{}).
@@ -83,7 +83,7 @@ func TestLogoutRequiresJTIAndMapsValidationFailure(t *testing.T) {
 
 func TestSignupUsesAccessAndRefreshTTL(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 	passwordSvc := passwordmocks.NewMockService(ctrl)
 	tokenSvc := tokenmocks.NewMockService(ctrl)
 	service := &service{

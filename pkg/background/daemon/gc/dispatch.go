@@ -48,12 +48,12 @@ type params struct {
 
 	Config               *config.Configuration
 	HandlerRegistry      workq.HandlerRegistry
-	DaemonRepository     repodaemon.DaemonRepository
-	NamespaceRepository  reponamespace.NamespaceRepository
-	RepositoryRepository reporegistry.RepositoryRepository
-	TagRepository        reporegistry.TagRepository
-	ArtifactRepository   reporegistry.ArtifactRepository
-	BlobRepository       reporegistry.BlobRepository
+	DaemonRepository     repodaemon.Daemon
+	NamespaceRepository  reponamespace.Namespace
+	RepositoryRepository reporegistry.Repository
+	TagRepository        reporegistry.Tag
+	ArtifactRepository   reporegistry.Artifact
+	BlobRepository       reporegistry.Blob
 	StorageDriver        storage.StorageDriver
 	Locker               lock.Locker
 	Producer             workq.Producer

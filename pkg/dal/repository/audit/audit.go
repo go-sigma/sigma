@@ -21,10 +21,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 )
 
-//go:generate go tool mockgen -destination=mocks/audit_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/audit AuditRepository
+//go:generate go tool mockgen -destination=mocks/audit_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/audit Audit
 
-// AuditRepository defines audit repository operations
-type AuditRepository interface {
+// Audit defines audit repository operations
+type Audit interface {
 	// Create creates a new audit record
 	Create(ctx context.Context, audit *models.Audit) error
 	// SoftDeleteBefore soft deletes audit records created before the cutoff
@@ -37,8 +37,8 @@ type auditRepository struct {
 	tx *query.Query
 }
 
-// NewAuditRepository creates a new audit repository with the optional query transaction
-func NewAuditRepository(txs ...*query.Query) AuditRepository {
+// NewAudit creates a new audit repository with the optional query transaction
+func NewAudit(txs ...*query.Query) Audit {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

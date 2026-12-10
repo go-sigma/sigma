@@ -60,10 +60,10 @@ type params struct {
 	dig.In
 
 	HandlerRegistry      workq.HandlerRegistry
-	NamespaceRepository  reponamespace.NamespaceRepository
-	RepositoryRepository reporegistry.RepositoryRepository
-	TagRepository        reporegistry.TagRepository
-	WebhookRepository    repowebhook.WebhookRepository
+	NamespaceRepository  reponamespace.Namespace
+	RepositoryRepository reporegistry.Repository
+	TagRepository        reporegistry.Tag
+	WebhookRepository    repowebhook.Webhook
 }
 
 // Initialize initializes the webhook daemon, which is used to send webhooks
@@ -106,10 +106,10 @@ func webhookRunner(p params) func(ctx context.Context, data []byte) error {
 }
 
 type webhook struct {
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	tagRepository        reporegistry.TagRepository
-	webhookRepository    repowebhook.WebhookRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	tagRepository        reporegistry.Tag
+	webhookRepository    repowebhook.Webhook
 }
 
 type clientOption struct {

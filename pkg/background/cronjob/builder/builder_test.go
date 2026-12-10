@@ -42,7 +42,7 @@ func TestBuilderLockKey(t *testing.T) {
 
 func TestBuilderRunnerContinuesAfterLockFailure(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	builderRepository := repobuildermocks.NewMockBuilderRepository(ctrl)
+	builderRepository := repobuildermocks.NewMockBuilder(ctrl)
 	builders := []*models.Builder{{ID: "first"}, {ID: "second"}}
 	builderRepository.EXPECT().
 		GetByNextTrigger(gomock.Any(), gomock.Any(), cronjob.MaxJob).

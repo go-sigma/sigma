@@ -31,15 +31,15 @@ import (
 )
 
 func TestNewCodeRepositoryRepository(t *testing.T) {
-	require.NotNil(t, repocoderepo.NewCodeRepositoryRepository())
-	require.NotNil(t, repocoderepo.NewCodeRepositoryRepository(query.Q))
+	require.NotNil(t, repocoderepo.NewCodeRepository())
+	require.NotNil(t, repocoderepo.NewCodeRepository(query.Q))
 }
 
 func TestCodeRepositoryRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepositoryRepository()
+	codeRepositoryRepository := repocoderepo.NewCodeRepository()
 	password := "password"
 	accountID := "account-1"
 	userObj := &models.User{
@@ -155,7 +155,7 @@ func TestCodeRepositoryCloneCredential(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepositoryRepository()
+	codeRepositoryRepository := repocoderepo.NewCodeRepository()
 	user3rdPartyID := uuid.NewV7String()
 	token := "token"
 	credential := &models.CodeRepositoryCloneCredential{
@@ -176,7 +176,7 @@ func TestCodeRepositoryUpsertCredential(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepositoryRepository()
+	codeRepositoryRepository := repocoderepo.NewCodeRepository()
 	user3rdPartyID := uuid.NewV7String()
 
 	firstToken := "first-token"

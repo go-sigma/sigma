@@ -52,7 +52,7 @@ type Config struct {
 	// PasswordSvc verifies basic auth passwords.
 	PasswordSvc password.Service
 	// UserRepository creates user repositories.
-	UserRepository repouser.UserRepository
+	UserRepository repouser.User
 	// LoginRateLimiter limits failed login attempts per username. Nil disables.
 	LoginRateLimiter ratelimit.Limiter
 }

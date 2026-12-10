@@ -68,7 +68,7 @@ func TestCompressDockerfile(t *testing.T) {
 // cachedRepositoryRepository is a repository implementation that records the cache invalidations so
 // the builder service can be tested without a cache backend.
 type cachedRepositoryRepository struct {
-	reporegistry.RepositoryRepository
+	reporegistry.Repository
 	invalidated []*models.Repository
 }
 
@@ -90,7 +90,7 @@ func TestInvalidateRepositoryCache(t *testing.T) {
 
 	// A repository implementation without cache support is skipped instead of panicking.
 	(&service{RepoRegistry: struct {
-		reporegistry.RepositoryRepository
+		reporegistry.Repository
 	}{}}).invalidateRepositoryCache(t.Context(), repositoryObj)
 
 	// A nil repository cannot be invalidated and is ignored.
@@ -146,7 +146,7 @@ func TestRunRunnerEnqueuesAfterTheRunnerIsCommitted(t *testing.T) {
 
 	producer := &visibleRunnerProducer{t: t}
 	runnerID, err := (&service{
-		RepoBuilder: repobuilder.NewBuilderRepository(),
+		RepoBuilder: repobuilder.NewBuilder(),
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
 		RepositoryID: builderObj.RepositoryID,
@@ -169,7 +169,7 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
 
-	builderRepository := repobuilder.NewBuilderRepository()
+	builderRepository := repobuilder.NewBuilder()
 	producer := &visibleRunnerProducer{t: t, err: errors.New("queue is full")}
 	_, err := (&service{
 		RepoBuilder: builderRepository,

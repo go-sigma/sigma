@@ -32,10 +32,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/repository_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry RepositoryRepository
+//go:generate go tool mockgen -destination=mocks/repository_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Repository
 
-// RepositoryRepository defines repository operations
-type RepositoryRepository interface {
+// Repository defines repository operations
+type Repository interface {
 	// Create creates a repository
 	Create(ctx context.Context, repositoryObj *models.Repository) error
 	// FindAll finds repositories in a namespace with cursor pagination
@@ -83,8 +83,8 @@ type repositoryRepository struct {
 	tx *query.Query
 }
 
-// NewRepositoryRepository creates a new repository repository with the optional query transaction
-func NewRepositoryRepository(txs ...*query.Query) RepositoryRepository {
+// NewRepository creates a new repository repository with the optional query transaction
+func NewRepository(txs ...*query.Query) Repository {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

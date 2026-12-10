@@ -83,11 +83,11 @@ type authorizer struct {
 	Config             *config.Configuration
 	RedisClientFactory dalredis.ClientFactory `optional:"true"`
 
-	RepoNs         reponamespace.NamespaceRepository
-	RepoNsMember   reponamespace.NamespaceMemberRepository
-	RepoRepository reporegistry.RepositoryRepository
-	RepoTag        reporegistry.TagRepository
-	RepoArtifact   reporegistry.ArtifactRepository
+	RepoNs         reponamespace.Namespace
+	RepoNsMember   reponamespace.NamespaceMember
+	RepoRepository reporegistry.Repository
+	RepoTag        reporegistry.Tag
+	RepoArtifact   reporegistry.Artifact
 
 	cacheRole     cache.Cacher[enums.NamespaceRole]
 	cacheNsByID   cache.Cacher[*models.Namespace]

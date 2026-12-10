@@ -58,8 +58,8 @@ type params struct {
 	dig.In
 
 	HandlerRegistry          workq.HandlerRegistry
-	UserRepository           repouser.UserRepository
-	CodeRepositoryRepository repocoderepo.CodeRepositoryRepository
+	UserRepository           repouser.User
+	CodeRepositoryRepository repocoderepo.CodeRepository
 	Config                   *config.Configuration
 	SvcCredential            svccredential.Service
 }
@@ -121,8 +121,8 @@ func truncateStatusMessage(message string) string {
 }
 
 type codeRepository struct {
-	userRepository           repouser.UserRepository
-	codeRepositoryRepository repocoderepo.CodeRepositoryRepository
+	userRepository           repouser.User
+	codeRepositoryRepository repocoderepo.CodeRepository
 	config                   *config.Configuration
 	svcCredential            svccredential.Service
 }

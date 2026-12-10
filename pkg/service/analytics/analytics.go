@@ -87,7 +87,7 @@ type service struct {
 	dig.In
 
 	Config        *config.Configuration
-	RepoAnalytics repoanalytics.AnalyticsRepository
+	RepoAnalytics repoanalytics.Analytics
 	Counter       counter.Counter
 	Locker        lock.Locker
 }

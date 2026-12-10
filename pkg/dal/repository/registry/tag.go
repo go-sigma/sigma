@@ -32,10 +32,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/tag_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry TagRepository
+//go:generate go tool mockgen -destination=mocks/tag_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Tag
 
-// TagRepository defines tag repository operations
-type TagRepository interface {
+// Tag defines tag repository operations
+type Tag interface {
 	// Create creates a tag or updates the existing tag artifact on name conflict
 	Create(ctx context.Context, tag *models.Tag) error
 	// FindWithQuantityCursor finds tags outside the newest retained quantity with cursor pagination
@@ -74,8 +74,8 @@ type tagRepository struct {
 	tx *query.Query
 }
 
-// NewTagRepository creates a new tag repository with the optional query transaction
-func NewTagRepository(txs ...*query.Query) TagRepository {
+// NewTag creates a new tag repository with the optional query transaction
+func NewTag(txs ...*query.Query) Tag {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

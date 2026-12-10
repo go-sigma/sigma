@@ -34,12 +34,12 @@ const (
 	ScopeTypeGlobal = "global"
 )
 
-//go:generate go tool mockgen -destination=mocks/quota_usage_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry QuotaUsageRepository
+//go:generate go tool mockgen -destination=mocks/quota_usage_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry QuotaUsage
 
-// QuotaUsageRepository maintains the aggregated usage counters. Only the global
+// QuotaUsage maintains the aggregated usage counters. Only the global
 // physical usage row is used today; namespace/repository sizes stay on their
 // own tables.
-type QuotaUsageRepository interface {
+type QuotaUsage interface {
 	// ReserveGlobal atomically reserves delta bytes for the global physical
 	// capacity. capacity == 0 means unlimited. Returns a 507 errcode when the
 	// reservation would exceed the capacity.
@@ -56,9 +56,9 @@ type quotaUsageRepository struct {
 	tx *query.Query
 }
 
-// NewQuotaUsageRepository creates a new quota usage repository with the
+// NewQuotaUsage creates a new quota usage repository with the
 // optional query transaction.
-func NewQuotaUsageRepository(txs ...*query.Query) QuotaUsageRepository {
+func NewQuotaUsage(txs ...*query.Query) QuotaUsage {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

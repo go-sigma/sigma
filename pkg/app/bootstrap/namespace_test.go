@@ -46,9 +46,9 @@ func TestInitNamespaces(t *testing.T) {
 			namespace: config.ConfigurationNamespace{},
 			genDigCon: func(t *testing.T, _ *config.Configuration) *dig.Container {
 				ctrl := gomock.NewController(t)
-				mock := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				mock := reponamespacemocks.NewMockNamespace(ctrl)
 				digCon := dig.New()
-				require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return mock }))
+				require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return mock }))
 				return digCon
 			},
 		},
@@ -62,7 +62,7 @@ func TestInitNamespaces(t *testing.T) {
 			},
 			genDigCon: func(t *testing.T, _ *config.Configuration) *dig.Container {
 				ctrl := gomock.NewController(t)
-				mock := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				mock := reponamespacemocks.NewMockNamespace(ctrl)
 				mock.EXPECT().GetByName(gomock.Any(), "library").
 					Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
 				mock.EXPECT().GetByName(gomock.Any(), "internal").
@@ -75,7 +75,7 @@ func TestInitNamespaces(t *testing.T) {
 						return nil
 					})
 				digCon := dig.New()
-				require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return mock }))
+				require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return mock }))
 				return digCon
 			},
 		},
@@ -90,14 +90,14 @@ func TestInitNamespaces(t *testing.T) {
 			},
 			genDigCon: func(t *testing.T, _ *config.Configuration) *dig.Container {
 				ctrl := gomock.NewController(t)
-				mock := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				mock := reponamespacemocks.NewMockNamespace(ctrl)
 				gomock.InOrder(
 					mock.EXPECT().GetByName(gomock.Any(), "library").Return(nil, gorm.ErrRecordNotFound),
 					mock.EXPECT().Create(gomock.Any(), gomock.Any()).Return(errors.New("duplicate key value violates unique constraint")),
 					mock.EXPECT().GetByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil),
 				)
 				digCon := dig.New()
-				require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return mock }))
+				require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return mock }))
 				return digCon
 			},
 		},
@@ -111,14 +111,14 @@ func TestInitNamespaces(t *testing.T) {
 			},
 			genDigCon: func(t *testing.T, _ *config.Configuration) *dig.Container {
 				ctrl := gomock.NewController(t)
-				mock := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				mock := reponamespacemocks.NewMockNamespace(ctrl)
 				gomock.InOrder(
 					mock.EXPECT().GetByName(gomock.Any(), "library").Return(nil, gorm.ErrRecordNotFound),
 					mock.EXPECT().Create(gomock.Any(), gomock.Any()).Return(errors.New("disk full")),
 					mock.EXPECT().GetByName(gomock.Any(), "library").Return(nil, gorm.ErrRecordNotFound),
 				)
 				digCon := dig.New()
-				require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return mock }))
+				require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return mock }))
 				return digCon
 			},
 			wantErr: true,
@@ -132,11 +132,11 @@ func TestInitNamespaces(t *testing.T) {
 			},
 			genDigCon: func(t *testing.T, _ *config.Configuration) *dig.Container {
 				ctrl := gomock.NewController(t)
-				mock := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				mock := reponamespacemocks.NewMockNamespace(ctrl)
 				mock.EXPECT().GetByName(gomock.Any(), "library").
 					Return(nil, gorm.ErrInvalidDB)
 				digCon := dig.New()
-				require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return mock }))
+				require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return mock }))
 				return digCon
 			},
 			wantErr: true,

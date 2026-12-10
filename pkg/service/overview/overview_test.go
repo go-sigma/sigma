@@ -35,14 +35,14 @@ import (
 
 const testCapacity = int64(100 * 1024 * 1024)
 
-func newTestService(t *testing.T, repo repooverview.OverviewRepository, analytics svcanalytics.Service) svcoverview.Service {
+func newTestService(t *testing.T, repo repooverview.Overview, analytics svcanalytics.Service) svcoverview.Service {
 	t.Helper()
 
 	digCon := dig.New()
 	require.NoError(t, digCon.Provide(func() *config.Configuration {
 		return &config.Configuration{Storage: config.ConfigurationStorage{Capacity: testCapacity}}
 	}))
-	require.NoError(t, digCon.Provide(func() repooverview.OverviewRepository { return repo }))
+	require.NoError(t, digCon.Provide(func() repooverview.Overview { return repo }))
 	require.NoError(t, digCon.Provide(func() svcanalytics.Service { return analytics }))
 	require.NoError(t, digCon.Provide(svcoverview.NewService))
 
@@ -53,7 +53,7 @@ func newTestService(t *testing.T, repo repooverview.OverviewRepository, analytic
 
 func TestGetOverviewGlobal(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repo := repomocks.NewMockOverviewRepository(ctrl)
+	repo := repomocks.NewMockOverview(ctrl)
 	analyticsSvc := analyticsmocks.NewMockService(ctrl)
 	svc := newTestService(t, repo, analyticsSvc)
 
@@ -90,7 +90,7 @@ func TestGetOverviewGlobal(t *testing.T) {
 
 func TestGetOverviewSelf(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repo := repomocks.NewMockOverviewRepository(ctrl)
+	repo := repomocks.NewMockOverview(ctrl)
 	analyticsSvc := analyticsmocks.NewMockService(ctrl)
 	svc := newTestService(t, repo, analyticsSvc)
 
@@ -118,7 +118,7 @@ func TestGetOverviewSelf(t *testing.T) {
 
 func TestGetDailyActivityScope(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repo := repomocks.NewMockOverviewRepository(ctrl)
+	repo := repomocks.NewMockOverview(ctrl)
 	analyticsSvc := analyticsmocks.NewMockService(ctrl)
 	svc := newTestService(t, repo, analyticsSvc)
 
@@ -139,7 +139,7 @@ func TestGetDailyActivityScope(t *testing.T) {
 
 func TestGetDailyBuilds(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repo := repomocks.NewMockOverviewRepository(ctrl)
+	repo := repomocks.NewMockOverview(ctrl)
 	analyticsSvc := analyticsmocks.NewMockService(ctrl)
 	svc := newTestService(t, repo, analyticsSvc)
 

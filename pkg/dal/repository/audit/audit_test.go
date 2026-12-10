@@ -28,15 +28,15 @@ import (
 )
 
 func TestNewAuditRepository(t *testing.T) {
-	require.NotNil(t, repoaudit.NewAuditRepository())
-	require.NotNil(t, repoaudit.NewAuditRepository(query.Q))
+	require.NotNil(t, repoaudit.NewAudit())
+	require.NotNil(t, repoaudit.NewAudit(query.Q))
 }
 
 func TestAuditRepositoryDeleteBefore(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	auditRepository := repoaudit.NewAuditRepository()
+	auditRepository := repoaudit.NewAudit()
 
 	oldAuditID := uuid.NewV7String()
 	olderAuditID := uuid.NewV7String()

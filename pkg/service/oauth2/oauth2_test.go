@@ -100,7 +100,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "basic_success",
 			authorization: sigmaBasicAuth,
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				passwordSvc := passwordmocks.NewMockService(ctrl)
 				user := &models.User{ID: "user-1", Username: "sigma", Password: &hashedPassword}
 				userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(user, nil)
@@ -121,7 +121,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "basic_get_username_error",
 			authorization: sigmaBasicAuth,
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(nil, errors.New("db error"))
 				return &service{RepoUser: userRepo}
 			},
@@ -131,7 +131,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "basic_verify_failed",
 			authorization: sigmaBasicAuth,
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				passwordSvc := passwordmocks.NewMockService(ctrl)
 				user := &models.User{ID: "user-1", Password: &hashedPassword}
 				userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(user, nil)
@@ -144,7 +144,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "basic_get_user_error",
 			authorization: sigmaBasicAuth,
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				passwordSvc := passwordmocks.NewMockService(ctrl)
 				user := &models.User{ID: "user-1", Password: &hashedPassword}
 				userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(user, nil)
@@ -158,7 +158,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "bearer_success",
 			authorization: "Bearer token-123",
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				tokenSvc := tokenmocks.NewMockService(ctrl)
 				user := &models.User{ID: "user-1", Username: "sigma"}
 				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", nil)
@@ -181,7 +181,7 @@ func TestTryGetUser(t *testing.T) {
 			name:          "bearer_get_user_error",
 			authorization: "Bearer token-123",
 			setup: func(ctrl *gomock.Controller) *service {
-				userRepo := repousermocks.NewMockUserRepository(ctrl)
+				userRepo := repousermocks.NewMockUser(ctrl)
 				tokenSvc := tokenmocks.NewMockService(ctrl)
 				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", nil)
 				userRepo.EXPECT().Get(gomock.Any(), "user-1").Return(nil, errors.New("db error"))
@@ -211,7 +211,7 @@ func TestTryGetUser(t *testing.T) {
 
 func TestCallbackRejectsUserLookupFailure(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepo := repousermocks.NewMockUserRepository(ctrl)
+	userRepo := repousermocks.NewMockUser(ctrl)
 	userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(nil, errors.New("db error"))
 	svc := &service{RepoUser: userRepo}
 

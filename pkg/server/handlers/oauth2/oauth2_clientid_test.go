@@ -56,7 +56,7 @@ func TestClientID(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NoError(t, digCon.Provide(func() token.Service { return nil }))
-	require.NoError(t, digCon.Provide(func() repouser.UserRepository { return nil }))
+	require.NoError(t, digCon.Provide(func() repouser.User { return nil }))
 
 	e := testkit.NewGin()
 	require.NoError(t, digCon.Provide(func() *gin.Engine { return e }))

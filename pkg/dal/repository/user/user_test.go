@@ -31,15 +31,15 @@ import (
 )
 
 func TestNewUserRepository(t *testing.T) {
-	require.NotNil(t, repouser.NewUserRepository())
-	require.NotNil(t, repouser.NewUserRepository(query.Q))
+	require.NotNil(t, repouser.NewUser())
+	require.NotNil(t, repouser.NewUser(query.Q))
 }
 
 func TestUserRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUserRepository()
+	userRepository := repouser.NewUser()
 	password := "test-case"
 	email := "email"
 	userObj := &models.User{
@@ -100,7 +100,7 @@ func TestUserRepositoryThirdParty(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUserRepository()
+	userRepository := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "third-party"}
 	accountID := "account-1"
 	updatedMessage := "updated-message"
@@ -148,7 +148,7 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUserRepository()
+	userRepository := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "upsert-third-party"}
 	require.NoError(t, userRepository.Create(ctx, userObj))
 
@@ -177,7 +177,7 @@ func TestUserRepositoryRecoverCode(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUserRepository()
+	userRepository := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "recover"}
 	recoverCode := &models.UserRecoverCode{
 		ID:     uuid.NewV7String(),

@@ -38,8 +38,8 @@ import (
 
 func TestUploadQueries(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	service := &service{
 		RepoNs:   namespaceRepository,
 		RepoBlob: blobRepository,
@@ -62,8 +62,8 @@ func TestUploadQueries(t *testing.T) {
 
 func TestCanMountBlob(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	service := &service{
 		RepoBlob:     blobRepository,
 		RepoRegistry: repositoryRepository,
@@ -93,7 +93,7 @@ func TestCanMountBlob(t *testing.T) {
 
 func TestDeleteUpload(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	service := &service{
 		RepoBlob: blobRepository,
@@ -121,7 +121,7 @@ func TestDeleteUpload(t *testing.T) {
 func TestPostUploadSingleShot(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlobRepository()
+	blobRepository := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -148,7 +148,7 @@ func TestPostUploadSingleShot(t *testing.T) {
 
 func TestPostUploadWithoutDigest(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -170,7 +170,7 @@ func TestPostUploadInvalidDigest(t *testing.T) {
 
 func TestPatchUpload(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -193,7 +193,7 @@ func TestPatchUpload(t *testing.T) {
 
 func TestPatchUploadGetLastPartError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{RepoBlob: blobRepository}
 
 	blobRepository.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(nil, errors.New("lookup failed"))
@@ -215,7 +215,7 @@ func TestPutUploadInvalidDigest(t *testing.T) {
 
 func TestPutUploadBlobExists(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -233,7 +233,7 @@ func TestPutUploadBlobExists(t *testing.T) {
 
 func TestPutUploadInvalidRepositoryName(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{RepoBlob: blobRepository}
 
 	dgest := digest.FromBytes([]byte("content")).String()
@@ -248,7 +248,7 @@ func TestPutUploadInvalidRepositoryName(t *testing.T) {
 func TestPutUploadDigestMismatch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlobRepository()
+	blobRepository := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -276,7 +276,7 @@ func TestPutUploadDigestMismatch(t *testing.T) {
 func TestPutUploadSuccess(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlobRepository()
+	blobRepository := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
 

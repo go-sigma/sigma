@@ -41,7 +41,7 @@ const (
 type signingParams struct {
 	dig.In
 
-	SettingRepository reposetting.SettingRepository
+	SettingRepository reposetting.Setting
 	Locker            lock.Locker
 }
 
@@ -83,7 +83,7 @@ func signingWithParams(params signingParams) error {
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		txSettingRepository := reposetting.NewSettingRepository(tx)
+		txSettingRepository := reposetting.NewSetting(tx)
 		if err := txSettingRepository.Create(ctx, consts.SettingSignPrivateKey, keyBytes.PrivateBytes); err != nil {
 			return err
 		}

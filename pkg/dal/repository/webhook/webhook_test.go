@@ -31,16 +31,16 @@ import (
 )
 
 func TestNewWebhookRepository(t *testing.T) {
-	require.NotNil(t, repowebhook.NewWebhookRepository())
-	require.NotNil(t, repowebhook.NewWebhookRepository(query.Q))
+	require.NotNil(t, repowebhook.NewWebhook())
+	require.NotNil(t, repowebhook.NewWebhook(query.Q))
 }
 
 func TestWebhookRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	webhookRepository := repowebhook.NewWebhookRepository()
-	nsSvc := reponamespace.NewNamespaceRepository()
+	webhookRepository := repowebhook.NewWebhook()
+	nsSvc := reponamespace.NewNamespace()
 
 	nsObj := &models.Namespace{ID: uuid.NewV7String(), Name: "test"}
 	err := nsSvc.Create(ctx, nsObj)

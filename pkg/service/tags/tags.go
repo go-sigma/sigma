@@ -53,9 +53,9 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoNs       reponamespace.NamespaceRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	RepoTag      reporegistry.TagRepository
+	RepoNs       reponamespace.Namespace
+	RepoRegistry reporegistry.Repository
+	RepoTag      reporegistry.Tag
 	Storage      storage.StorageDriver
 }
 
@@ -142,7 +142,7 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		return reporegistry.NewTagRepository(tx).DeleteByID(ctx, id)
+		return reporegistry.NewTag(tx).DeleteByID(ctx, id)
 	})
 	if err != nil {
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete tag failed: %v", err))

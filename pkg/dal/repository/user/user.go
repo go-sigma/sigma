@@ -29,10 +29,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/user_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/user UserRepository
+//go:generate go tool mockgen -destination=mocks/user_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/user User
 
-// UserRepository defines user repository operations
-type UserRepository interface {
+// User defines user repository operations
+type User interface {
 	// Get gets a user by ID
 	Get(ctx context.Context, id string) (*models.User, error)
 	// GetByUsername gets a user by username
@@ -77,8 +77,8 @@ type userRepository struct {
 	tx *query.Query
 }
 
-// NewUserRepository creates a new user repository with the optional query transaction
-func NewUserRepository(txs ...*query.Query) UserRepository {
+// NewUser creates a new user repository with the optional query transaction
+func NewUser(txs ...*query.Query) User {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

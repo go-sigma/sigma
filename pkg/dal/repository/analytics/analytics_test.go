@@ -26,15 +26,15 @@ import (
 )
 
 func TestNewAnalyticsRepository(t *testing.T) {
-	require.NotNil(t, repoanalytics.NewAnalyticsRepository())
-	require.NotNil(t, repoanalytics.NewAnalyticsRepository(query.Q))
+	require.NotNil(t, repoanalytics.NewAnalytics())
+	require.NotNil(t, repoanalytics.NewAnalytics(query.Q))
 }
 
 func TestAnalyticsRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	analyticsRepository := repoanalytics.NewAnalyticsRepository()
+	analyticsRepository := repoanalytics.NewAnalytics()
 
 	userID := uuid.NewV7String()
 	otherUserID := uuid.NewV7String()

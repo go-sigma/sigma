@@ -63,8 +63,8 @@ type GinServerParams struct {
 	Config          *config.Configuration
 	TokenSvc        token.Service
 	PasswordSvc     password.Service
-	UserRepository  repouser.UserRepository
-	AuditRepository repoaudit.AuditRepository
+	UserRepository  repouser.User
+	AuditRepository repoaudit.Audit
 	Authorizer      authzsvc.Authorizer
 	StorageDriver   storage.StorageDriver
 	Database        *gorm.DB

@@ -46,21 +46,21 @@ type RepositoryCacheSeeder interface {
 }
 
 type cachedRepositoryRepository struct {
-	next   RepositoryRepository
+	next   Repository
 	byID   cache.Cacher[*models.Repository]
 	byName cache.Cacher[*models.Repository]
 }
 
-type CachedRepositoryRepositoryParams struct {
+type CachedRepositoryParams struct {
 	dig.In
 
 	Config             *config.Configuration
 	RedisClientFactory dalredis.ClientFactory `optional:"true"`
 }
 
-// NewCachedRepositoryRepository creates a cached registry repository for DI.
-func NewCachedRepositoryRepository(params CachedRepositoryRepositoryParams) (RepositoryRepository, error) {
-	next := NewRepositoryRepository()
+// NewCachedRepository creates a cached registry repository for DI.
+func NewCachedRepository(params CachedRepositoryParams) (Repository, error) {
+	next := NewRepository()
 	options := cache.Options{
 		IsNotFound: func(err error) bool {
 			return errors.Is(err, gorm.ErrRecordNotFound)

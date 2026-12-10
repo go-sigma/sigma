@@ -65,7 +65,7 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoWebhook repowebhook.WebhookRepository
+	RepoWebhook repowebhook.Webhook
 	Producer    workq.Producer
 }
 
@@ -90,7 +90,7 @@ func (s *service) CreateWebhook(ctx context.Context, userID string, req api.Post
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoWebhook := repowebhook.NewWebhookRepository(tx)
+		repoWebhook := repowebhook.NewWebhook(tx)
 		namespaceID := req.NamespaceID
 		if ptr.To(req.NamespaceID) == "" {
 			namespaceID = nil
@@ -187,7 +187,7 @@ func (s *service) UpdateWebhook(ctx context.Context, userID string, id string, r
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoWebhook := repowebhook.NewWebhookRepository(tx)
+		repoWebhook := repowebhook.NewWebhook(tx)
 		err = repoWebhook.UpdateByID(ctx, id, updates)
 		if err != nil {
 			slog.Error("update webhook failed", "err", err)
@@ -209,7 +209,7 @@ func (s *service) DeleteWebhook(ctx context.Context, userID string, id string) e
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoWebhook := repowebhook.NewWebhookRepository(tx)
+		repoWebhook := repowebhook.NewWebhook(tx)
 		err = repoWebhook.DeleteByID(ctx, id)
 		if err != nil {
 			slog.Error("delete webhook failed", "err", err)
@@ -271,7 +271,7 @@ func (s *service) DeleteWebhookLog(ctx context.Context, userID string, webhookID
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoWebhook := repowebhook.NewWebhookRepository(tx)
+		repoWebhook := repowebhook.NewWebhook(tx)
 		err = repoWebhook.DeleteLogByID(ctx, webhookLogID)
 		if err != nil {
 			slog.Error("delete webhook log failed", "err", err)

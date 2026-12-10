@@ -47,7 +47,7 @@ type Params struct {
 	dig.In
 
 	Config            *config.Configuration
-	SettingRepository reposetting.SettingRepository
+	SettingRepository reposetting.Setting
 }
 
 // New returns a Service bound to the configured credential master key.

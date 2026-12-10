@@ -31,10 +31,10 @@ import (
 
 func TestInitialize(t *testing.T) {
 	digCon := dig.New()
-	require.NoError(t, digCon.Provide(func() reponamespace.NamespaceRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.RepositoryRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.TagRepository { return nil }))
-	require.NoError(t, digCon.Provide(func() reporegistry.ArtifactRepository { return nil }))
+	require.NoError(t, digCon.Provide(func() reponamespace.Namespace { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Repository { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Tag { return nil }))
+	require.NoError(t, digCon.Provide(func() reporegistry.Artifact { return nil }))
 	require.NoError(t, digCon.Provide(func() tags.Service { return nil }))
 	require.NoError(t, digCon.Provide(func() authz.Authorizer { return nil }))
 	require.NoError(t, digCon.Provide(testkit.NewGin))

@@ -29,7 +29,7 @@ import (
 
 func TestListArtifacts(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 	request := api.ListArtifactRequest{Repository: "sigma/demo"}
 	items := []*models.Artifact{{ID: "artifact-1"}}
 
@@ -45,8 +45,8 @@ func TestListArtifacts(t *testing.T) {
 
 func TestGetArtifact(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 	service := &service{
 		RepoRegistry: repositoryRepository,
 		RepoArtifact: artifactRepository,
@@ -71,7 +71,7 @@ func TestGetArtifact(t *testing.T) {
 
 func TestDeleteArtifactError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 	artifactRepository.EXPECT().
 		DeleteByDigest(gomock.Any(), "sigma/demo", "sha256:digest").
 		Return(errors.New("delete failed"))

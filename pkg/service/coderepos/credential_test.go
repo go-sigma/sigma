@@ -43,7 +43,7 @@ func TestGetCodeRepositoryCredentialErrors(t *testing.T) {
 	ctrl := gomock.NewController(t)
 
 	t.Run("account is not linked", func(t *testing.T) {
-		userRepository := repousermocks.NewMockUserRepository(ctrl)
+		userRepository := repousermocks.NewMockUser(ctrl)
 		userRepository.EXPECT().
 			GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 			Return(nil, gorm.ErrRecordNotFound)
@@ -54,11 +54,11 @@ func TestGetCodeRepositoryCredentialErrors(t *testing.T) {
 	})
 
 	t.Run("credential is not configured", func(t *testing.T) {
-		userRepository := repousermocks.NewMockUserRepository(ctrl)
+		userRepository := repousermocks.NewMockUser(ctrl)
 		userRepository.EXPECT().
 			GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 			Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
-		codeRepository := repocoderepomocks.NewMockCodeRepositoryRepository(ctrl)
+		codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 		codeRepository.EXPECT().
 			GetCloneCredential(gomock.Any(), "3rdparty-1").
 			Return(nil, gorm.ErrRecordNotFound)
@@ -108,8 +108,8 @@ func TestValidateCodeRepositoryCredential(t *testing.T) {
 
 func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepositoryRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
+	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 	svcCredential := credentialmocks.NewMockCredentialService(ctrl)
 
 	userRepository.EXPECT().
@@ -139,7 +139,7 @@ func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 
 func TestEnsureUser3rdPartyRejectsForeignAccount(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 
 	userRepository.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
@@ -155,7 +155,7 @@ func TestEnsureUser3rdPartyRejectsForeignAccount(t *testing.T) {
 
 func TestEnsureUser3rdPartyRequiresAccountForNewBinding(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 	userRepository.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(nil, gorm.ErrRecordNotFound)
@@ -167,7 +167,7 @@ func TestEnsureUser3rdPartyRequiresAccountForNewBinding(t *testing.T) {
 
 func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 
 	userRepository.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
@@ -191,8 +191,8 @@ func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 
 func TestDeleteCodeRepositoryCredential(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepositoryRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
+	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 
 	svc := &service{Config: scmConfig(), RepoUser: userRepository, RepoCode: codeRepository}
 
@@ -211,8 +211,8 @@ func TestDeleteCodeRepositoryCredential(t *testing.T) {
 
 func TestListCodeRepositoryProviders(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepositoryRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
+	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 
 	cfg := &config.Configuration{
 		Auth: config.ConfigurationAuth{Oauth2: config.ConfigurationAuthOauth2{

@@ -39,7 +39,7 @@ import (
 
 func TestGetNamespaceByName(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
 	namespaceRepository.EXPECT().
 		GetByName(gomock.Any(), "sigma").
 		Return(&models.Namespace{ID: "namespace-1", Name: "sigma"}, nil)
@@ -53,7 +53,7 @@ func TestGetNamespaceByName(t *testing.T) {
 func TestDeleteBlob(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlobRepository()
+	blobRepository := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	service := &service{RepoBlob: blobRepository, Storage: storageDriver}
 	validDigest := digest.FromString("blob").String()
@@ -92,7 +92,7 @@ func (r *trackingReadCloser) Close() error {
 
 func TestDeleteBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{RepoBlob: blobRepository}
 
 	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
@@ -103,7 +103,7 @@ func TestDeleteBlobNotFound(t *testing.T) {
 
 func TestDeleteBlobAssociated(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{RepoBlob: blobRepository}
 
 	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
@@ -115,7 +115,7 @@ func TestDeleteBlobAssociated(t *testing.T) {
 
 func TestHeadBlobFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
 
 	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
@@ -127,7 +127,7 @@ func TestHeadBlobFound(t *testing.T) {
 
 func TestHeadBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
 
 	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
@@ -149,7 +149,7 @@ func TestGetBlobInvalidDigest(t *testing.T) {
 
 func TestGetBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
 
 	dgest := digest.FromBytes([]byte("content")).String()
@@ -164,7 +164,7 @@ func TestGetBlobNotFound(t *testing.T) {
 
 func TestGetBlobRedirect(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{
 		Config: &config.Configuration{
@@ -187,7 +187,7 @@ func TestGetBlobRedirect(t *testing.T) {
 
 func TestGetBlobSuccess(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository, Storage: storageDriver}
 
@@ -205,7 +205,7 @@ func TestGetBlobSuccess(t *testing.T) {
 
 func TestGetBlobReaderError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlobRepository(ctrl)
+	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository, Storage: storageDriver}
 

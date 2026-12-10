@@ -27,8 +27,8 @@ import (
 )
 
 func TestNewSettingRepository(t *testing.T) {
-	require.NotNil(t, reposetting.NewSettingRepository())
-	require.NotNil(t, reposetting.NewSettingRepository(query.Q))
+	require.NotNil(t, reposetting.NewSetting())
+	require.NotNil(t, reposetting.NewSetting(query.Q))
 }
 
 func TestSettingRepository(t *testing.T) {
@@ -39,7 +39,7 @@ func TestSettingRepository(t *testing.T) {
 
 	ctx := t.Context()
 
-	settingSvc := reposetting.NewSettingRepository()
+	settingSvc := reposetting.NewSetting()
 
 	require.NoError(t, settingSvc.Create(ctx, "key", []byte("val")))
 

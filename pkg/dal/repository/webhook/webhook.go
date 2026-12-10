@@ -28,10 +28,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/webhook_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/webhook WebhookRepository
+//go:generate go tool mockgen -destination=mocks/webhook_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/webhook Webhook
 
-// WebhookRepository defines webhook repository operations
-type WebhookRepository interface {
+// Webhook defines webhook repository operations
+type Webhook interface {
 	// Create creates a new webhook
 	Create(ctx context.Context, webhook *models.Webhook) error
 	// List lists webhooks with filtering, pagination, and sorting
@@ -58,8 +58,8 @@ type webhookRepository struct {
 	tx *query.Query
 }
 
-// NewWebhookRepository creates a new webhook repository with the optional query transaction
-func NewWebhookRepository(txs ...*query.Query) WebhookRepository {
+// NewWebhook creates a new webhook repository with the optional query transaction
+func NewWebhook(txs ...*query.Query) Webhook {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

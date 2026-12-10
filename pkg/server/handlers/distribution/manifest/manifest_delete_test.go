@@ -57,26 +57,26 @@ package manifest
 // 	ctx := context.Background()
 
 // 	userObj := &models.User{Username: "head-manifest", Password: ptr.Of("test"), Role: enums.UserRoleRoot, Email: ptr.Of("test@gmail.com")}
-// 	assert.NoError(t, repouser.NewUserRepository().Create(ctx, userObj))
+// 	assert.NoError(t, repouser.NewUser().Create(ctx, userObj))
 
 // 	namespaceObj := &models.Namespace{Name: namespaceName, Visibility: enums.VisibilityPrivate}
-// 	assert.NoError(t, reponamespace.NewNamespaceRepository().Create(ctx, namespaceObj))
+// 	assert.NoError(t, reponamespace.NewNamespace().Create(ctx, namespaceObj))
 
 // 	repositoryObj := &models.Repository{NamespaceID: namespaceObj.ID, Name: repositoryName}
-// 	assert.NoError(t, reporegistry.NewRepositoryRepository().Create(ctx, repositoryObj))
+// 	assert.NoError(t, reporegistry.NewRepository().Create(ctx, repositoryObj))
 
 // 	artifactObj := &models.Artifact{NamespaceID: namespaceObj.ID, RepositoryID: repositoryObj.ID, Digest: digestName, Size: 123, ContentType: "application/vnd.oci.image.manifest.v1+json", Raw: []byte(`{"schemaVersion":2,"config":{"mediaType":"application/vnd.cncf.helm.config.v1+json","digest":"sha256:a61fd63bebd559934a60e30d1e7b832a136ac6bae3a11ca97ade20bfb3645796","size":800},"layers":[{"mediaType":"application/vnd.cncf.helm.chart.content.v1.tar+gzip","digest":"sha256:e45dd3e880e94bdb52cc88d6b4e0fbaec6876856f39a1a89f76e64d0739c2904","size":37869}],"annotations":{"category":"Infrastructure","licenses":"Apache-2.0","org.opencontainers.image.authors":"VMware, Inc.","org.opencontainers.image.description":"NGINX Open Source is a web server that can be also used as a reverse proxy, load balancer, and HTTP cache. Recommended for high-demanding sites due to its ability to provide faster content.","org.opencontainers.image.source":"https://github.com/bitnami/charts/tree/main/bitnami/nginx","org.opencontainers.image.title":"nginx","org.opencontainers.image.url":"https://bitnami.com","org.opencontainers.image.version":"15.0.2"}}`)}
-// 	assert.NoError(t, reporegistry.NewArtifactRepository().Create(ctx, artifactObj))
+// 	assert.NoError(t, reporegistry.NewArtifact().Create(ctx, artifactObj))
 
 // 	tagObj := &models.Tag{RepositoryID: repositoryObj.ID, ArtifactID: artifactObj.ID, Name: tagName}
-// 	assert.NoError(t, reporegistry.NewTagRepository().Create(ctx, tagObj))
+// 	assert.NoError(t, reporegistry.NewTag().Create(ctx, tagObj))
 
 // 	h := &handler{
 // 		authService:       authz.NewAuthorizer(nil, nil, nil, nil, nil),
-// 		namespaceRepository:  reponamespace.NewNamespaceRepository(),
-// 		repositoryRepository: reporegistry.NewRepositoryRepository(),
-// 		tagRepository:        reporegistry.NewTagRepository(),
-// 		artifactRepository:   reporegistry.NewArtifactRepository(),
+// 		namespaceRepository:  reponamespace.NewNamespace(),
+// 		repositoryRepository: reporegistry.NewRepository(),
+// 		tagRepository:        reporegistry.NewTag(),
+// 		artifactRepository:   reporegistry.NewArtifact(),
 // 	}
 
 // 	// test about delete tag

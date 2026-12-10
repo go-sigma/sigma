@@ -32,10 +32,10 @@ type registryFixture struct {
 	Namespace  *models.Namespace
 	Repository *models.Repository
 
-	RepositoryRepository reporegistry.RepositoryRepository
-	ArtifactRepository   reporegistry.ArtifactRepository
-	BlobRepository       reporegistry.BlobRepository
-	TagRepository        reporegistry.TagRepository
+	RepositoryRepository reporegistry.Repository
+	ArtifactRepository   reporegistry.Artifact
+	BlobRepository       reporegistry.Blob
+	TagRepository        reporegistry.Tag
 }
 
 func newRegistryFixture(t *testing.T) registryFixture {
@@ -59,10 +59,10 @@ func newRegistryFixture(t *testing.T) registryFixture {
 	return registryFixture{
 		Namespace:            namespaceObj,
 		Repository:           repositoryObj,
-		RepositoryRepository: reporegistry.NewRepositoryRepository(),
-		ArtifactRepository:   reporegistry.NewArtifactRepository(),
-		BlobRepository:       reporegistry.NewBlobRepository(),
-		TagRepository:        reporegistry.NewTagRepository(),
+		RepositoryRepository: reporegistry.NewRepository(),
+		ArtifactRepository:   reporegistry.NewArtifact(),
+		BlobRepository:       reporegistry.NewBlob(),
+		TagRepository:        reporegistry.NewTag(),
 	}
 }
 

@@ -29,7 +29,7 @@ import (
 func TestQuotaUsageRepositoryReserveAndRelease(t *testing.T) {
 	_ = newRegistryFixture(t)
 	ctx := t.Context()
-	quotaUsageRepository := reporegistry.NewQuotaUsageRepository()
+	quotaUsageRepository := reporegistry.NewQuotaUsage()
 
 	require.NoError(t, quotaUsageRepository.ReserveGlobal(ctx, 60, 100))
 	used, err := quotaUsageRepository.GetGlobal(ctx)
@@ -56,7 +56,7 @@ func TestQuotaUsageRepositoryReserveAndRelease(t *testing.T) {
 func TestQuotaUsageRepositorySyncGlobal(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	quotaUsageRepository := reporegistry.NewQuotaUsageRepository()
+	quotaUsageRepository := reporegistry.NewQuotaUsage()
 
 	blobOne := &models.Blob{
 		ID:          uuid.NewV7String(),

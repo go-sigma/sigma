@@ -73,8 +73,8 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoCode      repocoderepo.CodeRepositoryRepository
-	RepoUser      repouser.UserRepository
+	RepoCode      repocoderepo.CodeRepository
+	RepoUser      repouser.User
 	Producer      workq.Producer
 	Config        *config.Configuration
 	SvcCredential svccredential.Service
@@ -159,7 +159,7 @@ func (s *service) ResyncCodeRepositories(ctx context.Context, userID string, pro
 		return errcode.HTTPErrCodeConflict.Detail(fmt.Sprintf("Code repository(%s) status already is syncing", provider.String()))
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUserRepository(tx)
+		repoUser := repouser.NewUser(tx)
 		err = repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{
 			query.User3rdParty.CrLastUpdateTimestamp.ColumnName().String(): time.Now().UnixMilli(),
 			query.User3rdParty.CrLastUpdateStatus.ColumnName().String():    enums.TaskCommonStatusDoing,

@@ -49,8 +49,8 @@ type params struct {
 
 	Config             *config.Configuration
 	HandlerRegistry    workq.HandlerRegistry
-	ArtifactRepository reporegistry.ArtifactRepository
-	UserRepository     repouser.UserRepository
+	ArtifactRepository reporegistry.Artifact
+	UserRepository     repouser.User
 	TokenSvc           token.Service
 	StorageDriver      storage.StorageDriver
 }

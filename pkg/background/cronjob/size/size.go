@@ -46,9 +46,9 @@ type reconcileParams struct {
 	dig.In
 
 	Config               *config.Configuration
-	NamespaceRepository  reponamespace.NamespaceRepository
-	RepositoryRepository reporegistry.RepositoryRepository
-	QuotaUsageRepository reporegistry.QuotaUsageRepository
+	NamespaceRepository  reponamespace.Namespace
+	RepositoryRepository reporegistry.Repository
+	QuotaUsageRepository reporegistry.QuotaUsage
 	Locker               lock.Locker
 }
 
@@ -74,9 +74,9 @@ func sizeReconcileJob(digCon *dig.Container) error {
 }
 
 type reconcileRunner struct {
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	quotaUsageRepository reporegistry.QuotaUsageRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	quotaUsageRepository reporegistry.QuotaUsage
 	locker               lock.Locker
 	interval             time.Duration
 	batchSize            int

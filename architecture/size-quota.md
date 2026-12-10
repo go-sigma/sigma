@@ -169,7 +169,7 @@ to the new definition.
    - `repository.UpdateRepository` has no validation at all; add the same "only increase" rule.
 4. **Soft-deleted artifacts leave blob associations behind**
    - `artifactRepository.DeleteByID` is a soft delete; `artifact_blobs` rows are not cleaned up.
-   - The interface comment on `BlobRepository.FindAssociateWithArtifact` (`blob.go:178-203`)
+   - The interface comment on `Blob.FindAssociateWithArtifact` (`blob.go:178-203`)
      says "still associated with live artifacts", but the implementation does not filter
      `artifacts.deleted_at`, so a blob that was ever referenced can never be GC'd (physical
      leak).
@@ -438,8 +438,8 @@ GROUP BY b.id, b.size;
 ```
 
 - The batching + distributed lock structure in `pkg/background/cronjob/size/size.go` stays. For each
-  dirty scope the runner calls `BlobAttributionRepository.SyncAndSum` (repair rows, then sum); the
-  legacy `ArtifactRepository.GetNamespaceSize` / `GetRepositorySize` are no longer used by the
+  dirty scope the runner calls `BlobAttribution.SyncAndSum` (repair rows, then sum); the
+  legacy `Artifact.GetNamespaceSize` / `GetRepositorySize` are no longer used by the
   reconciler.
 - Every path that changes the reachable set sets `size_dirty = true`: manifest push / delete,
   GC artifact, API / GC delete repository, delete blob.
@@ -1035,7 +1035,7 @@ This section records the choices of the first implementation pass; it is a snaps
 guarantee of the current code.
 
 - `blob_attributions` / `quota_usages` DDL is in all four `0001_initialize.sql` files (no `0002`).
-- `BlobAttributionRepository` uses raw GORM `Table(...)` for the batch upsert and dynamic
+- `BlobAttribution` uses raw GORM `Table(...)` for the batch upsert and dynamic
   `WHERE`; `make gormgen` has been run, so `query.BlobAttribution` / `query.QuotaUsage` are
   also available.
 - Manifest push writes attributions for both scopes and uses the `batch_id` sum as the increment.

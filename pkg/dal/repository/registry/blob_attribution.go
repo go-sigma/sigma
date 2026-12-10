@@ -40,12 +40,12 @@ const (
 	attributionBatchSize = 100
 )
 
-//go:generate go tool mockgen -destination=mocks/blob_attribution_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry BlobAttributionRepository
+//go:generate go tool mockgen -destination=mocks/blob_attribution_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry BlobAttribution
 
-// BlobAttributionRepository records and queries which blob is charged to
+// BlobAttribution records and queries which blob is charged to
 // which quota scope. The (scope_type, scope_id, blob_id) primary key makes
 // writes idempotent, so concurrent manifest pushes cannot double count a blob.
-type BlobAttributionRepository interface {
+type BlobAttribution interface {
 	// UpsertBatch inserts the blobs attributed to a scope. Existing rows are
 	// left untouched (their batch_id is preserved), which makes the call
 	// idempotent. The batch_id identifies the rows actually inserted by this
@@ -67,9 +67,9 @@ type blobAttributionRepository struct {
 	tx *query.Query
 }
 
-// NewBlobAttributionRepository creates a new blob attribution repository with
+// NewBlobAttribution creates a new blob attribution repository with
 // the optional query transaction.
-func NewBlobAttributionRepository(txs ...*query.Query) BlobAttributionRepository {
+func NewBlobAttribution(txs ...*query.Query) BlobAttribution {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

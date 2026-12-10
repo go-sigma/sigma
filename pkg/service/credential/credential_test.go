@@ -57,7 +57,7 @@ func (f *fakeSettingRepository) Get(_ context.Context, key string) (*models.Sett
 	return &models.Setting{Key: key, Val: val}, nil
 }
 
-var _ reposetting.SettingRepository = &fakeSettingRepository{}
+var _ reposetting.Setting = &fakeSettingRepository{}
 
 func TestNewFromConfig(t *testing.T) {
 	key := strings.Repeat("k", MinMasterKeyLength)
@@ -106,7 +106,7 @@ func TestNewWithoutKey(t *testing.T) {
 
 	_, err := New(Params{
 		Config:            &config.Configuration{},
-		SettingRepository: reposetting.NewSettingRepository(),
+		SettingRepository: reposetting.NewSetting(),
 	})
 	require.Error(t, err)
 }

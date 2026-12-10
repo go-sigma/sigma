@@ -29,8 +29,8 @@ type cachePrewarmParams struct {
 	dig.In
 
 	Config               *config.Configuration
-	NamespaceRepository  reponamespace.NamespaceRepository
-	RepositoryRepository reporegistry.RepositoryRepository
+	NamespaceRepository  reponamespace.Namespace
+	RepositoryRepository reporegistry.Repository
 }
 
 // PrewarmMetadataCache warms namespace and repository metadata cache.

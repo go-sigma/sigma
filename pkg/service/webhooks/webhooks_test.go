@@ -101,17 +101,17 @@ func TestDeleteWebhookLogDeletesLog(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func newTestWebhookRepository(t *testing.T) repowebhook.WebhookRepository {
+func newTestWebhookRepository(t *testing.T) repowebhook.Webhook {
 	t.Helper()
 	digCon := testkit.InitRepository(t)
-	var repository repowebhook.WebhookRepository
-	require.NoError(t, digCon.Invoke(func(repo repowebhook.WebhookRepository) {
+	var repository repowebhook.Webhook
+	require.NoError(t, digCon.Invoke(func(repo repowebhook.Webhook) {
 		repository = repo
 	}))
 	return repository
 }
 
-func createTestWebhook(t *testing.T, repository repowebhook.WebhookRepository) *models.Webhook {
+func createTestWebhook(t *testing.T, repository repowebhook.Webhook) *models.Webhook {
 	t.Helper()
 	webhook := &models.Webhook{
 		ID:  uuid.NewV7String(),

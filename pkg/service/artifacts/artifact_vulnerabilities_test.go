@@ -32,9 +32,9 @@ import (
 
 func TestListArtifactVulnerabilitiesReturnsTheScanStatus(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 
 	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
@@ -63,9 +63,9 @@ func TestListArtifactVulnerabilitiesReturnsTheScanStatus(t *testing.T) {
 
 func TestListArtifactVulnerabilitiesReadsTheStoredReport(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 
 	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").

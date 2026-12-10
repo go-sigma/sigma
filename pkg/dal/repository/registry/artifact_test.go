@@ -32,8 +32,8 @@ import (
 )
 
 func TestNewArtifactRepository(t *testing.T) {
-	require.NotNil(t, reporegistry.NewArtifactRepository())
-	require.NotNil(t, reporegistry.NewArtifactRepository(query.Q))
+	require.NotNil(t, reporegistry.NewArtifact())
+	require.NotNil(t, reporegistry.NewArtifact(query.Q))
 }
 
 func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
@@ -61,7 +61,7 @@ func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
 	}
 	require.NoError(t, query.Q.ArtifactVulnerability.WithContext(ctx).Create(pendingVulnerability))
 
-	artifactRepository := reporegistry.NewArtifactRepository()
+	artifactRepository := reporegistry.NewArtifact()
 	claimed, err := artifactRepository.ClaimVulnerability(ctx, staleBefore)
 	require.NoError(t, err)
 	require.Equal(t, pendingVulnerability.ID, claimed.ID)
@@ -253,7 +253,7 @@ func TestArtifactRepositoryGetNamespaceSize(t *testing.T) {
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobObj))
 	require.NoError(t, fixture.ArtifactRepository.AssociateBlobs(ctx, artifactObj, []*models.Blob{blobObj}))
 
-	attributionRepository := reporegistry.NewBlobAttributionRepository()
+	attributionRepository := reporegistry.NewBlobAttribution()
 	_, err := attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
 	require.NoError(t, err)
 	_, err = attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)

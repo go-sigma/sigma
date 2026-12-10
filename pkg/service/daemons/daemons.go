@@ -121,7 +121,7 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoDaemon repodaemon.DaemonRepository
+	RepoDaemon repodaemon.Daemon
 	Producer   workq.Producer
 }
 
@@ -168,7 +168,7 @@ func (s *service) UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArti
 		updates[query.DaemonGcRule.CronNextTrigger.ColumnName().String()] = ptr.To(nextTrigger)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoDaemon := repodaemon.NewDaemonRepository(tx)
+		repoDaemon := repodaemon.NewDaemon(tx)
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcArtifactRule{
 				Type:            enums.DaemonGcArtifact,
@@ -406,7 +406,7 @@ func (s *service) UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRe
 		updates[query.DaemonGcRule.CronNextTrigger.ColumnName().String()] = ptr.To(nextTrigger)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoDaemon := repodaemon.NewDaemonRepository(tx)
+		repoDaemon := repodaemon.NewDaemon(tx)
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcRepositoryRule{
 				Type:            enums.DaemonGcRepository,
@@ -650,7 +650,7 @@ func (s *service) UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRe
 		updates[query.DaemonGcRule.RetentionPattern.ColumnName().String()] = ptr.To(req.RetentionPattern)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoDaemon := repodaemon.NewDaemonRepository(tx)
+		repoDaemon := repodaemon.NewDaemon(tx)
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcTagRule{
 				Type:                enums.DaemonGcTag,
@@ -890,7 +890,7 @@ func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRule
 		updates[query.DaemonGcRule.CronNextTrigger.ColumnName().String()] = ptr.To(nextTrigger)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoDaemon := repodaemon.NewDaemonRepository(tx)
+		repoDaemon := repodaemon.NewDaemon(tx)
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcBlobRule{
 				Type:            enums.DaemonGcBlob,
