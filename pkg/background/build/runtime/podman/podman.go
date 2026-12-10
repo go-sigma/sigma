@@ -47,7 +47,7 @@ type instance struct {
 	conn              context.Context
 	config            *config.Configuration
 	controlled        mapset.Set[string] // the controlled containers in podman
-	builderRepository repobuilder.BuilderRepository
+	builderRepository repobuilder.Builder
 }
 
 // New returns a new podman runtime.
@@ -61,7 +61,7 @@ func (f factory) New(config *config.Configuration, _ build.Coordinator) (runtime
 		conn:              ctx,
 		config:            config,
 		controlled:        mapset.NewSet[string](),
-		builderRepository: repobuilder.NewBuilderRepository(),
+		builderRepository: repobuilder.NewBuilder(),
 	}
 	return i, nil
 }

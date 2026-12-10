@@ -179,8 +179,8 @@ func TestNewAuthorizerInmemory(t *testing.T) {
 	cfg := testAuthzConfig()
 	a, err := NewAuthorizer(authorizer{
 		Config:       cfg,
-		RepoNs:       reponamespacemocks.NewMockNamespaceRepository(gomock.NewController(t)),
-		RepoNsMember: reponamespacemocks.NewMockNamespaceMemberRepository(gomock.NewController(t)),
+		RepoNs:       reponamespacemocks.NewMockNamespace(gomock.NewController(t)),
+		RepoNsMember: reponamespacemocks.NewMockNamespaceMember(gomock.NewController(t)),
 	})
 	require.NoError(t, err)
 	require.True(t, a != nil)
@@ -193,8 +193,8 @@ func TestNewAuthorizerRedisDisabled(t *testing.T) {
 	// Redis not enabled and no client factory: construction must fail.
 	_, err := NewAuthorizer(authorizer{
 		Config:       cfg,
-		RepoNs:       reponamespacemocks.NewMockNamespaceRepository(gomock.NewController(t)),
-		RepoNsMember: reponamespacemocks.NewMockNamespaceMemberRepository(gomock.NewController(t)),
+		RepoNs:       reponamespacemocks.NewMockNamespace(gomock.NewController(t)),
+		RepoNsMember: reponamespacemocks.NewMockNamespaceMember(gomock.NewController(t)),
 	})
 	require.Error(t, err)
 }
@@ -214,9 +214,9 @@ func TestAuthorizer(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	nsRepo := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+	nsRepo := reponamespacemocks.NewMockNamespace(ctrl)
 
-	memberRepo := reponamespacemocks.NewMockNamespaceMemberRepository(ctrl)
+	memberRepo := reponamespacemocks.NewMockNamespaceMember(ctrl)
 	ctx := t.Context()
 	publicNS := &models.Namespace{ID: "1", Name: "library", Visibility: enums.VisibilityPublic}
 	privateNS := &models.Namespace{ID: "2", Name: "private", Visibility: enums.VisibilityPrivate}
@@ -309,9 +309,9 @@ func TestAuthorizerCacheHit(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	nsRepo := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+	nsRepo := reponamespacemocks.NewMockNamespace(ctrl)
 
-	memberRepo := reponamespacemocks.NewMockNamespaceMemberRepository(ctrl)
+	memberRepo := reponamespacemocks.NewMockNamespaceMember(ctrl)
 
 	publicNS := &models.Namespace{ID: "1", Name: "library", Visibility: enums.VisibilityPublic}
 

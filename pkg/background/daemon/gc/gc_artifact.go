@@ -42,11 +42,11 @@ type gcArtifact struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	tagRepository        reporegistry.TagRepository
-	artifactRepository   reporegistry.ArtifactRepository
-	daemonRepository     repodaemon.DaemonRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	tagRepository        reporegistry.Tag
+	artifactRepository   reporegistry.Artifact
+	daemonRepository     repodaemon.Daemon
 	locker               lock.Locker
 }
 
@@ -113,7 +113,7 @@ func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, daemonRepository repodaemon.DaemonRepository, repositoryRepository reporegistry.RepositoryRepository, artifactRepository reporegistry.ArtifactRepository, namespaceID string, before int64) error {
+func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, artifactRepository reporegistry.Artifact, namespaceID string, before int64) error {
 	var repositoryCurIndex string
 	for {
 		repositories, err := repositoryRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
@@ -132,7 +132,7 @@ func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, daemonRepos
 	}
 }
 
-func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepository repodaemon.DaemonRepository, artifactRepository reporegistry.ArtifactRepository, repositoryObj *models.Repository, before int64) error {
+func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepository repodaemon.Daemon, artifactRepository reporegistry.Artifact, repositoryObj *models.Repository, before int64) error {
 	var artifactCurIndex string
 	for {
 		artifacts, err := artifactRepository.FindDeletableWithCursor(ctx, repositoryObj.ID, before, artifactCurIndex, int64(g.config.Daemon.GC.BatchSize))
@@ -159,17 +159,17 @@ func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepo
 		}
 		if len(deleteIDs) > 0 {
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
-				if err := reporegistry.NewArtifactRepository(tx).DeleteByIDs(ctx, deleteIDs); err != nil {
+				if err := reporegistry.NewArtifact(tx).DeleteByIDs(ctx, deleteIDs); err != nil {
 					return err
 				}
 				// Keep the delete and the dirty markers in one transaction so a
 				// crash cannot leave the scope uninvalidated.
-				if err := reponamespace.NewNamespaceRepository(tx).UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
+				if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
 					"size_dirty": true,
 				}); err != nil {
 					return err
 				}
-				return reporegistry.NewRepositoryRepository(tx).UpdateRepository(ctx, repositoryObj.ID, map[string]any{
+				return reporegistry.NewRepository(tx).UpdateRepository(ctx, repositoryObj.ID, map[string]any{
 					"size_dirty": true,
 				})
 			})

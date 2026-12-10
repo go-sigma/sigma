@@ -50,9 +50,9 @@ func runnerTagHandler(p params) func(ctx context.Context, data []byte) error {
 }
 
 type runnerTag struct {
-	builderRepository  repobuilder.BuilderRepository
-	tagRepository      reporegistry.TagRepository
-	artifactRepository reporegistry.ArtifactRepository
+	builderRepository  repobuilder.Builder
+	tagRepository      reporegistry.Tag
+	artifactRepository reporegistry.Artifact
 	storageDriver      storage.StorageDriver
 }
 

@@ -69,9 +69,9 @@ type service struct {
 	dig.In
 
 	Config       *config.Configuration
-	RepoBlob     reporegistry.BlobRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	RepoNs       reponamespace.NamespaceRepository
+	RepoBlob     reporegistry.Blob
+	RepoRegistry reporegistry.Repository
+	RepoNs       reponamespace.Namespace
 	Storage      storage.StorageDriver
 }
 
@@ -93,10 +93,10 @@ func (s *service) globalCapacity() int64 {
 // in-flight reservation.
 func (s *service) createBlobAndReserve(ctx context.Context, blob *models.Blob) error {
 	return query.Q.Transaction(func(tx *query.Query) error {
-		if err := reporegistry.NewQuotaUsageRepository(tx).ReserveGlobal(ctx, blob.Size, s.globalCapacity()); err != nil {
+		if err := reporegistry.NewQuotaUsage(tx).ReserveGlobal(ctx, blob.Size, s.globalCapacity()); err != nil {
 			return err
 		}
-		return reporegistry.NewBlobRepository(tx).Create(ctx, blob)
+		return reporegistry.NewBlob(tx).Create(ctx, blob)
 	})
 }
 

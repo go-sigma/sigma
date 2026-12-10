@@ -58,7 +58,7 @@ func TestSigning(t *testing.T) {
 
 func TestSigningSkipsExistingKey(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	settingRepository := reposettingmocks.NewMockSettingRepository(ctrl)
+	settingRepository := reposettingmocks.NewMockSetting(ctrl)
 	locker := lockmocks.NewMockLocker(ctrl)
 	lockObj := lockmocks.NewMockLock(ctrl)
 
@@ -74,7 +74,7 @@ func TestSigningSkipsExistingKey(t *testing.T) {
 
 func TestSigningReturnsLockError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	settingRepository := reposettingmocks.NewMockSettingRepository(ctrl)
+	settingRepository := reposettingmocks.NewMockSetting(ctrl)
 	locker := lockmocks.NewMockLocker(ctrl)
 
 	lockErr := errors.New("lock timeout")

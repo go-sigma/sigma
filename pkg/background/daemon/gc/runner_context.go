@@ -31,11 +31,11 @@ type runnerContext struct {
 	ctx              context.Context
 	runnerID         string
 	startedAt        time.Time
-	daemonRepository repodaemon.DaemonRepository
+	daemonRepository repodaemon.Daemon
 	producer         workq.Producer
 }
 
-func newRunnerContext(ctx context.Context, runnerID string, daemonRepository repodaemon.DaemonRepository, producer workq.Producer) *runnerContext {
+func newRunnerContext(ctx context.Context, runnerID string, daemonRepository repodaemon.Daemon, producer workq.Producer) *runnerContext {
 	return &runnerContext{
 		ctx:              ctx,
 		runnerID:         runnerID,

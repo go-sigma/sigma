@@ -54,7 +54,7 @@ type cleanupParams struct {
 	dig.In
 
 	Config          *config.Configuration
-	AuditRepository repoaudit.AuditRepository
+	AuditRepository repoaudit.Audit
 	Locker          lock.Locker
 }
 
@@ -78,7 +78,7 @@ func auditCleanupJob(digCon *dig.Container) error {
 
 type cleanupRunner struct {
 	config          config.ConfigurationAuditCleanup
-	auditRepository repoaudit.AuditRepository
+	auditRepository repoaudit.Audit
 	locker          lock.Locker
 }
 

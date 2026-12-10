@@ -30,8 +30,8 @@ import (
 
 func TestCodeRepositoryQueries(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	codeRepository := repocoderepomocks.NewMockCodeRepositoryRepository(ctrl)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 	svc := &service{Config: scmConfig(), RepoCode: codeRepository, RepoUser: userRepository}
 
 	// A repository id is user input: a repository of another binding must not be reachable.
@@ -67,7 +67,7 @@ func TestCodeRepositoryQueries(t *testing.T) {
 
 func TestGetCodeRepositoryProviderError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUserRepository(ctrl)
+	userRepository := repousermocks.NewMockUser(ctrl)
 	expectedErr := errors.New("lookup failed")
 	userRepository.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).

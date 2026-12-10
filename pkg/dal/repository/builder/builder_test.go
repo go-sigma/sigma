@@ -32,8 +32,8 @@ import (
 )
 
 func TestNewBuilderRepository(t *testing.T) {
-	require.NotNil(t, repobuilder.NewBuilderRepository())
-	require.NotNil(t, repobuilder.NewBuilderRepository(query.Q))
+	require.NotNil(t, repobuilder.NewBuilder())
+	require.NotNil(t, repobuilder.NewBuilder(query.Q))
 }
 
 func TestBuilderRepositoryClaimNextTrigger(t *testing.T) {
@@ -51,7 +51,7 @@ func TestBuilderRepositoryClaimNextTrigger(t *testing.T) {
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
 
-	builderRepository := repobuilder.NewBuilderRepository()
+	builderRepository := repobuilder.NewBuilder()
 	claimed, err := builderRepository.ClaimNextTrigger(ctx, builderObj.ID, dueBefore, next)
 	require.NoError(t, err)
 	require.True(t, claimed)
@@ -76,7 +76,7 @@ func TestBuilderRepositoryLifecycle(t *testing.T) {
 	require.NotNil(t, testkit.InitRepository(t))
 
 	ctx := t.Context()
-	builderRepository := repobuilder.NewBuilderRepository()
+	builderRepository := repobuilder.NewBuilder()
 	branch := "main"
 	builderObj := &models.Builder{
 		ID:           uuid.NewV7String(),
@@ -121,7 +121,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.NotNil(t, testkit.InitRepository(t))
 
 	ctx := t.Context()
-	builderRepository := repobuilder.NewBuilderRepository()
+	builderRepository := repobuilder.NewBuilder()
 	builderObj := &models.Builder{
 		ID:           uuid.NewV7String(),
 		RepositoryID: uuid.NewV7String(),
@@ -180,7 +180,7 @@ func TestBuilderRepositoryNextTrigger(t *testing.T) {
 	require.NotNil(t, testkit.InitRepository(t))
 
 	ctx := t.Context()
-	builderRepository := repobuilder.NewBuilderRepository()
+	builderRepository := repobuilder.NewBuilder()
 	now := time.Now().Truncate(time.Second)
 	dueAt := now.Add(-time.Minute)
 	futureAt := now.Add(time.Minute)

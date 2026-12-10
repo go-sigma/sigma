@@ -32,8 +32,8 @@ import (
 )
 
 func TestNewRepositoryRepository(t *testing.T) {
-	require.NotNil(t, reporegistry.NewRepositoryRepository())
-	require.NotNil(t, reporegistry.NewRepositoryRepository(query.Q))
+	require.NotNil(t, reporegistry.NewRepository())
+	require.NotNil(t, reporegistry.NewRepository(query.Q))
 }
 
 func TestRepositoryFindDeletableWithCursor(t *testing.T) {
@@ -64,13 +64,13 @@ func TestRepositoryFindDeletableWithCursor(t *testing.T) {
 		Name:         "latest",
 	}))
 
-	repositories, err := reporegistry.NewRepositoryRepository().
+	repositories, err := reporegistry.NewRepository().
 		FindDeletableWithCursor(ctx, namespaceObj.ID, time.Now().UnixMilli(), "", 10)
 	require.NoError(t, err)
 	require.Len(t, repositories, 1)
 	require.Equal(t, emptyRepository.ID, repositories[0].ID)
 
-	repositories, err = reporegistry.NewRepositoryRepository().
+	repositories, err = reporegistry.NewRepository().
 		FindDeletableWithCursor(ctx, namespaceObj.ID, time.Now().UnixMilli(), emptyRepository.ID, 10)
 	require.NoError(t, err)
 	require.Empty(t, repositories)
@@ -231,7 +231,7 @@ func TestRepositoryFindDeletableWithCursorSQLiteSQL(t *testing.T) {
 	dryRunQuery := query.Use(dryRunDB)
 
 	const before = int64(1234567890)
-	_, err := reporegistry.NewRepositoryRepository(dryRunQuery).
+	_, err := reporegistry.NewRepository(dryRunQuery).
 		FindDeletableWithCursor(t.Context(), "1", before, "0", 10)
 	require.NoError(t, err)
 

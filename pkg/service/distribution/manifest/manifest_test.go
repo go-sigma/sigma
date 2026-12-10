@@ -102,9 +102,9 @@ func TestGetManifestByTagRecordsPull(t *testing.T) {
 	}
 	raw := []byte(`{"schemaVersion":2}`)
 
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoTag := reporegistrymocks.NewMockTagRepository(ctrl)
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoTag := reporegistrymocks.NewMockTag(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	analyticsSvc := analyticsmocks.NewMockService(ctrl)
 
@@ -148,8 +148,8 @@ func TestHeadManifestDoesNotRecordPull(t *testing.T) {
 	}
 	raw := []byte(`{"schemaVersion":2}`)
 
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
@@ -183,7 +183,7 @@ func TestGetManifestErrorMapping(t *testing.T) {
 			name: "repository not found",
 			ref:  artifactDigest,
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry}
 			},
@@ -193,8 +193,8 @@ func TestGetManifestErrorMapping(t *testing.T) {
 			name: "tag not found",
 			ref:  "missing",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-				repoTag := reporegistrymocks.NewMockTagRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+				repoTag := reporegistrymocks.NewMockTag(ctrl)
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 				repoTag.EXPECT().GetByName(ctx, repository.ID, "missing").Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry, RepoTag: repoTag}
@@ -205,8 +205,8 @@ func TestGetManifestErrorMapping(t *testing.T) {
 			name: "artifact not found",
 			ref:  artifactDigest,
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-				repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+				repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 				repoArtifact.EXPECT().GetByDigest(ctx, repository.ID, artifactDigest).Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry, RepoArtifact: repoArtifact}
@@ -217,8 +217,8 @@ func TestGetManifestErrorMapping(t *testing.T) {
 			name: "storage read failed",
 			ref:  artifactDigest,
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-				repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+				repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 				storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 				artifact := &models.Artifact{ID: "artifact-id", RepositoryID: repository.ID, Digest: artifactDigest}
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
@@ -243,7 +243,7 @@ func TestPutManifestRejectsInvalidPayload(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	ctx := t.Context()
 	repository := &models.Repository{ID: "repo-id", NamespaceID: "namespace-id", Name: "library/alpine"}
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 
 	svc := &service{RepoRegistry: repoRegistry}
@@ -258,8 +258,8 @@ func TestDeleteManifestByTag(t *testing.T) {
 	repository := &models.Repository{ID: "repo-id", NamespaceID: "namespace-id", Name: "library/alpine"}
 	tag := &models.Tag{ID: "tag-id", RepositoryID: repository.ID, Name: "latest"}
 
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoTag := reporegistrymocks.NewMockTagRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoTag := reporegistrymocks.NewMockTag(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 	repoTag.EXPECT().GetByName(ctx, repository.ID, tag.Name).Return(tag, nil)
 	repoTag.EXPECT().DeleteByName(ctx, repository.ID, tag.Name).Return(nil)
@@ -282,7 +282,7 @@ func TestDeleteManifestErrorMapping(t *testing.T) {
 			name: "repository not found",
 			ref:  "latest",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry}
 			},
@@ -292,8 +292,8 @@ func TestDeleteManifestErrorMapping(t *testing.T) {
 			name: "tag not found",
 			ref:  "missing",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-				repoTag := reporegistrymocks.NewMockTagRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+				repoTag := reporegistrymocks.NewMockTag(ctrl)
 				repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 				repoTag.EXPECT().GetByName(ctx, repository.ID, "missing").Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry, RepoTag: repoTag}
@@ -323,7 +323,7 @@ func TestGetArtifactSubject(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	repoArtifact.EXPECT().GetByDigest(ctx, repository.ID, subjectDigest.String()).Return(subjectArtifact, nil)
 
 	svc := &service{RepoArtifact: repoArtifact}
@@ -349,7 +349,7 @@ func TestGetArtifactSubjectNotStoredYet(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	repoArtifact.EXPECT().GetByDigest(ctx, repository.ID, subjectDigest.String()).Return(nil, gorm.ErrRecordNotFound)
 
 	svc := &service{RepoArtifact: repoArtifact}
@@ -374,7 +374,7 @@ func TestGetArtifactSubjectLookupFailed(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	repoArtifact.EXPECT().GetByDigest(ctx, repository.ID, subjectDigest.String()).Return(nil, errors.New("db is down"))
 
 	svc := &service{RepoArtifact: repoArtifact}
@@ -440,8 +440,8 @@ func TestGetReferrerBuildsOCIIndex(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 	repoArtifact.EXPECT().GetReferrers(ctx, repository.ID, subjectDigest.String(), []string{"signature"}).Return([]*models.Artifact{artifact}, nil)
@@ -505,7 +505,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 			namespaceID:   "ns-1",
 			namespaceName: "sigma",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoNs := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				repoNs := reponamespacemocks.NewMockNamespace(ctrl)
 				repoNs.EXPECT().Get(gomock.Any(), "ns-1").Return(&models.Namespace{ID: "ns-1", Name: "sigma"}, nil)
 				return &service{RepoNs: repoNs}
 			},
@@ -516,7 +516,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 			namespaceID:   "ns-1",
 			namespaceName: "sigma",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoNs := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				repoNs := reponamespacemocks.NewMockNamespace(ctrl)
 				repoNs.EXPECT().Get(gomock.Any(), "ns-1").Return(&models.Namespace{ID: "ns-1", Name: "other"}, nil)
 				return &service{RepoNs: repoNs}
 			},
@@ -527,7 +527,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 			namespaceID:   "ns-1",
 			namespaceName: "sigma",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoNs := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				repoNs := reponamespacemocks.NewMockNamespace(ctrl)
 				repoNs.EXPECT().Get(gomock.Any(), "ns-1").Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoNs: repoNs}
 			},
@@ -537,7 +537,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 			name:          "by_name_found",
 			namespaceName: "sigma",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoNs := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				repoNs := reponamespacemocks.NewMockNamespace(ctrl)
 				repoNs.EXPECT().GetByName(gomock.Any(), "sigma").Return(&models.Namespace{ID: "ns-1", Name: "sigma"}, nil)
 				return &service{RepoNs: repoNs}
 			},
@@ -547,7 +547,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 			name:          "by_name_not_found",
 			namespaceName: "sigma",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoNs := reponamespacemocks.NewMockNamespaceRepository(ctrl)
+				repoNs := reponamespacemocks.NewMockNamespace(ctrl)
 				repoNs.EXPECT().GetByName(gomock.Any(), "sigma").Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoNs: repoNs}
 			},
@@ -577,7 +577,7 @@ func TestResolveRepositoryNamespace(t *testing.T) {
 
 func TestEnsureRepositoryAlreadyExists(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 	existing := &models.Repository{ID: "repo-1", NamespaceID: "ns-1", Name: "sigma/alpine"}
 	repoRegistry.EXPECT().GetByName(gomock.Any(), "sigma/alpine").Return(existing, nil)
 
@@ -598,7 +598,7 @@ func TestEnsureRepositoryErrorMapping(t *testing.T) {
 			name: "get repository db error",
 			repo: "sigma/alpine",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 				repoRegistry.EXPECT().GetByName(gomock.Any(), "sigma/alpine").Return(nil, errors.New("db error"))
 				return &service{RepoRegistry: repoRegistry}
 			},
@@ -608,7 +608,7 @@ func TestEnsureRepositoryErrorMapping(t *testing.T) {
 			name: "invalid repository name",
 			repo: "alpine",
 			setup: func(ctrl *gomock.Controller) *service {
-				repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+				repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 				repoRegistry.EXPECT().GetByName(gomock.Any(), "alpine").Return(nil, gorm.ErrRecordNotFound)
 				return &service{RepoRegistry: repoRegistry}
 			},
@@ -631,8 +631,8 @@ func TestDeleteManifestByDigestNotFound(t *testing.T) {
 	repository := &models.Repository{ID: "repo-id", NamespaceID: "namespace-id", Name: "library/alpine"}
 	artifactDigest := digest.FromString("manifest").String()
 
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 	repoArtifact.EXPECT().GetByDigest(ctx, repository.ID, artifactDigest).Return(nil, gorm.ErrRecordNotFound)
 
@@ -647,14 +647,14 @@ func TestGetReferrerErrorMapping(t *testing.T) {
 	subjectDigest := digest.FromString("subject").String()
 
 	ctrl := gomock.NewController(t)
-	repoRegistry := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(nil, gorm.ErrRecordNotFound)
 	_, err := (&service{RepoRegistry: repoRegistry}).GetReferrer(ctx, repository.Name, subjectDigest, nil)
 	require.Equal(t, errcode.DSErrCodeUnknown, err)
 
 	ctrl = gomock.NewController(t)
-	repoRegistry = reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	repoArtifact := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	repoRegistry = reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	repoRegistry.EXPECT().GetByName(ctx, repository.Name).Return(repository, nil)
 	repoArtifact.EXPECT().GetReferrers(ctx, repository.ID, subjectDigest, nil).Return(nil, errors.New("db error"))
 	_, err = (&service{RepoRegistry: repoRegistry, RepoArtifact: repoArtifact}).

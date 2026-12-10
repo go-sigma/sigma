@@ -70,8 +70,8 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoNs       reponamespace.NamespaceRepository
-	RepoNsMember reponamespace.NamespaceMemberRepository
+	RepoNs       reponamespace.Namespace
+	RepoNsMember reponamespace.NamespaceMember
 
 	Producer workq.Producer
 }
@@ -109,13 +109,13 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nsRepo := reponamespace.NewNamespaceRepository(tx)
+		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.Create(ctx, namespaceObj)
 		if err != nil {
 			slog.Error("create namespace failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace failed: %v", err))
 		}
-		nmRepo := reponamespace.NewNamespaceMemberRepository(tx)
+		nmRepo := reponamespace.NewNamespaceMember(tx)
 		_, err = nmRepo.AddNamespaceMember(ctx, userID, ptr.To(namespaceObj), enums.NamespaceRoleAdmin)
 		if err != nil {
 			slog.Error("add namespace member failed", "err", err)
@@ -195,7 +195,7 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nsRepo := reponamespace.NewNamespaceRepository(tx)
+		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.UpdateByID(ctx, namespaceObj.ID, updates)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace failed: %v", err))
@@ -244,7 +244,7 @@ func (s *service) DeleteNamespace(ctx context.Context, userID string, id string)
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nsRepo := reponamespace.NewNamespaceRepository(tx)
+		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.DeleteByID(ctx, id)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) delete failed: %v", id, err))
@@ -302,7 +302,7 @@ func (s *service) AddNamespaceMember(ctx context.Context, userID string, namespa
 
 	var namespaceMemberObj *models.NamespaceMember
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nmRepo := reponamespace.NewNamespaceMemberRepository(tx)
+		nmRepo := reponamespace.NewNamespaceMember(tx)
 		namespaceMemberObj, err = nmRepo.AddNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj), role)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Add namespace role for user failed: %v", err))
@@ -337,7 +337,7 @@ func (s *service) UpdateNamespaceMember(ctx context.Context, userID string, name
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nmRepo := reponamespace.NewNamespaceMemberRepository(tx)
+		nmRepo := reponamespace.NewNamespaceMember(tx)
 		err = nmRepo.UpdateNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj), role)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace role for user failed: %v", err))
@@ -360,7 +360,7 @@ func (s *service) DeleteNamespaceMember(ctx context.Context, userID string, name
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		nmRepo := reponamespace.NewNamespaceMemberRepository(tx)
+		nmRepo := reponamespace.NewNamespaceMember(tx)
 		err = nmRepo.DeleteNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj))
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete namespace role for user failed: %v", err))

@@ -40,7 +40,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 				UpdateColumns(map[string]any{"size_dirty": true}); err != nil {
 				return err
 			}
-			actual, err := NewBlobAttributionRepository(tx).SyncAndSum(ctx, scopeType, scopeID)
+			actual, err := NewBlobAttribution(tx).SyncAndSum(ctx, scopeType, scopeID)
 			if err != nil {
 				return err
 			}
@@ -58,7 +58,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 				UpdateColumns(map[string]any{"size_dirty": true}); err != nil {
 				return err
 			}
-			actual, err := NewBlobAttributionRepository(tx).SyncAndSum(ctx, scopeType, scopeID)
+			actual, err := NewBlobAttribution(tx).SyncAndSum(ctx, scopeType, scopeID)
 			if err != nil {
 				return err
 			}

@@ -147,7 +147,7 @@ namespace/repository size”的逻辑，同样使用这两个函数。它注册�
    - `repository.UpdateRepository` 完全没有校验，需要补同样的“只能调大”规则。
 4. **软删 artifact 与 blob 关联残留**
    - `artifactRepository.DeleteByID` 是软删，`artifact_blobs` 行不清理。
-   - `BlobRepository.FindAssociateWithArtifact`（`blob.go:178-203`）的接口注释写着
+   - `Blob.FindAssociateWithArtifact`（`blob.go:178-203`）的接口注释写着
      “still associated with live artifacts”，但实现未过滤 `artifacts.deleted_at`，
      导致“曾经被引用过”的 blob 永远无法被 GC（物理泄漏）。
 5. **manifest 先落盘、后校验配额**
@@ -382,8 +382,8 @@ GROUP BY b.id, b.size;
 ```
 
 - `pkg/background/cronjob/size/size.go` 的批处理 + 分布式锁结构不用改；对每个 dirty scope
-  改为调用 `BlobAttributionRepository.SyncAndSum`（先修复归属行，再求和）；
-  `ArtifactRepository.GetNamespaceSize` / `GetRepositorySize` 不再被对账作业使用。
+  改为调用 `BlobAttribution.SyncAndSum`（先修复归属行，再求和）；
+  `Artifact.GetNamespaceSize` / `GetRepositorySize` 不再被对账作业使用。
 - 所有会改变可达集合的路径都置 `size_dirty = true`：
   manifest push / delete、GC artifact、API / GC 删除 repository、删除 blob。
 - 全局容量对账：`quota_usages('global') = SUM(blobs.size) WHERE blobs.deleted_at = 0`，
@@ -922,7 +922,7 @@ PR2 的全局容量和 per-scope 准入一起做，避免先上线一段“物�
 本节记录第一轮实现的选择，是快照，不代表代码当前状态。
 
 - `blob_attributions` / `quota_usages` 的 DDL 已并入四份 `0001_initialize.sql`（无 0002）。
-- `BlobAttributionRepository` 的批量 upsert 和动态 `WHERE` 走原生 GORM `Table(...)`；
+- `BlobAttribution` 的批量 upsert 和动态 `WHERE` 走原生 GORM `Table(...)`；
   `make gormgen` 已执行，`query.BlobAttribution` / `query.QuotaUsage` 也可用。
 - manifest push 为 repository 和 namespace 两个 scope 写归属，并用 `batch_id` 求和作为增量。
 - 对账对 dirty scope 调 `SyncAndSum`；legacy `GetNamespaceSize` / `GetRepositorySize`

@@ -31,8 +31,8 @@ import (
 )
 
 func TestNewTagRepository(t *testing.T) {
-	require.NotNil(t, reporegistry.NewTagRepository())
-	require.NotNil(t, reporegistry.NewTagRepository(query.Q))
+	require.NotNil(t, reporegistry.NewTag())
+	require.NotNil(t, reporegistry.NewTag(query.Q))
 }
 
 func TestTagFindWithQuantityCursorSQLiteSQL(t *testing.T) {
@@ -48,7 +48,7 @@ func TestTagFindWithQuantityCursorSQLiteSQL(t *testing.T) {
 	})
 	dryRunQuery := query.Use(dryRunDB)
 
-	_, err := reporegistry.NewTagRepository(dryRunQuery).
+	_, err := reporegistry.NewTag(dryRunQuery).
 		FindWithQuantityCursor(t.Context(), "1", 3, 10, "5")
 	require.NoError(t, err)
 

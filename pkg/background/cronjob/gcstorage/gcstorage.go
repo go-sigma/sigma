@@ -50,7 +50,7 @@ type cleanupParams struct {
 	dig.In
 
 	Config           *config.Configuration
-	DaemonRepository repodaemon.DaemonRepository
+	DaemonRepository repodaemon.Daemon
 	Locker           lock.Locker
 }
 

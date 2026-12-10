@@ -43,7 +43,7 @@ type jwtParams struct {
 	dig.In
 
 	Config            *config.Configuration
-	SettingRepository reposetting.SettingRepository
+	SettingRepository reposetting.Setting
 	Locker            lock.Locker
 }
 
@@ -103,7 +103,7 @@ func jwtWithParams(params jwtParams) error {
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		return reposetting.NewSettingRepository(tx).Create(ctx, consts.SettingJwtPrivateKey, []byte(key))
+		return reposetting.NewSetting(tx).Create(ctx, consts.SettingJwtPrivateKey, []byte(key))
 	})
 	if err != nil {
 		slog.Error("create jwt private key failed", "err", err)

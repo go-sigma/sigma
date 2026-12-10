@@ -30,8 +30,8 @@ import (
 )
 
 func TestNewBlobRepository(t *testing.T) {
-	require.NotNil(t, reporegistry.NewBlobRepository())
-	require.NotNil(t, reporegistry.NewBlobRepository(query.Q))
+	require.NotNil(t, reporegistry.NewBlob())
+	require.NotNil(t, reporegistry.NewBlob(query.Q))
 }
 
 func TestBlobFindDeletableWithCursorSQLiteSQL(t *testing.T) {
@@ -48,7 +48,7 @@ func TestBlobFindDeletableWithCursorSQLiteSQL(t *testing.T) {
 	dryRunQuery := query.Use(dryRunDB)
 
 	const before = int64(1234567890)
-	_, err := reporegistry.NewBlobRepository(dryRunQuery).
+	_, err := reporegistry.NewBlob(dryRunQuery).
 		FindDeletableWithCursor(t.Context(), before, "0", 10)
 	require.NoError(t, err)
 
@@ -68,7 +68,7 @@ func TestBlobFindAssociateWithArtifactSQLiteSQL(t *testing.T) {
 	})
 	dryRunQuery := query.Use(dryRunDB)
 
-	_, err := reporegistry.NewBlobRepository(dryRunQuery).
+	_, err := reporegistry.NewBlob(dryRunQuery).
 		FindAssociateWithArtifact(t.Context(), []string{"1", "2", "3"})
 	require.NoError(t, err)
 
@@ -149,7 +149,7 @@ func TestBlobRepositoryUpload(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	blobRepository := reporegistry.NewBlobRepository()
+	blobRepository := reporegistry.NewBlob()
 	uploadID := uuid.NewV7String()
 	partOne := &models.BlobUpload{
 		ID:         uuid.NewV7String(),

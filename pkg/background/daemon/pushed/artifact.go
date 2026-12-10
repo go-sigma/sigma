@@ -47,11 +47,11 @@ type params struct {
 	dig.In
 
 	HandlerRegistry      workq.HandlerRegistry
-	NamespaceRepository  reponamespace.NamespaceRepository
-	RepositoryRepository reporegistry.RepositoryRepository
-	TagRepository        reporegistry.TagRepository
-	ArtifactRepository   reporegistry.ArtifactRepository
-	BuilderRepository    repobuilder.BuilderRepository
+	NamespaceRepository  reponamespace.Namespace
+	RepositoryRepository reporegistry.Repository
+	TagRepository        reporegistry.Tag
+	ArtifactRepository   reporegistry.Artifact
+	BuilderRepository    repobuilder.Builder
 	StorageDriver        storage.StorageDriver
 }
 
@@ -97,10 +97,10 @@ func runnerArtifactHandler(p params) func(ctx context.Context, data []byte) erro
 }
 
 type runnerArtifact struct {
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	tagRepository        reporegistry.TagRepository
-	artifactRepository   reporegistry.ArtifactRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	tagRepository        reporegistry.Tag
+	artifactRepository   reporegistry.Artifact
 }
 
 func (r runnerArtifact) run(ctx context.Context, payload api.DaemonArtifactPushedPayload) error {

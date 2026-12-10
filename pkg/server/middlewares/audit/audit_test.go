@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/testkit"
 )
 
-var _ repoaudit.AuditRepository = (*recordingAuditRepository)(nil)
+var _ repoaudit.Audit = (*recordingAuditRepository)(nil)
 
 type recordingAuditRepository struct {
 	mu      sync.Mutex

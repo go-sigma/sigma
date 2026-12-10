@@ -28,9 +28,9 @@ import (
 
 func TestListTags(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	tagRepository := reporegistrymocks.NewMockTagRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	tagRepository := reporegistrymocks.NewMockTag(ctrl)
 	service := &service{
 		RepoNs:       namespaceRepository,
 		RepoRegistry: repositoryRepository,
@@ -56,7 +56,7 @@ func TestListTags(t *testing.T) {
 
 func TestGetTagAndInvalidArtifactDigest(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	tagRepository := reporegistrymocks.NewMockTagRepository(ctrl)
+	tagRepository := reporegistrymocks.NewMockTag(ctrl)
 	service := &service{RepoTag: tagRepository}
 	tagRepository.EXPECT().
 		GetByID(gomock.Any(), "tag-1").

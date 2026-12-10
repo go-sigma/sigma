@@ -26,10 +26,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/uuid"
 )
 
-//go:generate go tool mockgen -destination=mocks/analytics_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/analytics AnalyticsRepository
+//go:generate go tool mockgen -destination=mocks/analytics_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/analytics Analytics
 
-// AnalyticsRepository defines analytics rollup repository operations
-type AnalyticsRepository interface {
+// Analytics defines analytics rollup repository operations
+type Analytics interface {
 	// IncrUser increments a user's hourly push and pull counts
 	IncrUser(ctx context.Context, hour int64, userID string, pushDelta, pullDelta int64) error
 	// IncrNamespace increments namespace hourly activity counters
@@ -48,8 +48,8 @@ type analyticsRepository struct {
 	tx *query.Query
 }
 
-// NewAnalyticsRepository creates a new analytics repository with the optional query transaction
-func NewAnalyticsRepository(txs ...*query.Query) AnalyticsRepository {
+// NewAnalytics creates a new analytics repository with the optional query transaction
+func NewAnalytics(txs ...*query.Query) Analytics {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

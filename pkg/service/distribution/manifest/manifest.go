@@ -88,11 +88,11 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoArtifact reporegistry.ArtifactRepository
-	RepoBlob     reporegistry.BlobRepository
-	RepoTag      reporegistry.TagRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	RepoNs       reponamespace.NamespaceRepository
+	RepoArtifact reporegistry.Artifact
+	RepoBlob     reporegistry.Blob
+	RepoTag      reporegistry.Tag
+	RepoRegistry reporegistry.Repository
+	RepoNs       reponamespace.Namespace
 	SvcAnalytics svcanalytics.Service `optional:"true"`
 	Storage      storage.StorageDriver
 	Producer     workq.Producer
@@ -264,7 +264,7 @@ func (s *service) ensureRepository(ctx context.Context, namespaceID string, repo
 		Name:        repository,
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoRegistry := reporegistry.NewRepositoryRepository(tx)
+		repoRegistry := reporegistry.NewRepository(tx)
 		if err := s.checkRepositoryQuota(ctx, tx, namespaceObj.ID); err != nil {
 			logWriteError(ctx, err, "check repository quota failed", "repository", repository)
 			return err
@@ -493,7 +493,7 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 
 	var namespaceSizeDelta int64
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		artifactRepository := reporegistry.NewArtifactRepository(tx)
+		artifactRepository := reporegistry.NewArtifact(tx)
 		err = artifactRepository.Create(ctx, artifactObj)
 		if err != nil {
 			logWriteError(ctx, err, "create artifact failed", "repository", repositoryObj.Name, "digest", refs.Digest.String(),
@@ -511,7 +511,7 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
-			tagRepository := reporegistry.NewTagRepository(tx)
+			tagRepository := reporegistry.NewTag(tx)
 			err = tagRepository.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
 				RepositoryID: repositoryObj.ID,
@@ -595,7 +595,7 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 	}
 
 	batchID := uuid.NewV7String()
-	attributionRepository := reporegistry.NewBlobAttributionRepository(tx)
+	attributionRepository := reporegistry.NewBlobAttribution(tx)
 
 	scopes := []struct {
 		scopeType string
@@ -619,12 +619,12 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 		}
 		switch scope.scopeType {
 		case reporegistry.ScopeTypeNamespace:
-			if err := reponamespace.NewNamespaceRepository(tx).IncrementSize(ctx, scope.scopeID, delta); err != nil {
+			if err := reponamespace.NewNamespace(tx).IncrementSize(ctx, scope.scopeID, delta); err != nil {
 				return 0, err
 			}
 			namespaceDelta = delta
 		case reporegistry.ScopeTypeRepository:
-			if err := reporegistry.NewRepositoryRepository(tx).IncrementSize(ctx, scope.scopeID, delta); err != nil {
+			if err := reporegistry.NewRepository(tx).IncrementSize(ctx, scope.scopeID, delta); err != nil {
 				return 0, err
 			}
 		}
@@ -758,7 +758,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 	artifactObj.ArtifactSubs = artifactObjs
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoArtifact := reporegistry.NewArtifactRepository(tx)
+		repoArtifact := reporegistry.NewArtifact(tx)
 		err = repoArtifact.Create(ctx, artifactObj)
 		if err != nil {
 			logWriteError(ctx, err, "create artifact failed", "repository", repositoryObj.Name, "digest", refs.Digest.String())
@@ -775,7 +775,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
-			tagRepository := reporegistry.NewTagRepository(tx)
+			tagRepository := reporegistry.NewTag(tx)
 			err = tagRepository.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
 				RepositoryID: repositoryObj.ID,
@@ -967,7 +967,7 @@ func dedupeDigests(digests []string) []string {
 // so a referrer stored ahead of its subject is treated as referenced by the GC.
 // A failure here is not fatal: the referrers API is queried by digest, and a
 // later push of the same artifact retries the link.
-func (s *service) resolveReferrers(ctx context.Context, repo reporegistry.ArtifactRepository, repositoryObj *models.Repository, artifactObj *models.Artifact) {
+func (s *service) resolveReferrers(ctx context.Context, repo reporegistry.Artifact, repositoryObj *models.Repository, artifactObj *models.Artifact) {
 	if err := repo.ResolveReferrers(ctx, repositoryObj.ID, artifactObj.Digest, artifactObj.ID); err != nil {
 		logWriteError(ctx, err, "resolve referrers failed", "repository", repositoryObj.Name, "digest", artifactObj.Digest)
 	}
@@ -1033,13 +1033,13 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		return errcode.DSErrCodeUnknown
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		tagRepository := reporegistry.NewTagRepository(tx)
+		tagRepository := reporegistry.NewTag(tx)
 		err = tagRepository.DeleteByArtifactID(ctx, artifactObj.ID)
 		if err != nil {
 			slog.Error("delete tag by artifact id failed", "err", err, "ArtifactID", artifactObj.ID)
 			return errcode.DSErrCodeUnknown
 		}
-		repoArtifact := reporegistry.NewArtifactRepository(tx)
+		repoArtifact := reporegistry.NewArtifact(tx)
 		// A child manifest that is still referenced by an index must not be
 		// deleted: doing so would leave a broken index and release its size
 		// attribution early.
@@ -1058,13 +1058,13 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		}
 		// Deletion does not subtract synchronously: mark both scopes dirty and
 		// let the size reconciler remove the now unreachable attributions.
-		if err := reponamespace.NewNamespaceRepository(tx).UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
+		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			slog.Error("mark namespace size dirty failed", "err", err, "namespace_id", repositoryObj.NamespaceID)
 			return errcode.DSErrCodeUnknown
 		}
-		if err := reporegistry.NewRepositoryRepository(tx).UpdateRepository(ctx, repositoryObj.ID, map[string]any{
+		if err := reporegistry.NewRepository(tx).UpdateRepository(ctx, repositoryObj.ID, map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			slog.Error("mark repository size dirty failed", "err", err, "repository_id", repositoryObj.ID)

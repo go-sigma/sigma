@@ -27,10 +27,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/uuid"
 )
 
-//go:generate go tool mockgen -destination=mocks/namespace_member_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace NamespaceMemberRepository
+//go:generate go tool mockgen -destination=mocks/namespace_member_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace NamespaceMember
 
-// NamespaceMemberRepository defines namespace member repository operations
-type NamespaceMemberRepository interface {
+// NamespaceMember defines namespace member repository operations
+type NamespaceMember interface {
 	// AddNamespaceMember adds a user to a namespace with the specified role
 	AddNamespaceMember(ctx context.Context, userID string, namespaceObj models.Namespace, role enums.NamespaceRole) (*models.NamespaceMember, error)
 	// UpdateNamespaceMember updates a user's role in a namespace
@@ -47,14 +47,14 @@ type NamespaceMemberRepository interface {
 	CountNamespaceMember(ctx context.Context, userID string, namespaceID string) (int64, error)
 }
 
-var _ NamespaceMemberRepository = &namespaceMemberRepository{}
+var _ NamespaceMember = &namespaceMemberRepository{}
 
 type namespaceMemberRepository struct {
 	tx *query.Query
 }
 
-// NewNamespaceMemberRepository creates a new namespace member repository with the optional query transaction
-func NewNamespaceMemberRepository(txs ...*query.Query) NamespaceMemberRepository {
+// NewNamespaceMember creates a new namespace member repository with the optional query transaction
+func NewNamespaceMember(txs ...*query.Query) NamespaceMember {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

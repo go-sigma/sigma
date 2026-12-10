@@ -114,8 +114,8 @@ func genAuthConfig(t *testing.T, digCon *dig.Container, skipper Skipper) Config 
 	require.NoError(t, digCon.Invoke(func(c *config.Configuration) { cfg = c }))
 	var passwordSvc password.Service
 	require.NoError(t, digCon.Invoke(func(s password.Service) { passwordSvc = s }))
-	var userRepository repouser.UserRepository
-	require.NoError(t, digCon.Invoke(func(f repouser.UserRepository) { userRepository = f }))
+	var userRepository repouser.User
+	require.NoError(t, digCon.Invoke(func(f repouser.User) { userRepository = f }))
 	tokenSvc := genTokenService(t, digCon)
 	return Config{
 		Skipper:        skipper,
@@ -225,8 +225,8 @@ func TestAuthWithConfig(t *testing.T) {
 
 				{ // use bearer auth
 					ctx := t.Context()
-					var userRepository repouser.UserRepository
-					require.NoError(t, digCon.Invoke(func(f repouser.UserRepository) { userRepository = f }))
+					var userRepository repouser.User
+					require.NoError(t, digCon.Invoke(func(f repouser.User) { userRepository = f }))
 					userObj := &models.User{ID: uuid.NewV7String(), Username: "new-user", Password: new("test"), Email: new("test@gmail.com")}
 					err = userRepository.Create(ctx, userObj)
 					require.NoError(t, err)

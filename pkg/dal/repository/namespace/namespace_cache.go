@@ -46,21 +46,21 @@ type NamespaceCacheSeeder interface {
 }
 
 type cachedNamespaceRepository struct {
-	next   NamespaceRepository
+	next   Namespace
 	byID   cache.Cacher[*models.Namespace]
 	byName cache.Cacher[*models.Namespace]
 }
 
-type CachedNamespaceRepositoryParams struct {
+type CachedNamespaceParams struct {
 	dig.In
 
 	Config             *config.Configuration
 	RedisClientFactory dalredis.ClientFactory `optional:"true"`
 }
 
-// NewCachedNamespaceRepository creates a cached namespace repository for DI.
-func NewCachedNamespaceRepository(params CachedNamespaceRepositoryParams) (NamespaceRepository, error) {
-	next := NewNamespaceRepository()
+// NewCachedNamespace creates a cached namespace repository for DI.
+func NewCachedNamespace(params CachedNamespaceParams) (Namespace, error) {
+	next := NewNamespace()
 	options := cache.Options{
 		IsNotFound: func(err error) bool {
 			return errors.Is(err, gorm.ErrRecordNotFound)

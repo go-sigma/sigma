@@ -61,7 +61,7 @@ func TestJwtBootstrapGeneratesKey(t *testing.T) {
 	require.NoError(t, jwtKey(digCon))
 	require.NotEmpty(t, cfg.Auth.Jwt.PrivateKey)
 
-	settingObj, err := reposetting.NewSettingRepository().Get(t.Context(), consts.SettingJwtPrivateKey)
+	settingObj, err := reposetting.NewSetting().Get(t.Context(), consts.SettingJwtPrivateKey)
 	require.NoError(t, err)
 	require.Equal(t, cfg.Auth.Jwt.PrivateKey, string(settingObj.Val))
 
@@ -82,7 +82,7 @@ func TestJwtBootstrapLoadsStoredKey(t *testing.T) {
 
 	key, err := svctoken.GeneratePrivateKey()
 	require.NoError(t, err)
-	require.NoError(t, reposetting.NewSettingRepository().Create(t.Context(), consts.SettingJwtPrivateKey, []byte(key)))
+	require.NoError(t, reposetting.NewSetting().Create(t.Context(), consts.SettingJwtPrivateKey, []byte(key)))
 
 	require.NoError(t, jwtKey(digCon))
 	require.Equal(t, key, cfg.Auth.Jwt.PrivateKey)
@@ -100,7 +100,7 @@ func TestJwtBootstrapWithConfiguredKey(t *testing.T) {
 	// authoritative.
 	stored, err := svctoken.GeneratePrivateKey()
 	require.NoError(t, err)
-	require.NoError(t, reposetting.NewSettingRepository().Create(t.Context(), consts.SettingJwtPrivateKey, []byte(stored)))
+	require.NoError(t, reposetting.NewSetting().Create(t.Context(), consts.SettingJwtPrivateKey, []byte(stored)))
 
 	require.NoError(t, jwtKey(digCon))
 	require.Equal(t, configured, cfg.Auth.Jwt.PrivateKey)

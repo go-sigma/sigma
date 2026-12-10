@@ -43,10 +43,10 @@ type gcRepository struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	tagRepository        reporegistry.TagRepository
-	daemonRepository     repodaemon.DaemonRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	tagRepository        reporegistry.Tag
+	daemonRepository     repodaemon.Daemon
 	locker               lock.Locker
 }
 
@@ -113,7 +113,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemonRepository repodaemon.DaemonRepository, repositoryRepository reporegistry.RepositoryRepository, namespaceID string, before int64) error {
+func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, namespaceID string, before int64) error {
 	var curIndex string
 	for {
 		repositories, err := repositoryRepository.FindDeletableWithCursor(ctx, namespaceID, before, curIndex, int64(g.config.Daemon.GC.BatchSize))
@@ -126,12 +126,12 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemon
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
 				// Mark the namespace dirty first: the push path locks namespace
 				// then repository, so doing the reverse here can deadlock.
-				if err := reponamespace.NewNamespaceRepository(tx).UpdateByID(ctx, namespaceID, map[string]any{
+				if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, namespaceID, map[string]any{
 					"size_dirty": true,
 				}); err != nil {
 					return err
 				}
-				return reporegistry.NewRepositoryRepository(tx).DeleteByID(ctx, repositoryObj.ID)
+				return reporegistry.NewRepository(tx).DeleteByID(ctx, repositoryObj.ID)
 			})
 			if deleteErr != nil {
 				record.Status = enums.GcRecordStatusFailed

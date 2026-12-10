@@ -29,15 +29,15 @@ import (
 )
 
 func TestNewOverviewRepository(t *testing.T) {
-	require.NotNil(t, repooverview.NewOverviewRepository())
-	require.NotNil(t, repooverview.NewOverviewRepository(query.Q))
+	require.NotNil(t, repooverview.NewOverview())
+	require.NotNil(t, repooverview.NewOverview(query.Q))
 }
 
 func TestOverviewRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	overviewRepository := repooverview.NewOverviewRepository()
+	overviewRepository := repooverview.NewOverview()
 
 	userID := uuid.NewV7String()
 	otherUserID := uuid.NewV7String()
@@ -143,7 +143,7 @@ func TestOverviewRepositorySumBlobSize(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	overviewRepository := repooverview.NewOverviewRepository()
+	overviewRepository := repooverview.NewOverview()
 
 	userID := uuid.NewV7String()
 	managed := &models.Namespace{ID: uuid.NewV7String(), Name: "managed-blobs", Visibility: enums.VisibilityPrivate}

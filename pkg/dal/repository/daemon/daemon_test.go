@@ -30,15 +30,15 @@ import (
 )
 
 func TestNewDaemonRepository(t *testing.T) {
-	require.NotNil(t, repodaemon.NewDaemonRepository())
-	require.NotNil(t, repodaemon.NewDaemonRepository(query.Q))
+	require.NotNil(t, repodaemon.NewDaemon())
+	require.NotNil(t, repodaemon.NewDaemon(query.Q))
 }
 
 func TestDaemonRepositoryGcFlows(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemonRepository()
+	daemonRepository := repodaemon.NewDaemon()
 	namespaceID := uuid.NewV7String()
 	cronRule := "0 0 * * *"
 	nextTrigger := int64(100)
@@ -100,7 +100,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemonRepository()
+	daemonRepository := repodaemon.NewDaemon()
 	db := query.Q.UnderlyingDB().WithContext(ctx)
 	task := &models.GcStorageDeletionTask{
 		ID:           uuid.NewV7String(),
@@ -156,7 +156,7 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemonRepository()
+	daemonRepository := repodaemon.NewDaemon()
 	db := query.Q.UnderlyingDB().WithContext(ctx)
 
 	now := time.Now()

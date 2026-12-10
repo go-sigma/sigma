@@ -60,7 +60,7 @@ type service struct {
 	dig.In
 
 	Config      *config.Configuration
-	RepoUser    repouser.UserRepository
+	RepoUser    repouser.User
 	SvcToken    token.Service
 	SvcPassword password.Service
 }
@@ -237,7 +237,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				userInfo.Username = fmt.Sprintf("%s-%s", userInfo.Username, uuid.NewV7String())
 			}
 			err = query.Q.Transaction(func(tx *query.Query) error {
-				txUserRepository := repouser.NewUserRepository(tx)
+				txUserRepository := repouser.NewUser(tx)
 				userSignedObj = &models.User{
 					ID:       uuid.NewV7String(),
 					Username: userInfo.Username,
@@ -267,7 +267,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 			}
 		} else {
 			err = query.Q.Transaction(func(tx *query.Query) error {
-				txUserRepository := repouser.NewUserRepository(tx)
+				txUserRepository := repouser.NewUser(tx)
 				user3rdPartyObj = &models.User3rdParty{
 					ID:        uuid.NewV7String(),
 					Provider:  provider,

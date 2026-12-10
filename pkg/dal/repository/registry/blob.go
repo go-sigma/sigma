@@ -27,10 +27,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 )
 
-//go:generate go tool mockgen -destination=mocks/blob_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry BlobRepository
+//go:generate go tool mockgen -destination=mocks/blob_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Blob
 
-// BlobRepository defines blob repository operations
-type BlobRepository interface {
+// Blob defines blob repository operations
+type Blob interface {
 	// Create creates a new blob
 	Create(ctx context.Context, blob *models.Blob) error
 	// UploadCreate creates a new blob upload
@@ -66,14 +66,14 @@ type BlobRepository interface {
 	DeleteByID(ctx context.Context, id string) error
 }
 
-var _ BlobRepository = &blobRepository{}
+var _ Blob = &blobRepository{}
 
 type blobRepository struct {
 	tx *query.Query
 }
 
-// NewBlobRepository creates a new blob repository with the optional query transaction
-func NewBlobRepository(txs ...*query.Query) BlobRepository {
+// NewBlob creates a new blob repository with the optional query transaction
+func NewBlob(txs ...*query.Query) Blob {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

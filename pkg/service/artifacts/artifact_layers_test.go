@@ -35,9 +35,9 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	// storage keys the manifest by the artifact digest, so the test needs a well formed one.
 	digest := "sha256:" + strings.Repeat("a", 64)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 
 	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
@@ -97,8 +97,8 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 
 func TestGetArtifactLayersReturnsNotFoundForForeignRepository(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
 
 	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
@@ -118,9 +118,9 @@ func TestGetArtifactLayersReturnsNotFoundForForeignRepository(t *testing.T) {
 
 func TestGetArtifactLayersReturnsArtifactNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespaceRepository(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepositoryRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifactRepository(ctrl)
+	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
 
 	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)

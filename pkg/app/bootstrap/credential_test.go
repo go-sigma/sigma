@@ -47,7 +47,7 @@ func TestCredentialBootstrapGeneratesKey(t *testing.T) {
 
 	require.NoError(t, credentialBootstrap(digCon))
 
-	settingRepository := reposetting.NewSettingRepository()
+	settingRepository := reposetting.NewSetting()
 	settingObj, err := settingRepository.Get(t.Context(), consts.SettingCredentialMasterKey)
 	require.NoError(t, err)
 	require.Len(t, settingObj.Val, credential.MinMasterKeyLength)
@@ -80,7 +80,7 @@ func TestCredentialBootstrapWithConfiguredKey(t *testing.T) {
 	require.NoError(t, credentialBootstrap(digCon))
 
 	// A configured key is authoritative: nothing is generated into the settings table.
-	_, err := reposetting.NewSettingRepository().Get(t.Context(), consts.SettingCredentialMasterKey)
+	_, err := reposetting.NewSetting().Get(t.Context(), consts.SettingCredentialMasterKey)
 	require.Error(t, err)
 }
 

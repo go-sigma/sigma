@@ -40,12 +40,12 @@ var _ buildlogger.LogStoreFactory = factory{}
 // New returns a database-backed build log store.
 func (f factory) New() (buildlogger.LogStore, error) {
 	return &database{
-		builderRepository: repobuilder.NewBuilderRepository(),
+		builderRepository: repobuilder.NewBuilder(),
 	}, nil
 }
 
 type database struct {
-	builderRepository repobuilder.BuilderRepository
+	builderRepository repobuilder.Builder
 }
 
 func (d *database) Write(builderID, runnerID string) io.WriteCloser {
@@ -65,7 +65,7 @@ type writer struct {
 	runnerID  string
 	gw        *gzip.Writer
 	data      *bytes.Buffer
-	db        repobuilder.BuilderRepository
+	db        repobuilder.Builder
 }
 
 // Write writes the given bytes to the underlying storage

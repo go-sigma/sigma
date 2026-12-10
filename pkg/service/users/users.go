@@ -69,7 +69,7 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoUser    repouser.UserRepository
+	RepoUser    repouser.User
 	SvcPassword password.Service
 	SvcToken    token.Service
 }
@@ -159,7 +159,7 @@ func (s *service) CreateUser(ctx context.Context, req api.PostUserRequest) error
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUserRepository(tx)
+		userRepository := repouser.NewUser(tx)
 		if userObj.Role == enums.UserRoleAdmin {
 			userObj.NamespaceLimit = 0
 		}
@@ -208,7 +208,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 		updates[query.User.NamespaceLimit.ColumnName().String()] = req.NamespaceLimit
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUserRepository(tx)
+		repoUser := repouser.NewUser(tx)
 		err = repoUser.UpdateByID(ctx, userObj.ID, updates)
 		if err != nil {
 			slog.Error("update user failed", "err", err)
@@ -292,7 +292,7 @@ func (s *service) RecoverPassword(ctx context.Context, req api.PostUserRecoverPa
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUserRepository(tx)
+		repoUser := repouser.NewUser(tx)
 		err = repoUser.CreateRecoverCode(ctx, &models.UserRecoverCode{
 			ID:     uuid.NewV7String(),
 			UserID: user.ID,
@@ -318,7 +318,7 @@ func (s *service) RecoverPasswordReset(ctx context.Context, req api.PostUserReco
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUserRepository(tx)
+		repoUser := repouser.NewUser(tx)
 		err = repoUser.DeleteRecoverCode(ctx, userObj.ID)
 		if err != nil {
 			slog.Error("delete recover code failed", "err", err, "code", req.Code)
@@ -347,7 +347,7 @@ func (s *service) ResetPassword(ctx context.Context, userID string, password str
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUserRepository(tx)
+		userRepository := repouser.NewUser(tx)
 		err = userRepository.UpdateByID(ctx, userID, map[string]any{
 			query.User.Password.ColumnName().String(): pwdHash,
 		})
@@ -368,7 +368,7 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 		updates[query.User.Email.ColumnName().String()] = ptr.To(req.Email)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUserRepository(tx)
+		userRepository := repouser.NewUser(tx)
 		err := userRepository.UpdateByID(ctx, userID, updates)
 		if err != nil {
 			slog.Error("update user failed", "err", err)
@@ -380,7 +380,7 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 
 func (s *service) SelfResetPassword(ctx context.Context, userID string, password string) error {
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUserRepository(tx)
+		userRepository := repouser.NewUser(tx)
 		pwdHash, err := s.SvcPassword.Hash(password)
 		if err != nil {
 			slog.Error("hash password failed", "err", err)

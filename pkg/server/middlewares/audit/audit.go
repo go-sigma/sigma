@@ -37,7 +37,7 @@ type Skipper func(c *gin.Context) bool
 type Config struct {
 	Skipper         Skipper
 	RecordListGet   bool
-	AuditRepository repoaudit.AuditRepository
+	AuditRepository repoaudit.Audit
 }
 
 var listGetRoutes = map[string]struct{}{

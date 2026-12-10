@@ -83,7 +83,7 @@ func Initialize(config *config.Configuration) error {
 	if err != nil {
 		return err
 	}
-	coordinator := build.NewCoordinator(repobuilder.NewBuilderRepository(), buildlogger.LogStoreDriver)
+	coordinator := build.NewCoordinator(repobuilder.NewBuilder(), buildlogger.LogStoreDriver)
 	Driver, err = factory.New(config, coordinator)
 	if err != nil {
 		return err
@@ -97,7 +97,7 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 
 	ctx := context.Background()
 
-	userRepository := repouser.NewUserRepository()
+	userRepository := repouser.NewUser()
 	userObj, err := userRepository.GetByUsername(ctx, consts.UserInternal)
 	if err != nil {
 		return nil, err
@@ -117,7 +117,7 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 		builderConfig.BuildkitInsecureRegistries = append(builderConfig.BuildkitInsecureRegistries, fmt.Sprintf("%s@http", after))
 	}
 
-	settingRepository := reposetting.NewSettingRepository()
+	settingRepository := reposetting.NewSetting()
 	privateKey, err := settingRepository.Get(ctx, consts.SettingSignPrivateKey)
 	if err != nil {
 		return nil, err

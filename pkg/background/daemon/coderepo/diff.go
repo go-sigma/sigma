@@ -121,7 +121,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		codeRepositoryRepository := repocoderepo.NewCodeRepositoryRepository(tx)
+		codeRepositoryRepository := repocoderepo.NewCodeRepository(tx)
 		if len(needInsertRepos) > 0 {
 			err := codeRepositoryRepository.CreateInBatches(ctx, needInsertRepos)
 			if err != nil {

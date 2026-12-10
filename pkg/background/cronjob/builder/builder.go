@@ -60,7 +60,7 @@ func init() {
 type builderParams struct {
 	dig.In
 
-	BuilderRepository repobuilder.BuilderRepository
+	BuilderRepository repobuilder.Builder
 	Producer          workq.Producer
 	Locker            lock.Locker
 }
@@ -83,7 +83,7 @@ func builderJob(digCon *dig.Container) error {
 }
 
 type builderRunner struct {
-	builderRepository repobuilder.BuilderRepository
+	builderRepository repobuilder.Builder
 	producer          workq.Producer
 	locker            lock.Locker
 }
@@ -130,7 +130,7 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 
 	var runnerID string
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		builderRepository := repobuilder.NewBuilderRepository(tx)
+		builderRepository := repobuilder.NewBuilder(tx)
 		claimed, err := builderRepository.ClaimNextTrigger(ctx, builderObj.ID, scanTime, nextTrigger)
 		if err != nil {
 			return err

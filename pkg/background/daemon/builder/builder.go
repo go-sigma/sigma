@@ -50,8 +50,8 @@ type params struct {
 	dig.In
 
 	HandlerRegistry      workq.HandlerRegistry
-	BuilderRepository    repobuilder.BuilderRepository
-	RepositoryRepository reporegistry.RepositoryRepository
+	BuilderRepository    repobuilder.Builder
+	RepositoryRepository reporegistry.Repository
 }
 
 // Initialize initializes the builder daemon, which is used to build the image.
@@ -83,8 +83,8 @@ func builderRunner(p params) func(ctx context.Context, data []byte) error {
 }
 
 type taskRunner struct {
-	builderRepository    repobuilder.BuilderRepository
-	repositoryRepository reporegistry.RepositoryRepository
+	builderRepository    repobuilder.Builder
+	repositoryRepository reporegistry.Repository
 }
 
 func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) error {

@@ -44,12 +44,12 @@ type gcTag struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.NamespaceRepository
-	repositoryRepository reporegistry.RepositoryRepository
-	tagRepository        reporegistry.TagRepository
-	artifactRepository   reporegistry.ArtifactRepository
-	blobRepository       reporegistry.BlobRepository
-	daemonRepository     repodaemon.DaemonRepository
+	namespaceRepository  reponamespace.Namespace
+	repositoryRepository reporegistry.Repository
+	tagRepository        reporegistry.Tag
+	artifactRepository   reporegistry.Artifact
+	blobRepository       reporegistry.Blob
+	daemonRepository     repodaemon.Daemon
 	locker               lock.Locker
 }
 
@@ -129,7 +129,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcTag) deleteTagsInNamespace(ctx context.Context, daemonRepository repodaemon.DaemonRepository, repositoryRepository reporegistry.RepositoryRepository, tagRepository reporegistry.TagRepository, namespaceID string, pattern *regexp.Regexp) error {
+func (g *gcTag) deleteTagsInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, tagRepository reporegistry.Tag, namespaceID string, pattern *regexp.Regexp) error {
 	var repositoryCurIndex string
 	for {
 		repositories, err := repositoryRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
@@ -148,7 +148,7 @@ func (g *gcTag) deleteTagsInNamespace(ctx context.Context, daemonRepository repo
 	}
 }
 
-func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository repodaemon.DaemonRepository, tagRepository reporegistry.TagRepository, namespaceID, repositoryID string, pattern *regexp.Regexp) error {
+func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository repodaemon.Daemon, tagRepository reporegistry.Tag, namespaceID, repositoryID string, pattern *regexp.Regexp) error {
 	var tagCurIndex string
 	for {
 		var tags []*models.Tag
@@ -170,7 +170,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository rep
 			}
 			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: tagObj.Name, Status: enums.GcRecordStatusSuccess}
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
-				return reporegistry.NewTagRepository(tx).DeleteByID(ctx, tagObj.ID)
+				return reporegistry.NewTag(tx).DeleteByID(ctx, tagObj.ID)
 			})
 			if deleteErr != nil {
 				record.Status = enums.GcRecordStatusFailed

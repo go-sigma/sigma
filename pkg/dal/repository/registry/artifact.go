@@ -33,10 +33,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/artifact_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry ArtifactRepository
+//go:generate go tool mockgen -destination=mocks/artifact_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Artifact
 
-// ArtifactRepository defines artifact repository operations
-type ArtifactRepository interface {
+// Artifact defines artifact repository operations
+type Artifact interface {
 	// Create creates a new artifact and ignores conflicts
 	Create(ctx context.Context, artifact *models.Artifact) error
 	// FindWithLastPull finds artifacts older than the given pull or update time with cursor pagination
@@ -103,8 +103,8 @@ type artifactRepository struct {
 	tx *query.Query
 }
 
-// NewArtifactRepository creates a new artifact repository with the optional query transaction
-func NewArtifactRepository(txs ...*query.Query) ArtifactRepository {
+// NewArtifact creates a new artifact repository with the optional query transaction
+func NewArtifact(txs ...*query.Query) Artifact {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]
@@ -473,12 +473,12 @@ func (s *artifactRepository) UpdateVulnerability(ctx context.Context, artifactID
 
 // GetNamespaceSize gets the total distinct blob size attributed to the specified namespace
 func (s *artifactRepository) GetNamespaceSize(ctx context.Context, namespaceID string) (int64, error) {
-	return NewBlobAttributionRepository(s.tx).SumByScope(ctx, ScopeTypeNamespace, namespaceID)
+	return NewBlobAttribution(s.tx).SumByScope(ctx, ScopeTypeNamespace, namespaceID)
 }
 
 // GetRepositorySize gets the total distinct blob size attributed to the specified repository
 func (s *artifactRepository) GetRepositorySize(ctx context.Context, repositoryID string) (int64, error) {
-	return NewBlobAttributionRepository(s.tx).SumByScope(ctx, ScopeTypeRepository, repositoryID)
+	return NewBlobAttribution(s.tx).SumByScope(ctx, ScopeTypeRepository, repositoryID)
 }
 
 // GetReferrers gets artifacts that refer to the specified subject digest.

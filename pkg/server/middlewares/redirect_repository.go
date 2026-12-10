@@ -43,7 +43,7 @@ func RedirectRepository(config *config.Configuration) gin.HandlerFunc {
 			if strings.Contains(repoName, ":") {
 				repoName = strings.SplitN(repoName, ":", 2)[0]
 			}
-			repositoryObj, err := reporegistry.NewRepositoryRepository().GetByName(ctx, repoName)
+			repositoryObj, err := reporegistry.NewRepository().GetByName(ctx, repoName)
 			if err != nil {
 				slog.Error("get repository by name failed", "err", err, "repository", repoName)
 				c.Next()

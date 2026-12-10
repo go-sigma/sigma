@@ -28,7 +28,7 @@ import (
 func TestBlobAttributionRepository(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	attributionRepository := reporegistry.NewBlobAttributionRepository()
+	attributionRepository := reporegistry.NewBlobAttribution()
 
 	blobOne := &models.Blob{
 		ID:          uuid.NewV7String(),

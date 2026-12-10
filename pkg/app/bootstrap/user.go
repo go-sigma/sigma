@@ -40,7 +40,7 @@ type initUserParams struct {
 
 	Config         *config.Configuration
 	PasswordSvc    svcpassword.Service
-	UserRepository repouser.UserRepository
+	UserRepository repouser.User
 }
 
 const (
@@ -164,7 +164,7 @@ func initUserWithParams(params initUserParams) error {
 
 // ensureUser creates user unless another replica created the same username
 // first, and reports whether this replica performed the insert.
-func ensureUser(ctx context.Context, userRepository repouser.UserRepository, user *models.User) (bool, error) {
+func ensureUser(ctx context.Context, userRepository repouser.User, user *models.User) (bool, error) {
 	_, err := userRepository.GetByUsername(ctx, user.Username)
 	if err == nil {
 		return false, nil

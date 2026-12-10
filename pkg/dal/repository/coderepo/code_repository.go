@@ -29,10 +29,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/code_repository_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/coderepo CodeRepositoryRepository
+//go:generate go tool mockgen -destination=mocks/code_repository_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/coderepo CodeRepository
 
-// CodeRepositoryRepository defines code repository operations
-type CodeRepositoryRepository interface {
+// CodeRepository defines code repository operations
+type CodeRepository interface {
 	// CreateInBatches creates code repository records in batches
 	CreateInBatches(ctx context.Context, codeRepositories []*models.CodeRepository) error
 	// CreateOwnersInBatches creates code repository owner records in batches
@@ -67,8 +67,8 @@ type codeRepositoryRepository struct {
 	tx *query.Query
 }
 
-// NewCodeRepositoryRepository creates a new code repository repository with the optional query transaction
-func NewCodeRepositoryRepository(txs ...*query.Query) CodeRepositoryRepository {
+// NewCodeRepository creates a new code repository repository with the optional query transaction
+func NewCodeRepository(txs ...*query.Query) CodeRepository {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

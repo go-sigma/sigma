@@ -24,10 +24,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 )
 
-//go:generate go tool mockgen -destination=mocks/overview_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/overview OverviewRepository
+//go:generate go tool mockgen -destination=mocks/overview_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/overview Overview
 
-// OverviewRepository aggregates the cross domain queries of the home dashboard.
-type OverviewRepository interface {
+// Overview aggregates the cross domain queries of the home dashboard.
+type Overview interface {
 	// ListManagedNamespaceIDs returns the namespaces the user can manage, which are the
 	// namespaces the user is a manager or an admin of.
 	ListManagedNamespaceIDs(ctx context.Context, userID string) ([]string, error)
@@ -57,8 +57,8 @@ type overviewRepository struct {
 	tx *query.Query
 }
 
-// NewOverviewRepository creates a new overview repository with the optional query transaction
-func NewOverviewRepository(txs ...*query.Query) OverviewRepository {
+// NewOverview creates a new overview repository with the optional query transaction
+func NewOverview(txs ...*query.Query) Overview {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

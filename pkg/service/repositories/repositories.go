@@ -63,9 +63,9 @@ type service struct {
 	dig.In
 
 	Config       *config.Configuration
-	RepoNs       reponamespace.NamespaceRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	RepoBuilder  repobuilder.BuilderRepository
+	RepoNs       reponamespace.Namespace
+	RepoRegistry reporegistry.Repository
+	RepoBuilder  repobuilder.Builder
 	Producer     workq.Producer
 }
 
@@ -108,7 +108,7 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 		SizeLimit:   ptr.To(req.SizeLimit),
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoRegistry := reporegistry.NewRepositoryRepository(tx)
+		repoRegistry := reporegistry.NewRepository(tx)
 		if checkErr := s.checkRepositoryQuota(ctx, tx, namespaceObj.ID); checkErr != nil {
 			slog.Error("check repository quota failed", "err", checkErr, "namespace_id", namespaceObj.ID)
 			return checkErr
@@ -254,10 +254,10 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoRegistry := reporegistry.NewRepositoryRepository(tx)
+		repoRegistry := reporegistry.NewRepository(tx)
 		// Mark the namespace dirty first: the push path locks namespace then
 		// repository, so doing the reverse here can deadlock.
-		if err := reponamespace.NewNamespaceRepository(tx).UpdateByID(ctx, namespaceObj.ID, map[string]any{
+		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, namespaceObj.ID, map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Mark namespace size dirty failed: %v", err))

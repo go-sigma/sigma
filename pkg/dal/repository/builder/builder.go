@@ -29,10 +29,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/builder_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/builder BuilderRepository
+//go:generate go tool mockgen -destination=mocks/builder_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/builder Builder
 
-// BuilderRepository defines builder repository operations
-type BuilderRepository interface {
+// Builder defines builder repository operations
+type Builder interface {
 	// Create creates a new builder
 	Create(ctx context.Context, builder *models.Builder) error
 	// Update updates the builder with the specified ID
@@ -63,8 +63,8 @@ type builderRepository struct {
 	tx *query.Query
 }
 
-// NewBuilderRepository creates a new builder repository with the optional query transaction
-func NewBuilderRepository(txs ...*query.Query) BuilderRepository {
+// NewBuilder creates a new builder repository with the optional query transaction
+func NewBuilder(txs ...*query.Query) Builder {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

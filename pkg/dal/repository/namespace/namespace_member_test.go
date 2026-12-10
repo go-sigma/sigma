@@ -32,8 +32,8 @@ func TestNamespaceMemberRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespaceRepository()
-	memberRepository := reponamespace.NewNamespaceMemberRepository()
+	namespaceRepository := reponamespace.NewNamespace()
+	memberRepository := reponamespace.NewNamespaceMember()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "member-user"}
 	otherUserObj := &models.User{ID: uuid.NewV7String(), Username: "other-user"}
 	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "member-ns"}

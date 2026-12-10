@@ -31,9 +31,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-//go:generate go tool mockgen -destination=mocks/daemon_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/daemon DaemonRepository
+//go:generate go tool mockgen -destination=mocks/daemon_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/daemon Daemon
 
-type DaemonRepository interface {
+// Daemon defines daemon repository operations
+type Daemon interface {
 	GetGcRule(context.Context, enums.Daemon, *string) (*models.DaemonGcRule, error)
 	CreateGcRule(context.Context, *models.DaemonGcRule) error
 	UpdateGcRule(context.Context, string, map[string]any) error
@@ -52,7 +53,7 @@ type DaemonRepository interface {
 
 type daemonRepository struct{ tx *query.Query }
 
-func NewDaemonRepository(txs ...*query.Query) DaemonRepository {
+func NewDaemon(txs ...*query.Query) Daemon {
 	tx := query.Q
 	if len(txs) > 0 {
 		tx = txs[0]

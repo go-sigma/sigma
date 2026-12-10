@@ -72,9 +72,9 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoBuilder   repobuilder.BuilderRepository
-	RepoRegistry  reporegistry.RepositoryRepository
-	RepoCode      repocoderepo.CodeRepositoryRepository
+	RepoBuilder   repobuilder.Builder
+	RepoRegistry  reporegistry.Repository
+	RepoCode      repocoderepo.CodeRepository
 	Producer      workq.Producer
 	SvcCredential svccredential.Service
 }
@@ -261,7 +261,7 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 		builderObj.ScmToken = credentialObj.Token
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoBuilder := repobuilder.NewBuilderRepository(tx)
+		repoBuilder := repobuilder.NewBuilder(tx)
 		err = repoBuilder.Create(ctx, builderObj)
 		if err != nil {
 			slog.Error("create builder for repository failed", "err", err, "id", req.RepositoryID)
@@ -332,7 +332,7 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		updates[query.Builder.ScmSshKey.ColumnName().String()] = credentialObj.SshKey
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		builderRepository := repobuilder.NewBuilderRepository(tx)
+		builderRepository := repobuilder.NewBuilder(tx)
 		err = builderRepository.Update(ctx, builderID, updates)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -425,7 +425,7 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 
 	var runnerObj *models.BuilderRunner
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoBuilder := repobuilder.NewBuilderRepository(tx)
+		repoBuilder := repobuilder.NewBuilder(tx)
 		runnerObj = &models.BuilderRunner{
 			ID:          uuid.NewV7String(),
 			BuilderID:   req.BuilderID,
@@ -482,7 +482,7 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 
 	var newRunnerObj *models.BuilderRunner
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		repoBuilder := repobuilder.NewBuilderRepository(tx)
+		repoBuilder := repobuilder.NewBuilder(tx)
 		newRunnerObj = &models.BuilderRunner{
 			ID:          uuid.NewV7String(),
 			BuilderID:   req.BuilderID,
@@ -564,7 +564,7 @@ func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
-		repoBuilder := repobuilder.NewBuilderRepository(tx)
+		repoBuilder := repobuilder.NewBuilder(tx)
 		err = repoBuilder.UpdateRunner(ctx, req.BuilderID, req.RunnerID, map[string]any{
 			query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusStopping,
 		})

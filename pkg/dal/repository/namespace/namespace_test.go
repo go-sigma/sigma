@@ -30,15 +30,15 @@ import (
 )
 
 func TestNewNamespaceRepository(t *testing.T) {
-	require.NotNil(t, reponamespace.NewNamespaceRepository())
-	require.NotNil(t, reponamespace.NewNamespaceRepository(query.Q))
+	require.NotNil(t, reponamespace.NewNamespace())
+	require.NotNil(t, reponamespace.NewNamespace(query.Q))
 }
 
 func TestNamespaceRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespaceRepository()
+	namespaceRepository := reponamespace.NewNamespace()
 	description := "updated"
 	nameFilter := "test"
 	namespaceObj := &models.Namespace{
@@ -82,7 +82,7 @@ func TestNamespaceRepositoryQuota(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespaceRepository()
+	namespaceRepository := reponamespace.NewNamespace()
 	namespaceObj := &models.Namespace{
 		ID:   uuid.NewV7String(),
 		Name: "quota",
@@ -102,7 +102,7 @@ func TestNamespaceRepositorySizeDirty(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespaceRepository()
+	namespaceRepository := reponamespace.NewNamespace()
 	namespaceObj := &models.Namespace{
 		ID:        uuid.NewV7String(),
 		Name:      "size",
@@ -147,8 +147,8 @@ func TestNamespaceRepositoryListWithAuth(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespaceRepository()
-	memberRepository := reponamespace.NewNamespaceMemberRepository()
+	namespaceRepository := reponamespace.NewNamespace()
+	memberRepository := reponamespace.NewNamespaceMember()
 	normalUser := &models.User{ID: uuid.NewV7String(), Username: "normal", Role: enums.UserRoleUser}
 	adminUser := &models.User{ID: uuid.NewV7String(), Username: "admin", Role: enums.UserRoleAdmin}
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(normalUser))

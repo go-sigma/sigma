@@ -49,9 +49,9 @@ type Service interface {
 type service struct {
 	dig.In
 
-	RepoNs       reponamespace.NamespaceRepository
-	RepoRegistry reporegistry.RepositoryRepository
-	RepoArtifact reporegistry.ArtifactRepository
+	RepoNs       reponamespace.Namespace
+	RepoRegistry reporegistry.Repository
+	RepoArtifact reporegistry.Artifact
 	Storage      storage.StorageDriver
 }
 

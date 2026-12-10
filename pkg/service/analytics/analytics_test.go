@@ -159,7 +159,7 @@ func newTestService(t *testing.T, repo *fakeAnalyticsRepository, backend string,
 			},
 		}
 	}))
-	require.NoError(t, digCon.Provide(func() repoanalytics.AnalyticsRepository {
+	require.NoError(t, digCon.Provide(func() repoanalytics.Analytics {
 		return repo
 	}))
 	require.NoError(t, digCon.Provide(func() counter.Counter {

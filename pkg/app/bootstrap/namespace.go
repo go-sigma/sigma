@@ -33,7 +33,7 @@ type initNamespacesParams struct {
 	dig.In
 
 	Config              *config.Configuration
-	NamespaceRepository reponamespace.NamespaceRepository
+	NamespaceRepository reponamespace.Namespace
 }
 
 func initNamespaces(digCon *dig.Container) error {
@@ -54,7 +54,7 @@ func initNamespacesWithParams(params initNamespacesParams) error {
 	return nil
 }
 
-func initNamespace(ctx context.Context, namespaceRepository reponamespace.NamespaceRepository, item config.ConfigurationNamespaceInit) error {
+func initNamespace(ctx context.Context, namespaceRepository reponamespace.Namespace, item config.ConfigurationNamespaceInit) error {
 	_, err := namespaceRepository.GetByName(ctx, item.Name)
 	if err == nil {
 		return nil

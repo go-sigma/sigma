@@ -44,7 +44,7 @@ type credentialParams struct {
 	dig.In
 
 	Config            *config.Configuration
-	SettingRepository reposetting.SettingRepository
+	SettingRepository reposetting.Setting
 	Locker            lock.Locker
 }
 
@@ -96,7 +96,7 @@ func credentialWithParams(params credentialParams) error {
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		txSettingRepository := reposetting.NewSettingRepository(tx)
+		txSettingRepository := reposetting.NewSetting(tx)
 		return txSettingRepository.Create(ctx, consts.SettingCredentialMasterKey, key)
 	})
 	if err != nil {
