@@ -159,11 +159,11 @@ func (s *service) CreateUser(ctx context.Context, req api.PostUserRequest) error
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUser(tx)
+		repoUser := repouser.NewUser(tx)
 		if userObj.Role == enums.UserRoleAdmin {
 			userObj.NamespaceLimit = 0
 		}
-		err = userRepository.Create(ctx, &userObj)
+		err = repoUser.Create(ctx, &userObj)
 		if err != nil {
 			slog.Error("create user failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
@@ -347,8 +347,8 @@ func (s *service) ResetPassword(ctx context.Context, userID string, password str
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUser(tx)
-		err = userRepository.UpdateByID(ctx, userID, map[string]any{
+		repoUser := repouser.NewUser(tx)
+		err = repoUser.UpdateByID(ctx, userID, map[string]any{
 			query.User.Password.ColumnName().String(): pwdHash,
 		})
 		if err != nil {
@@ -368,8 +368,8 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 		updates[query.User.Email.ColumnName().String()] = ptr.To(req.Email)
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUser(tx)
-		err := userRepository.UpdateByID(ctx, userID, updates)
+		repoUser := repouser.NewUser(tx)
+		err := repoUser.UpdateByID(ctx, userID, updates)
 		if err != nil {
 			slog.Error("update user failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
@@ -380,13 +380,13 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 
 func (s *service) SelfResetPassword(ctx context.Context, userID string, password string) error {
 	return query.Q.Transaction(func(tx *query.Query) error {
-		userRepository := repouser.NewUser(tx)
+		repoUser := repouser.NewUser(tx)
 		pwdHash, err := s.SvcPassword.Hash(password)
 		if err != nil {
 			slog.Error("hash password failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 		}
-		err = userRepository.UpdateByID(ctx, userID, map[string]any{
+		err = repoUser.UpdateByID(ctx, userID, map[string]any{
 			query.User.Password.ColumnName().String():               pwdHash,
 			query.User.PasswordChangeRequired.ColumnName().String(): false,
 		})

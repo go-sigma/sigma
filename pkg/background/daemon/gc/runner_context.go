@@ -28,19 +28,19 @@ import (
 )
 
 type runnerContext struct {
-	ctx              context.Context
-	runnerID         string
-	startedAt        time.Time
-	daemonRepository repodaemon.Daemon
-	producer         workq.Producer
+	ctx        context.Context
+	runnerID   string
+	startedAt  time.Time
+	repoDaemon repodaemon.Daemon
+	producer   workq.Producer
 }
 
-func newRunnerContext(ctx context.Context, runnerID string, daemonRepository repodaemon.Daemon, producer workq.Producer) *runnerContext {
+func newRunnerContext(ctx context.Context, runnerID string, repoDaemon repodaemon.Daemon, producer workq.Producer) *runnerContext {
 	return &runnerContext{
-		ctx:              ctx,
-		runnerID:         runnerID,
-		daemonRepository: daemonRepository,
-		producer:         producer,
+		ctx:        ctx,
+		runnerID:   runnerID,
+		repoDaemon: repoDaemon,
+		producer:   producer,
 	}
 }
 
@@ -100,7 +100,7 @@ func (r *runnerContext) emitWebhook(meta api.WebhookPayload, obj any) {
 }
 
 func (r *runnerContext) update(updates map[string]any) error {
-	return r.daemonRepository.UpdateGcRunner(r.ctx, r.runnerID, updates)
+	return r.repoDaemon.UpdateGcRunner(r.ctx, r.runnerID, updates)
 }
 
 func acquireRuleLock(ctx context.Context, lockerClient lock.Locker, configLockExpire, configLockWaitTimeout time.Duration, daemon enums.Daemon, ruleID string) (context.Context, context.CancelFunc, error) {

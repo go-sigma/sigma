@@ -31,8 +31,7 @@ import (
 // provider. Branches are not synced: they are fetched from the provider when a build form
 // needs them, which keeps a sync from making one API call per repository.
 func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3rdParty, newRepos []*models.CodeRepository) error {
-	codeRepositoryRepository := cr.codeRepositoryRepository
-	oldRepos, err := codeRepositoryRepository.ListAll(ctx, user3rdPartyObj.ID)
+	oldRepos, err := cr.repoCodeRepository.ListAll(ctx, user3rdPartyObj.ID)
 	if err != nil {
 		slog.Error("list all old repositories failed", "err", err)
 		return fmt.Errorf("list all old repositories failed: %v", err)
@@ -68,7 +67,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 		}
 	}
 
-	oldOwners, err := codeRepositoryRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	oldOwners, err := cr.repoCodeRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
 	if err != nil {
 		slog.Error("list all old repository owners failed", "err", err)
 		return fmt.Errorf("list all old repository owners failed: %v", err)
@@ -121,16 +120,16 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		codeRepositoryRepository := repocoderepo.NewCodeRepository(tx)
+		repoCodeRepository := repocoderepo.NewCodeRepository(tx)
 		if len(needInsertRepos) > 0 {
-			err := codeRepositoryRepository.CreateInBatches(ctx, needInsertRepos)
+			err := repoCodeRepository.CreateInBatches(ctx, needInsertRepos)
 			if err != nil {
 				slog.Error("create new repositories failed", "err", err)
 				return fmt.Errorf("create new repositories failed: %v", err)
 			}
 		}
 		if len(needUpdateRepos) > 0 {
-			err := codeRepositoryRepository.UpdateInBatches(ctx, needUpdateRepos)
+			err := repoCodeRepository.UpdateInBatches(ctx, needUpdateRepos)
 			if err != nil {
 				slog.Error("update new repositories failed", "err", err)
 				return fmt.Errorf("update new repositories failed: %v", err)
@@ -141,21 +140,21 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 			for _, r := range needDelRepos {
 				needDelRepoIDs = append(needDelRepoIDs, r.ID)
 			}
-			err := codeRepositoryRepository.DeleteInBatches(ctx, needDelRepoIDs)
+			err := repoCodeRepository.DeleteInBatches(ctx, needDelRepoIDs)
 			if err != nil {
 				slog.Error("delete old repositories failed", "err", err)
 				return fmt.Errorf("delete old repositories failed: %v", err)
 			}
 		}
 		if len(needInsertOwners) > 0 {
-			err := codeRepositoryRepository.CreateOwnersInBatches(ctx, needInsertOwners)
+			err := repoCodeRepository.CreateOwnersInBatches(ctx, needInsertOwners)
 			if err != nil {
 				slog.Error("create new code repository owners failed", "err", err)
 				return fmt.Errorf("create new code repository owner failed: %v", err)
 			}
 		}
 		if len(needUpdateOwners) > 0 {
-			err := codeRepositoryRepository.UpdateOwnersInBatches(ctx, needUpdateOwners)
+			err := repoCodeRepository.UpdateOwnersInBatches(ctx, needUpdateOwners)
 			if err != nil {
 				slog.Error("update new code repository owners failed", "err", err)
 				return fmt.Errorf("update new code repository owner failed: %v", err)
@@ -166,7 +165,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 			for _, r := range needDelOwners {
 				needDelRepoOwnerIDs = append(needDelRepoOwnerIDs, r.ID)
 			}
-			err := codeRepositoryRepository.DeleteOwnerInBatches(ctx, needDelRepoOwnerIDs)
+			err := repoCodeRepository.DeleteOwnerInBatches(ctx, needDelRepoOwnerIDs)
 			if err != nil {
 				slog.Error("delete old code repository owners failed", "err", err)
 				return fmt.Errorf("delete old code repository owners failed: %v", err)

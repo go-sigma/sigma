@@ -35,16 +35,16 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	// storage keys the manifest by the artifact digest, so the test needs a well formed one.
 	digest := "sha256:" + strings.Repeat("a", 64)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
-	repositoryRepository.EXPECT().Get(gomock.Any(), "repository-1").
+	repoRepository.EXPECT().Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1", Name: "alpine"}, nil)
-	artifactRepository.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", digest).
+	repoArtifact.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", digest).
 		Return(&models.Artifact{
 			ID:          "artifact-1",
 			Digest:      digest,
@@ -73,9 +73,9 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 		}`)), nil)
 
 	layers, err := (&service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
-		RepoArtifact: artifactRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoArtifact: repoArtifact,
 		Storage:      storageDriver,
 	}).GetArtifactLayers(t.Context(), "namespace-1", "repository-1", digest)
 
@@ -97,17 +97,17 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 
 func TestGetArtifactLayersReturnsNotFoundForForeignRepository(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
-	repositoryRepository.EXPECT().Get(gomock.Any(), "repository-1").
+	repoRepository.EXPECT().Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-2", Name: "alpine"}, nil)
 
 	_, err := (&service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
 	}).GetArtifactLayers(t.Context(), "namespace-1", "repository-1", "sha256:digest")
 
 	require.Error(t, err)
@@ -118,21 +118,21 @@ func TestGetArtifactLayersReturnsNotFoundForForeignRepository(t *testing.T) {
 
 func TestGetArtifactLayersReturnsArtifactNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
-	repositoryRepository.EXPECT().Get(gomock.Any(), "repository-1").
+	repoRepository.EXPECT().Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1", Name: "alpine"}, nil)
-	artifactRepository.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
+	repoArtifact.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
 		Return(nil, gorm.ErrRecordNotFound)
 
 	_, err := (&service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
-		RepoArtifact: artifactRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoArtifact: repoArtifact,
 	}).GetArtifactLayers(t.Context(), "namespace-1", "repository-1", "sha256:digest")
 
 	require.Error(t, err)

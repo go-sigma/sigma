@@ -73,10 +73,10 @@ package manifest
 
 // 	h := &handler{
 // 		authService:       authz.NewAuthorizer(nil, nil, nil, nil, nil),
-// 		namespaceRepository:  reponamespace.NewNamespace(),
-// 		repositoryRepository: reporegistry.NewRepository(),
-// 		tagRepository:        reporegistry.NewTag(),
-// 		artifactRepository:   reporegistry.NewArtifact(),
+// 		repoNamespace:  reponamespace.NewNamespace(),
+// 		repoRepository: reporegistry.NewRepository(),
+// 		repoTag:        reporegistry.NewTag(),
+// 		repoArtifact:   reporegistry.NewArtifact(),
 // 	}
 
 // 	// test about delete tag

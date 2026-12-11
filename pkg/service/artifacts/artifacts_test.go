@@ -29,14 +29,14 @@ import (
 
 func TestListArtifacts(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	request := api.ListArtifactRequest{Repository: "sigma/demo"}
 	items := []*models.Artifact{{ID: "artifact-1"}}
 
-	artifactRepository.EXPECT().ListArtifact(gomock.Any(), request).Return(items, nil)
-	artifactRepository.EXPECT().CountArtifact(gomock.Any(), request).Return(int64(1), nil)
+	repoArtifact.EXPECT().ListArtifact(gomock.Any(), request).Return(items, nil)
+	repoArtifact.EXPECT().CountArtifact(gomock.Any(), request).Return(int64(1), nil)
 
-	got, total, err := (&service{RepoArtifact: artifactRepository}).
+	got, total, err := (&service{RepoArtifact: repoArtifact}).
 		ListArtifacts(t.Context(), request)
 	require.NoError(t, err)
 	require.Equal(t, items, got)
@@ -45,16 +45,16 @@ func TestListArtifacts(t *testing.T) {
 
 func TestGetArtifact(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	service := &service{
-		RepoRegistry: repositoryRepository,
-		RepoArtifact: artifactRepository,
+		RepoRegistry: repoRepository,
+		RepoArtifact: repoArtifact,
 	}
-	repositoryRepository.EXPECT().
+	repoRepository.EXPECT().
 		GetByName(gomock.Any(), "sigma/demo").
 		Return(&models.Repository{ID: "repository-1"}, nil)
-	artifactRepository.EXPECT().
+	repoArtifact.EXPECT().
 		GetByDigest(gomock.Any(), "repository-1", "sha256:digest").
 		Return(&models.Artifact{ID: "artifact-1"}, nil)
 
@@ -62,7 +62,7 @@ func TestGetArtifact(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "artifact-1", got.ID)
 
-	repositoryRepository.EXPECT().
+	repoRepository.EXPECT().
 		GetByName(gomock.Any(), "missing").
 		Return(nil, gorm.ErrRecordNotFound)
 	_, err = service.GetArtifact(t.Context(), "missing", "sha256:digest")
@@ -71,12 +71,12 @@ func TestGetArtifact(t *testing.T) {
 
 func TestDeleteArtifactError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
-	artifactRepository.EXPECT().
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
+	repoArtifact.EXPECT().
 		DeleteByDigest(gomock.Any(), "sigma/demo", "sha256:digest").
 		Return(errors.New("delete failed"))
 
-	err := (&service{RepoArtifact: artifactRepository}).
+	err := (&service{RepoArtifact: repoArtifact}).
 		DeleteArtifact(t.Context(), "sigma/demo", "sha256:digest")
 	require.Error(t, err)
 }

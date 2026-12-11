@@ -40,31 +40,29 @@ func runnerTagHandler(p params) func(ctx context.Context, data []byte) error {
 			return fmt.Errorf("unmarshal payload failed: %v", err)
 		}
 		r := runnerTag{
-			builderRepository:  p.BuilderRepository,
-			tagRepository:      p.TagRepository,
-			artifactRepository: p.ArtifactRepository,
-			storageDriver:      p.StorageDriver,
+			repoBuilder:   p.BuilderRepository,
+			repoTag:       p.TagRepository,
+			repoArtifact:  p.ArtifactRepository,
+			storageDriver: p.StorageDriver,
 		}
 		return r.run(ctx, payload)
 	}
 }
 
 type runnerTag struct {
-	builderRepository  repobuilder.Builder
-	tagRepository      reporegistry.Tag
-	artifactRepository reporegistry.Artifact
-	storageDriver      storage.StorageDriver
+	repoBuilder   repobuilder.Builder
+	repoTag       reporegistry.Tag
+	repoArtifact  reporegistry.Artifact
+	storageDriver storage.StorageDriver
 }
 
 func (r runnerTag) run(ctx context.Context, payload api.DaemonTagPushedPayload) error {
-	tagRepository := r.tagRepository
-	tagObj, err := tagRepository.GetByName(ctx, payload.RepositoryID, payload.Tag)
+	tagObj, err := r.repoTag.GetByName(ctx, payload.RepositoryID, payload.Tag)
 	if err != nil {
 		slog.Error("get tag by name failed", "err", err, "repository_id", payload.RepositoryID, "tag", payload.Tag)
 		return fmt.Errorf("get tag by name failed: %v", err)
 	}
-	artifactRepository := r.artifactRepository
-	artifactObj, err := artifactRepository.Get(ctx, tagObj.ArtifactID)
+	artifactObj, err := r.repoArtifact.Get(ctx, tagObj.ArtifactID)
 	if err != nil {
 		slog.Error("get artifact by id failed", "err", err, "artifact_id", tagObj.ArtifactID)
 		return fmt.Errorf("get artifact by id failed: %v", err)
@@ -106,8 +104,7 @@ func (r runnerTag) run(ctx context.Context, payload api.DaemonTagPushedPayload) 
 		return nil
 	}
 
-	builderRepository := r.builderRepository
-	err = builderRepository.UpdateRunner(ctx, builderIDStr, runnerIDStr, map[string]any{
+	err = r.repoBuilder.UpdateRunner(ctx, builderIDStr, runnerIDStr, map[string]any{
 		query.BuilderRunner.Tag.ColumnName().String(): tagObj.Name,
 	})
 	if err != nil {

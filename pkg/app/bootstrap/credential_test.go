@@ -47,15 +47,15 @@ func TestCredentialBootstrapGeneratesKey(t *testing.T) {
 
 	require.NoError(t, credentialBootstrap(digCon))
 
-	settingRepository := reposetting.NewSetting()
-	settingObj, err := settingRepository.Get(t.Context(), consts.SettingCredentialMasterKey)
+	repoSetting := reposetting.NewSetting()
+	settingObj, err := repoSetting.Get(t.Context(), consts.SettingCredentialMasterKey)
 	require.NoError(t, err)
 	require.Len(t, settingObj.Val, credential.MinMasterKeyLength)
 
 	// Running the task again must keep the existing key, otherwise credentials written by
 	// an earlier start could no longer be decrypted.
 	require.NoError(t, credentialBootstrap(digCon))
-	again, err := settingRepository.Get(t.Context(), consts.SettingCredentialMasterKey)
+	again, err := repoSetting.Get(t.Context(), consts.SettingCredentialMasterKey)
 	require.NoError(t, err)
 	require.Equal(t, settingObj.Val, again.Val)
 }

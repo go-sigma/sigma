@@ -96,8 +96,8 @@ func credentialWithParams(params credentialParams) error {
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		txSettingRepository := reposetting.NewSetting(tx)
-		return txSettingRepository.Create(ctx, consts.SettingCredentialMasterKey, key)
+		repoTxSetting := reposetting.NewSetting(tx)
+		return repoTxSetting.Create(ctx, consts.SettingCredentialMasterKey, key)
 	})
 	if err != nil {
 		slog.Error("create credential master key failed", "err", err)

@@ -49,15 +49,15 @@ type RunnerRepository interface {
 
 // Coordinator owns build-run side effects that are shared across runtime drivers.
 type Coordinator struct {
-	builderRepository RunnerRepository
-	logStore          logger.LogStore
+	repoBuilder RunnerRepository
+	logStore    logger.LogStore
 }
 
 // NewCoordinator creates a coordinator for runner state transitions and log storage.
-func NewCoordinator(builderRepository RunnerRepository, logStore logger.LogStore) Coordinator {
+func NewCoordinator(repoBuilder RunnerRepository, logStore logger.LogStore) Coordinator {
 	return Coordinator{
-		builderRepository: builderRepository,
-		logStore:          logStore,
+		repoBuilder: repoBuilder,
+		logStore:    logStore,
 	}
 }
 
@@ -80,7 +80,7 @@ func (c Coordinator) MarkBuilding(ctx context.Context, builderID, runnerID strin
 			case <-time.After(markBuildingRetryInterval):
 			}
 		}
-		err = c.builderRepository.UpdateRunner(ctx, builderID, runnerID, updates)
+		err = c.repoBuilder.UpdateRunner(ctx, builderID, runnerID, updates)
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
@@ -97,7 +97,7 @@ func (c Coordinator) MarkStopped(ctx context.Context, builderID, runnerID string
 		status = enums.BuildStatusFailed
 		message = stopErr.Error()
 	}
-	return c.builderRepository.UpdateRunner(ctx, builderID, runnerID, map[string]any{
+	return c.repoBuilder.UpdateRunner(ctx, builderID, runnerID, map[string]any{
 		builderRunnerStatusColumn:        status,
 		builderRunnerEndedAtColumn:       time.Now().UnixMilli(),
 		builderRunnerStatusMessageColumn: message,
@@ -116,12 +116,12 @@ func (c Coordinator) MarkCompleted(ctx context.Context, builderID, runnerID stri
 	if exitCode != 0 {
 		updates[builderRunnerStatusColumn] = enums.BuildStatusFailed
 	}
-	return c.builderRepository.UpdateRunner(ctx, builderID, runnerID, updates)
+	return c.repoBuilder.UpdateRunner(ctx, builderID, runnerID, updates)
 }
 
 // MarkFailed marks a runner as failed without changing its end time.
 func (c Coordinator) MarkFailed(ctx context.Context, builderID, runnerID string) error {
-	return c.builderRepository.UpdateRunner(ctx, builderID, runnerID, map[string]any{
+	return c.repoBuilder.UpdateRunner(ctx, builderID, runnerID, map[string]any{
 		builderRunnerStatusColumn: enums.BuildStatusFailed,
 	})
 }

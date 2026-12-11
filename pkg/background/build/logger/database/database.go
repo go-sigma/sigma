@@ -40,12 +40,12 @@ var _ buildlogger.LogStoreFactory = factory{}
 // New returns a database-backed build log store.
 func (f factory) New() (buildlogger.LogStore, error) {
 	return &database{
-		builderRepository: repobuilder.NewBuilder(),
+		repoBuilder: repobuilder.NewBuilder(),
 	}, nil
 }
 
 type database struct {
-	builderRepository repobuilder.Builder
+	repoBuilder repobuilder.Builder
 }
 
 func (d *database) Write(builderID, runnerID string) io.WriteCloser {
@@ -56,7 +56,7 @@ func (d *database) Write(builderID, runnerID string) io.WriteCloser {
 		runnerID:  runnerID,
 		gw:        gw,
 		data:      buffer,
-		db:        d.builderRepository,
+		db:        d.repoBuilder,
 	}
 }
 
@@ -79,20 +79,18 @@ func (w *writer) Close() error {
 	if err != nil {
 		return err
 	}
-	builderRepository := w.db
 	data := w.data.Bytes()
 	slog.Info("create builder log success", "len", len(data))
 	updates := map[string]any{
 		query.BuilderRunner.Log.ColumnName().String(): data,
 		query.BuilderRunner.ID.ColumnName().String():  w.runnerID,
 	}
-	return builderRepository.UpdateRunner(context.Background(), w.builderID, w.runnerID, updates)
+	return w.db.UpdateRunner(context.Background(), w.builderID, w.runnerID, updates)
 }
 
 // Read returns a reader for the given id
 func (d *database) Read(ctx context.Context, id string) (io.Reader, error) {
-	builderRepository := d.builderRepository
-	builderLog, err := builderRepository.GetRunner(ctx, id)
+	builderLog, err := d.repoBuilder.GetRunner(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get builder log: %v", err)
 	}

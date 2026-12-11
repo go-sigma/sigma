@@ -44,10 +44,10 @@ type factory struct{}
 var _ runtime.Factory = factory{}
 
 type instance struct {
-	conn              context.Context
-	config            *config.Configuration
-	controlled        mapset.Set[string] // the controlled containers in podman
-	builderRepository repobuilder.Builder
+	conn        context.Context
+	config      *config.Configuration
+	controlled  mapset.Set[string] // the controlled containers in podman
+	repoBuilder repobuilder.Builder
 }
 
 // New returns a new podman runtime.
@@ -58,10 +58,10 @@ func (f factory) New(config *config.Configuration, _ build.Coordinator) (runtime
 	}
 
 	i := &instance{
-		conn:              ctx,
-		config:            config,
-		controlled:        mapset.NewSet[string](),
-		builderRepository: repobuilder.NewBuilder(),
+		conn:        ctx,
+		config:      config,
+		controlled:  mapset.NewSet[string](),
+		repoBuilder: repobuilder.NewBuilder(),
 	}
 	return i, nil
 }

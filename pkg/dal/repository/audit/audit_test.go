@@ -36,7 +36,7 @@ func TestAuditRepositoryDeleteBefore(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	auditRepository := repoaudit.NewAudit()
+	repoAudit := repoaudit.NewAudit()
 
 	oldAuditID := uuid.NewV7String()
 	olderAuditID := uuid.NewV7String()
@@ -47,29 +47,29 @@ func TestAuditRepositoryDeleteBefore(t *testing.T) {
 		{ID: olderAuditID, UserID: uuid.NewV7String(), Username: "older", Method: "GET", Path: "/older", CreatedAt: 20},
 		{ID: newAuditID, UserID: uuid.NewV7String(), Username: "new", Method: "GET", Path: "/new", CreatedAt: 30},
 	} {
-		require.NoError(t, auditRepository.Create(ctx, auditObj))
+		require.NoError(t, repoAudit.Create(ctx, auditObj))
 	}
 
-	matched, err := auditRepository.SoftDeleteBefore(ctx, 25, 0)
+	matched, err := repoAudit.SoftDeleteBefore(ctx, 25, 0)
 	require.NoError(t, err)
 	require.Zero(t, matched)
 
-	matched, err = auditRepository.SoftDeleteBefore(ctx, 25, 1)
+	matched, err = repoAudit.SoftDeleteBefore(ctx, 25, 1)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), matched)
 
 	_, err = query.Q.Audit.WithContext(ctx).Where(query.Q.Audit.ID.Eq(oldAuditID)).First()
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 
-	matched, err = auditRepository.SoftDeleteBefore(ctx, 25, 10)
+	matched, err = repoAudit.SoftDeleteBefore(ctx, 25, 10)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), matched)
 
-	matched, err = auditRepository.SoftDeleteBefore(ctx, 25, 10)
+	matched, err = repoAudit.SoftDeleteBefore(ctx, 25, 10)
 	require.NoError(t, err)
 	require.Zero(t, matched)
 
-	matched, err = auditRepository.HardDeleteBefore(ctx, 25, 10)
+	matched, err = repoAudit.HardDeleteBefore(ctx, 25, 10)
 	require.NoError(t, err)
 	require.Equal(t, int64(2), matched)
 

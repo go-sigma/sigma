@@ -39,7 +39,7 @@ func TestCodeRepositoryRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepository()
+	repoCodeRepository := repocoderepo.NewCodeRepository()
 	password := "password"
 	accountID := "account-1"
 	userObj := &models.User{
@@ -76,7 +76,7 @@ func TestCodeRepositoryRepository(t *testing.T) {
 		SshUrl:         "git@github.com:go-sigma/sigma-worker.git",
 		CloneUrl:       "https://github.com/go-sigma/sigma-worker.git",
 	}
-	require.NoError(t, codeRepositoryRepository.CreateInBatches(ctx, []*models.CodeRepository{repoOne, repoTwo}))
+	require.NoError(t, repoCodeRepository.CreateInBatches(ctx, []*models.CodeRepository{repoOne, repoTwo}))
 
 	ownerObj := &models.CodeRepositoryOwner{
 		ID:             uuid.NewV7String(),
@@ -85,17 +85,17 @@ func TestCodeRepositoryRepository(t *testing.T) {
 		Owner:          "sigma",
 		IsOrg:          true,
 	}
-	require.NoError(t, codeRepositoryRepository.CreateOwnersInBatches(ctx, []*models.CodeRepositoryOwner{ownerObj}))
+	require.NoError(t, repoCodeRepository.CreateOwnersInBatches(ctx, []*models.CodeRepositoryOwner{ownerObj}))
 
-	repositories, err := codeRepositoryRepository.ListAll(ctx, user3rdPartyObj.ID)
+	repositories, err := repoCodeRepository.ListAll(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Len(t, repositories, 2)
 
-	got, err := codeRepositoryRepository.Get(ctx, repoOne.ID)
+	got, err := repoCodeRepository.Get(ctx, repoOne.ID)
 	require.NoError(t, err)
 	require.Equal(t, user3rdPartyObj.ID, got.User3rdParty.ID)
 
-	owners, err := codeRepositoryRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	owners, err := repoCodeRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Len(t, owners, 1)
 	require.Equal(t, "sigma", owners[0].Owner)
@@ -106,7 +106,7 @@ func TestCodeRepositoryRepository(t *testing.T) {
 	page := 1
 	limit := 10
 	sortBy := "name"
-	repositories, total, err := codeRepositoryRepository.ListWithPagination(ctx, userObj.ID, enums.ProviderGithub, &owner, &name, api.Pagination{
+	repositories, total, err := repoCodeRepository.ListWithPagination(ctx, userObj.ID, enums.ProviderGithub, &owner, &name, api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -116,7 +116,7 @@ func TestCodeRepositoryRepository(t *testing.T) {
 	require.Equal(t, repoOne.ID, repositories[0].ID)
 
 	ownerFilter := "sig"
-	owners, total, err = codeRepositoryRepository.ListOwnerWithoutPagination(ctx, userObj.ID, enums.ProviderGithub, &ownerFilter)
+	owners, total, err = repoCodeRepository.ListOwnerWithoutPagination(ctx, userObj.ID, enums.ProviderGithub, &ownerFilter)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, owners, 1)
@@ -125,28 +125,28 @@ func TestCodeRepositoryRepository(t *testing.T) {
 	repoOne.Name = "go-sigma/api"
 	repoOne.SshUrl = "git@github.com:go-sigma/api.git"
 	repoOne.CloneUrl = "https://github.com/go-sigma/api.git"
-	require.NoError(t, codeRepositoryRepository.UpdateInBatches(ctx, []*models.CodeRepository{repoOne}))
+	require.NoError(t, repoCodeRepository.UpdateInBatches(ctx, []*models.CodeRepository{repoOne}))
 
-	got, err = codeRepositoryRepository.Get(ctx, repoOne.ID)
+	got, err = repoCodeRepository.Get(ctx, repoOne.ID)
 	require.NoError(t, err)
 	require.Equal(t, "go-sigma/api", got.Name)
 
 	ownerObj.Owner = "go-sigma"
 	ownerObj.IsOrg = false
-	require.NoError(t, codeRepositoryRepository.UpdateOwnersInBatches(ctx, []*models.CodeRepositoryOwner{ownerObj}))
+	require.NoError(t, repoCodeRepository.UpdateOwnersInBatches(ctx, []*models.CodeRepositoryOwner{ownerObj}))
 
-	owners, err = codeRepositoryRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	owners, err = repoCodeRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, "go-sigma", owners[0].Owner)
 	require.False(t, owners[0].IsOrg)
 
-	require.NoError(t, codeRepositoryRepository.DeleteOwnerInBatches(ctx, []string{ownerObj.ID}))
-	owners, err = codeRepositoryRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	require.NoError(t, repoCodeRepository.DeleteOwnerInBatches(ctx, []string{ownerObj.ID}))
+	owners, err = repoCodeRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Empty(t, owners)
 
-	require.NoError(t, codeRepositoryRepository.DeleteInBatches(ctx, []string{repoOne.ID, repoTwo.ID}))
-	repositories, err = codeRepositoryRepository.ListAll(ctx, user3rdPartyObj.ID)
+	require.NoError(t, repoCodeRepository.DeleteInBatches(ctx, []string{repoOne.ID, repoTwo.ID}))
+	repositories, err = repoCodeRepository.ListAll(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Empty(t, repositories)
 }
@@ -155,7 +155,7 @@ func TestCodeRepositoryCloneCredential(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepository()
+	repoCodeRepository := repocoderepo.NewCodeRepository()
 	user3rdPartyID := uuid.NewV7String()
 	token := "token"
 	credential := &models.CodeRepositoryCloneCredential{
@@ -166,7 +166,7 @@ func TestCodeRepositoryCloneCredential(t *testing.T) {
 	}
 	require.NoError(t, query.Q.CodeRepositoryCloneCredential.WithContext(ctx).Create(credential))
 
-	got, err := codeRepositoryRepository.GetCloneCredential(ctx, user3rdPartyID)
+	got, err := repoCodeRepository.GetCloneCredential(ctx, user3rdPartyID)
 	require.NoError(t, err)
 	require.Equal(t, credential.ID, got.ID)
 	require.Equal(t, "token", ptr.To(got.Token))
@@ -176,25 +176,25 @@ func TestCodeRepositoryUpsertCredential(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	codeRepositoryRepository := repocoderepo.NewCodeRepository()
+	repoCodeRepository := repocoderepo.NewCodeRepository()
 	user3rdPartyID := uuid.NewV7String()
 
 	firstToken := "first-token"
-	require.NoError(t, codeRepositoryRepository.UpsertCredential(ctx, &models.CodeRepositoryCloneCredential{
+	require.NoError(t, repoCodeRepository.UpsertCredential(ctx, &models.CodeRepositoryCloneCredential{
 		ID:             uuid.NewV7String(),
 		User3rdPartyID: user3rdPartyID,
 		Type:           enums.ScmCredentialTypeToken,
 		Token:          &firstToken,
 	}))
 
-	got, err := codeRepositoryRepository.GetCloneCredential(ctx, user3rdPartyID)
+	got, err := repoCodeRepository.GetCloneCredential(ctx, user3rdPartyID)
 	require.NoError(t, err)
 	require.Equal(t, firstToken, ptr.To(got.Token))
 
 	// Upserting again replaces the live row instead of creating a second one.
 	secondPassword := "second-password"
 	username := "sigma"
-	require.NoError(t, codeRepositoryRepository.UpsertCredential(ctx, &models.CodeRepositoryCloneCredential{
+	require.NoError(t, repoCodeRepository.UpsertCredential(ctx, &models.CodeRepositoryCloneCredential{
 		ID:             uuid.NewV7String(),
 		User3rdPartyID: user3rdPartyID,
 		Type:           enums.ScmCredentialTypeUsername,
@@ -202,7 +202,7 @@ func TestCodeRepositoryUpsertCredential(t *testing.T) {
 		Password:       &secondPassword,
 	}))
 
-	got, err = codeRepositoryRepository.GetCloneCredential(ctx, user3rdPartyID)
+	got, err = repoCodeRepository.GetCloneCredential(ctx, user3rdPartyID)
 	require.NoError(t, err)
 	require.Equal(t, enums.ScmCredentialTypeUsername, got.Type)
 	require.Equal(t, secondPassword, ptr.To(got.Password))
@@ -213,7 +213,7 @@ func TestCodeRepositoryUpsertCredential(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 
-	require.NoError(t, codeRepositoryRepository.DeleteCredential(ctx, user3rdPartyID))
-	_, err = codeRepositoryRepository.GetCloneCredential(ctx, user3rdPartyID)
+	require.NoError(t, repoCodeRepository.DeleteCredential(ctx, user3rdPartyID))
+	_, err = repoCodeRepository.GetCloneCredential(ctx, user3rdPartyID)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }

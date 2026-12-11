@@ -30,13 +30,13 @@ import (
 
 func TestListNamespaces(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
 	items := []*models.Namespace{{ID: "namespace-1"}}
-	namespaceRepository.EXPECT().
+	repoNamespace.EXPECT().
 		ListNamespaceWithAuth(gomock.Any(), "user-1", nil, gomock.Any(), api.Sortable{}).
 		Return(items, int64(1), nil)
 
-	got, total, err := (&service{RepoNs: namespaceRepository}).
+	got, total, err := (&service{RepoNs: repoNamespace}).
 		ListNamespaces(t.Context(), "user-1", nil, api.Pagination{}, api.Sortable{})
 	require.NoError(t, err)
 	require.Equal(t, items, got)
@@ -45,9 +45,9 @@ func TestListNamespaces(t *testing.T) {
 
 func TestGetNamespace(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	service := &service{RepoNs: namespaceRepository}
-	namespaceRepository.EXPECT().
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	service := &service{RepoNs: repoNamespace}
+	repoNamespace.EXPECT().
 		Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", RepositoryCount: 2, TagCount: 3}, nil)
 
@@ -60,11 +60,11 @@ func TestGetNamespace(t *testing.T) {
 
 func TestUpdateNamespaceRejectsQuotaReduction(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1", SizeLimit: 100}, nil)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1", SizeLimit: 100}, nil)
 	limit := int64(99)
 
-	err := (&service{RepoNs: namespaceRepository}).UpdateNamespace(t.Context(), "user-1", "namespace-1", api.UpdateNamespaceRequest{SizeLimit: &limit})
+	err := (&service{RepoNs: repoNamespace}).UpdateNamespace(t.Context(), "user-1", "namespace-1", api.UpdateNamespaceRequest{SizeLimit: &limit})
 	code, ok := errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, "BAD_REQUEST", code.Code)
@@ -72,20 +72,20 @@ func TestUpdateNamespaceRejectsQuotaReduction(t *testing.T) {
 
 func TestAddNamespaceMemberValidatesExistingMembershipAndQuota(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	memberRepository := reponamespacemocks.NewMockNamespaceMember(ctrl)
-	service := &service{RepoNs: namespaceRepository, RepoNsMember: memberRepository}
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoMember := reponamespacemocks.NewMockNamespaceMember(ctrl)
+	service := &service{RepoNs: repoNamespace, RepoNsMember: repoMember}
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1"}, nil)
-	memberRepository.EXPECT().GetNamespaceMember(gomock.Any(), "namespace-1", "user-2").Return(&models.NamespaceMember{}, nil)
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1"}, nil)
+	repoMember.EXPECT().GetNamespaceMember(gomock.Any(), "namespace-1", "user-2").Return(&models.NamespaceMember{}, nil)
 	_, err := service.AddNamespaceMember(t.Context(), "user-1", "namespace-1", "user-2", enums.NamespaceRoleReader)
 	code, ok := errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, "CONFLICT", code.Code)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1"}, nil)
-	memberRepository.EXPECT().GetNamespaceMember(gomock.Any(), "namespace-1", "user-2").Return(nil, gorm.ErrRecordNotFound)
-	memberRepository.EXPECT().CountNamespaceMember(gomock.Any(), "user-2", "namespace-1").Return(int64(100), nil)
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").Return(&models.Namespace{ID: "namespace-1"}, nil)
+	repoMember.EXPECT().GetNamespaceMember(gomock.Any(), "namespace-1", "user-2").Return(nil, gorm.ErrRecordNotFound)
+	repoMember.EXPECT().CountNamespaceMember(gomock.Any(), "user-2", "namespace-1").Return(int64(100), nil)
 	_, err = service.AddNamespaceMember(t.Context(), "user-1", "namespace-1", "user-2", enums.NamespaceRoleReader)
 	code, ok = errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
@@ -94,11 +94,11 @@ func TestAddNamespaceMemberValidatesExistingMembershipAndQuota(t *testing.T) {
 
 func TestNamespaceMemberQueries(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	memberRepository := reponamespacemocks.NewMockNamespaceMember(ctrl)
-	service := &service{RepoNsMember: memberRepository}
+	repoMember := reponamespacemocks.NewMockNamespaceMember(ctrl)
+	service := &service{RepoNsMember: repoMember}
 	members := []*models.NamespaceMember{{ID: "member-1"}}
 
-	memberRepository.EXPECT().
+	repoMember.EXPECT().
 		ListNamespaceMembers(gomock.Any(), "namespace-1", nil, api.Pagination{}, api.Sortable{}).
 		Return(members, int64(1), nil)
 	got, total, err := service.ListNamespaceMembers(
@@ -108,7 +108,7 @@ func TestNamespaceMemberQueries(t *testing.T) {
 	require.Equal(t, members, got)
 	require.Equal(t, int64(1), total)
 
-	memberRepository.EXPECT().
+	repoMember.EXPECT().
 		GetNamespaceMember(gomock.Any(), "namespace-1", "user-1").
 		Return(members[0], nil)
 	member, err := service.GetNamespaceMember(t.Context(), "namespace-1", "user-1")

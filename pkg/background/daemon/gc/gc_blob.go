@@ -48,10 +48,10 @@ type gcBlob struct {
 	successCount int64
 	failedCount  int64
 
-	blobRepository   reporegistry.Blob
-	daemonRepository repodaemon.Daemon
-	storageDriver    storage.StorageDriver
-	locker           lock.Locker
+	repoBlob      reporegistry.Blob
+	repoDaemon    repodaemon.Daemon
+	storageDriver storage.StorageDriver
+	locker        lock.Locker
 }
 
 // Run deletes blobs that are unreferenced and last pulled before the rule's retention window, batch by batch through the storage driver, recording a DaemonGcRecord per blob and finishing the runner with the success/failure counts.
@@ -60,9 +60,8 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("start gc blob runner failed: %w", err)
 	}
 
-	daemonRepository := g.daemonRepository
 	var err error
-	g.runnerObj, err = daemonRepository.GetGcRunner(ctx, runner.runnerID)
+	g.runnerObj, err = g.repoDaemon.GetGcRunner(ctx, runner.runnerID)
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("get gc blob runner failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("get gc blob runner failed: %w", err)
@@ -80,8 +79,6 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
-	blobRepository := g.blobRepository
-
 	timeTarget := time.Now().UnixMilli()
 	if g.runnerObj.Rule.RetentionDay > 0 {
 		timeTarget = time.Now().Add(-1 * time.Duration(g.runnerObj.Rule.RetentionDay) * 24 * time.Hour).UnixMilli()
@@ -89,7 +86,7 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 
 	var curIndex string
 	for {
-		blobs, err := blobRepository.FindDeletableWithCursor(lockCtx, timeTarget, curIndex, int64(g.config.Daemon.GC.BatchSize))
+		blobs, err := g.repoBlob.FindDeletableWithCursor(lockCtx, timeTarget, curIndex, int64(g.config.Daemon.GC.BatchSize))
 		if err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, fmt.Sprintf("get deletable blob failed: %v", err))
 			return fmt.Errorf("get blob with last pull failed: %w", err)
@@ -107,7 +104,7 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 			} else {
 				g.failedCount++
 			}
-			if err := daemonRepository.CreateGcRecords(lockCtx, []*models.DaemonGcRecord{record}); err != nil {
+			if err := g.repoDaemon.CreateGcRecords(lockCtx, []*models.DaemonGcRecord{record}); err != nil {
 				slog.Error("create gc blob record failed", "err", err)
 			}
 			return nil
@@ -132,7 +129,6 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 }
 
 func (g *gcBlob) deleteBlobObject(ctx context.Context, runner models.DaemonGcBlobRunner, blob models.Blob) *models.DaemonGcRecord {
-	daemonRepository := g.daemonRepository
 	storagePath := utils.GenBlobPathByDigest(digest.Digest(blob.Digest))
 	task := &models.GcStorageDeletionTask{
 		ID:           uuid.NewV7String(),
@@ -143,16 +139,16 @@ func (g *gcBlob) deleteBlobObject(ctx context.Context, runner models.DaemonGcBlo
 		StoragePath:  storagePath,
 		Status:       enums.TaskCommonStatusPending,
 	}
-	if err := daemonRepository.UpsertGcStorageDeletionTask(ctx, task); err != nil {
+	if err := g.repoDaemon.UpsertGcStorageDeletionTask(ctx, task); err != nil {
 		return &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: runner.ID, Resource: blob.Digest, Status: enums.GcRecordStatusFailed, Message: fmt.Appendf(nil, "create storage deletion task failed: %v", err)}
 	}
-	if err := daemonRepository.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
+	if err := g.repoDaemon.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
 		"status": enums.TaskCommonStatusDoing,
 	}); err != nil {
 		return &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: runner.ID, Resource: blob.Digest, Status: enums.GcRecordStatusFailed, Message: fmt.Appendf(nil, "mark storage deletion task doing failed: %v", err)}
 	}
 	if err := g.storageDriver.Delete(ctx, storagePath); err != nil {
-		_ = daemonRepository.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
+		_ = g.repoDaemon.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
 			"status":   enums.TaskCommonStatusFailed,
 			"attempts": gorm.Expr("attempts + 1"),
 			"message":  []byte(err.Error()),

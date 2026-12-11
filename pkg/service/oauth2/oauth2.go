@@ -237,13 +237,13 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				userInfo.Username = fmt.Sprintf("%s-%s", userInfo.Username, uuid.NewV7String())
 			}
 			err = query.Q.Transaction(func(tx *query.Query) error {
-				txUserRepository := repouser.NewUser(tx)
+				repoTxUser := repouser.NewUser(tx)
 				userSignedObj = &models.User{
 					ID:       uuid.NewV7String(),
 					Username: userInfo.Username,
 					Email:    new(userInfo.Email),
 				}
-				err = txUserRepository.Create(ctx, userSignedObj)
+				err = repoTxUser.Create(ctx, userSignedObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
 					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
@@ -254,7 +254,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 					AccountID: new(userInfo.ID),
 					UserID:    userSignedObj.ID,
 				}
-				err = txUserRepository.CreateUser3rdParty(ctx, user3rdPartyObj)
+				err = repoTxUser.CreateUser3rdParty(ctx, user3rdPartyObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
 					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
@@ -267,14 +267,14 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 			}
 		} else {
 			err = query.Q.Transaction(func(tx *query.Query) error {
-				txUserRepository := repouser.NewUser(tx)
+				repoTxUser := repouser.NewUser(tx)
 				user3rdPartyObj = &models.User3rdParty{
 					ID:        uuid.NewV7String(),
 					Provider:  provider,
 					AccountID: new(userInfo.ID),
 					UserID:    userSignedObj.ID,
 				}
-				err = txUserRepository.CreateUser3rdParty(ctx, user3rdPartyObj)
+				err = repoTxUser.CreateUser3rdParty(ctx, user3rdPartyObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
 					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))

@@ -164,8 +164,8 @@ func initUserWithParams(params initUserParams) error {
 
 // ensureUser creates user unless another replica created the same username
 // first, and reports whether this replica performed the insert.
-func ensureUser(ctx context.Context, userRepository repouser.User, user *models.User) (bool, error) {
-	_, err := userRepository.GetByUsername(ctx, user.Username)
+func ensureUser(ctx context.Context, repoUser repouser.User, user *models.User) (bool, error) {
+	_, err := repoUser.GetByUsername(ctx, user.Username)
 	if err == nil {
 		return false, nil
 	}
@@ -173,12 +173,12 @@ func ensureUser(ctx context.Context, userRepository repouser.User, user *models.
 		return false, err
 	}
 
-	err = userRepository.Create(ctx, user)
+	err = repoUser.Create(ctx, user)
 	if err == nil {
 		return true, nil
 	}
 	if tolerateConcurrentCreate(err, func() error {
-		_, getErr := userRepository.GetByUsername(ctx, user.Username)
+		_, getErr := repoUser.GetByUsername(ctx, user.Username)
 		return getErr
 	}) {
 		slog.Info("user already created by another replica", "username", user.Username)

@@ -66,8 +66,8 @@ func signingWithParams(params signingParams) error {
 		}
 	}()
 
-	settingRepository := params.SettingRepository
-	_, err = settingRepository.Get(ctx, consts.SettingSignPrivateKey)
+	repoSetting := params.SettingRepository
+	_, err = repoSetting.Get(ctx, consts.SettingSignPrivateKey)
 	if err == nil {
 		return nil
 	}
@@ -83,17 +83,17 @@ func signingWithParams(params signingParams) error {
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		txSettingRepository := reposetting.NewSetting(tx)
-		if err := txSettingRepository.Create(ctx, consts.SettingSignPrivateKey, keyBytes.PrivateBytes); err != nil {
+		repoTxSetting := reposetting.NewSetting(tx)
+		if err := repoTxSetting.Create(ctx, consts.SettingSignPrivateKey, keyBytes.PrivateBytes); err != nil {
 			return err
 		}
-		return txSettingRepository.Create(ctx, consts.SettingSignPublicKey, keyBytes.PublicBytes)
+		return repoTxSetting.Create(ctx, consts.SettingSignPublicKey, keyBytes.PublicBytes)
 	})
 	if err != nil {
 		// The in-memory locker does not span replicas, so two first starts can
 		// both insert; when the pair exists now the other replica won.
 		if tolerateConcurrentCreate(err, func() error {
-			_, getErr := settingRepository.Get(ctx, consts.SettingSignPrivateKey)
+			_, getErr := repoSetting.Get(ctx, consts.SettingSignPrivateKey)
 			return getErr
 		}) {
 			slog.Info("signing key already created by another replica")

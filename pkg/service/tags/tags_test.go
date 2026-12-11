@@ -28,21 +28,21 @@ import (
 
 func TestListTags(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	tagRepository := reporegistrymocks.NewMockTag(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoTag := reporegistrymocks.NewMockTag(ctrl)
 	service := &service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
-		RepoTag:      tagRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoTag:      repoTag,
 	}
-	namespaceRepository.EXPECT().
+	repoNamespace.EXPECT().
 		Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1"}, nil)
-	repositoryRepository.EXPECT().
+	repoRepository.EXPECT().
 		Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1"}, nil)
-	tagRepository.EXPECT().
+	repoTag.EXPECT().
 		ListTag(gomock.Any(), "repository-1", nil, nil, api.Pagination{}, api.Sortable{}).
 		Return([]*models.Tag{{ID: "tag-1"}}, int64(1), nil)
 
@@ -56,9 +56,9 @@ func TestListTags(t *testing.T) {
 
 func TestGetTagAndInvalidArtifactDigest(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	tagRepository := reporegistrymocks.NewMockTag(ctrl)
-	service := &service{RepoTag: tagRepository}
-	tagRepository.EXPECT().
+	repoTag := reporegistrymocks.NewMockTag(ctrl)
+	service := &service{RepoTag: repoTag}
+	repoTag.EXPECT().
 		GetByID(gomock.Any(), "tag-1").
 		Return(&models.Tag{ID: "tag-1"}, nil)
 

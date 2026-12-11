@@ -29,26 +29,26 @@ import (
 func TestQuotaUsageRepositoryReserveAndRelease(t *testing.T) {
 	_ = newRegistryFixture(t)
 	ctx := t.Context()
-	quotaUsageRepository := reporegistry.NewQuotaUsage()
+	repoQuotaUsage := reporegistry.NewQuotaUsage()
 
-	require.NoError(t, quotaUsageRepository.ReserveGlobal(ctx, 60, 100))
-	used, err := quotaUsageRepository.GetGlobal(ctx)
+	require.NoError(t, repoQuotaUsage.ReserveGlobal(ctx, 60, 100))
+	used, err := repoQuotaUsage.GetGlobal(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(60), used)
 
 	// 60 + 50 > 100: the reservation must be rejected with 507.
-	err = quotaUsageRepository.ReserveGlobal(ctx, 50, 100)
+	err = repoQuotaUsage.ReserveGlobal(ctx, 50, 100)
 	require.Error(t, err)
 	code, ok := errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, http.StatusInsufficientStorage, code.HTTPStatusCode)
 
-	used, err = quotaUsageRepository.GetGlobal(ctx)
+	used, err = repoQuotaUsage.GetGlobal(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(60), used)
 
-	require.NoError(t, quotaUsageRepository.ReleaseGlobal(ctx, 60))
-	used, err = quotaUsageRepository.GetGlobal(ctx)
+	require.NoError(t, repoQuotaUsage.ReleaseGlobal(ctx, 60))
+	used, err = repoQuotaUsage.GetGlobal(ctx)
 	require.NoError(t, err)
 	require.Zero(t, used)
 }
@@ -56,7 +56,7 @@ func TestQuotaUsageRepositoryReserveAndRelease(t *testing.T) {
 func TestQuotaUsageRepositorySyncGlobal(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	quotaUsageRepository := reporegistry.NewQuotaUsage()
+	repoQuotaUsage := reporegistry.NewQuotaUsage()
 
 	blobOne := &models.Blob{
 		ID:          uuid.NewV7String(),
@@ -73,11 +73,11 @@ func TestQuotaUsageRepositorySyncGlobal(t *testing.T) {
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobOne))
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobTwo))
 
-	used, err := quotaUsageRepository.SyncGlobal(ctx)
+	used, err := repoQuotaUsage.SyncGlobal(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), used)
 
-	got, err := quotaUsageRepository.GetGlobal(ctx)
+	got, err := repoQuotaUsage.GetGlobal(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), got)
 }

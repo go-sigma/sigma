@@ -39,7 +39,7 @@ func TestUserRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUser()
+	repoUser := repouser.NewUser()
 	password := "test-case"
 	email := "email"
 	userObj := &models.User{
@@ -54,43 +54,43 @@ func TestUserRepository(t *testing.T) {
 		Username: "admin-case",
 		Role:     enums.UserRoleAdmin,
 	}
-	require.NoError(t, userRepository.Create(ctx, userObj))
-	require.NoError(t, userRepository.Create(ctx, adminObj))
+	require.NoError(t, repoUser.Create(ctx, userObj))
+	require.NoError(t, repoUser.Create(ctx, adminObj))
 
-	testUser, err := userRepository.Get(ctx, userObj.ID)
+	testUser, err := repoUser.Get(ctx, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, userObj.Username, testUser.Username)
 
-	testUser, err = userRepository.GetByUsername(ctx, "test-case")
+	testUser, err = repoUser.GetByUsername(ctx, "test-case")
 	require.NoError(t, err)
 	require.Equal(t, ptr.To(testUser.Password), "test-case")
 
-	total, err := userRepository.Count(ctx)
+	total, err := repoUser.Count(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(2), total)
 
 	nameFilter := "test"
-	users, total, err := userRepository.List(ctx, &nameFilter, testPagination(), testSort("username", enums.SortMethodAsc))
+	users, total, err := repoUser.List(ctx, &nameFilter, testPagination(), testSort("username", enums.SortMethodAsc))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, users, 1)
 	require.Equal(t, userObj.ID, users[0].ID)
 
-	users, total, err = userRepository.ListWithoutUsername(ctx, []string{"nobody"}, true, nil, testPagination(), testSort("username", enums.SortMethodAsc))
+	users, total, err = repoUser.ListWithoutUsername(ctx, []string{"nobody"}, true, nil, testPagination(), testSort("username", enums.SortMethodAsc))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, users, 1)
 	require.Equal(t, userObj.ID, users[0].ID)
 
-	require.NoError(t, userRepository.UpdateByID(ctx, userObj.ID, map[string]any{
+	require.NoError(t, repoUser.UpdateByID(ctx, userObj.ID, map[string]any{
 		query.User.NamespaceLimit.ColumnName().String(): int64(3),
 	}))
-	require.NoError(t, userRepository.UpdateByID(ctx, userObj.ID, map[string]any{}))
-	testUser, err = userRepository.Get(ctx, userObj.ID)
+	require.NoError(t, repoUser.UpdateByID(ctx, userObj.ID, map[string]any{}))
+	testUser, err = repoUser.Get(ctx, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(3), testUser.NamespaceLimit)
 
-	err = userRepository.UpdateByID(ctx, uuid.NewV7String(), map[string]any{
+	err = repoUser.UpdateByID(ctx, uuid.NewV7String(), map[string]any{
 		query.User.NamespaceLimit.ColumnName().String(): int64(1),
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -100,7 +100,7 @@ func TestUserRepositoryThirdParty(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUser()
+	repoUser := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "third-party"}
 	accountID := "account-1"
 	updatedMessage := "updated-message"
@@ -110,35 +110,35 @@ func TestUserRepositoryThirdParty(t *testing.T) {
 		Provider:  enums.ProviderGithub,
 		AccountID: &accountID,
 	}
-	require.NoError(t, userRepository.Create(ctx, userObj))
-	require.NoError(t, userRepository.CreateUser3rdParty(ctx, user3rdPartyObj))
+	require.NoError(t, repoUser.Create(ctx, userObj))
+	require.NoError(t, repoUser.CreateUser3rdParty(ctx, user3rdPartyObj))
 
-	got, err := userRepository.GetUser3rdPartyByAccountID(ctx, enums.ProviderGithub, accountID)
+	got, err := repoUser.GetUser3rdPartyByAccountID(ctx, enums.ProviderGithub, accountID)
 	require.NoError(t, err)
 	require.Equal(t, userObj.ID, got.User.ID)
 
-	got, err = userRepository.GetUser3rdPartyByProvider(ctx, userObj.ID, enums.ProviderGithub)
+	got, err = repoUser.GetUser3rdPartyByProvider(ctx, userObj.ID, enums.ProviderGithub)
 	require.NoError(t, err)
 	require.Equal(t, user3rdPartyObj.ID, got.ID)
 	require.Equal(t, userObj.ID, got.User.ID)
 
-	got, err = userRepository.GetUser3rdParty(ctx, user3rdPartyObj.ID)
+	got, err = repoUser.GetUser3rdParty(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, user3rdPartyObj.ID, got.ID)
 
-	thirdParties, err := userRepository.ListUser3rdParty(ctx, userObj.ID)
+	thirdParties, err := repoUser.ListUser3rdParty(ctx, userObj.ID)
 	require.NoError(t, err)
 	require.Len(t, thirdParties, 1)
 
-	require.NoError(t, userRepository.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{
+	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{
 		query.User3rdParty.CrLastUpdateMessage.ColumnName().String(): updatedMessage,
 	}))
-	require.NoError(t, userRepository.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{}))
-	got, err = userRepository.GetUser3rdParty(ctx, user3rdPartyObj.ID)
+	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{}))
+	got, err = repoUser.GetUser3rdParty(ctx, user3rdPartyObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, updatedMessage, ptr.To(got.CrLastUpdateMessage))
 
-	err = userRepository.UpdateUser3rdParty(ctx, uuid.NewV7String(), map[string]any{
+	err = repoUser.UpdateUser3rdParty(ctx, uuid.NewV7String(), map[string]any{
 		query.User3rdParty.CrLastUpdateMessage.ColumnName().String(): "missing",
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -148,12 +148,12 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUser()
+	repoUser := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "upsert-third-party"}
-	require.NoError(t, userRepository.Create(ctx, userObj))
+	require.NoError(t, repoUser.Create(ctx, userObj))
 
 	accountID := "account-upsert"
-	first, err := userRepository.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
+	first, err := repoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
 		ID:        uuid.NewV7String(),
 		UserID:    userObj.ID,
 		Provider:  enums.ProviderGithub,
@@ -163,7 +163,7 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 	require.Equal(t, userObj.ID, first.UserID)
 
 	// A second call with a different ID must return the existing row instead of duplicating it.
-	second, err := userRepository.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
+	second, err := repoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
 		ID:        uuid.NewV7String(),
 		UserID:    userObj.ID,
 		Provider:  enums.ProviderGithub,
@@ -177,26 +177,26 @@ func TestUserRepositoryRecoverCode(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	userRepository := repouser.NewUser()
+	repoUser := repouser.NewUser()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "recover"}
 	recoverCode := &models.UserRecoverCode{
 		ID:     uuid.NewV7String(),
 		UserID: userObj.ID,
 		Code:   "recover-code",
 	}
-	require.NoError(t, userRepository.Create(ctx, userObj))
-	require.NoError(t, userRepository.CreateRecoverCode(ctx, recoverCode))
+	require.NoError(t, repoUser.Create(ctx, userObj))
+	require.NoError(t, repoUser.CreateRecoverCode(ctx, recoverCode))
 
-	gotRecoverCode, err := userRepository.GetRecoverCodeByUserID(ctx, userObj.ID)
+	gotRecoverCode, err := repoUser.GetRecoverCodeByUserID(ctx, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, recoverCode.ID, gotRecoverCode.ID)
 
-	gotUser, err := userRepository.GetByRecoverCode(ctx, recoverCode.Code)
+	gotUser, err := repoUser.GetByRecoverCode(ctx, recoverCode.Code)
 	require.NoError(t, err)
 	require.Equal(t, userObj.ID, gotUser.ID)
 
-	require.NoError(t, userRepository.DeleteRecoverCode(ctx, userObj.ID))
-	_, err = userRepository.GetRecoverCodeByUserID(ctx, userObj.ID)
+	require.NoError(t, repoUser.DeleteRecoverCode(ctx, userObj.ID))
+	_, err = repoUser.GetRecoverCodeByUserID(ctx, userObj.ID)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 

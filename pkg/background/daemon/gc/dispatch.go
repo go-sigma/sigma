@@ -114,11 +114,11 @@ func newGcArtifact(p params) Runner {
 		config: p.Config,
 		locker: p.Locker,
 
-		namespaceRepository:  p.NamespaceRepository,
-		repositoryRepository: p.RepositoryRepository,
-		tagRepository:        p.TagRepository,
-		artifactRepository:   p.ArtifactRepository,
-		daemonRepository:     p.DaemonRepository,
+		repoNamespace:  p.NamespaceRepository,
+		repoRepository: p.RepositoryRepository,
+		repoTag:        p.TagRepository,
+		repoArtifact:   p.ArtifactRepository,
+		repoDaemon:     p.DaemonRepository,
 	}
 }
 
@@ -127,10 +127,10 @@ func newGcRepository(p params) Runner {
 		config: p.Config,
 		locker: p.Locker,
 
-		daemonRepository:     p.DaemonRepository,
-		namespaceRepository:  p.NamespaceRepository,
-		repositoryRepository: p.RepositoryRepository,
-		tagRepository:        p.TagRepository,
+		repoDaemon:     p.DaemonRepository,
+		repoNamespace:  p.NamespaceRepository,
+		repoRepository: p.RepositoryRepository,
+		repoTag:        p.TagRepository,
 	}
 }
 
@@ -139,12 +139,12 @@ func newGcTag(p params) Runner {
 		config: p.Config,
 		locker: p.Locker,
 
-		daemonRepository:     p.DaemonRepository,
-		namespaceRepository:  p.NamespaceRepository,
-		repositoryRepository: p.RepositoryRepository,
-		tagRepository:        p.TagRepository,
-		artifactRepository:   p.ArtifactRepository,
-		blobRepository:       p.BlobRepository,
+		repoDaemon:     p.DaemonRepository,
+		repoNamespace:  p.NamespaceRepository,
+		repoRepository: p.RepositoryRepository,
+		repoTag:        p.TagRepository,
+		repoArtifact:   p.ArtifactRepository,
+		repoBlob:       p.BlobRepository,
 	}
 }
 
@@ -153,9 +153,9 @@ func newGcBlob(p params) Runner {
 		config: p.Config,
 		locker: p.Locker,
 
-		blobRepository:   p.BlobRepository,
-		daemonRepository: p.DaemonRepository,
-		storageDriver:    p.StorageDriver,
+		repoBlob:      p.BlobRepository,
+		repoDaemon:    p.DaemonRepository,
+		storageDriver: p.StorageDriver,
 	}
 }
 

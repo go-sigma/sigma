@@ -30,15 +30,15 @@ import (
 
 func TestCodeRepositoryQueries(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
-	userRepository := repousermocks.NewMockUser(ctrl)
-	svc := &service{Config: scmConfig(), RepoCode: codeRepository, RepoUser: userRepository}
+	repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	svc := &service{Config: scmConfig(), RepoCode: repoCodeRepository, RepoUser: repoUser}
 
 	// A repository id is user input: a repository of another binding must not be reachable.
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		Get(gomock.Any(), "repository-1").
 		Return(&models.CodeRepository{ID: "repository-1", User3rdPartyID: "3rdparty-other"}, nil)
 
@@ -47,13 +47,13 @@ func TestCodeRepositoryQueries(t *testing.T) {
 	require.ErrorIs(t, err, errcode.HTTPErrCodeNotFound)
 
 	// Branches are not synced, so a repository without a credential cannot list them either.
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		Get(gomock.Any(), "repository-1").
 		Return(&models.CodeRepository{ID: "repository-1", User3rdPartyID: "3rdparty-1"}, nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		GetCloneCredential(gomock.Any(), "3rdparty-1").
 		Return(&models.CodeRepositoryCloneCredential{Type: enums.ScmCredentialTypeSsh}, nil)
 
@@ -67,13 +67,13 @@ func TestCodeRepositoryQueries(t *testing.T) {
 
 func TestGetCodeRepositoryProviderError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
 	expectedErr := errors.New("lookup failed")
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(nil, expectedErr)
 
-	_, err := (&service{RepoUser: userRepository}).
+	_, err := (&service{RepoUser: repoUser}).
 		GetCodeRepositoryUser3rdParty(t.Context(), "user-1", enums.ProviderGithub)
 	require.Error(t, err)
 }

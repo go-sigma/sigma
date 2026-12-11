@@ -39,12 +39,12 @@ import (
 
 func TestGetNamespaceByName(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	namespaceRepository.EXPECT().
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoNamespace.EXPECT().
 		GetByName(gomock.Any(), "sigma").
 		Return(&models.Namespace{ID: "namespace-1", Name: "sigma"}, nil)
 
-	namespace, err := (&service{RepoNs: namespaceRepository}).
+	namespace, err := (&service{RepoNs: repoNamespace}).
 		GetNamespaceByName(t.Context(), "sigma")
 	require.NoError(t, err)
 	require.Equal(t, "namespace-1", namespace.ID)
@@ -53,11 +53,11 @@ func TestGetNamespaceByName(t *testing.T) {
 func TestDeleteBlob(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlob()
+	repoBlob := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	service := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	service := &service{RepoBlob: repoBlob, Storage: storageDriver}
 	validDigest := digest.FromString("blob").String()
-	require.NoError(t, blobRepository.Create(t.Context(), &models.Blob{
+	require.NoError(t, repoBlob.Create(t.Context(), &models.Blob{
 		ID:          "blob-1",
 		Digest:      validDigest,
 		Size:        10,
@@ -66,7 +66,7 @@ func TestDeleteBlob(t *testing.T) {
 	storageDriver.EXPECT().Delete(gomock.Any(), gomock.Any()).Return(nil)
 
 	require.NoError(t, service.DeleteBlob(t.Context(), "namespace-1", validDigest, "user-1"))
-	_, err := blobRepository.FindByDigest(t.Context(), validDigest)
+	_, err := repoBlob.FindByDigest(t.Context(), validDigest)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 
 	require.Error(t, service.DeleteBlob(t.Context(), "namespace-1", "sha256:failed", "user-1"))
@@ -92,10 +92,10 @@ func (r *trackingReadCloser) Close() error {
 
 func TestDeleteBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{RepoBlob: repoBlob}
 
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
 
 	err := svc.DeleteBlob(t.Context(), "namespace-1", "sha256:missing", "user-1")
 	require.Equal(t, errcode.DSErrCodeBlobUnknown, err)
@@ -103,11 +103,11 @@ func TestDeleteBlobNotFound(t *testing.T) {
 
 func TestDeleteBlobAssociated(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{RepoBlob: repoBlob}
 
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
-	blobRepository.EXPECT().FindAssociateWithArtifact(gomock.Any(), []string{"blob-1"}).Return([]string{"artifact-1"}, nil)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
+	repoBlob.EXPECT().FindAssociateWithArtifact(gomock.Any(), []string{"blob-1"}).Return([]string{"artifact-1"}, nil)
 
 	err := svc.DeleteBlob(t.Context(), "namespace-1", "sha256:digest", "user-1")
 	require.Equal(t, errcode.DSErrCodeBlobAssociated, err)
@@ -115,10 +115,10 @@ func TestDeleteBlobAssociated(t *testing.T) {
 
 func TestHeadBlobFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{Config: &config.Configuration{}, RepoBlob: repoBlob}
 
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), "sha256:digest").Return(&models.Blob{ID: "blob-1"}, nil)
 
 	blob, err := svc.HeadBlob(t.Context(), "namespace-1", "sha256:digest", "HEAD", "/v2/library/alpine/blobs/sha256:digest")
 	require.NoError(t, err)
@@ -127,10 +127,10 @@ func TestHeadBlobFound(t *testing.T) {
 
 func TestHeadBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{Config: &config.Configuration{}, RepoBlob: repoBlob}
 
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), "sha256:missing").Return(nil, gorm.ErrRecordNotFound)
 
 	blob, err := svc.HeadBlob(t.Context(), "namespace-1", "sha256:missing", "HEAD", "/v2/library/alpine/blobs/sha256:missing")
 	require.Nil(t, blob)
@@ -149,11 +149,11 @@ func TestGetBlobInvalidDigest(t *testing.T) {
 
 func TestGetBlobNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{Config: &config.Configuration{}, RepoBlob: repoBlob}
 
 	dgest := digest.FromBytes([]byte("content")).String()
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), dgest).Return(nil, gorm.ErrRecordNotFound)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), dgest).Return(nil, gorm.ErrRecordNotFound)
 
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)
 	require.Nil(t, reader)
@@ -164,18 +164,18 @@ func TestGetBlobNotFound(t *testing.T) {
 
 func TestGetBlobRedirect(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{
 		Config: &config.Configuration{
 			Storage: config.ConfigurationStorage{Redirect: true, Type: enums.StorageTypeS3},
 		},
-		RepoBlob: blobRepository,
+		RepoBlob: repoBlob,
 		Storage:  storageDriver,
 	}
 
 	dgest := digest.FromBytes([]byte("content")).String()
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
 	storageDriver.EXPECT().Redirect(gomock.Any(), gomock.Any()).Return("https://example.com/blob", nil)
 
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)
@@ -187,13 +187,13 @@ func TestGetBlobRedirect(t *testing.T) {
 
 func TestGetBlobSuccess(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{Config: &config.Configuration{}, RepoBlob: repoBlob, Storage: storageDriver}
 
 	content := []byte("blob content")
 	dgest := digest.FromBytes(content).String()
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
 	storageDriver.EXPECT().Reader(gomock.Any(), gomock.Any()).Return(io.NopCloser(bytes.NewReader(content)), nil)
 
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)
@@ -205,12 +205,12 @@ func TestGetBlobSuccess(t *testing.T) {
 
 func TestGetBlobReaderError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{Config: &config.Configuration{}, RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{Config: &config.Configuration{}, RepoBlob: repoBlob, Storage: storageDriver}
 
 	dgest := digest.FromBytes([]byte("content")).String()
-	blobRepository.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
+	repoBlob.EXPECT().FindByDigest(gomock.Any(), dgest).Return(&models.Blob{ID: "blob-1", Digest: dgest}, nil)
 	storageDriver.EXPECT().Reader(gomock.Any(), gomock.Any()).Return(nil, errors.New("read failed"))
 
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)

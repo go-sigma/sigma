@@ -65,10 +65,10 @@ func gcStorageCleanupJob(digCon *dig.Container) error {
 	cfg := params.Config.Daemon.GC.Cleanup
 	cleanupTw = timewheel.NewTimeWheel(context.Background(), cfg.Interval)
 	cleanupTw.AddRunner(cleanupRunner{
-		retention:        cfg.Retention,
-		batchSize:        cfg.BatchSize,
-		daemonRepository: params.DaemonRepository,
-		locker:           params.Locker,
+		retention:  cfg.Retention,
+		batchSize:  cfg.BatchSize,
+		repoDaemon: params.DaemonRepository,
+		locker:     params.Locker,
 	}.runner)
 	return nil
 }
@@ -80,10 +80,10 @@ type deletionTaskRepository interface {
 }
 
 type cleanupRunner struct {
-	retention        time.Duration
-	batchSize        int
-	daemonRepository deletionTaskRepository
-	locker           lock.Locker
+	retention  time.Duration
+	batchSize  int
+	repoDaemon deletionTaskRepository
+	locker     lock.Locker
 }
 
 func (r cleanupRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
@@ -100,7 +100,7 @@ func (r cleanupRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
 
 	before := time.Now().Add(-r.retention).UnixMilli()
 	for {
-		deleted, err := r.daemonRepository.DeleteGcStorageDeletionTasksBefore(lockCtx, before, r.batchSize)
+		deleted, err := r.repoDaemon.DeleteGcStorageDeletionTasksBefore(lockCtx, before, r.batchSize)
 		if err != nil {
 			slog.Error("gc storage deletion task cleanup failed", "err", err)
 			return

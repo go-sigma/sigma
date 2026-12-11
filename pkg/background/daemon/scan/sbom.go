@@ -52,8 +52,8 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 	defer close(statusChan)
 	statusChan <- decoratorArtifactStatus{Daemon: enums.DaemonSbom, Status: enums.TaskCommonStatusDoing, Message: ""}
 
-	userRepository := p.UserRepository
-	userObj, err := userRepository.GetByUsername(ctx, consts.UserInternal)
+	repoUser := p.UserRepository
+	userObj, err := repoUser.GetByUsername(ctx, consts.UserInternal)
 	if err != nil {
 		return err
 	}

@@ -61,8 +61,8 @@ func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
 	}
 	require.NoError(t, query.Q.ArtifactVulnerability.WithContext(ctx).Create(pendingVulnerability))
 
-	artifactRepository := reporegistry.NewArtifact()
-	claimed, err := artifactRepository.ClaimVulnerability(ctx, staleBefore)
+	repoArtifact := reporegistry.NewArtifact()
+	claimed, err := repoArtifact.ClaimVulnerability(ctx, staleBefore)
 	require.NoError(t, err)
 	require.Equal(t, pendingVulnerability.ID, claimed.ID)
 	require.NotNil(t, claimed.Artifact)
@@ -74,7 +74,7 @@ func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, enums.TaskCommonStatusDoing, claimedObj.Status)
 
-	_, err = artifactRepository.ClaimVulnerability(ctx, staleBefore)
+	_, err = repoArtifact.ClaimVulnerability(ctx, staleBefore)
 	require.True(t, errors.Is(err, gorm.ErrRecordNotFound))
 
 	staleArtifact := &models.Artifact{
@@ -96,7 +96,7 @@ func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
 		UpdateColumn(query.ArtifactVulnerability.UpdatedAt, oldUpdatedAt)
 	require.NoError(t, err)
 
-	claimed, err = artifactRepository.ClaimVulnerability(ctx, staleBefore)
+	claimed, err = repoArtifact.ClaimVulnerability(ctx, staleBefore)
 	require.NoError(t, err)
 	require.Equal(t, staleVulnerability.ID, claimed.ID)
 
@@ -106,7 +106,7 @@ func TestArtifactRepositoryClaimVulnerability(t *testing.T) {
 	require.NoError(t, err)
 	require.Greater(t, refreshed.UpdatedAt, staleBefore)
 
-	_, err = artifactRepository.ClaimVulnerability(ctx, staleBefore)
+	_, err = repoArtifact.ClaimVulnerability(ctx, staleBefore)
 	require.True(t, errors.Is(err, gorm.ErrRecordNotFound))
 }
 
@@ -134,10 +134,10 @@ func TestArtifactRepositoryAssociateArtifact(t *testing.T) {
 func TestArtifactRepository(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	artifactRepository := fixture.ArtifactRepository
-	tagRepository := fixture.TagRepository
+	repoArtifact := fixture.ArtifactRepository
+	repoTag := fixture.TagRepository
 	artifactObj := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:artifact-main")
-	require.NoError(t, artifactRepository.Create(ctx, artifactObj))
+	require.NoError(t, repoArtifact.Create(ctx, artifactObj))
 
 	tagObj := &models.Tag{
 		ID:           uuid.NewV7String(),
@@ -145,36 +145,36 @@ func TestArtifactRepository(t *testing.T) {
 		ArtifactID:   artifactObj.ID,
 		Name:         "latest",
 	}
-	require.NoError(t, tagRepository.Create(ctx, tagObj))
+	require.NoError(t, repoTag.Create(ctx, tagObj))
 
-	got, err := artifactRepository.Get(ctx, artifactObj.ID)
+	got, err := repoArtifact.Get(ctx, artifactObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, fixture.Repository.ID, got.Repository.ID)
 
-	got, err = artifactRepository.GetByDigest(ctx, fixture.Repository.ID, artifactObj.Digest)
+	got, err = repoArtifact.GetByDigest(ctx, fixture.Repository.ID, artifactObj.Digest)
 	require.NoError(t, err)
 	require.Equal(t, artifactObj.ID, got.ID)
 
-	artifacts, err := artifactRepository.GetByDigests(ctx, fixture.Repository.Name, []string{artifactObj.Digest})
+	artifacts, err := repoArtifact.GetByDigests(ctx, fixture.Repository.Name, []string{artifactObj.Digest})
 	require.NoError(t, err)
 	require.Len(t, artifacts, 1)
 	require.Equal(t, artifactObj.ID, artifacts[0].ID)
 
-	require.NoError(t, artifactRepository.Incr(ctx, artifactObj.ID))
-	got, err = artifactRepository.Get(ctx, artifactObj.ID)
+	require.NoError(t, repoArtifact.Incr(ctx, artifactObj.ID))
+	got, err = repoArtifact.Get(ctx, artifactObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), got.PullTimes)
 
-	countByNamespace, err := artifactRepository.CountByNamespace(ctx, []string{fixture.Namespace.ID})
+	countByNamespace, err := repoArtifact.CountByNamespace(ctx, []string{fixture.Namespace.ID})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), countByNamespace[fixture.Namespace.ID])
 
-	countByRepository, err := artifactRepository.CountByRepository(ctx, []string{fixture.Repository.ID})
+	countByRepository, err := repoArtifact.CountByRepository(ctx, []string{fixture.Repository.ID})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), countByRepository[fixture.Repository.ID])
 
 	limit := 10
-	listed, err := artifactRepository.ListArtifact(ctx, api.ListArtifactRequest{
+	listed, err := repoArtifact.ListArtifact(ctx, api.ListArtifactRequest{
 		Limit:      &limit,
 		Namespace:  fixture.Namespace.Name,
 		Repository: fixture.Repository.Name,
@@ -182,7 +182,7 @@ func TestArtifactRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, listed)
 
-	total, err := artifactRepository.CountArtifact(ctx, api.ListArtifactRequest{
+	total, err := repoArtifact.CountArtifact(ctx, api.ListArtifactRequest{
 		Namespace:  fixture.Namespace.Name,
 		Repository: fixture.Repository.Name,
 	})
@@ -196,7 +196,7 @@ func TestArtifactRepository(t *testing.T) {
 		ContentType: "application/octet-stream",
 	}
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobObj))
-	require.NoError(t, artifactRepository.AssociateBlobs(ctx, artifactObj, []*models.Blob{blobObj}))
+	require.NoError(t, repoArtifact.AssociateBlobs(ctx, artifactObj, []*models.Blob{blobObj}))
 
 	sbom := &models.ArtifactSbom{
 		ID:         uuid.NewV7String(),
@@ -204,11 +204,11 @@ func TestArtifactRepository(t *testing.T) {
 		Raw:        []byte("sbom"),
 		Status:     enums.TaskCommonStatusPending,
 	}
-	require.NoError(t, artifactRepository.CreateSbom(ctx, sbom))
-	gotSbom, err := artifactRepository.GetSbom(ctx)
+	require.NoError(t, repoArtifact.CreateSbom(ctx, sbom))
+	gotSbom, err := repoArtifact.GetSbom(ctx)
 	require.NoError(t, err)
 	require.Equal(t, sbom.ID, gotSbom.ID)
-	require.NoError(t, artifactRepository.UpdateSbom(ctx, artifactObj.ID, map[string]any{
+	require.NoError(t, repoArtifact.UpdateSbom(ctx, artifactObj.ID, map[string]any{
 		query.ArtifactSbom.Status.ColumnName().String(): enums.TaskCommonStatusSuccess,
 	}))
 
@@ -218,17 +218,17 @@ func TestArtifactRepository(t *testing.T) {
 		Raw:        []byte("vulnerability"),
 		Status:     enums.TaskCommonStatusPending,
 	}
-	require.NoError(t, artifactRepository.CreateVulnerability(ctx, vulnerability))
-	require.NoError(t, artifactRepository.UpdateVulnerability(ctx, artifactObj.ID, map[string]any{
+	require.NoError(t, repoArtifact.CreateVulnerability(ctx, vulnerability))
+	require.NoError(t, repoArtifact.UpdateVulnerability(ctx, artifactObj.ID, map[string]any{
 		query.ArtifactVulnerability.Status.ColumnName().String(): enums.TaskCommonStatusSuccess,
 	}))
 
 	deleteByIDsArtifact := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-by-ids")
-	require.NoError(t, artifactRepository.Create(ctx, deleteByIDsArtifact))
-	require.NoError(t, artifactRepository.DeleteByIDs(ctx, []string{deleteByIDsArtifact.ID}))
+	require.NoError(t, repoArtifact.Create(ctx, deleteByIDsArtifact))
+	require.NoError(t, repoArtifact.DeleteByIDs(ctx, []string{deleteByIDsArtifact.ID}))
 
-	require.NoError(t, artifactRepository.DeleteByDigest(ctx, fixture.Repository.Name, artifactObj.Digest))
-	err = artifactRepository.DeleteByID(ctx, uuid.NewV7String())
+	require.NoError(t, repoArtifact.DeleteByDigest(ctx, fixture.Repository.Name, artifactObj.Digest))
+	err = repoArtifact.DeleteByID(ctx, uuid.NewV7String())
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
@@ -248,10 +248,10 @@ func TestArtifactRepositoryGetNamespaceSize(t *testing.T) {
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobObj))
 	require.NoError(t, fixture.ArtifactRepository.AssociateBlobs(ctx, artifactObj, []*models.Blob{blobObj}))
 
-	attributionRepository := reporegistry.NewBlobAttribution()
-	_, err := attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
+	repoAttribution := reporegistry.NewBlobAttribution()
+	_, err := repoAttribution.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
 	require.NoError(t, err)
-	_, err = attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
+	_, err = repoAttribution.SyncAndSum(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
 	require.NoError(t, err)
 
 	namespaceSize, err := fixture.ArtifactRepository.GetNamespaceSize(ctx, fixture.Namespace.ID)

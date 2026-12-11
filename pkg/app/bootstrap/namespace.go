@@ -54,8 +54,8 @@ func initNamespacesWithParams(params initNamespacesParams) error {
 	return nil
 }
 
-func initNamespace(ctx context.Context, namespaceRepository reponamespace.Namespace, item config.ConfigurationNamespaceInit) error {
-	_, err := namespaceRepository.GetByName(ctx, item.Name)
+func initNamespace(ctx context.Context, repoNamespace reponamespace.Namespace, item config.ConfigurationNamespaceInit) error {
+	_, err := repoNamespace.GetByName(ctx, item.Name)
 	if err == nil {
 		return nil
 	}
@@ -64,14 +64,14 @@ func initNamespace(ctx context.Context, namespaceRepository reponamespace.Namesp
 		return fmt.Errorf("get namespace %q failed: %w", item.Name, err)
 	}
 
-	err = namespaceRepository.Create(ctx, &models.Namespace{
+	err = repoNamespace.Create(ctx, &models.Namespace{
 		ID:         uuid.NewV7String(),
 		Name:       item.Name,
 		Visibility: item.Visibility,
 	})
 	if err != nil {
 		if tolerateConcurrentCreate(err, func() error {
-			_, getErr := namespaceRepository.GetByName(ctx, item.Name)
+			_, getErr := repoNamespace.GetByName(ctx, item.Name)
 			return getErr
 		}) {
 			slog.Info("namespace already created by another replica", "namespace", item.Name)

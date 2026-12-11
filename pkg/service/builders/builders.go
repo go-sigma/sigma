@@ -332,8 +332,8 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		updates[query.Builder.ScmSshKey.ColumnName().String()] = credentialObj.SshKey
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		builderRepository := repobuilder.NewBuilder(tx)
-		err = builderRepository.Update(ctx, builderID, updates)
+		repoBuilder := repobuilder.NewBuilder(tx)
+		err = repoBuilder.Update(ctx, builderID, updates)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("builder id not found", "err", err, "builder_id", builderID)

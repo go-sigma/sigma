@@ -34,13 +34,13 @@ import (
 
 func TestListUsers(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
 	items := []*models.User{{ID: "user-1"}}
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		ListWithoutUsername(gomock.Any(), []string{"admin"}, true, nil, api.Pagination{}, api.Sortable{}).
 		Return(items, int64(1), nil)
 
-	got, total, err := (&service{RepoUser: userRepository}).ListUsers(
+	got, total, err := (&service{RepoUser: repoUser}).ListUsers(
 		t.Context(), []string{"admin"}, true, nil, api.Pagination{}, api.Sortable{},
 	)
 	require.NoError(t, err)
@@ -83,11 +83,11 @@ func TestLogoutRequiresJTIAndMapsValidationFailure(t *testing.T) {
 
 func TestSignupUsesAccessAndRefreshTTL(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
 	passwordSvc := passwordmocks.NewMockService(ctrl)
 	tokenSvc := tokenmocks.NewMockService(ctrl)
 	service := &service{
-		RepoUser:    userRepository,
+		RepoUser:    repoUser,
 		SvcPassword: passwordSvc,
 		SvcToken:    tokenSvc,
 	}
@@ -100,10 +100,10 @@ func TestSignupUsesAccessAndRefreshTTL(t *testing.T) {
 	refreshTTL := time.Hour
 
 	passwordSvc.EXPECT().Hash(request.Password).Return("hashed", nil)
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetByUsername(gomock.Any(), request.Username).
 		Return(nil, gorm.ErrRecordNotFound)
-	userRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+	repoUser.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
 	tokenSvc.EXPECT().New(gomock.Any(), accessTTL).Return("access-token", nil)
 	tokenSvc.EXPECT().New(gomock.Any(), refreshTTL).Return("refresh-token", nil)
 
