@@ -98,7 +98,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 		var jti = uuid.NewV7String()
 		var err error
 
-		userRepository := config.UserRepository
+		repoUser := config.UserRepository
 
 		switch {
 		case strings.HasPrefix(authorization, "Basic"):
@@ -117,7 +117,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 
 			config.loginRateLimitDelay(ctx, username)
 
-			user, err := userRepository.GetByUsername(ctx, username)
+			user, err := repoUser.GetByUsername(ctx, username)
 			if err != nil {
 				slog.Error("get user by username failed", "err", err)
 				config.recordLoginFailure(ctx, username)
@@ -171,7 +171,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				c.Abort()
 				return
 			}
-			userObj, err := userRepository.GetByUsername(ctx, consts.UserAnonymous)
+			userObj, err := repoUser.GetByUsername(ctx, consts.UserAnonymous)
 			if err != nil {
 				slog.Error("get anonymous user failed", "err", err)
 				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
@@ -186,7 +186,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 			uid = userObj.ID
 		}
 
-		userObj, err := userRepository.Get(ctx, uid)
+		userObj, err := repoUser.Get(ctx, uid)
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
 				slog.Error("user not found", "err", err)

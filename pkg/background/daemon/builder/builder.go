@@ -75,36 +75,34 @@ func builderRunner(p params) func(ctx context.Context, data []byte) error {
 			return fmt.Errorf("unmarshal payload failed: %v", err)
 		}
 		b := taskRunner{
-			builderRepository:    p.BuilderRepository,
-			repositoryRepository: p.RepositoryRepository,
+			repoBuilder:    p.BuilderRepository,
+			repoRepository: p.RepositoryRepository,
 		}
 		return b.run(ctx, payload)
 	}
 }
 
 type taskRunner struct {
-	builderRepository    repobuilder.Builder
-	repositoryRepository reporegistry.Repository
+	repoBuilder    repobuilder.Builder
+	repoRepository reporegistry.Repository
 }
 
 func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) error {
 	if payload.Action == enums.DaemonBuilderActionStop {
 		return runtime.Driver.Stop(ctx, payload.BuilderID, payload.RunnerID)
 	}
-	repositoryRepository := b.repositoryRepository
-	repositoryObj, err := repositoryRepository.Get(ctx, payload.RepositoryID)
+	repositoryObj, err := b.repoRepository.Get(ctx, payload.RepositoryID)
 	if err != nil {
 		slog.Error("get repository record failed", "err", err, "id", payload.RepositoryID)
 		return fmt.Errorf("get repository record failed")
 	}
-	builderRepository := b.builderRepository
-	builderObj, err := builderRepository.GetByRepositoryID(ctx, payload.RepositoryID)
+	builderObj, err := b.repoBuilder.GetByRepositoryID(ctx, payload.RepositoryID)
 	if err != nil {
 		slog.Error("get builder record failed", "err", err, "id", payload.RepositoryID)
 		return fmt.Errorf("get builder record failed")
 	}
 
-	runnerObj, err := builderRepository.GetRunner(ctx, payload.RunnerID)
+	runnerObj, err := b.repoBuilder.GetRunner(ctx, payload.RunnerID)
 	if err != nil {
 		slog.Error("get runner failed", "err", err)
 		return fmt.Errorf("get runner failed: %v", err)
@@ -127,7 +125,7 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 			}
 		}
 		if len(updates) > 0 {
-			err = builderRepository.UpdateRunner(ctx, payload.BuilderID, payload.RunnerID, updates)
+			err = b.repoBuilder.UpdateRunner(ctx, payload.BuilderID, payload.RunnerID, updates)
 			if err != nil {
 				slog.Error("update runner after got error", "err", err)
 			}

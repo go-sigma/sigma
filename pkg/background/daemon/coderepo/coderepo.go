@@ -85,10 +85,10 @@ func crRunner(p params) func(ctx context.Context, payload []byte) error {
 			return fmt.Errorf("code repository unmarshal payload failed: %v", err)
 		}
 		cr := codeRepository{
-			userRepository:           p.UserRepository,
-			codeRepositoryRepository: p.CodeRepositoryRepository,
-			config:                   p.Config,
-			svcCredential:            p.SvcCredential,
+			repoUser:           p.UserRepository,
+			repoCodeRepository: p.CodeRepositoryRepository,
+			config:             p.Config,
+			svcCredential:      p.SvcCredential,
 		}
 
 		status := enums.TaskCommonStatusSuccess
@@ -98,8 +98,8 @@ func crRunner(p params) func(ctx context.Context, payload []byte) error {
 			status = enums.TaskCommonStatusFailed
 			statusMessage = truncateStatusMessage(err.Error())
 		}
-		userRepository := p.UserRepository
-		err = userRepository.UpdateUser3rdParty(ctx, task.User3rdPartyID, map[string]any{
+		repoUser := p.UserRepository
+		err = repoUser.UpdateUser3rdParty(ctx, task.User3rdPartyID, map[string]any{
 			query.User3rdParty.CrLastUpdateTimestamp.ColumnName().String(): time.Now().UnixMilli(),
 			query.User3rdParty.CrLastUpdateStatus.ColumnName().String():    status,
 			query.User3rdParty.CrLastUpdateMessage.ColumnName().String():   statusMessage,
@@ -121,10 +121,10 @@ func truncateStatusMessage(message string) string {
 }
 
 type codeRepository struct {
-	userRepository           repouser.User
-	codeRepositoryRepository repocoderepo.CodeRepository
-	config                   *config.Configuration
-	svcCredential            svccredential.Service
+	repoUser           repouser.User
+	repoCodeRepository repocoderepo.CodeRepository
+	config             *config.Configuration
+	svcCredential      svccredential.Service
 }
 
 // scmCredential is a decrypted SCM credential used to talk to a provider.
@@ -140,7 +140,7 @@ type scmCredential struct {
 func (cr codeRepository) credential(ctx context.Context, user3rdPartyObj *models.User3rdParty) (scmCredential, error) {
 	notConfigured := fmt.Errorf("no SCM credential is configured for %s, add an access token in settings first", user3rdPartyObj.Provider.String())
 
-	credentialObj, err := cr.codeRepositoryRepository.GetCloneCredential(ctx, user3rdPartyObj.ID)
+	credentialObj, err := cr.repoCodeRepository.GetCloneCredential(ctx, user3rdPartyObj.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return scmCredential{}, notConfigured
@@ -179,7 +179,7 @@ func (cr codeRepository) credential(ctx context.Context, user3rdPartyObj *models
 }
 
 func (cr codeRepository) runner(ctx context.Context, payload api.DaemonCodeRepositoryPayload) error {
-	user3rdPartyObj, err := cr.userRepository.GetUser3rdParty(ctx, payload.User3rdPartyID)
+	user3rdPartyObj, err := cr.repoUser.GetUser3rdParty(ctx, payload.User3rdPartyID)
 	if err != nil {
 		slog.Error("get 3rdParty user failed", "err", err)
 		return fmt.Errorf("get 3rdParty user failed: %v", err)

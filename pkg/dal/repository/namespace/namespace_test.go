@@ -38,7 +38,7 @@ func TestNamespaceRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespace()
+	repoNamespace := reponamespace.NewNamespace()
 	description := "updated"
 	nameFilter := "test"
 	namespaceObj := &models.Namespace{
@@ -46,35 +46,35 @@ func TestNamespaceRepository(t *testing.T) {
 		Name:       "test",
 		Visibility: enums.VisibilityPrivate,
 	}
-	require.NoError(t, namespaceRepository.Create(ctx, namespaceObj))
+	require.NoError(t, repoNamespace.Create(ctx, namespaceObj))
 
-	got, err := namespaceRepository.Get(ctx, namespaceObj.ID)
+	got, err := repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, namespaceObj.Name, got.Name)
 
-	got, err = namespaceRepository.GetByName(ctx, namespaceObj.Name)
+	got, err = repoNamespace.GetByName(ctx, namespaceObj.Name)
 	require.NoError(t, err)
 	require.Equal(t, namespaceObj.ID, got.ID)
 
-	namespaces, total, err := namespaceRepository.ListNamespace(ctx, &nameFilter, testPagination(), testSort("name"))
+	namespaces, total, err := repoNamespace.ListNamespace(ctx, &nameFilter, testPagination(), testSort("name"))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, namespaces, 1)
 	require.Equal(t, namespaceObj.ID, namespaces[0].ID)
 
-	count, err := namespaceRepository.CountNamespace(ctx, &nameFilter)
+	count, err := repoNamespace.CountNamespace(ctx, &nameFilter)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 
-	require.NoError(t, namespaceRepository.UpdateByID(ctx, namespaceObj.ID, map[string]any{
+	require.NoError(t, repoNamespace.UpdateByID(ctx, namespaceObj.ID, map[string]any{
 		query.Namespace.Description.ColumnName().String(): description,
 	}))
-	got, err = namespaceRepository.Get(ctx, namespaceObj.ID)
+	got, err = repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, description, *got.Description)
 
-	require.NoError(t, namespaceRepository.DeleteByID(ctx, namespaceObj.ID))
-	err = namespaceRepository.DeleteByID(ctx, uuid.NewV7String())
+	require.NoError(t, repoNamespace.DeleteByID(ctx, namespaceObj.ID))
+	err = repoNamespace.DeleteByID(ctx, uuid.NewV7String())
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
@@ -82,19 +82,19 @@ func TestNamespaceRepositoryQuota(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespace()
+	repoNamespace := reponamespace.NewNamespace()
 	namespaceObj := &models.Namespace{
 		ID:   uuid.NewV7String(),
 		Name: "quota",
 	}
-	require.NoError(t, namespaceRepository.Create(ctx, namespaceObj))
+	require.NoError(t, repoNamespace.Create(ctx, namespaceObj))
 
-	require.NoError(t, namespaceRepository.UpdateQuota(ctx, namespaceObj.ID, 100))
-	got, err := namespaceRepository.Get(ctx, namespaceObj.ID)
+	require.NoError(t, repoNamespace.UpdateQuota(ctx, namespaceObj.ID, 100))
+	got, err := repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(100), got.SizeLimit)
 
-	err = namespaceRepository.UpdateQuota(ctx, uuid.NewV7String(), 100)
+	err = repoNamespace.UpdateQuota(ctx, uuid.NewV7String(), 100)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
@@ -102,43 +102,43 @@ func TestNamespaceRepositorySizeDirty(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespace()
+	repoNamespace := reponamespace.NewNamespace()
 	namespaceObj := &models.Namespace{
 		ID:        uuid.NewV7String(),
 		Name:      "size",
 		SizeLimit: 100,
 		Size:      10,
 	}
-	require.NoError(t, namespaceRepository.Create(ctx, namespaceObj))
+	require.NoError(t, repoNamespace.Create(ctx, namespaceObj))
 
-	require.NoError(t, namespaceRepository.IncrementSize(ctx, namespaceObj.ID, 20))
-	got, err := namespaceRepository.Get(ctx, namespaceObj.ID)
+	require.NoError(t, repoNamespace.IncrementSize(ctx, namespaceObj.ID, 20))
+	got, err := repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(30), got.Size)
 	require.True(t, got.SizeDirty)
 
-	err = namespaceRepository.IncrementSize(ctx, namespaceObj.ID, 100)
+	err = repoNamespace.IncrementSize(ctx, namespaceObj.ID, 100)
 	require.Error(t, err)
 
-	dirty, err := namespaceRepository.FindWithCursorDirty(ctx, 10, "")
+	dirty, err := repoNamespace.FindWithCursorDirty(ctx, 10, "")
 	require.NoError(t, err)
 	require.Len(t, dirty, 1)
 	require.Equal(t, namespaceObj.ID, dirty[0].ID)
 
-	require.NoError(t, namespaceRepository.UpdateSizeAndClearDirty(ctx, namespaceObj.ID, 50))
-	got, err = namespaceRepository.Get(ctx, namespaceObj.ID)
+	require.NoError(t, repoNamespace.UpdateSizeAndClearDirty(ctx, namespaceObj.ID, 50))
+	got, err = repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(50), got.Size)
 	require.False(t, got.SizeDirty)
 
-	require.NoError(t, namespaceRepository.DecrementSize(ctx, namespaceObj.ID, 60))
-	got, err = namespaceRepository.Get(ctx, namespaceObj.ID)
+	require.NoError(t, repoNamespace.DecrementSize(ctx, namespaceObj.ID, 60))
+	got, err = repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Zero(t, got.Size)
 	require.True(t, got.SizeDirty)
 
-	require.NoError(t, namespaceRepository.ClearSizeDirty(ctx, namespaceObj.ID))
-	got, err = namespaceRepository.Get(ctx, namespaceObj.ID)
+	require.NoError(t, repoNamespace.ClearSizeDirty(ctx, namespaceObj.ID))
+	got, err = repoNamespace.Get(ctx, namespaceObj.ID)
 	require.NoError(t, err)
 	require.False(t, got.SizeDirty)
 }
@@ -147,8 +147,8 @@ func TestNamespaceRepositoryListWithAuth(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespace()
-	memberRepository := reponamespace.NewNamespaceMember()
+	repoNamespace := reponamespace.NewNamespace()
+	repoMember := reponamespace.NewNamespaceMember()
 	normalUser := &models.User{ID: uuid.NewV7String(), Username: "normal", Role: enums.UserRoleUser}
 	adminUser := &models.User{ID: uuid.NewV7String(), Username: "admin", Role: enums.UserRoleAdmin}
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(normalUser))
@@ -157,24 +157,24 @@ func TestNamespaceRepositoryListWithAuth(t *testing.T) {
 	publicNamespace := &models.Namespace{ID: uuid.NewV7String(), Name: "auth-public", Visibility: enums.VisibilityPublic}
 	privateNamespace := &models.Namespace{ID: uuid.NewV7String(), Name: "auth-private", Visibility: enums.VisibilityPrivate}
 	hiddenNamespace := &models.Namespace{ID: uuid.NewV7String(), Name: "auth-hidden", Visibility: enums.VisibilityPrivate}
-	require.NoError(t, namespaceRepository.Create(ctx, publicNamespace))
-	require.NoError(t, namespaceRepository.Create(ctx, privateNamespace))
-	require.NoError(t, namespaceRepository.Create(ctx, hiddenNamespace))
-	_, err := memberRepository.AddNamespaceMember(ctx, normalUser.ID, *privateNamespace, enums.NamespaceRoleReader)
+	require.NoError(t, repoNamespace.Create(ctx, publicNamespace))
+	require.NoError(t, repoNamespace.Create(ctx, privateNamespace))
+	require.NoError(t, repoNamespace.Create(ctx, hiddenNamespace))
+	_, err := repoMember.AddNamespaceMember(ctx, normalUser.ID, *privateNamespace, enums.NamespaceRoleReader)
 	require.NoError(t, err)
 
 	nameFilter := "auth-"
-	namespaces, total, err := namespaceRepository.ListNamespaceWithAuth(ctx, "", &nameFilter, testPagination(), testSort("name"))
+	namespaces, total, err := repoNamespace.ListNamespaceWithAuth(ctx, "", &nameFilter, testPagination(), testSort("name"))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Equal(t, []string{publicNamespace.Name}, namespaceNames(namespaces))
 
-	namespaces, total, err = namespaceRepository.ListNamespaceWithAuth(ctx, normalUser.ID, &nameFilter, testPagination(), testSort("name"))
+	namespaces, total, err = repoNamespace.ListNamespaceWithAuth(ctx, normalUser.ID, &nameFilter, testPagination(), testSort("name"))
 	require.NoError(t, err)
 	require.Equal(t, int64(2), total)
 	require.Equal(t, []string{privateNamespace.Name, publicNamespace.Name}, namespaceNames(namespaces))
 
-	namespaces, total, err = namespaceRepository.ListNamespaceWithAuth(ctx, adminUser.ID, &nameFilter, testPagination(), testSort("name"))
+	namespaces, total, err = repoNamespace.ListNamespaceWithAuth(ctx, adminUser.ID, &nameFilter, testPagination(), testSort("name"))
 	require.NoError(t, err)
 	require.Equal(t, int64(3), total)
 	require.Equal(t, []string{hiddenNamespace.Name, privateNamespace.Name, publicNamespace.Name}, namespaceNames(namespaces))

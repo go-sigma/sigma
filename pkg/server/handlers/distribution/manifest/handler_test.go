@@ -46,10 +46,10 @@ import (
 // 	daoMockRepository := daomock.NewMockRepository(ctrl)
 
 // 	handler := handlerNew(inject{
-// 		artifactRepository:   daoMockArtifact,
-// 		blobRepository:       daoMockBlob,
-// 		tagRepository:        daoMockTag,
-// 		repositoryRepository: daoMockRepository,
+// 		repoArtifact:   daoMockArtifact,
+// 		repoBlob:       daoMockBlob,
+// 		repoTag:        daoMockTag,
+// 		repoRepository: daoMockRepository,
 // 	})
 // 	assert.NotNil(t, handler)
 

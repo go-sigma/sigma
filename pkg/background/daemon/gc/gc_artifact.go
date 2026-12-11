@@ -42,12 +42,12 @@ type gcArtifact struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	tagRepository        reporegistry.Tag
-	artifactRepository   reporegistry.Artifact
-	daemonRepository     repodaemon.Daemon
-	locker               lock.Locker
+	repoNamespace  reponamespace.Namespace
+	repoRepository reporegistry.Repository
+	repoTag        reporegistry.Tag
+	repoArtifact   reporegistry.Artifact
+	repoDaemon     repodaemon.Daemon
+	locker         lock.Locker
 }
 
 func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
@@ -55,9 +55,8 @@ func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("start gc artifact runner failed: %w", err)
 	}
 
-	daemonRepository := g.daemonRepository
 	var err error
-	g.runnerObj, err = daemonRepository.GetGcRunner(ctx, runner.runnerID)
+	g.runnerObj, err = g.repoDaemon.GetGcRunner(ctx, runner.runnerID)
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("get gc artifact runner failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("get gc artifact runner failed: %w", err)
@@ -75,26 +74,23 @@ func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
-	namespaceRepository := g.namespaceRepository
-	repositoryRepository := g.repositoryRepository
-	artifactRepository := g.artifactRepository
 	timeTarget := time.Now().Add(-24 * time.Hour * time.Duration(g.runnerObj.Rule.RetentionDay)).UTC().UnixMilli()
 
 	if g.runnerObj.Rule.NamespaceID != nil {
-		if err := g.deleteArtifactsInNamespace(lockCtx, daemonRepository, repositoryRepository, artifactRepository, ptr.To(g.runnerObj.Rule.NamespaceID), timeTarget); err != nil {
+		if err := g.deleteArtifactsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoArtifact, ptr.To(g.runnerObj.Rule.NamespaceID), timeTarget); err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 			return err
 		}
 	} else {
 		var namespaceCurIndex string
 		for {
-			namespaceObjs, err := namespaceRepository.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
+			namespaceObjs, err := g.repoNamespace.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
 			if err != nil {
 				_ = g.finalize(runner, enums.TaskCommonStatusFailed, fmt.Sprintf("get namespace with cursor failed: %v", err))
 				return fmt.Errorf("get namespace with cursor failed: %w", err)
 			}
 			for _, ns := range namespaceObjs {
-				if err := g.deleteArtifactsInNamespace(lockCtx, daemonRepository, repositoryRepository, artifactRepository, ns.ID, timeTarget); err != nil {
+				if err := g.deleteArtifactsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoArtifact, ns.ID, timeTarget); err != nil {
 					_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 					return err
 				}
@@ -113,15 +109,15 @@ func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, artifactRepository reporegistry.Artifact, namespaceID string, before int64) error {
+func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, repoDaemon repodaemon.Daemon, repoRepository reporegistry.Repository, repoArtifact reporegistry.Artifact, namespaceID string, before int64) error {
 	var repositoryCurIndex string
 	for {
-		repositories, err := repositoryRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
+		repositories, err := repoRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
 		if err != nil {
 			return fmt.Errorf("list repository failed: %w", err)
 		}
 		for _, repositoryObj := range repositories {
-			if err := g.deleteArtifactsInRepository(ctx, daemonRepository, artifactRepository, repositoryObj, before); err != nil {
+			if err := g.deleteArtifactsInRepository(ctx, repoDaemon, repoArtifact, repositoryObj, before); err != nil {
 				return err
 			}
 		}
@@ -132,10 +128,10 @@ func (g *gcArtifact) deleteArtifactsInNamespace(ctx context.Context, daemonRepos
 	}
 }
 
-func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepository repodaemon.Daemon, artifactRepository reporegistry.Artifact, repositoryObj *models.Repository, before int64) error {
+func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, repoDaemon repodaemon.Daemon, repoArtifact reporegistry.Artifact, repositoryObj *models.Repository, before int64) error {
 	var artifactCurIndex string
 	for {
-		artifacts, err := artifactRepository.FindDeletableWithCursor(ctx, repositoryObj.ID, before, artifactCurIndex, int64(g.config.Daemon.GC.BatchSize))
+		artifacts, err := repoArtifact.FindDeletableWithCursor(ctx, repositoryObj.ID, before, artifactCurIndex, int64(g.config.Daemon.GC.BatchSize))
 		if err != nil {
 			return fmt.Errorf("find deletable artifact failed: %w", err)
 		}
@@ -176,19 +172,19 @@ func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepo
 				g.failedCount += int64(len(records))
 			} else {
 				g.successCount += int64(len(records))
-				if invalidator, ok := g.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+				if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 					if err := invalidator.InvalidateNamespaceID(ctx, repositoryObj.NamespaceID); err != nil {
 						slog.Warn("invalidate namespace cache after gc failed", "err", err, "namespace_id", repositoryObj.NamespaceID)
 					}
 				}
-				if invalidator, ok := g.repositoryRepository.(reporegistry.RepositoryCacheInvalidator); ok {
+				if invalidator, ok := g.repoRepository.(reporegistry.RepositoryCacheInvalidator); ok {
 					if err := invalidator.InvalidateRepositoryID(ctx, repositoryObj.ID); err != nil {
 						slog.Warn("invalidate repository cache after gc failed", "err", err, "repository_id", repositoryObj.ID)
 					}
 				}
 				g.reconcileScopeSizeAsync(ctx, repositoryObj.NamespaceID, repositoryObj.ID)
 			}
-			if err := daemonRepository.CreateGcRecords(ctx, records); err != nil {
+			if err := repoDaemon.CreateGcRecords(ctx, records); err != nil {
 				slog.Error("create gc artifact record failed", "err", err)
 			}
 		}
@@ -205,14 +201,14 @@ func (g *gcArtifact) reconcileScopeSizeAsync(ctx context.Context, namespaceID, r
 		defer cancel()
 		if _, err := reporegistry.ReconcileScopeSize(asyncCtx, reporegistry.ScopeTypeNamespace, namespaceID); err != nil {
 			slog.Error("reconcile namespace size after gc failed", "err", err, "namespace_id", namespaceID)
-		} else if invalidator, ok := g.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+		} else if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 			if err = invalidator.InvalidateNamespaceID(asyncCtx, namespaceID); err != nil {
 				slog.Warn("invalidate namespace cache after gc failed", "err", err, "namespace_id", namespaceID)
 			}
 		}
 		if _, err := reporegistry.ReconcileScopeSize(asyncCtx, reporegistry.ScopeTypeRepository, repositoryID); err != nil {
 			slog.Error("reconcile repository size after gc failed", "err", err, "repository_id", repositoryID)
-		} else if invalidator, ok := g.repositoryRepository.(reporegistry.RepositoryCacheInvalidator); ok {
+		} else if invalidator, ok := g.repoRepository.(reporegistry.RepositoryCacheInvalidator); ok {
 			if err = invalidator.InvalidateRepositoryID(asyncCtx, repositoryID); err != nil {
 				slog.Warn("invalidate repository cache after gc failed", "err", err, "repository_id", repositoryID)
 			}

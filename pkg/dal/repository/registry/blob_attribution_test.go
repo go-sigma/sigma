@@ -28,7 +28,7 @@ import (
 func TestBlobAttributionRepository(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	attributionRepository := reporegistry.NewBlobAttribution()
+	repoAttribution := reporegistry.NewBlobAttribution()
 
 	blobOne := &models.Blob{
 		ID:          uuid.NewV7String(),
@@ -52,46 +52,46 @@ func TestBlobAttributionRepository(t *testing.T) {
 	blobs := []*models.Blob{blobOne, blobTwo}
 
 	firstBatch := uuid.NewV7String()
-	require.NoError(t, attributionRepository.UpsertBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, blobs, firstBatch))
-	delta, err := attributionRepository.SumBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, firstBatch)
+	require.NoError(t, repoAttribution.UpsertBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, blobs, firstBatch))
+	delta, err := repoAttribution.SumBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, firstBatch)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), delta)
 
 	// Re-inserting the same scope/blob pairs is idempotent: the old rows keep
 	// their batch_id, so the new batch contributes nothing.
 	secondBatch := uuid.NewV7String()
-	require.NoError(t, attributionRepository.UpsertBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, blobs, secondBatch))
-	delta, err = attributionRepository.SumBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, secondBatch)
+	require.NoError(t, repoAttribution.UpsertBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, blobs, secondBatch))
+	delta, err = repoAttribution.SumBatch(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID, secondBatch)
 	require.NoError(t, err)
 	require.Zero(t, delta)
 
 	repositoryBatch := uuid.NewV7String()
-	require.NoError(t, attributionRepository.UpsertBatch(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID, blobs, repositoryBatch))
-	delta, err = attributionRepository.SumBatch(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID, repositoryBatch)
+	require.NoError(t, repoAttribution.UpsertBatch(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID, blobs, repositoryBatch))
+	delta, err = repoAttribution.SumBatch(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID, repositoryBatch)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), delta)
 
-	namespaceSize, err := attributionRepository.SumByScope(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
+	namespaceSize, err := repoAttribution.SumByScope(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), namespaceSize)
 
-	repositorySize, err := attributionRepository.SumByScope(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
+	repositorySize, err := repoAttribution.SumByScope(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), repositorySize)
 
 	// The artifact is still reachable, so reconciliation keeps the size.
-	namespaceSize, err = attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
+	namespaceSize, err = repoAttribution.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), namespaceSize)
 
 	// Soft-deleting the artifact makes the blobs unreachable; reconciliation
 	// removes the attribution rows and the size drops to zero.
 	require.NoError(t, fixture.ArtifactRepository.DeleteByID(ctx, artifactObj.ID))
-	namespaceSize, err = attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
+	namespaceSize, err = repoAttribution.SyncAndSum(ctx, reporegistry.ScopeTypeNamespace, fixture.Namespace.ID)
 	require.NoError(t, err)
 	require.Zero(t, namespaceSize)
 
-	repositorySize, err = attributionRepository.SyncAndSum(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
+	repositorySize, err = repoAttribution.SyncAndSum(ctx, reporegistry.ScopeTypeRepository, fixture.Repository.ID)
 	require.NoError(t, err)
 	require.Zero(t, repositorySize)
 }

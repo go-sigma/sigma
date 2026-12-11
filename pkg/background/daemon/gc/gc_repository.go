@@ -43,11 +43,11 @@ type gcRepository struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	tagRepository        reporegistry.Tag
-	daemonRepository     repodaemon.Daemon
-	locker               lock.Locker
+	repoNamespace  reponamespace.Namespace
+	repoRepository reporegistry.Repository
+	repoTag        reporegistry.Tag
+	repoDaemon     repodaemon.Daemon
+	locker         lock.Locker
 }
 
 // Run deletes repositories left empty past the rule's retention period, either scoped to the rule's namespace or across all namespaces in cursor batches, recording a DaemonGcRecord for each deletion.
@@ -56,9 +56,8 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("start gc repository runner failed: %w", err)
 	}
 
-	daemonRepository := g.daemonRepository
 	var err error
-	g.runnerObj, err = daemonRepository.GetGcRunner(ctx, runner.runnerID)
+	g.runnerObj, err = g.repoDaemon.GetGcRunner(ctx, runner.runnerID)
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("get gc repository runner failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("get gc repository runner failed: %w", err)
@@ -76,25 +75,23 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
-	namespaceRepository := g.namespaceRepository
-	repositoryRepository := g.repositoryRepository
 	timeTarget := time.Now().Add(-24 * time.Hour * time.Duration(g.runnerObj.Rule.RetentionDay)).UTC().UnixMilli()
 
 	if g.runnerObj.Rule.NamespaceID != nil {
-		if err := g.deleteRepositoriesInNamespace(lockCtx, daemonRepository, repositoryRepository, ptr.To(g.runnerObj.Rule.NamespaceID), timeTarget); err != nil {
+		if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, ptr.To(g.runnerObj.Rule.NamespaceID), timeTarget); err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 			return err
 		}
 	} else {
 		var namespaceCurIndex string
 		for {
-			namespaceObjs, err := namespaceRepository.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
+			namespaceObjs, err := g.repoNamespace.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
 			if err != nil {
 				_ = g.finalize(runner, enums.TaskCommonStatusFailed, fmt.Sprintf("get namespace with cursor failed: %v", err))
 				return fmt.Errorf("get namespace with cursor failed: %w", err)
 			}
 			for _, nsObj := range namespaceObjs {
-				if err := g.deleteRepositoriesInNamespace(lockCtx, daemonRepository, repositoryRepository, nsObj.ID, timeTarget); err != nil {
+				if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, nsObj.ID, timeTarget); err != nil {
 					_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 					return err
 				}
@@ -113,10 +110,10 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, namespaceID string, before int64) error {
+func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDaemon repodaemon.Daemon, repoRepository reporegistry.Repository, namespaceID string, before int64) error {
 	var curIndex string
 	for {
-		repositories, err := repositoryRepository.FindDeletableWithCursor(ctx, namespaceID, before, curIndex, int64(g.config.Daemon.GC.BatchSize))
+		repositories, err := repoRepository.FindDeletableWithCursor(ctx, namespaceID, before, curIndex, int64(g.config.Daemon.GC.BatchSize))
 		if err != nil {
 			return fmt.Errorf("find deletable repository failed: %w", err)
 		}
@@ -144,7 +141,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemon
 				g.successCount++
 				mu.Unlock()
 			}
-			if err := daemonRepository.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}); err != nil {
+			if err := repoDaemon.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}); err != nil {
 				slog.Error("create gc repository record failed", "err", err)
 			}
 			return nil
@@ -152,7 +149,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, daemon
 			return err
 		}
 		if len(repositories) > 0 {
-			if invalidator, ok := g.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+			if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 				if err := invalidator.InvalidateNamespaceID(ctx, namespaceID); err != nil {
 					slog.Warn("invalidate namespace cache after gc repository failed", "err", err, "namespace_id", namespaceID)
 				}
@@ -174,7 +171,7 @@ func (g *gcRepository) reconcileNamespaceSizeAsync(ctx context.Context, namespac
 			slog.Error("reconcile namespace size after gc repository failed", "err", err, "namespace_id", namespaceID)
 			return
 		}
-		if invalidator, ok := g.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+		if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 			if err := invalidator.InvalidateNamespaceID(asyncCtx, namespaceID); err != nil {
 				slog.Warn("invalidate namespace cache after gc repository failed", "err", err, "namespace_id", namespaceID)
 			}

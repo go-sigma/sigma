@@ -169,10 +169,10 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
 
-	builderRepository := repobuilder.NewBuilder()
+	repoBuilder := repobuilder.NewBuilder()
 	producer := &visibleRunnerProducer{t: t, err: errors.New("queue is full")}
 	_, err := (&service{
-		RepoBuilder: builderRepository,
+		RepoBuilder: repoBuilder,
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
 		RepositoryID: builderObj.RepositoryID,
@@ -182,7 +182,7 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 
 	require.Error(t, err)
 	require.Len(t, producer.runnerIDs, 1)
-	runnerObj, getErr := builderRepository.GetRunner(ctx, producer.runnerIDs[0])
+	runnerObj, getErr := repoBuilder.GetRunner(ctx, producer.runnerIDs[0])
 	require.NoError(t, getErr)
 	require.Equal(t, enums.BuildStatusFailed, runnerObj.Status)
 	require.Contains(t, ptr.To(runnerObj.StatusMessage), "Enqueue build failed")

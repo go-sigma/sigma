@@ -42,9 +42,9 @@ func TestBuilderLockKey(t *testing.T) {
 
 func TestBuilderRunnerContinuesAfterLockFailure(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	builderRepository := repobuildermocks.NewMockBuilder(ctrl)
+	repoBuilder := repobuildermocks.NewMockBuilder(ctrl)
 	builders := []*models.Builder{{ID: "first"}, {ID: "second"}}
-	builderRepository.EXPECT().
+	repoBuilder.EXPECT().
 		GetByNextTrigger(gomock.Any(), gomock.Any(), cronjob.MaxJob).
 		Return(builders, nil)
 	locker := &recordingLocker{
@@ -55,8 +55,8 @@ func TestBuilderRunnerContinuesAfterLockFailure(t *testing.T) {
 	}
 
 	builderRunner{
-		builderRepository: builderRepository,
-		locker:            locker,
+		repoBuilder: repoBuilder,
+		locker:      locker,
 	}.runner(t.Context(), fakeTimeWheel{})
 
 	require.Equal(t, []string{builderLockKey("first"), builderLockKey("second")}, locker.keys)

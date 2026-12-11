@@ -32,15 +32,15 @@ import (
 
 func TestListArtifactVulnerabilitiesReturnsTheScanStatus(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
-	repositoryRepository.EXPECT().Get(gomock.Any(), "repository-1").
+	repoRepository.EXPECT().Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1", Name: "alpine"}, nil)
-	artifactRepository.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
+	repoArtifact.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
 		Return(&models.Artifact{
 			ID:     "artifact-1",
 			Digest: "sha256:digest",
@@ -50,9 +50,9 @@ func TestListArtifactVulnerabilitiesReturnsTheScanStatus(t *testing.T) {
 		}, nil)
 
 	report, err := (&service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
-		RepoArtifact: artifactRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoArtifact: repoArtifact,
 	}).ListArtifactVulnerabilities(t.Context(), "namespace-1", "repository-1", "sha256:digest")
 
 	require.NoError(t, err)
@@ -63,16 +63,16 @@ func TestListArtifactVulnerabilitiesReturnsTheScanStatus(t *testing.T) {
 
 func TestListArtifactVulnerabilitiesReadsTheStoredReport(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	artifactRepository := reporegistrymocks.NewMockArtifact(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoArtifact := reporegistrymocks.NewMockArtifact(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 
-	namespaceRepository.EXPECT().Get(gomock.Any(), "namespace-1").
+	repoNamespace.EXPECT().Get(gomock.Any(), "namespace-1").
 		Return(&models.Namespace{ID: "namespace-1", Name: "library"}, nil)
-	repositoryRepository.EXPECT().Get(gomock.Any(), "repository-1").
+	repoRepository.EXPECT().Get(gomock.Any(), "repository-1").
 		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1", Name: "alpine"}, nil)
-	artifactRepository.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
+	repoArtifact.EXPECT().GetByDigestWithReports(gomock.Any(), "repository-1", "sha256:digest").
 		Return(&models.Artifact{
 			ID:     "artifact-1",
 			Digest: "sha256:digest",
@@ -85,9 +85,9 @@ func TestListArtifactVulnerabilitiesReadsTheStoredReport(t *testing.T) {
 		Return(io.NopCloser(bytes.NewReader(gzipReport(t, grypeReportJSON))), nil)
 
 	report, err := (&service{
-		RepoNs:       namespaceRepository,
-		RepoRegistry: repositoryRepository,
-		RepoArtifact: artifactRepository,
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoArtifact: repoArtifact,
 		Storage:      storageDriver,
 	}).ListArtifactVulnerabilities(t.Context(), "namespace-1", "repository-1", "sha256:digest")
 

@@ -493,8 +493,8 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 
 	var namespaceSizeDelta int64
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		artifactRepository := reporegistry.NewArtifact(tx)
-		err = artifactRepository.Create(ctx, artifactObj)
+		repoArtifact := reporegistry.NewArtifact(tx)
+		err = repoArtifact.Create(ctx, artifactObj)
 		if err != nil {
 			logWriteError(ctx, err, "create artifact failed", "repository", repositoryObj.Name, "digest", refs.Digest.String(),
 				"artifactObj", artifactObj)
@@ -505,14 +505,14 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 		}
 		// The subject may have been pushed after this referrer: link the
 		// referrers that are still waiting for it.
-		s.resolveReferrers(ctx, artifactRepository, repositoryObj, artifactObj)
+		s.resolveReferrers(ctx, repoArtifact, repositoryObj, artifactObj)
 		if refs.Tag != "" {
 			if err := s.checkTagQuota(ctx, tx, repositoryObj, isNewTag); err != nil {
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
-			tagRepository := reporegistry.NewTag(tx)
-			err = tagRepository.Create(ctx, &models.Tag{
+			repoTag := reporegistry.NewTag(tx)
+			err = repoTag.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
 				RepositoryID: repositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
@@ -595,7 +595,7 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 	}
 
 	batchID := uuid.NewV7String()
-	attributionRepository := reporegistry.NewBlobAttribution(tx)
+	repoAttribution := reporegistry.NewBlobAttribution(tx)
 
 	scopes := []struct {
 		scopeType string
@@ -607,10 +607,10 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 
 	var namespaceDelta int64
 	for _, scope := range scopes {
-		if err := attributionRepository.UpsertBatch(ctx, scope.scopeType, scope.scopeID, blobs, batchID); err != nil {
+		if err := repoAttribution.UpsertBatch(ctx, scope.scopeType, scope.scopeID, blobs, batchID); err != nil {
 			return 0, err
 		}
-		delta, err := attributionRepository.SumBatch(ctx, scope.scopeType, scope.scopeID, batchID)
+		delta, err := repoAttribution.SumBatch(ctx, scope.scopeType, scope.scopeID, batchID)
 		if err != nil {
 			return 0, err
 		}
@@ -775,8 +775,8 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
-			tagRepository := reporegistry.NewTag(tx)
-			err = tagRepository.Create(ctx, &models.Tag{
+			repoTag := reporegistry.NewTag(tx)
+			err = repoTag.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
 				RepositoryID: repositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
@@ -1033,8 +1033,8 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		return errcode.DSErrCodeUnknown
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		tagRepository := reporegistry.NewTag(tx)
-		err = tagRepository.DeleteByArtifactID(ctx, artifactObj.ID)
+		repoTag := reporegistry.NewTag(tx)
+		err = repoTag.DeleteByArtifactID(ctx, artifactObj.ID)
 		if err != nil {
 			slog.Error("delete tag by artifact id failed", "err", err, "ArtifactID", artifactObj.ID)
 			return errcode.DSErrCodeUnknown

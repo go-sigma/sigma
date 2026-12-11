@@ -69,17 +69,17 @@ func auditCleanupJob(digCon *dig.Container) error {
 	cleanupConfig := normalizeCleanupConfig(params.Config.Audit.Cleanup)
 	auditTw = timewheel.NewTimeWheel(context.Background(), cleanupConfig.Interval)
 	auditTw.AddRunner(cleanupRunner{
-		config:          cleanupConfig,
-		auditRepository: params.AuditRepository,
-		locker:          params.Locker,
+		config:    cleanupConfig,
+		repoAudit: params.AuditRepository,
+		locker:    params.Locker,
 	}.runner)
 	return nil
 }
 
 type cleanupRunner struct {
-	config          config.ConfigurationAuditCleanup
-	auditRepository repoaudit.Audit
-	locker          lock.Locker
+	config    config.ConfigurationAuditCleanup
+	repoAudit repoaudit.Audit
+	locker    lock.Locker
 }
 
 func (r cleanupRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
@@ -100,7 +100,7 @@ func (r cleanupRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
 	softDeleteBefore := now.AddDate(0, -r.config.SoftDeleteAfterMonths, 0).UnixMilli()
 
 	for {
-		hardDeleted, err := r.auditRepository.HardDeleteBefore(ctx, hardDeleteBefore, batchSize)
+		hardDeleted, err := r.repoAudit.HardDeleteBefore(ctx, hardDeleteBefore, batchSize)
 		if err != nil {
 			slog.Error("audit cleanup hard delete failed", "err", err)
 			return
@@ -114,7 +114,7 @@ func (r cleanupRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
 	}
 
 	for {
-		softDeleted, err := r.auditRepository.SoftDeleteBefore(ctx, softDeleteBefore, batchSize)
+		softDeleted, err := r.repoAudit.SoftDeleteBefore(ctx, softDeleteBefore, batchSize)
 		if err != nil {
 			slog.Error("audit cleanup soft delete failed", "err", err)
 			return

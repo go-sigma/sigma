@@ -38,7 +38,7 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemon()
+	repoDaemon := repodaemon.NewDaemon()
 	namespaceID := uuid.NewV7String()
 	cronRule := "0 0 * * *"
 	nextTrigger := int64(100)
@@ -66,30 +66,30 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 				RetentionRuleType:   enums.RetentionRuleTypeDay,
 				RetentionRuleAmount: 7,
 			}
-			require.NoError(t, daemonRepository.CreateGcRule(ctx, rule))
-			gotRule, err := daemonRepository.GetGcRule(ctx, tt.daemon, tt.namespaceID)
+			require.NoError(t, repoDaemon.CreateGcRule(ctx, rule))
+			gotRule, err := repoDaemon.GetGcRule(ctx, tt.daemon, tt.namespaceID)
 			require.NoError(t, err)
 			require.Equal(t, rule.ID, gotRule.ID)
-			require.NoError(t, daemonRepository.UpdateGcRule(ctx, rule.ID, map[string]any{
+			require.NoError(t, repoDaemon.UpdateGcRule(ctx, rule.ID, map[string]any{
 				query.DaemonGcRule.IsRunning.ColumnName().String(): true,
 			}))
 
 			runner := &models.DaemonGcRunner{ID: uuid.NewV7String(), RuleID: rule.ID, Status: enums.TaskCommonStatusDoing, OperateType: enums.OperateTypeManual}
-			require.NoError(t, daemonRepository.CreateGcRunner(ctx, runner))
-			gotRunner, err := daemonRepository.GetGcLatestRunner(ctx, rule.ID)
+			require.NoError(t, repoDaemon.CreateGcRunner(ctx, runner))
+			gotRunner, err := repoDaemon.GetGcLatestRunner(ctx, rule.ID)
 			require.NoError(t, err)
 			require.Equal(t, runner.ID, gotRunner.ID)
-			gotRunner, err = daemonRepository.GetGcRunner(ctx, runner.ID)
+			gotRunner, err = repoDaemon.GetGcRunner(ctx, runner.ID)
 			require.NoError(t, err)
 			require.Equal(t, tt.daemon, gotRunner.Rule.Type)
 
 			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: runner.ID, Resource: tt.resource, Status: enums.GcRecordStatusSuccess}
-			require.NoError(t, daemonRepository.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}))
-			records, total, err := daemonRepository.ListGcRecords(ctx, runner.ID, testPagination(), testSort("resource"))
+			require.NoError(t, repoDaemon.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}))
+			records, total, err := repoDaemon.ListGcRecords(ctx, runner.ID, testPagination(), testSort("resource"))
 			require.NoError(t, err)
 			require.Equal(t, int64(1), total)
 			require.Equal(t, tt.resource, records[0].Resource)
-			gotRecord, err := daemonRepository.GetGcRecord(ctx, record.ID)
+			gotRecord, err := repoDaemon.GetGcRecord(ctx, record.ID)
 			require.NoError(t, err)
 			require.Equal(t, rule.ID, gotRecord.Runner.Rule.ID)
 		})
@@ -100,7 +100,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemon()
+	repoDaemon := repodaemon.NewDaemon()
 	db := query.Q.UnderlyingDB().WithContext(ctx)
 	task := &models.GcStorageDeletionTask{
 		ID:           uuid.NewV7String(),
@@ -111,7 +111,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 		StoragePath:  "/data/blobs/sha256/blob",
 		Status:       enums.TaskCommonStatusPending,
 	}
-	require.NoError(t, daemonRepository.UpsertGcStorageDeletionTask(ctx, task))
+	require.NoError(t, repoDaemon.UpsertGcStorageDeletionTask(ctx, task))
 	require.NotEmpty(t, task.StoragePathHash)
 
 	var stored models.GcStorageDeletionTask
@@ -128,7 +128,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 		Status:       enums.TaskCommonStatusDoing,
 		Message:      []byte("retry"),
 	}
-	require.NoError(t, daemonRepository.UpsertGcStorageDeletionTask(ctx, refreshed))
+	require.NoError(t, repoDaemon.UpsertGcStorageDeletionTask(ctx, refreshed))
 
 	var count int64
 	require.NoError(t, db.Model(&models.GcStorageDeletionTask{}).Where(
@@ -141,7 +141,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	require.Equal(t, enums.TaskCommonStatusDoing, stored.Status)
 	require.Equal(t, []byte("retry"), stored.Message)
 
-	require.NoError(t, daemonRepository.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
+	require.NoError(t, repoDaemon.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
 		"status":   enums.TaskCommonStatusSuccess,
 		"attempts": 1,
 		"message":  []byte("deleted"),
@@ -156,7 +156,7 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	daemonRepository := repodaemon.NewDaemon()
+	repoDaemon := repodaemon.NewDaemon()
 	db := query.Q.UnderlyingDB().WithContext(ctx)
 
 	now := time.Now()
@@ -180,7 +180,7 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 	recentSuccess := newTask("recent-success", enums.TaskCommonStatusSuccess)
 
 	for _, task := range []*models.GcStorageDeletionTask{oldSuccess, oldFailed, oldPending, recentSuccess} {
-		require.NoError(t, daemonRepository.UpsertGcStorageDeletionTask(ctx, task))
+		require.NoError(t, repoDaemon.UpsertGcStorageDeletionTask(ctx, task))
 	}
 	for _, item := range []struct {
 		id        string
@@ -197,7 +197,7 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 	}
 
 	cutoff := now.Add(-7 * 24 * time.Hour).UnixMilli()
-	deleted, err := daemonRepository.DeleteGcStorageDeletionTasksBefore(ctx, cutoff, 100)
+	deleted, err := repoDaemon.DeleteGcStorageDeletionTasksBefore(ctx, cutoff, 100)
 	require.NoError(t, err)
 	require.Equal(t, int64(2), deleted)
 

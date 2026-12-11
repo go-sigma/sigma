@@ -58,7 +58,7 @@ func TestSigning(t *testing.T) {
 
 func TestSigningSkipsExistingKey(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	settingRepository := reposettingmocks.NewMockSetting(ctrl)
+	repoSetting := reposettingmocks.NewMockSetting(ctrl)
 	locker := lockmocks.NewMockLocker(ctrl)
 	lockObj := lockmocks.NewMockLock(ctrl)
 
@@ -66,15 +66,15 @@ func TestSigningSkipsExistingKey(t *testing.T) {
 		Acquire(gomock.Any(), signingKeyLockKey, signingKeyLockTTL, signingKeyLockWait).
 		Return(lockObj, nil)
 	lockObj.EXPECT().Unlock(gomock.Any()).Return(nil)
-	settingRepository.EXPECT().Get(gomock.Any(), consts.SettingSignPrivateKey).
+	repoSetting.EXPECT().Get(gomock.Any(), consts.SettingSignPrivateKey).
 		Return(&models.Setting{Key: consts.SettingSignPrivateKey}, nil)
 
-	require.NoError(t, signingWithParams(signingParams{SettingRepository: settingRepository, Locker: locker}))
+	require.NoError(t, signingWithParams(signingParams{SettingRepository: repoSetting, Locker: locker}))
 }
 
 func TestSigningReturnsLockError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	settingRepository := reposettingmocks.NewMockSetting(ctrl)
+	repoSetting := reposettingmocks.NewMockSetting(ctrl)
 	locker := lockmocks.NewMockLocker(ctrl)
 
 	lockErr := errors.New("lock timeout")
@@ -82,6 +82,6 @@ func TestSigningReturnsLockError(t *testing.T) {
 		Acquire(gomock.Any(), signingKeyLockKey, signingKeyLockTTL, signingKeyLockWait).
 		Return(nil, lockErr)
 
-	err := signingWithParams(signingParams{SettingRepository: settingRepository, Locker: locker})
+	err := signingWithParams(signingParams{SettingRepository: repoSetting, Locker: locker})
 	require.ErrorIs(t, err, lockErr)
 }

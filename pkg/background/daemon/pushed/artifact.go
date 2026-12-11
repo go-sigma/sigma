@@ -87,45 +87,42 @@ func runnerArtifactHandler(p params) func(ctx context.Context, data []byte) erro
 			return fmt.Errorf("unmarshal payload failed: %v", err)
 		}
 		r := runnerArtifact{
-			namespaceRepository:  p.NamespaceRepository,
-			repositoryRepository: p.RepositoryRepository,
-			tagRepository:        p.TagRepository,
-			artifactRepository:   p.ArtifactRepository,
+			repoNamespace:  p.NamespaceRepository,
+			repoRepository: p.RepositoryRepository,
+			repoTag:        p.TagRepository,
+			repoArtifact:   p.ArtifactRepository,
 		}
 		return r.run(ctx, payload)
 	}
 }
 
 type runnerArtifact struct {
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	tagRepository        reporegistry.Tag
-	artifactRepository   reporegistry.Artifact
+	repoNamespace  reponamespace.Namespace
+	repoRepository reporegistry.Repository
+	repoTag        reporegistry.Tag
+	repoArtifact   reporegistry.Artifact
 }
 
 func (r runnerArtifact) run(ctx context.Context, payload api.DaemonArtifactPushedPayload) error {
-	repositoryRepository := r.repositoryRepository
-	repositoryObj, err := repositoryRepository.Get(ctx, payload.RepositoryID)
+	repositoryObj, err := r.repoRepository.Get(ctx, payload.RepositoryID)
 	if err != nil {
 		return err
 	}
-	artifactRepository := r.artifactRepository
-	namespaceSize, err := artifactRepository.GetNamespaceSize(ctx, repositoryObj.NamespaceID)
+	namespaceSize, err := r.repoArtifact.GetNamespaceSize(ctx, repositoryObj.NamespaceID)
 	if err != nil {
 		return err
 	}
-	namespaceRepository := r.namespaceRepository
-	err = namespaceRepository.UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
+	err = r.repoNamespace.UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
 		query.Namespace.Size.ColumnName().String(): namespaceSize,
 	})
 	if err != nil {
 		return err
 	}
-	repositorySize, err := artifactRepository.GetRepositorySize(ctx, repositoryObj.ID)
+	repositorySize, err := r.repoArtifact.GetRepositorySize(ctx, repositoryObj.ID)
 	if err != nil {
 		return err
 	}
-	err = repositoryRepository.UpdateRepository(ctx, repositoryObj.ID, map[string]any{
+	err = r.repoRepository.UpdateRepository(ctx, repositoryObj.ID, map[string]any{
 		query.Repository.Size.ColumnName().String(): repositorySize,
 	})
 	if err != nil {

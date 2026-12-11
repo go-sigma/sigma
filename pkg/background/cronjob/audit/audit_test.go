@@ -49,8 +49,8 @@ func TestCleanupRunnerRunner(t *testing.T) {
 			Interval:              time.Hour,
 			BatchSize:             1000,
 		},
-		auditRepository: repository,
-		locker:          &fakeLocker{},
+		repoAudit: repository,
+		locker:    &fakeLocker{},
 	}
 
 	runner.runner(t.Context(), tw)
@@ -75,8 +75,8 @@ func TestCleanupRunnerRunnerContinuesWhenHardDeleteFillsBatch(t *testing.T) {
 			Interval:              time.Hour,
 			BatchSize:             1000,
 		},
-		auditRepository: repository,
-		locker:          &fakeLocker{},
+		repoAudit: repository,
+		locker:    &fakeLocker{},
 	}
 
 	runner.runner(t.Context(), tw)
@@ -100,8 +100,8 @@ func TestCleanupRunnerRunnerSkipsWhenLockIsHeld(t *testing.T) {
 			Interval:              time.Hour,
 			BatchSize:             1000,
 		},
-		auditRepository: repository,
-		locker:          &fakeLocker{err: context.DeadlineExceeded},
+		repoAudit: repository,
+		locker:    &fakeLocker{err: context.DeadlineExceeded},
 	}
 
 	runner.runner(t.Context(), tw)

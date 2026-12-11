@@ -28,20 +28,17 @@ func (w webhook) getNamespace(ctx context.Context, namespaceID *string) (*api.Da
 	if namespaceID == nil {
 		return nil, nil
 	}
-	namespaceRepository := w.namespaceRepository
-	namespaceObj, err := namespaceRepository.Get(ctx, ptr.To(namespaceID))
+	namespaceObj, err := w.repoNamespace.Get(ctx, ptr.To(namespaceID))
 	if err != nil {
 		return nil, err
 	}
-	repositoryRepository := w.repositoryRepository
-	repositoryMapCount, err := repositoryRepository.CountByNamespace(ctx, []string{namespaceObj.ID})
+	repositoryMapCount, err := w.repoRepository.CountByNamespace(ctx, []string{namespaceObj.ID})
 	if err != nil {
 		slog.Error("count repository failed", "err", err)
 		return nil, err
 	}
 
-	tagRepository := w.tagRepository
-	tagMapCount, err := tagRepository.CountByNamespace(ctx, []string{namespaceObj.ID})
+	tagMapCount, err := w.repoTag.CountByNamespace(ctx, []string{namespaceObj.ID})
 	if err != nil {
 		slog.Error("count tag failed", "err", err)
 		return nil, err

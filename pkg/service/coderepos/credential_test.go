@@ -43,27 +43,27 @@ func TestGetCodeRepositoryCredentialErrors(t *testing.T) {
 	ctrl := gomock.NewController(t)
 
 	t.Run("account is not linked", func(t *testing.T) {
-		userRepository := repousermocks.NewMockUser(ctrl)
-		userRepository.EXPECT().
+		repoUser := repousermocks.NewMockUser(ctrl)
+		repoUser.EXPECT().
 			GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 			Return(nil, gorm.ErrRecordNotFound)
 
-		_, err := (&service{Config: scmConfig(), RepoUser: userRepository}).
+		_, err := (&service{Config: scmConfig(), RepoUser: repoUser}).
 			GetCodeRepositoryCredential(t.Context(), "user-1", enums.ProviderGithub)
 		require.Error(t, err)
 	})
 
 	t.Run("credential is not configured", func(t *testing.T) {
-		userRepository := repousermocks.NewMockUser(ctrl)
-		userRepository.EXPECT().
+		repoUser := repousermocks.NewMockUser(ctrl)
+		repoUser.EXPECT().
 			GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 			Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
-		codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
-		codeRepository.EXPECT().
+		repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+		repoCodeRepository.EXPECT().
 			GetCloneCredential(gomock.Any(), "3rdparty-1").
 			Return(nil, gorm.ErrRecordNotFound)
 
-		_, err := (&service{Config: scmConfig(), RepoUser: userRepository, RepoCode: codeRepository}).
+		_, err := (&service{Config: scmConfig(), RepoUser: repoUser, RepoCode: repoCodeRepository}).
 			GetCodeRepositoryCredential(t.Context(), "user-1", enums.ProviderGithub)
 		require.Error(t, err)
 	})
@@ -108,17 +108,17 @@ func TestValidateCodeRepositoryCredential(t *testing.T) {
 
 func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 	svcCredential := credentialmocks.NewMockCredentialService(ctrl)
 
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(&models.User3rdParty{ID: "3rdparty-1", UserID: "user-1", Provider: enums.ProviderGithub}, nil)
 	svcCredential.EXPECT().
 		Seal("-----BEGIN OPENSSH PRIVATE KEY-----").
 		Return("sealed-ssh-key", nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		UpsertCredential(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ any, credential *models.CodeRepositoryCloneCredential) error {
 			require.Equal(t, "3rdparty-1", credential.User3rdPartyID)
@@ -129,7 +129,7 @@ func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 		})
 
 	// An SSH credential cannot list repositories, so no sync task is queued here.
-	svc := &service{Config: scmConfig(), RepoUser: userRepository, RepoCode: codeRepository, SvcCredential: svcCredential}
+	svc := &service{Config: scmConfig(), RepoUser: repoUser, RepoCode: repoCodeRepository, SvcCredential: svcCredential}
 	require.NoError(t, svc.UpsertCodeRepositoryCredential(t.Context(), "user-1", api.UpdateCodeRepositoryCredentialRequest{
 		Provider: enums.ProviderGithub,
 		Type:     enums.ScmCredentialTypeSsh,
@@ -139,43 +139,43 @@ func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 
 func TestEnsureUser3rdPartyRejectsForeignAccount(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
 
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(nil, gorm.ErrRecordNotFound)
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByAccountID(gomock.Any(), enums.ProviderGithub, "account-1").
 		Return(&models.User3rdParty{ID: "3rdparty-1", UserID: "another-user"}, nil)
 
-	_, err := (&service{Config: scmConfig(), RepoUser: userRepository}).
+	_, err := (&service{Config: scmConfig(), RepoUser: repoUser}).
 		ensureUser3rdParty(t.Context(), "user-1", enums.ProviderGithub, &scmAccount{ID: "account-1"})
 	require.Error(t, err)
 }
 
 func TestEnsureUser3rdPartyRequiresAccountForNewBinding(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
-	userRepository.EXPECT().
+	repoUser := repousermocks.NewMockUser(ctrl)
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(nil, gorm.ErrRecordNotFound)
 
-	_, err := (&service{Config: scmConfig(), RepoUser: userRepository}).
+	_, err := (&service{Config: scmConfig(), RepoUser: repoUser}).
 		ensureUser3rdParty(t.Context(), "user-1", enums.ProviderGithub, nil)
 	require.Error(t, err)
 }
 
 func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
 
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(nil, gorm.ErrRecordNotFound)
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByAccountID(gomock.Any(), enums.ProviderGithub, "account-1").
 		Return(nil, gorm.ErrRecordNotFound)
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		UpsertUser3rdPartyByAccountID(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ any, user3rdParty *models.User3rdParty) (*models.User3rdParty, error) {
 			require.Equal(t, "user-1", user3rdParty.UserID)
@@ -183,7 +183,7 @@ func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 			return user3rdParty, nil
 		})
 
-	got, err := (&service{Config: scmConfig(), RepoUser: userRepository}).
+	got, err := (&service{Config: scmConfig(), RepoUser: repoUser}).
 		ensureUser3rdParty(t.Context(), "user-1", enums.ProviderGithub, &scmAccount{ID: "account-1"})
 	require.NoError(t, err)
 	require.Equal(t, "user-1", got.UserID)
@@ -191,18 +191,18 @@ func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 
 func TestDeleteCodeRepositoryCredential(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 
-	svc := &service{Config: scmConfig(), RepoUser: userRepository, RepoCode: codeRepository}
+	svc := &service{Config: scmConfig(), RepoUser: repoUser, RepoCode: repoCodeRepository}
 
 	// A provider that is not configured is rejected before touching the database.
 	require.Error(t, svc.DeleteCodeRepositoryCredential(t.Context(), "user-1", enums.ProviderGitlab))
 
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
 		Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		DeleteCredential(gomock.Any(), "3rdparty-1").
 		Return(nil)
 
@@ -211,8 +211,8 @@ func TestDeleteCodeRepositoryCredential(t *testing.T) {
 
 func TestListCodeRepositoryProviders(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	userRepository := repousermocks.NewMockUser(ctrl)
-	codeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
 
 	cfg := &config.Configuration{
 		Auth: config.ConfigurationAuth{Oauth2: config.ConfigurationAuthOauth2{
@@ -224,7 +224,7 @@ func TestListCodeRepositoryProviders(t *testing.T) {
 		}},
 	}
 
-	userRepository.EXPECT().
+	repoUser.EXPECT().
 		ListUser3rdParty(gomock.Any(), "user-1").
 		Return([]*models.User3rdParty{{
 			ID:                 "3rdparty-1",
@@ -233,11 +233,11 @@ func TestListCodeRepositoryProviders(t *testing.T) {
 			AccountID:          new("account-1"),
 			CrLastUpdateStatus: enums.TaskCommonStatusFailed,
 		}}, nil)
-	codeRepository.EXPECT().
+	repoCodeRepository.EXPECT().
 		GetCloneCredential(gomock.Any(), "3rdparty-1").
 		Return(&models.CodeRepositoryCloneCredential{Type: enums.ScmCredentialTypeToken}, nil)
 
-	providers, err := (&service{Config: cfg, RepoUser: userRepository, RepoCode: codeRepository}).
+	providers, err := (&service{Config: cfg, RepoUser: repoUser, RepoCode: repoCodeRepository}).
 		ListCodeRepositoryProviders(t.Context(), "user-1")
 	require.NoError(t, err)
 	require.Len(t, providers, 2)

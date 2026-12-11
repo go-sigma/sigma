@@ -74,24 +74,23 @@ func builderJob(digCon *dig.Container) error {
 	builderTw = timewheel.NewTimeWheel(context.Background(), cronjob.CronjobIterDuration)
 
 	runner := builderRunner{
-		builderRepository: params.BuilderRepository,
-		producer:          params.Producer,
-		locker:            params.Locker,
+		repoBuilder: params.BuilderRepository,
+		producer:    params.Producer,
+		locker:      params.Locker,
 	}
 	builderTw.AddRunner(runner.runner)
 	return nil
 }
 
 type builderRunner struct {
-	builderRepository repobuilder.Builder
-	producer          workq.Producer
-	locker            lock.Locker
+	repoBuilder repobuilder.Builder
+	producer    workq.Producer
+	locker      lock.Locker
 }
 
 func (r builderRunner) runner(ctx context.Context, tw timewheel.TimeWheel) {
 	scanTime := time.Now()
-	builderRepository := r.builderRepository
-	builderObjs, err := builderRepository.GetByNextTrigger(ctx, scanTime, cronjob.MaxJob)
+	builderObjs, err := r.repoBuilder.GetByNextTrigger(ctx, scanTime, cronjob.MaxJob)
 	if err != nil {
 		slog.Error("get builders by next trigger failed", "err", err)
 		return
@@ -130,8 +129,8 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 
 	var runnerID string
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		builderRepository := repobuilder.NewBuilder(tx)
-		claimed, err := builderRepository.ClaimNextTrigger(ctx, builderObj.ID, scanTime, nextTrigger)
+		repoBuilder := repobuilder.NewBuilder(tx)
+		claimed, err := repoBuilder.ClaimNextTrigger(ctx, builderObj.ID, scanTime, nextTrigger)
 		if err != nil {
 			return err
 		}
@@ -149,7 +148,7 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 		if err != nil {
 			return err
 		}
-		if err = builderRepository.CreateRunner(ctx, runner); err != nil {
+		if err = repoBuilder.CreateRunner(ctx, runner); err != nil {
 			return err
 		}
 		runnerID = runner.ID

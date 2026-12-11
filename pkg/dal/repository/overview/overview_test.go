@@ -37,7 +37,7 @@ func TestOverviewRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	overviewRepository := repooverview.NewOverview()
+	repoOverview := repooverview.NewOverview()
 
 	userID := uuid.NewV7String()
 	otherUserID := uuid.NewV7String()
@@ -69,29 +69,29 @@ func TestOverviewRepository(t *testing.T) {
 		ID: uuid.NewV7String(), UserID: otherUserID, NamespaceID: unrelated.ID, Role: enums.NamespaceRoleAdmin,
 	}))
 
-	ids, err := overviewRepository.ListManagedNamespaceIDs(ctx, userID)
+	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, userID)
 	require.NoError(t, err)
 	require.Equal(t, []string{managed.ID}, ids)
 
-	all, err := overviewRepository.AggregateNamespaces(ctx, nil)
+	all, err := repoOverview.AggregateNamespaces(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, int64(3), all.Namespaces)
 	require.Equal(t, int64(3), all.Repositories)
 	require.Zero(t, all.Tags)
 	require.Equal(t, int64(600), all.Size)
 
-	managedUsage, err := overviewRepository.AggregateNamespaces(ctx, ids)
+	managedUsage, err := repoOverview.AggregateNamespaces(ctx, ids)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), managedUsage.Namespaces)
 	require.Equal(t, int64(2), managedUsage.Repositories)
 	require.Equal(t, int64(300), managedUsage.Size)
 
-	emptyUsage, err := overviewRepository.AggregateNamespaces(ctx, []string{})
+	emptyUsage, err := repoOverview.AggregateNamespaces(ctx, []string{})
 	require.NoError(t, err)
 	require.Zero(t, emptyUsage.Namespaces)
 	require.Zero(t, emptyUsage.Size)
 
-	top, err := overviewRepository.TopNamespaces(ctx, nil, 2)
+	top, err := repoOverview.TopNamespaces(ctx, nil, 2)
 	require.NoError(t, err)
 	require.Len(t, top, 2)
 	require.Equal(t, managed.ID, top[0].ID)
@@ -99,7 +99,7 @@ func TestOverviewRepository(t *testing.T) {
 	require.Equal(t, int64(2), top[0].RepositoryCount)
 	require.Equal(t, int64(1), top[1].RepositoryCount)
 
-	emptyTop, err := overviewRepository.TopNamespaces(ctx, []string{}, 2)
+	emptyTop, err := repoOverview.TopNamespaces(ctx, []string{}, 2)
 	require.NoError(t, err)
 	require.Empty(t, emptyTop)
 
@@ -126,15 +126,15 @@ func TestOverviewRepository(t *testing.T) {
 	}
 
 	since := now.Add(-time.Hour)
-	allRecords, err := overviewRepository.ListBuildRecords(ctx, since, "")
+	allRecords, err := repoOverview.ListBuildRecords(ctx, since, "")
 	require.NoError(t, err)
 	require.Len(t, allRecords, 3)
 
-	mineRecords, err := overviewRepository.ListBuildRecords(ctx, since, userID)
+	mineRecords, err := repoOverview.ListBuildRecords(ctx, since, userID)
 	require.NoError(t, err)
 	require.Len(t, mineRecords, 2)
 
-	noneRecords, err := overviewRepository.ListBuildRecords(ctx, since, uuid.NewV7String())
+	noneRecords, err := repoOverview.ListBuildRecords(ctx, since, uuid.NewV7String())
 	require.NoError(t, err)
 	require.Empty(t, noneRecords)
 }
@@ -143,7 +143,7 @@ func TestOverviewRepositorySumBlobSize(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	overviewRepository := repooverview.NewOverview()
+	repoOverview := repooverview.NewOverview()
 
 	userID := uuid.NewV7String()
 	managed := &models.Namespace{ID: uuid.NewV7String(), Name: "managed-blobs", Visibility: enums.VisibilityPrivate}
@@ -184,17 +184,17 @@ func TestOverviewRepositorySumBlobSize(t *testing.T) {
 		managedArtifact.ID, shared.ID, managedArtifact.ID, unique.ID, otherArtifact.ID, shared.ID,
 	).Error)
 
-	global, err := overviewRepository.SumBlobSize(ctx, nil)
+	global, err := repoOverview.SumBlobSize(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), global)
 
-	ids, err := overviewRepository.ListManagedNamespaceIDs(ctx, userID)
+	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, userID)
 	require.NoError(t, err)
-	scoped, err := overviewRepository.SumBlobSize(ctx, ids)
+	scoped, err := repoOverview.SumBlobSize(ctx, ids)
 	require.NoError(t, err)
 	require.Equal(t, int64(150), scoped)
 
-	empty, err := overviewRepository.SumBlobSize(ctx, []string{})
+	empty, err := repoOverview.SumBlobSize(ctx, []string{})
 	require.NoError(t, err)
 	require.Zero(t, empty)
 }

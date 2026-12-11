@@ -39,7 +39,7 @@ func TestWebhookRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	webhookRepository := repowebhook.NewWebhook()
+	repoWebhook := repowebhook.NewWebhook()
 	nsSvc := reponamespace.NewNamespace()
 
 	nsObj := &models.Namespace{ID: uuid.NewV7String(), Name: "test"}
@@ -47,12 +47,12 @@ func TestWebhookRepository(t *testing.T) {
 	require.NoError(t, err)
 
 	webhookObj := &models.Webhook{ID: uuid.NewV7String(), NamespaceID: &nsObj.ID, URL: "http://test.com", SslVerify: false}
-	err = webhookRepository.Create(ctx, webhookObj)
+	err = repoWebhook.Create(ctx, webhookObj)
 	require.NoError(t, err)
 
 	{
 		var result []*models.Webhook
-		result, err = webhookRepository.GetByFilter(ctx, map[string]any{
+		result, err = repoWebhook.GetByFilter(ctx, map[string]any{
 			query.Webhook.ID.ColumnName().String(): webhookObj.ID,
 		})
 		require.NoError(t, err)
@@ -62,14 +62,14 @@ func TestWebhookRepository(t *testing.T) {
 
 	{
 		var result []*models.Webhook
-		result, err = webhookRepository.GetByFilter(ctx, map[string]any{
+		result, err = repoWebhook.GetByFilter(ctx, map[string]any{
 			query.Webhook.ID.ColumnName().String(): uuid.NewV7String(),
 		})
 		require.NoError(t, err)
 		require.Equal(t, 0, len(result))
 	}
 
-	got, err := webhookRepository.Get(ctx, webhookObj.ID)
+	got, err := repoWebhook.Get(ctx, webhookObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, webhookObj.URL, got.URL)
 
@@ -77,7 +77,7 @@ func TestWebhookRepository(t *testing.T) {
 	sortBy := "url"
 	page := 1
 	limit := 10
-	webhooks, total, err := webhookRepository.List(ctx, &nsObj.ID, api.Pagination{
+	webhooks, total, err := repoWebhook.List(ctx, &nsObj.ID, api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -86,15 +86,15 @@ func TestWebhookRepository(t *testing.T) {
 	require.Len(t, webhooks, 1)
 	require.Equal(t, webhookObj.ID, webhooks[0].ID)
 
-	require.NoError(t, webhookRepository.UpdateByID(ctx, webhookObj.ID, map[string]any{
+	require.NoError(t, repoWebhook.UpdateByID(ctx, webhookObj.ID, map[string]any{
 		query.Webhook.URL.ColumnName().String(): "http://updated.test",
 	}))
-	require.NoError(t, webhookRepository.UpdateByID(ctx, webhookObj.ID, map[string]any{}))
-	got, err = webhookRepository.Get(ctx, webhookObj.ID)
+	require.NoError(t, repoWebhook.UpdateByID(ctx, webhookObj.ID, map[string]any{}))
+	got, err = repoWebhook.Get(ctx, webhookObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, "http://updated.test", got.URL)
 
-	err = webhookRepository.UpdateByID(ctx, uuid.NewV7String(), map[string]any{
+	err = repoWebhook.UpdateByID(ctx, uuid.NewV7String(), map[string]any{
 		query.Webhook.URL.ColumnName().String(): "http://missing.test",
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -111,13 +111,13 @@ func TestWebhookRepository(t *testing.T) {
 		RespHeader:   []byte("{}"),
 		RespBody:     []byte("{}"),
 	}
-	require.NoError(t, webhookRepository.CreateLog(ctx, logObj))
+	require.NoError(t, repoWebhook.CreateLog(ctx, logObj))
 
-	gotLog, err := webhookRepository.GetLog(ctx, logObj.ID)
+	gotLog, err := repoWebhook.GetLog(ctx, logObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, webhookObj.ID, gotLog.Webhook.ID)
 
-	logs, total, err := webhookRepository.ListLogs(ctx, webhookObj.ID, api.Pagination{
+	logs, total, err := repoWebhook.ListLogs(ctx, webhookObj.ID, api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -126,11 +126,11 @@ func TestWebhookRepository(t *testing.T) {
 	require.Len(t, logs, 1)
 	require.Equal(t, logObj.ID, logs[0].ID)
 
-	require.NoError(t, webhookRepository.DeleteLogByID(ctx, logObj.ID))
-	_, err = webhookRepository.GetLog(ctx, logObj.ID)
+	require.NoError(t, repoWebhook.DeleteLogByID(ctx, logObj.ID))
+	_, err = repoWebhook.GetLog(ctx, logObj.ID)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 
-	require.NoError(t, webhookRepository.DeleteByID(ctx, webhookObj.ID))
-	err = webhookRepository.DeleteByID(ctx, uuid.NewV7String())
+	require.NoError(t, repoWebhook.DeleteByID(ctx, webhookObj.ID))
+	err = repoWebhook.DeleteByID(ctx, uuid.NewV7String())
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }

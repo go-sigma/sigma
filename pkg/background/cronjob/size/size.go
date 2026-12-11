@@ -61,27 +61,27 @@ func sizeReconcileJob(digCon *dig.Container) error {
 	cfg := params.Config.Daemon.SizeReconcile
 	sizeTw = timewheel.NewTimeWheel(context.Background(), cfg.Interval)
 	sizeTw.AddRunner(reconcileRunner{
-		namespaceRepository:  params.NamespaceRepository,
-		repositoryRepository: params.RepositoryRepository,
-		quotaUsageRepository: params.QuotaUsageRepository,
-		locker:               params.Locker,
-		interval:             cfg.Interval,
-		batchSize:            cfg.BatchSize,
-		lockExpire:           cfg.LockExpire,
-		lockWaitTimeout:      cfg.LockWaitTimeout,
+		repoNamespace:   params.NamespaceRepository,
+		repoRepository:  params.RepositoryRepository,
+		repoQuotaUsage:  params.QuotaUsageRepository,
+		locker:          params.Locker,
+		interval:        cfg.Interval,
+		batchSize:       cfg.BatchSize,
+		lockExpire:      cfg.LockExpire,
+		lockWaitTimeout: cfg.LockWaitTimeout,
 	}.runner)
 	return nil
 }
 
 type reconcileRunner struct {
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	quotaUsageRepository reporegistry.QuotaUsage
-	locker               lock.Locker
-	interval             time.Duration
-	batchSize            int
-	lockExpire           time.Duration
-	lockWaitTimeout      time.Duration
+	repoNamespace   reponamespace.Namespace
+	repoRepository  reporegistry.Repository
+	repoQuotaUsage  reporegistry.QuotaUsage
+	locker          lock.Locker
+	interval        time.Duration
+	batchSize       int
+	lockExpire      time.Duration
+	lockWaitTimeout time.Duration
 }
 
 func (r reconcileRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
@@ -102,7 +102,7 @@ func (r reconcileRunner) runner(ctx context.Context, _ timewheel.TimeWheel) {
 }
 
 func (r reconcileRunner) reconcileGlobal(ctx context.Context) {
-	used, err := r.quotaUsageRepository.SyncGlobal(ctx)
+	used, err := r.repoQuotaUsage.SyncGlobal(ctx)
 	if err != nil {
 		slog.Error("size reconcile: sync global usage failed", "err", err)
 		return
@@ -114,7 +114,7 @@ func (r reconcileRunner) reconcileNamespaces(ctx context.Context) {
 	var lastID string
 	var reconciled int
 	for {
-		namespaces, err := r.namespaceRepository.FindWithCursorDirty(ctx, int64(r.batchSize), lastID)
+		namespaces, err := r.repoNamespace.FindWithCursorDirty(ctx, int64(r.batchSize), lastID)
 		if err != nil {
 			slog.Error("size reconcile: list dirty namespaces failed", "err", err)
 			return
@@ -125,7 +125,7 @@ func (r reconcileRunner) reconcileNamespaces(ctx context.Context) {
 				slog.Error("size reconcile: reconcile namespace size failed", "err", err, "namespace_id", ns.ID)
 				continue
 			}
-			if invalidator, ok := r.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+			if invalidator, ok := r.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 				if err = invalidator.InvalidateNamespaceID(ctx, ns.ID); err != nil {
 					slog.Warn("size reconcile: invalidate namespace cache failed", "err", err, "namespace_id", ns.ID)
 				}
@@ -147,7 +147,7 @@ func (r reconcileRunner) reconcileRepositories(ctx context.Context) {
 	var lastID string
 	var reconciled int
 	for {
-		repositories, err := r.repositoryRepository.FindWithCursorDirty(ctx, int64(r.batchSize), lastID)
+		repositories, err := r.repoRepository.FindWithCursorDirty(ctx, int64(r.batchSize), lastID)
 		if err != nil {
 			slog.Error("size reconcile: list dirty repositories failed", "err", err)
 			return
@@ -158,7 +158,7 @@ func (r reconcileRunner) reconcileRepositories(ctx context.Context) {
 				slog.Error("size reconcile: reconcile repository size failed", "err", err, "repository_id", repo.ID)
 				continue
 			}
-			if invalidator, ok := r.repositoryRepository.(reporegistry.RepositoryCacheInvalidator); ok {
+			if invalidator, ok := r.repoRepository.(reporegistry.RepositoryCacheInvalidator); ok {
 				if err = invalidator.InvalidateRepositoryID(ctx, repo.ID); err != nil {
 					slog.Warn("size reconcile: invalidate repository cache failed", "err", err, "repository_id", repo.ID)
 				}

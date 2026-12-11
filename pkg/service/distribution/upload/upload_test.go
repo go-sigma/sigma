@@ -38,21 +38,21 @@ import (
 
 func TestUploadQueries(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	namespaceRepository := reponamespacemocks.NewMockNamespace(ctrl)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	service := &service{
-		RepoNs:   namespaceRepository,
-		RepoBlob: blobRepository,
+		RepoNs:   repoNamespace,
+		RepoBlob: repoBlob,
 	}
 
-	namespaceRepository.EXPECT().
+	repoNamespace.EXPECT().
 		GetByName(gomock.Any(), "sigma").
 		Return(&models.Namespace{ID: "namespace-1"}, nil)
 	namespace, err := service.GetNamespaceByName(t.Context(), "sigma")
 	require.NoError(t, err)
 	require.Equal(t, "namespace-1", namespace.ID)
 
-	blobRepository.EXPECT().
+	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "upload-1").
 		Return(&models.BlobUpload{ID: "part-1"}, nil)
 	upload, err := service.GetUpload(t.Context(), "upload-1")
@@ -62,19 +62,19 @@ func TestUploadQueries(t *testing.T) {
 
 func TestCanMountBlob(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	repositoryRepository := reporegistrymocks.NewMockRepository(ctrl)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	service := &service{
-		RepoBlob:     blobRepository,
-		RepoRegistry: repositoryRepository,
+		RepoBlob:     repoBlob,
+		RepoRegistry: repoRepository,
 	}
 
 	blobDigest := "sha256:fac304336cb8d9bcd2cbf47dbd4b6543677ee9c14bbe691621e76a07ad500b40"
 
-	repositoryRepository.EXPECT().
+	repoRepository.EXPECT().
 		GetByName(gomock.Any(), "library/alpine").
 		Return(&models.Repository{ID: "repository-1"}, nil)
-	blobRepository.EXPECT().
+	repoBlob.EXPECT().
 		ExistsInRepository(gomock.Any(), "repository-1", blobDigest).
 		Return(true, nil)
 
@@ -82,7 +82,7 @@ func TestCanMountBlob(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, exists)
 
-	repositoryRepository.EXPECT().
+	repoRepository.EXPECT().
 		GetByName(gomock.Any(), "library/missing").
 		Return(nil, gorm.ErrRecordNotFound)
 
@@ -93,26 +93,26 @@ func TestCanMountBlob(t *testing.T) {
 
 func TestDeleteUpload(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	service := &service{
-		RepoBlob: blobRepository,
+		RepoBlob: repoBlob,
 		Storage:  storageDriver,
 	}
 	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1"}
-	blobRepository.EXPECT().
+	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "upload-1").
 		Return(upload, nil)
 	storageDriver.EXPECT().
 		AbortUpload(gomock.Any(), "blob_uploads/file-1", "storage-upload-1").
 		Return(nil)
-	blobRepository.EXPECT().
+	repoBlob.EXPECT().
 		UploadDeleteByUploadID(gomock.Any(), "upload-1").
 		Return(nil)
 
 	require.NoError(t, service.DeleteUpload(t.Context(), "upload-1"))
 
-	blobRepository.EXPECT().
+	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "missing").
 		Return(nil, errors.New("missing"))
 	require.Error(t, service.DeleteUpload(t.Context(), "missing"))
@@ -121,9 +121,9 @@ func TestDeleteUpload(t *testing.T) {
 func TestPostUploadSingleShot(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlob()
+	repoBlob := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	content := []byte("hello world")
 	dgest := digest.FromBytes(content).String()
@@ -141,19 +141,19 @@ func TestPostUploadSingleShot(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "upload-id-1", uploadID)
 
-	blobObj, err := blobRepository.FindByDigest(t.Context(), dgest)
+	blobObj, err := repoBlob.FindByDigest(t.Context(), dgest)
 	require.NoError(t, err)
 	require.Equal(t, int64(len(content)), blobObj.Size)
 }
 
 func TestPostUploadWithoutDigest(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	storageDriver.EXPECT().CreateUploadID(gomock.Any(), gomock.Any()).Return("upload-id-1", nil)
-	blobRepository.EXPECT().UploadCreate(gomock.Any(), gomock.Any()).Return(nil)
+	repoBlob.EXPECT().UploadCreate(gomock.Any(), gomock.Any()).Return(nil)
 
 	uploadID, err := svc.PostUpload(t.Context(), "library/alpine", "", nil, "application/octet-stream")
 	require.NoError(t, err)
@@ -170,20 +170,20 @@ func TestPostUploadInvalidDigest(t *testing.T) {
 
 func TestPatchUpload(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
-	blobRepository.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
-	blobRepository.EXPECT().UploadTotalSizeByUploadID(gomock.Any(), "upload-1").Return(int64(10), nil)
+	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
+	repoBlob.EXPECT().UploadTotalSizeByUploadID(gomock.Any(), "upload-1").Return(int64(10), nil)
 	storageDriver.EXPECT().
 		UploadPart(gomock.Any(), gomock.Any(), "storage-upload-1", int32(1), gomock.Any()).
 		DoAndReturn(func(_ context.Context, _, _ string, _ int32, body io.Reader) (string, error) {
 			_, _ = io.ReadAll(body)
 			return "etag1", nil
 		})
-	blobRepository.EXPECT().UploadCreate(gomock.Any(), gomock.Any()).Return(nil)
+	repoBlob.EXPECT().UploadCreate(gomock.Any(), gomock.Any()).Return(nil)
 
 	sizeBefore, sizeUploaded, err := svc.PatchUpload(t.Context(), "upload-1", bytes.NewReader([]byte("part")), "library/alpine")
 	require.NoError(t, err)
@@ -193,10 +193,10 @@ func TestPatchUpload(t *testing.T) {
 
 func TestPatchUploadGetLastPartError(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{RepoBlob: repoBlob}
 
-	blobRepository.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(nil, errors.New("lookup failed"))
+	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(nil, errors.New("lookup failed"))
 
 	sizeBefore, sizeUploaded, err := svc.PatchUpload(t.Context(), "upload-1", bytes.NewReader([]byte("part")), "library/alpine")
 	require.Zero(t, sizeBefore)
@@ -215,14 +215,14 @@ func TestPutUploadInvalidDigest(t *testing.T) {
 
 func TestPutUploadBlobExists(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	dgest := digest.FromBytes([]byte("content")).String()
 	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
-	blobRepository.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
-	blobRepository.EXPECT().Exists(gomock.Any(), dgest).Return(true, nil)
+	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
+	repoBlob.EXPECT().Exists(gomock.Any(), dgest).Return(true, nil)
 	storageDriver.EXPECT().AbortUpload(gomock.Any(), gomock.Any(), "storage-upload-1").Return(nil)
 
 	sizeBefore, sizeUploaded, err := svc.PutUpload(t.Context(), "upload-1", dgest, nil, "library/alpine", "application/octet-stream", 0)
@@ -233,13 +233,13 @@ func TestPutUploadBlobExists(t *testing.T) {
 
 func TestPutUploadInvalidRepositoryName(t *testing.T) {
 	ctrl := gomock.NewController(t)
-	blobRepository := reporegistrymocks.NewMockBlob(ctrl)
-	svc := &service{RepoBlob: blobRepository}
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{RepoBlob: repoBlob}
 
 	dgest := digest.FromBytes([]byte("content")).String()
 	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
-	blobRepository.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
-	blobRepository.EXPECT().Exists(gomock.Any(), dgest).Return(false, nil)
+	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
+	repoBlob.EXPECT().Exists(gomock.Any(), dgest).Return(false, nil)
 
 	_, _, err := svc.PutUpload(t.Context(), "upload-1", dgest, nil, "UPPER", "application/octet-stream", 0)
 	require.Equal(t, errcode.DSErrCodeNameInvalid, err)
@@ -248,13 +248,13 @@ func TestPutUploadInvalidRepositoryName(t *testing.T) {
 func TestPutUploadDigestMismatch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlob()
+	repoBlob := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	content := []byte("actual content")
 	wrongDigest := digest.FromBytes([]byte("different content")).String()
-	require.NoError(t, blobRepository.UploadCreate(t.Context(), &models.BlobUpload{
+	require.NoError(t, repoBlob.UploadCreate(t.Context(), &models.BlobUpload{
 		ID:         uuid.NewV7String(),
 		UploadID:   "upload-1",
 		PartNumber: 0,
@@ -269,20 +269,20 @@ func TestPutUploadDigestMismatch(t *testing.T) {
 	_, _, err := svc.PutUpload(t.Context(), "upload-1", wrongDigest, nil, "library/alpine", "application/octet-stream", 0)
 	require.Equal(t, errcode.DSErrCodeBlobUploadDigestMismatch, err)
 
-	_, err = blobRepository.FindByDigest(t.Context(), wrongDigest)
+	_, err = repoBlob.FindByDigest(t.Context(), wrongDigest)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
 func TestPutUploadSuccess(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	testkit.InitRepository(t)
-	blobRepository := reporegistry.NewBlob()
+	repoBlob := reporegistry.NewBlob()
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
-	svc := &service{RepoBlob: blobRepository, Storage: storageDriver}
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	content := []byte("hello world")
 	dgest := digest.FromBytes(content).String()
-	require.NoError(t, blobRepository.UploadCreate(t.Context(), &models.BlobUpload{
+	require.NoError(t, repoBlob.UploadCreate(t.Context(), &models.BlobUpload{
 		ID:         uuid.NewV7String(),
 		UploadID:   "upload-1",
 		PartNumber: 0,
@@ -307,7 +307,7 @@ func TestPutUploadSuccess(t *testing.T) {
 	require.Equal(t, int64(10), sizeBefore)
 	require.Equal(t, int64(len(content)), sizeUploaded)
 
-	blobObj, err := blobRepository.FindByDigest(t.Context(), dgest)
+	blobObj, err := repoBlob.FindByDigest(t.Context(), dgest)
 	require.NoError(t, err)
 	require.Equal(t, int64(10)+int64(len(content)), blobObj.Size)
 }

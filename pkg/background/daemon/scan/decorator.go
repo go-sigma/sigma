@@ -82,10 +82,10 @@ type decoratorArtifactStatus struct {
 // decorator is a decorator for scan task runners
 func decorator(runner func(context.Context, params, *models.Artifact, chan decoratorArtifactStatus) error, p params) func(context.Context, []byte) error {
 	return func(ctx context.Context, payload []byte) error {
-		artifactRepository := p.ArtifactRepository
+		repoArtifact := p.ArtifactRepository
 
 		id := gjson.GetBytes(payload, "artifact_id").String()
-		artifact, err := artifactRepository.Get(ctx, id)
+		artifact, err := repoArtifact.Get(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -100,7 +100,7 @@ func decorator(runner func(context.Context, params, *models.Artifact, chan decor
 			for status := range statusChan {
 				switch status.Daemon {
 				case enums.DaemonVulnerability:
-					err = artifactRepository.UpdateVulnerability(ctx, id,
+					err = repoArtifact.UpdateVulnerability(ctx, id,
 						map[string]any{
 							query.ArtifactVulnerability.Raw.ColumnName().String():     status.Raw,
 							query.ArtifactVulnerability.Result.ColumnName().String():  status.Result,
@@ -111,7 +111,7 @@ func decorator(runner func(context.Context, params, *models.Artifact, chan decor
 						},
 					)
 				case enums.DaemonSbom:
-					err = artifactRepository.UpdateSbom(ctx,
+					err = repoArtifact.UpdateSbom(ctx,
 						id,
 						map[string]any{
 							query.ArtifactSbom.Raw.ColumnName().String():     status.Raw,

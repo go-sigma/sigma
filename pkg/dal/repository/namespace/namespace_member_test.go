@@ -32,55 +32,55 @@ func TestNamespaceMemberRepository(t *testing.T) {
 	testkit.InitRepository(t)
 
 	ctx := t.Context()
-	namespaceRepository := reponamespace.NewNamespace()
-	memberRepository := reponamespace.NewNamespaceMember()
+	repoNamespace := reponamespace.NewNamespace()
+	repoMember := reponamespace.NewNamespaceMember()
 	userObj := &models.User{ID: uuid.NewV7String(), Username: "member-user"}
 	otherUserObj := &models.User{ID: uuid.NewV7String(), Username: "other-user"}
 	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "member-ns"}
 	otherNamespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "other-ns"}
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(userObj))
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(otherUserObj))
-	require.NoError(t, namespaceRepository.Create(ctx, namespaceObj))
-	require.NoError(t, namespaceRepository.Create(ctx, otherNamespaceObj))
+	require.NoError(t, repoNamespace.Create(ctx, namespaceObj))
+	require.NoError(t, repoNamespace.Create(ctx, otherNamespaceObj))
 
-	member, err := memberRepository.AddNamespaceMember(ctx, userObj.ID, *namespaceObj, enums.NamespaceRoleReader)
+	member, err := repoMember.AddNamespaceMember(ctx, userObj.ID, *namespaceObj, enums.NamespaceRoleReader)
 	require.NoError(t, err)
-	otherMember, err := memberRepository.AddNamespaceMember(ctx, userObj.ID, *otherNamespaceObj, enums.NamespaceRoleReader)
+	otherMember, err := repoMember.AddNamespaceMember(ctx, userObj.ID, *otherNamespaceObj, enums.NamespaceRoleReader)
 	require.NoError(t, err)
-	_, err = memberRepository.AddNamespaceMember(ctx, otherUserObj.ID, *namespaceObj, enums.NamespaceRoleManager)
+	_, err = repoMember.AddNamespaceMember(ctx, otherUserObj.ID, *namespaceObj, enums.NamespaceRoleManager)
 	require.NoError(t, err)
 
-	got, err := memberRepository.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
+	got, err := repoMember.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, member.ID, got.ID)
 	require.Equal(t, enums.NamespaceRoleReader, got.Role)
 
-	memberships, err := memberRepository.GetNamespacesMember(ctx, []string{namespaceObj.ID, otherNamespaceObj.ID}, userObj.ID)
+	memberships, err := repoMember.GetNamespacesMember(ctx, []string{namespaceObj.ID, otherNamespaceObj.ID}, userObj.ID)
 	require.NoError(t, err)
 	require.Len(t, memberships, 2)
 
-	count, err := memberRepository.CountNamespaceMember(ctx, userObj.ID, namespaceObj.ID)
+	count, err := repoMember.CountNamespaceMember(ctx, userObj.ID, namespaceObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 
 	nameFilter := "member"
-	members, total, err := memberRepository.ListNamespaceMembers(ctx, namespaceObj.ID, &nameFilter, testPagination(), testSort("created_at"))
+	members, total, err := repoMember.ListNamespaceMembers(ctx, namespaceObj.ID, &nameFilter, testPagination(), testSort("created_at"))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, members, 1)
 	require.Equal(t, userObj.ID, members[0].UserID)
 	require.Equal(t, userObj.Username, members[0].User.Username)
 
-	require.NoError(t, memberRepository.UpdateNamespaceMember(ctx, userObj.ID, *namespaceObj, enums.NamespaceRoleManager))
-	got, err = memberRepository.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
+	require.NoError(t, repoMember.UpdateNamespaceMember(ctx, userObj.ID, *namespaceObj, enums.NamespaceRoleManager))
+	got, err = repoMember.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, enums.NamespaceRoleManager, got.Role)
 
-	require.NoError(t, memberRepository.DeleteNamespaceMember(ctx, userObj.ID, *namespaceObj))
-	_, err = memberRepository.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
+	require.NoError(t, repoMember.DeleteNamespaceMember(ctx, userObj.ID, *namespaceObj))
+	_, err = repoMember.GetNamespaceMember(ctx, namespaceObj.ID, userObj.ID)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 
-	got, err = memberRepository.GetNamespaceMember(ctx, otherNamespaceObj.ID, userObj.ID)
+	got, err = repoMember.GetNamespaceMember(ctx, otherNamespaceObj.ID, userObj.ID)
 	require.NoError(t, err)
 	require.Equal(t, otherMember.ID, got.ID)
 }

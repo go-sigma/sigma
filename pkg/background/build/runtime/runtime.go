@@ -97,8 +97,8 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 
 	ctx := context.Background()
 
-	userRepository := repouser.NewUser()
-	userObj, err := userRepository.GetByUsername(ctx, consts.UserInternal)
+	repoUser := repouser.NewUser()
+	userObj, err := repoUser.GetByUsername(ctx, consts.UserInternal)
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +117,8 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 		builderConfig.BuildkitInsecureRegistries = append(builderConfig.BuildkitInsecureRegistries, fmt.Sprintf("%s@http", after))
 	}
 
-	settingRepository := reposetting.NewSetting()
-	privateKey, err := settingRepository.Get(ctx, consts.SettingSignPrivateKey)
+	repoSetting := reposetting.NewSetting()
+	privateKey, err := repoSetting.Get(ctx, consts.SettingSignPrivateKey)
 	if err != nil {
 		return nil, err
 	}

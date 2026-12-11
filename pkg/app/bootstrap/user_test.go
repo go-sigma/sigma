@@ -108,22 +108,22 @@ func TestInitUser(t *testing.T) {
 				return digCon
 			},
 			afterCheck: func(t *testing.T, c *dig.Container) {
-				var userRepository repouser.User
-				require.NoError(t, c.Invoke(func(f repouser.User) { userRepository = f }))
+				var repoUser repouser.User
+				require.NoError(t, c.Invoke(func(f repouser.User) { repoUser = f }))
 				var passwordSvc password.Service
 				require.NoError(t, c.Invoke(func(s password.Service) { passwordSvc = s }))
 
 				ctx := t.Context()
-				count, err := userRepository.Count(ctx)
+				count, err := repoUser.Count(ctx)
 				require.NoError(t, err)
 				require.Equal(t, count, int64(3))
 
-				user, err := userRepository.GetByUsername(ctx, "sigma")
+				user, err := repoUser.GetByUsername(ctx, "sigma")
 				require.NoError(t, err)
 				require.NotNil(t, user)
 				require.True(t, passwordSvc.Verify("sigma", ptr.To(user.Password)))
 
-				user, err = userRepository.GetByUsername(ctx, consts.UserInternal)
+				user, err = repoUser.GetByUsername(ctx, consts.UserInternal)
 				require.NoError(t, err)
 				require.NotNil(t, user)
 			},
@@ -164,15 +164,15 @@ func TestInitUser(t *testing.T) {
 				return digCon
 			},
 			afterCheck: func(t *testing.T, c *dig.Container) {
-				var userRepository repouser.User
-				require.NoError(t, c.Invoke(func(f repouser.User) { userRepository = f }))
+				var repoUser repouser.User
+				require.NoError(t, c.Invoke(func(f repouser.User) { repoUser = f }))
 
 				ctx := t.Context()
-				count, err := userRepository.Count(ctx)
+				count, err := repoUser.Count(ctx)
 				require.NoError(t, err)
 				require.Equal(t, int64(3), count)
 
-				user, err := userRepository.GetByUsername(ctx, "sigma")
+				user, err := repoUser.GetByUsername(ctx, "sigma")
 				require.NoError(t, err)
 				require.NotNil(t, user.Password)
 				require.NotEmpty(t, *user.Password)

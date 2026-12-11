@@ -44,13 +44,13 @@ type gcTag struct {
 	successCount int64
 	failedCount  int64
 
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	tagRepository        reporegistry.Tag
-	artifactRepository   reporegistry.Artifact
-	blobRepository       reporegistry.Blob
-	daemonRepository     repodaemon.Daemon
-	locker               lock.Locker
+	repoNamespace  reponamespace.Namespace
+	repoRepository reporegistry.Repository
+	repoTag        reporegistry.Tag
+	repoArtifact   reporegistry.Artifact
+	repoBlob       reporegistry.Blob
+	repoDaemon     repodaemon.Daemon
+	locker         lock.Locker
 }
 
 // Run deletes tags matching the rule's retention type (age or count) and optional name pattern, scoped to the rule's namespace or all namespaces, and fails early on an unsupported retention type or invalid pattern.
@@ -59,9 +59,8 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("start gc tag runner failed: %w", err)
 	}
 
-	daemonRepository := g.daemonRepository
 	var err error
-	g.runnerObj, err = daemonRepository.GetGcRunner(ctx, runner.runnerID)
+	g.runnerObj, err = g.repoDaemon.GetGcRunner(ctx, runner.runnerID)
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("get gc tag runner failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("get gc tag runner failed: %w", err)
@@ -93,25 +92,21 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 		}
 	}
 
-	namespaceRepository := g.namespaceRepository
-	repositoryRepository := g.repositoryRepository
-	tagRepository := g.tagRepository
-
 	if g.runnerObj.Rule.NamespaceID != nil {
-		if err := g.deleteTagsInNamespace(lockCtx, daemonRepository, repositoryRepository, tagRepository, ptr.To(g.runnerObj.Rule.NamespaceID), pattern); err != nil {
+		if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, ptr.To(g.runnerObj.Rule.NamespaceID), pattern); err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 			return err
 		}
 	} else {
 		var namespaceCurIndex string
 		for {
-			namespaceObjs, err := namespaceRepository.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
+			namespaceObjs, err := g.repoNamespace.FindWithCursor(lockCtx, int64(g.config.Daemon.GC.BatchSize), namespaceCurIndex)
 			if err != nil {
 				_ = g.finalize(runner, enums.TaskCommonStatusFailed, fmt.Sprintf("get namespace with cursor failed: %v", err))
 				return fmt.Errorf("get namespace with cursor failed: %w", err)
 			}
 			for _, nsObj := range namespaceObjs {
-				if err := g.deleteTagsInNamespace(lockCtx, daemonRepository, repositoryRepository, tagRepository, nsObj.ID, pattern); err != nil {
+				if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, nsObj.ID, pattern); err != nil {
 					_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 					return err
 				}
@@ -129,15 +124,15 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 	return nil
 }
 
-func (g *gcTag) deleteTagsInNamespace(ctx context.Context, daemonRepository repodaemon.Daemon, repositoryRepository reporegistry.Repository, tagRepository reporegistry.Tag, namespaceID string, pattern *regexp.Regexp) error {
+func (g *gcTag) deleteTagsInNamespace(ctx context.Context, repoDaemon repodaemon.Daemon, repoRepository reporegistry.Repository, repoTag reporegistry.Tag, namespaceID string, pattern *regexp.Regexp) error {
 	var repositoryCurIndex string
 	for {
-		repositories, err := repositoryRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
+		repositories, err := repoRepository.FindAll(ctx, namespaceID, int64(g.config.Daemon.GC.BatchSize), repositoryCurIndex)
 		if err != nil {
 			return fmt.Errorf("list repository failed: %w", err)
 		}
 		for _, repositoryObj := range repositories {
-			if err := g.deleteTagsInRepository(ctx, daemonRepository, tagRepository, namespaceID, repositoryObj.ID, pattern); err != nil {
+			if err := g.deleteTagsInRepository(ctx, repoDaemon, repoTag, namespaceID, repositoryObj.ID, pattern); err != nil {
 				return err
 			}
 		}
@@ -148,16 +143,16 @@ func (g *gcTag) deleteTagsInNamespace(ctx context.Context, daemonRepository repo
 	}
 }
 
-func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository repodaemon.Daemon, tagRepository reporegistry.Tag, namespaceID, repositoryID string, pattern *regexp.Regexp) error {
+func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemon.Daemon, repoTag reporegistry.Tag, namespaceID, repositoryID string, pattern *regexp.Regexp) error {
 	var tagCurIndex string
 	for {
 		var tags []*models.Tag
 		var err error
 		switch g.runnerObj.Rule.RetentionRuleType {
 		case enums.RetentionRuleTypeDay:
-			tags, err = tagRepository.FindWithDayCursor(ctx, repositoryID, int(g.runnerObj.Rule.RetentionRuleAmount), g.config.Daemon.GC.BatchSize, tagCurIndex)
+			tags, err = repoTag.FindWithDayCursor(ctx, repositoryID, int(g.runnerObj.Rule.RetentionRuleAmount), g.config.Daemon.GC.BatchSize, tagCurIndex)
 		case enums.RetentionRuleTypeQuantity:
-			tags, err = tagRepository.FindWithQuantityCursor(ctx, repositoryID, int(g.runnerObj.Rule.RetentionRuleAmount), g.config.Daemon.GC.BatchSize, tagCurIndex)
+			tags, err = repoTag.FindWithQuantityCursor(ctx, repositoryID, int(g.runnerObj.Rule.RetentionRuleAmount), g.config.Daemon.GC.BatchSize, tagCurIndex)
 		}
 		if err != nil {
 			return fmt.Errorf("find deletable tag failed: %w", err)
@@ -184,7 +179,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository rep
 				deletedInBatch++
 				mu.Unlock()
 			}
-			if err := daemonRepository.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}); err != nil {
+			if err := repoDaemon.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}); err != nil {
 				slog.Error("create gc tag record failed", "err", err)
 			}
 			return nil
@@ -195,12 +190,12 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, daemonRepository rep
 		deleted := deletedInBatch
 		mu.Unlock()
 		if deleted > 0 {
-			if invalidator, ok := g.repositoryRepository.(reporegistry.RepositoryCacheInvalidator); ok {
+			if invalidator, ok := g.repoRepository.(reporegistry.RepositoryCacheInvalidator); ok {
 				if err := invalidator.InvalidateRepositoryID(ctx, repositoryID); err != nil {
 					slog.Warn("invalidate repository cache after gc tag failed", "err", err, "repository_id", repositoryID)
 				}
 			}
-			if invalidator, ok := g.namespaceRepository.(reponamespace.NamespaceCacheInvalidator); ok {
+			if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 				if err := invalidator.InvalidateNamespaceID(ctx, namespaceID); err != nil {
 					slog.Warn("invalidate namespace cache after gc tag failed", "err", err, "namespace_id", namespaceID)
 				}

@@ -28,10 +28,10 @@ import (
 func TestCleanupRunnerDeletesInBatches(t *testing.T) {
 	repository := &fakeDeletionTaskRepository{batches: []int64{3, 2}}
 	runner := cleanupRunner{
-		retention:        time.Hour,
-		batchSize:        3,
-		daemonRepository: repository,
-		locker:           &fakeLocker{},
+		retention:  time.Hour,
+		batchSize:  3,
+		repoDaemon: repository,
+		locker:     &fakeLocker{},
 	}
 
 	runner.runner(t.Context(), &fakeTimeWheel{})
@@ -46,10 +46,10 @@ func TestCleanupRunnerDeletesInBatches(t *testing.T) {
 func TestCleanupRunnerSkipsWhenLockIsHeld(t *testing.T) {
 	repository := &fakeDeletionTaskRepository{batches: []int64{3}}
 	runner := cleanupRunner{
-		retention:        time.Hour,
-		batchSize:        3,
-		daemonRepository: repository,
-		locker:           &fakeLocker{err: context.DeadlineExceeded},
+		retention:  time.Hour,
+		batchSize:  3,
+		repoDaemon: repository,
+		locker:     &fakeLocker{err: context.DeadlineExceeded},
 	}
 
 	runner.runner(t.Context(), &fakeTimeWheel{})

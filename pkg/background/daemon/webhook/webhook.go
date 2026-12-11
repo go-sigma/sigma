@@ -88,10 +88,10 @@ func webhookRunner(p params) func(ctx context.Context, data []byte) error {
 			return fmt.Errorf("unmarshal payload failed: %v", err)
 		}
 		w := webhook{
-			namespaceRepository:  p.NamespaceRepository,
-			repositoryRepository: p.RepositoryRepository,
-			tagRepository:        p.TagRepository,
-			webhookRepository:    p.WebhookRepository,
+			repoNamespace:  p.NamespaceRepository,
+			repoRepository: p.RepositoryRepository,
+			repoTag:        p.TagRepository,
+			repoWebhook:    p.WebhookRepository,
 		}
 		switch payload.Type {
 		case enums.WebhookTypeResend:
@@ -106,10 +106,10 @@ func webhookRunner(p params) func(ctx context.Context, data []byte) error {
 }
 
 type webhook struct {
-	namespaceRepository  reponamespace.Namespace
-	repositoryRepository reporegistry.Repository
-	tagRepository        reporegistry.Tag
-	webhookRepository    repowebhook.Webhook
+	repoNamespace  reponamespace.Namespace
+	repoRepository reporegistry.Repository
+	repoTag        reporegistry.Tag
+	repoWebhook    repowebhook.Webhook
 }
 
 type clientOption struct {
@@ -119,8 +119,7 @@ type clientOption struct {
 }
 
 func (w webhook) resend(ctx context.Context, payload api.DaemonWebhookPayload) (*models.WebhookLog, error) {
-	webhookRepository := w.webhookRepository
-	webhookLogObj, err := webhookRepository.GetLog(ctx, ptr.To(payload.WebhookLogID))
+	webhookLogObj, err := w.repoWebhook.GetLog(ctx, ptr.To(payload.WebhookLogID))
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +167,6 @@ func (w webhook) resend(ctx context.Context, payload api.DaemonWebhookPayload) (
 }
 
 func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) error {
-	webhookRepository := w.webhookRepository
 	filter := map[string]any{
 		query.Webhook.Enable.ColumnName().String():      true,
 		query.Webhook.NamespaceID.ColumnName().String(): payload.NamespaceID,
@@ -190,7 +188,7 @@ func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) err
 		enums.WebhookResourceTypeDaemonTaskGcTagRule, enums.WebhookResourceTypeDaemonTaskGcTagRunner:
 		filter[query.Webhook.EventDaemonTaskGc.ColumnName().String()] = true
 	}
-	webhookObjs, err := webhookRepository.GetByFilter(ctx, filter)
+	webhookObjs, err := w.repoWebhook.GetByFilter(ctx, filter)
 	if err != nil {
 		return err
 	}
@@ -236,7 +234,7 @@ func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) err
 		webhookLogObj.StatusCode = resp.StatusCode()
 		webhookLogObj.RespHeader = utils.MustMarshal(resp.Header())
 		webhookLogObj.RespBody = respBody
-		err = webhookRepository.CreateLog(ctx, webhookLogObj)
+		err = w.repoWebhook.CreateLog(ctx, webhookLogObj)
 		if err != nil {
 			// must be database something wrong, webhook has been sent, so we can ignore this error
 			slog.Error("create webhook log failed", "err", err)
@@ -247,8 +245,7 @@ func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) err
 }
 
 func (w webhook) ping(ctx context.Context, payload api.DaemonWebhookPayload) (*models.WebhookLog, error) {
-	webhookRepository := w.webhookRepository
-	webhookObj, err := webhookRepository.Get(ctx, payload.WebhookID)
+	webhookObj, err := w.repoWebhook.Get(ctx, payload.WebhookID)
 	if err != nil {
 		return nil, err
 	}
@@ -337,8 +334,7 @@ func (w webhook) decorator(runner func(context.Context, api.DaemonWebhookPayload
 		if err != nil {
 			return err
 		}
-		webhookRepository := w.webhookRepository
-		err = webhookRepository.CreateLog(ctx, webhookLogObj)
+		err = w.repoWebhook.CreateLog(ctx, webhookLogObj)
 		if err != nil {
 			return err
 		}
