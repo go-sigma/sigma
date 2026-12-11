@@ -125,12 +125,7 @@ func TestArtifactRepositoryAssociateArtifact(t *testing.T) {
 	require.NoError(t, fixture.ArtifactRepository.AssociateArtifact(ctx, parent, []*models.Artifact{child}))
 	require.NoError(t, fixture.ArtifactRepository.IsArtifactAssociatedWithArtifact(ctx, child.ID))
 
-	referrers, err := fixture.ArtifactRepository.FindReferrersBySubjects(ctx, fixture.Repository.ID, []string{parent.Digest})
-	require.NoError(t, err)
-	require.Len(t, referrers, 1)
-	require.Equal(t, referrer.ID, referrers[0].ID)
-
-	referrers, err = fixture.ArtifactRepository.GetReferrers(ctx, fixture.Repository.ID, parent.Digest, nil)
+	referrers, err := fixture.ArtifactRepository.GetReferrers(ctx, fixture.Repository.ID, parent.Digest, nil)
 	require.NoError(t, err)
 	require.Len(t, referrers, 1)
 	require.Equal(t, referrer.ID, referrers[0].ID)
@@ -316,7 +311,7 @@ func TestArtifactRepositoryReferrersPushedBeforeSubject(t *testing.T) {
 	require.Equal(t, referrerObj.ID, got[0].ID)
 	require.Nil(t, got[0].ReferrerID)
 
-	got, err = fixture.ArtifactRepository.FindReferrersBySubjects(ctx, fixture.Repository.ID, []string{subjectDigest})
+	got, err = fixture.ArtifactRepository.GetReferrers(ctx, fixture.Repository.ID, subjectDigest, nil)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.Equal(t, referrerObj.ID, got[0].ID)
@@ -331,19 +326,69 @@ func TestArtifactRepositoryReferrersPushedBeforeSubject(t *testing.T) {
 	require.NotNil(t, referrerRow.ReferrerID)
 	require.Equal(t, subjectObj.ID, *referrerRow.ReferrerID)
 }
-func TestArtifactRepositoryFindDeletableWithCursorSkipsPendingReferrers(t *testing.T) {
+func TestArtifactRepositoryFindDeletableWithCursor(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-
-	// A referrer whose subject is not stored yet must not be collected: it does
-	// not resolve to an artifact id, but it is referenced by digest.
-	subjectDigest := "sha256:pending-subject"
-	referrerObj := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:pending-attestation")
-	referrerObj.ReferrerDigest = &subjectDigest
-	require.NoError(t, fixture.ArtifactRepository.Create(ctx, referrerObj))
-
 	before := time.Now().Add(time.Hour).UnixMilli()
+
+	// A regular artifact without tags is collectable.
+	plain := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:plain")
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, plain))
+
+	// A tagged artifact is protected.
+	tagged := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:tagged")
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, tagged))
+	require.NoError(t, fixture.TagRepository.Create(ctx, &models.Tag{
+		ID:           uuid.NewV7String(),
+		RepositoryID: fixture.Repository.ID,
+		ArtifactID:   tagged.ID,
+		Name:         "keep",
+	}))
+
+	// A referrer whose subject is still stored is protected.
+	liveSubjectDigest := "sha256:live-subject"
+	subject := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, liveSubjectDigest)
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, subject))
+	linked := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:linked-attestation")
+	linked.ReferrerDigest = &liveSubjectDigest
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, linked))
+
+	// A referrer whose subject was deleted is collected even when it is tagged:
+	// a referrer without a subject is meaningless, and so is its tag.
+	deletedSubjectDigest := "sha256:deleted-subject"
+	deletedSubject := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, deletedSubjectDigest)
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, deletedSubject))
+	orphan := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:orphan-attestation")
+	orphan.ReferrerDigest = &deletedSubjectDigest
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, orphan))
+	require.NoError(t, fixture.TagRepository.Create(ctx, &models.Tag{
+		ID:           uuid.NewV7String(),
+		RepositoryID: fixture.Repository.ID,
+		ArtifactID:   orphan.ID,
+		Name:         "orphan",
+	}))
+	require.NoError(t, fixture.ArtifactRepository.DeleteByID(ctx, deletedSubject.ID))
+
+	// A referrer that is still a child of a live index is protected even when
+	// its subject is missing: buildkit stores attestations in both relations.
+	missingSubjectDigest := "sha256:missing-index-subject"
+	component := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:component-attestation")
+	component.ReferrerDigest = &missingSubjectDigest
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, component))
+	index := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:index")
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, index))
+	require.NoError(t, fixture.ArtifactRepository.AssociateArtifact(ctx, index, []*models.Artifact{component}))
+
 	deletable, err := fixture.ArtifactRepository.FindDeletableWithCursor(ctx, fixture.Repository.ID, before, "", 10)
 	require.NoError(t, err)
-	require.Empty(t, deletable)
+	ids := make([]string, 0, len(deletable))
+	for _, artifactObj := range deletable {
+		ids = append(ids, artifactObj.ID)
+	}
+	require.Contains(t, ids, plain.ID)
+	require.Contains(t, ids, orphan.ID)
+	require.NotContains(t, ids, tagged.ID)
+	require.NotContains(t, ids, linked.ID)
+	require.NotContains(t, ids, component.ID)
+	require.NotContains(t, ids, deletedSubject.ID)
 }

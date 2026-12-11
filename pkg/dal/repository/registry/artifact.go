@@ -43,8 +43,6 @@ type Artifact interface {
 	FindWithLastPull(ctx context.Context, repositoryID string, before int64, limit int64, last string) ([]*models.Artifact, error)
 	// FindDeletableWithCursor finds artifacts that are safe to delete with cursor pagination
 	FindDeletableWithCursor(ctx context.Context, repositoryID string, before int64, last string, limit int64) ([]*models.Artifact, error)
-	// FindReferrersBySubjects finds referrers for the given subject digests
-	FindReferrersBySubjects(ctx context.Context, repositoryID string, digests []string) ([]*models.Artifact, error)
 	// ResolveReferrers links the referrers that were stored before their subject
 	// arrived by pointing them at the subject artifact ID
 	ResolveReferrers(ctx context.Context, repositoryID string, subjectDigest string, subjectID string) error
@@ -128,9 +126,17 @@ func (s *artifactRepository) FindWithLastPull(ctx context.Context, repositoryID 
 		Limit(int(limit)).Order(s.tx.Artifact.ID).Find()
 }
 
-// FindDeletableWithCursor finds artifacts that are safe to delete with cursor pagination
+// FindDeletableWithCursor finds artifacts that are safe to delete with cursor pagination.
+//
+// A regular artifact is collected once it is old enough and no tag or live index
+// still references it. A referrer is governed by its subject instead: a referrer
+// only exists to describe a subject, so it is collected together with its tags as
+// soon as no artifact with the subject digest is stored anymore. The updated_at
+// check keeps a referrer that was pushed just before its subject from being
+// collected in the same run.
 func (s *artifactRepository) FindDeletableWithCursor(ctx context.Context, repositoryID string, before int64, last string, limit int64) ([]*models.Artifact, error) {
 	parent := s.tx.Artifact.As("parent")
+	subject := s.tx.Artifact.As("subject")
 	artifactArtifacts := artifactArtifactsJoinTable{}
 	artifactID := field.NewString(artifactArtifacts.TableName(), "artifact_id")
 	artifactSubID := field.NewString(artifactArtifacts.TableName(), "artifact_sub_id")
@@ -142,32 +148,42 @@ func (s *artifactRepository) FindDeletableWithCursor(ctx context.Context, reposi
 		Select(parent.ID).
 		Join(artifactArtifacts, parent.ID.EqCol(artifactID)).
 		Where(parent.DeletedAt.Eq(0), artifactSubID.EqCol(s.tx.Artifact.ID))
+	// liveSubjectSubQuery matches the subject artifact the referrer points at by
+	// digest. The digest is used instead of referrer_id so a subject that was
+	// deleted and pushed again keeps its referrers.
+	liveSubjectSubQuery := subject.WithContext(ctx).
+		Select(subject.ID).
+		Where(subject.RepositoryID.EqCol(s.tx.Artifact.RepositoryID)).
+		Where(subject.Digest.EqCol(s.tx.Artifact.ReferrerDigest)).
+		Where(subject.DeletedAt.Eq(0))
+
+	notExists := func(subQuery *gorm.DB) field.Expr {
+		return field.Not(field.CompareSubQuery(field.ExistsOp, nil, subQuery))
+	}
 
 	return s.tx.Artifact.WithContext(ctx).
 		Where(s.tx.Artifact.ID.Gt(last), s.tx.Artifact.RepositoryID.Eq(repositoryID), s.tx.Artifact.DeletedAt.Eq(0)).
 		Where(field.Or(
-			s.tx.Artifact.LastPull.IsNull(),
-			s.tx.Artifact.LastPull.Lt(before),
-			s.tx.Artifact.UpdatedAt.Lt(before),
+			field.And(
+				s.tx.Artifact.ReferrerDigest.IsNull(),
+				field.Or(
+					s.tx.Artifact.LastPull.IsNull(),
+					s.tx.Artifact.LastPull.Lt(before),
+					s.tx.Artifact.UpdatedAt.Lt(before),
+				),
+				notExists(tagSubQuery.UnderlyingDB()),
+			),
+			field.And(
+				s.tx.Artifact.ReferrerDigest.IsNotNull(),
+				s.tx.Artifact.UpdatedAt.Lt(before),
+				notExists(liveSubjectSubQuery.UnderlyingDB()),
+			),
 		)).
-		Where(s.tx.Artifact.ReferrerDigest.IsNull()).
-		Not(gen.Exists(tagSubQuery), gen.Exists(parentSubQuery)).
+		// A live index protects its children, referrer or not: buildkit stores
+		// attestation manifests as both index children and referrers.
+		Not(gen.Exists(parentSubQuery)).
 		Limit(int(limit)).
 		Order(s.tx.Artifact.ID).
-		Find()
-}
-
-// FindReferrersBySubjects finds referrers for the given subject digests.
-// The digest is matched instead of the resolved subject ID so that referrers
-// stored before their subject are found as well.
-func (s *artifactRepository) FindReferrersBySubjects(ctx context.Context, repositoryID string, digests []string) ([]*models.Artifact, error) {
-	if len(digests) == 0 {
-		return nil, nil
-	}
-	return s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID)).
-		Where(s.tx.Artifact.DeletedAt.Eq(0)).
-		Where(s.tx.Artifact.ReferrerDigest.In(digests...)).
 		Find()
 }
 

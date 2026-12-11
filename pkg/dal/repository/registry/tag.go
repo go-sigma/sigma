@@ -52,6 +52,8 @@ type Tag interface {
 	DeleteByName(ctx context.Context, repositoryID string, tag string) error
 	// DeleteByArtifactID deletes tags with the specified artifact ID
 	DeleteByArtifactID(ctx context.Context, artifactID string) error
+	// DeleteByArtifactIDs deletes tags with the specified artifact IDs
+	DeleteByArtifactIDs(ctx context.Context, artifactIDs []string) error
 	// Incr increases the tag pull count
 	Incr(ctx context.Context, id string) error
 	// ListByDtPagination lists tags in the specified repository with cursor pagination
@@ -197,6 +199,37 @@ func (s *tagRepository) DeleteByArtifactID(ctx context.Context, artifactID strin
 		return nil
 	}
 	return decrementTagCount(ctx, s.tx, tagObjs[0].RepositoryID, matched.RowsAffected)
+}
+
+// DeleteByArtifactIDs deletes tags with the specified artifact IDs
+func (s *tagRepository) DeleteByArtifactIDs(ctx context.Context, artifactIDs []string) error {
+	if len(artifactIDs) == 0 {
+		return nil
+	}
+	tagObjs, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(artifactIDs...)).Find()
+	if err != nil {
+		return err
+	}
+	if len(tagObjs) == 0 {
+		return nil
+	}
+	matched, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(artifactIDs...)).Delete()
+	if err != nil {
+		return err
+	}
+	if matched.RowsAffected == 0 {
+		return nil
+	}
+	counts := make(map[string]int64, 1)
+	for _, tagObj := range tagObjs {
+		counts[tagObj.RepositoryID]++
+	}
+	for repositoryID, count := range counts {
+		if err := decrementTagCount(ctx, s.tx, repositoryID, count); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Incr increases the tag pull count

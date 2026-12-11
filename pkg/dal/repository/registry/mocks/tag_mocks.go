@@ -131,6 +131,20 @@ func (mr *MockTagMockRecorder) DeleteByArtifactID(ctx, artifactID any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteByArtifactID", reflect.TypeOf((*MockTag)(nil).DeleteByArtifactID), ctx, artifactID)
 }
 
+// DeleteByArtifactIDs mocks base method.
+func (m *MockTag) DeleteByArtifactIDs(ctx context.Context, artifactIDs []string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteByArtifactIDs", ctx, artifactIDs)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteByArtifactIDs indicates an expected call of DeleteByArtifactIDs.
+func (mr *MockTagMockRecorder) DeleteByArtifactIDs(ctx, artifactIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteByArtifactIDs", reflect.TypeOf((*MockTag)(nil).DeleteByArtifactIDs), ctx, artifactIDs)
+}
+
 // DeleteByID mocks base method.
 func (m *MockTag) DeleteByID(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()
