@@ -186,3 +186,47 @@ func TestTagRepositoryFindWithDayCursor(t *testing.T) {
 	require.Len(t, tags, 1)
 	require.Equal(t, oldTag.ID, tags[0].ID)
 }
+
+func TestTagRepositoryDeleteByArtifactIDs(t *testing.T) {
+	fixture := newRegistryFixture(t)
+	ctx := t.Context()
+
+	artifactOne := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-one")
+	artifactTwo := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-two")
+	artifactKeep := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-keep")
+	for _, artifactObj := range []*models.Artifact{artifactOne, artifactTwo, artifactKeep} {
+		require.NoError(t, fixture.ArtifactRepository.Create(ctx, artifactObj))
+	}
+
+	for _, tagObj := range []*models.Tag{
+		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactOne.ID, Name: "one"},
+		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactTwo.ID, Name: "two"},
+		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactKeep.ID, Name: "keep"},
+	} {
+		require.NoError(t, fixture.TagRepository.Create(ctx, tagObj))
+	}
+
+	// An empty list is a no-op.
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, nil))
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{}))
+
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{artifactOne.ID, artifactTwo.ID}))
+
+	_, err := fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactOne.ID)
+	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
+	_, err = fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactTwo.ID)
+	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
+	got, err := fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactKeep.ID)
+	require.NoError(t, err)
+	require.Equal(t, "keep", got.Name)
+
+	repositoryObj, err := query.Q.Repository.WithContext(ctx).Where(query.Repository.ID.Eq(fixture.Repository.ID)).First()
+	require.NoError(t, err)
+	require.Equal(t, int64(1), repositoryObj.TagCount)
+	namespaceObj, err := query.Q.Namespace.WithContext(ctx).Where(query.Namespace.ID.Eq(fixture.Namespace.ID)).First()
+	require.NoError(t, err)
+	require.Equal(t, int64(1), namespaceObj.TagCount)
+
+	// Artifact IDs without tags are ignored.
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{uuid.NewV7String()}))
+}

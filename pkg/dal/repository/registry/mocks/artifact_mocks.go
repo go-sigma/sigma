@@ -229,21 +229,6 @@ func (mr *MockArtifactMockRecorder) FindDeletableWithCursor(ctx, repositoryID, b
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindDeletableWithCursor", reflect.TypeOf((*MockArtifact)(nil).FindDeletableWithCursor), ctx, repositoryID, before, last, limit)
 }
 
-// FindReferrersBySubjects mocks base method.
-func (m *MockArtifact) FindReferrersBySubjects(ctx context.Context, repositoryID string, digests []string) ([]*models.Artifact, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindReferrersBySubjects", ctx, repositoryID, digests)
-	ret0, _ := ret[0].([]*models.Artifact)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// FindReferrersBySubjects indicates an expected call of FindReferrersBySubjects.
-func (mr *MockArtifactMockRecorder) FindReferrersBySubjects(ctx, repositoryID, digests any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindReferrersBySubjects", reflect.TypeOf((*MockArtifact)(nil).FindReferrersBySubjects), ctx, repositoryID, digests)
-}
-
 // FindWithLastPull mocks base method.
 func (m *MockArtifact) FindWithLastPull(ctx context.Context, repositoryID string, before, limit int64, last string) ([]*models.Artifact, error) {
 	m.ctrl.T.Helper()

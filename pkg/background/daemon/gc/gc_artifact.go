@@ -139,27 +139,22 @@ func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, daemonRepo
 		if err != nil {
 			return fmt.Errorf("find deletable artifact failed: %w", err)
 		}
-		digests := make([]string, 0, len(artifacts))
+		deleteIDs := make([]string, 0, len(artifacts))
+		records := make([]*models.DaemonGcRecord, 0, len(artifacts))
 		for _, artifactObj := range artifacts {
-			digests = append(digests, artifactObj.Digest)
-		}
-		referrers, err := artifactRepository.FindReferrersBySubjects(ctx, repositoryObj.ID, digests)
-		if err != nil {
-			return fmt.Errorf("find artifact referrers failed: %w", err)
-		}
-		deleteIDs := make([]string, 0, len(artifacts)+len(referrers))
-		records := make([]*models.DaemonGcRecord, 0, len(artifacts)+len(referrers))
-		for _, artifactObj := range artifacts {
-			deleteIDs = append(deleteIDs, artifactObj.ID)
-			records = append(records, &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: artifactObj.Digest, Status: enums.GcRecordStatusSuccess})
-		}
-		for _, artifactObj := range referrers {
 			deleteIDs = append(deleteIDs, artifactObj.ID)
 			records = append(records, &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: artifactObj.Digest, Status: enums.GcRecordStatusSuccess})
 		}
 		if len(deleteIDs) > 0 {
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
 				if err := reporegistry.NewArtifact(tx).DeleteByIDs(ctx, deleteIDs); err != nil {
+					return err
+				}
+				// A referrer collected because its subject is gone may still be
+				// tagged: the tag is meaningless without the subject, so it is
+				// removed in the same transaction instead of being left behind
+				// pointing at a soft-deleted artifact.
+				if err := reporegistry.NewTag(tx).DeleteByArtifactIDs(ctx, deleteIDs); err != nil {
 					return err
 				}
 				// Keep the delete and the dirty markers in one transaction so a
