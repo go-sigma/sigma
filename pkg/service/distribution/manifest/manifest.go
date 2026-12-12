@@ -493,6 +493,13 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 
 	var namespaceSizeDelta int64
 	err = query.Q.Transaction(func(tx *query.Query) error {
+		namespaceObj, lockedRepositoryObj, lockErr := reporegistry.LockRepositoryForUpdate(
+			ctx, tx, repositoryObj.NamespaceID, repositoryObj.ID,
+		)
+		if lockErr != nil {
+			return lockErr
+		}
+
 		repoArtifact := reporegistry.NewArtifact(tx)
 		err = repoArtifact.Create(ctx, artifactObj)
 		if err != nil {
@@ -505,16 +512,16 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 		}
 		// The subject may have been pushed after this referrer: link the
 		// referrers that are still waiting for it.
-		s.resolveReferrers(ctx, repoArtifact, repositoryObj, artifactObj)
+		s.resolveReferrers(ctx, repoArtifact, lockedRepositoryObj, artifactObj)
 		if refs.Tag != "" {
-			if err := s.checkTagQuota(ctx, tx, repositoryObj, isNewTag); err != nil {
+			if err := s.checkTagQuota(namespaceObj, lockedRepositoryObj, isNewTag); err != nil {
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
 			repoTag := reporegistry.NewTag(tx)
 			err = repoTag.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
-				RepositoryID: repositoryObj.ID,
+				RepositoryID: lockedRepositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
 				Name:         refs.Tag,
 			})
@@ -526,7 +533,7 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 				return errcode.DSErrCodeUnknown
 			}
 		}
-		namespaceSizeDelta, err = s.applyScopeSizeDelta(ctx, tx, repositoryObj, blobObjs)
+		namespaceSizeDelta, err = s.applyScopeSizeDelta(ctx, tx, lockedRepositoryObj, blobObjs)
 		if err != nil {
 			logWriteError(ctx, err, "update size quota failed", "repository", repositoryObj.Name, "digest", refs.Digest.String())
 			if e, ok := err.(errcode.ErrCode); ok {
@@ -632,34 +639,16 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 	return namespaceDelta, nil
 }
 
-// checkTagQuota enforces the repository and namespace tag count limits before
-// a new tag is created. The parent rows are locked so concurrent pushes cannot
-// both pass the count check.
-func (s *service) checkTagQuota(ctx context.Context, tx *query.Query, repositoryObj *models.Repository, isNewTag bool) error {
+// checkTagQuota enforces tag limits using parent rows already locked by the
+// manifest transaction.
+func (s *service) checkTagQuota(namespaceObj *models.Namespace, repositoryObj *models.Repository, isNewTag bool) error {
 	if !isNewTag {
 		return nil
 	}
 
-	// Lock the namespace first, then the repository: this keeps the lock order
-	// consistent with applyScopeSizeDelta (namespace -> repository).
-	namespaceObj, err := tx.Namespace.WithContext(ctx).
-		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where(tx.Namespace.ID.Eq(repositoryObj.NamespaceID)).
-		First()
-	if err != nil {
-		return err
-	}
-	repo, err := tx.Repository.WithContext(ctx).
-		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where(tx.Repository.ID.Eq(repositoryObj.ID)).
-		First()
-	if err != nil {
-		return err
-	}
-
-	if repo.TagLimit > 0 {
-		if repo.TagCount >= repo.TagLimit {
-			return errcode.GenDSErrCodeResourceCountQuotaExceedRepository(repo.Name, repo.TagLimit)
+	if repositoryObj.TagLimit > 0 {
+		if repositoryObj.TagCount >= repositoryObj.TagLimit {
+			return errcode.GenDSErrCodeResourceCountQuotaExceedRepository(repositoryObj.Name, repositoryObj.TagLimit)
 		}
 	}
 
@@ -758,6 +747,13 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 	artifactObj.ArtifactSubs = artifactObjs
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
+		namespaceObj, lockedRepositoryObj, lockErr := reporegistry.LockRepositoryForUpdate(
+			ctx, tx, repositoryObj.NamespaceID, repositoryObj.ID,
+		)
+		if lockErr != nil {
+			return lockErr
+		}
+
 		repoArtifact := reporegistry.NewArtifact(tx)
 		err = repoArtifact.Create(ctx, artifactObj)
 		if err != nil {
@@ -769,16 +765,16 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 		}
 		// The subject may have been pushed after this referrer: link the
 		// referrers that are still waiting for it.
-		s.resolveReferrers(ctx, repoArtifact, repositoryObj, artifactObj)
+		s.resolveReferrers(ctx, repoArtifact, lockedRepositoryObj, artifactObj)
 		if refs.Tag != "" {
-			if err := s.checkTagQuota(ctx, tx, repositoryObj, isNewTag); err != nil {
+			if err := s.checkTagQuota(namespaceObj, lockedRepositoryObj, isNewTag); err != nil {
 				logWriteError(ctx, err, "check tag quota failed", "tag", refs.Tag)
 				return err
 			}
 			repoTag := reporegistry.NewTag(tx)
 			err = repoTag.Create(ctx, &models.Tag{
 				ID:           uuid.NewV7String(),
-				RepositoryID: repositoryObj.ID,
+				RepositoryID: lockedRepositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
 				Name:         refs.Tag,
 			})
@@ -791,7 +787,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 			}
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonTagPushed, api.DaemonTagPushedPayload{
-			RepositoryID: repositoryObj.ID,
+			RepositoryID: lockedRepositoryObj.ID,
 			Tag:          refs.Tag,
 		})
 		if err != nil {
