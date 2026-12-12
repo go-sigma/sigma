@@ -1,8 +1,8 @@
 # =============================================================
 # Global build-arg declarations (available to every stage)
 # =============================================================
-ARG ALPINE_VERSION=3.24
-ARG GOLANG_VERSION=1.27-alpine3.24
+ARG ALPINE_VERSION=3.25
+ARG GOLANG_VERSION=1.27-alpine3.25
 ARG BUN_VERSION=1.4.5-alpine
 ARG BUILDKIT_VERSION=v0.35.2-rootless
 ARG SWAGGER_UI_VERSION=5.36.0
