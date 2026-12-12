@@ -135,47 +135,52 @@ func (s *artifactRepository) FindWithLastPull(ctx context.Context, repositoryID 
 // check keeps a referrer that was pushed just before its subject from being
 // collected in the same run.
 func (s *artifactRepository) FindDeletableWithCursor(ctx context.Context, repositoryID string, before int64, last string, limit int64) ([]*models.Artifact, error) {
-	parent := s.tx.Artifact.As("parent")
-	subject := s.tx.Artifact.As("subject")
+	return findDeletableArtifacts(ctx, s.tx, repositoryID, before, last, limit, nil, false)
+}
+
+func findDeletableArtifacts(ctx context.Context, tx *query.Query, repositoryID string, before int64, last string, limit int64, ids []string, forUpdate bool) ([]*models.Artifact, error) {
+	parent := tx.Artifact.As("parent")
+	subject := tx.Artifact.As("subject")
 	artifactArtifacts := artifactArtifactsJoinTable{}
 	artifactID := field.NewString(artifactArtifacts.TableName(), "artifact_id")
 	artifactSubID := field.NewString(artifactArtifacts.TableName(), "artifact_sub_id")
 
-	tagSubQuery := s.tx.Tag.WithContext(ctx).
-		Select(s.tx.Tag.ID).
-		Where(s.tx.Tag.ArtifactID.EqCol(s.tx.Artifact.ID), s.tx.Tag.DeletedAt.Eq(0))
+	tagSubQuery := tx.Tag.WithContext(ctx).
+		Select(tx.Tag.ID).
+		Where(tx.Tag.ArtifactID.EqCol(tx.Artifact.ID), tx.Tag.DeletedAt.Eq(0))
 	parentSubQuery := parent.WithContext(ctx).
 		Select(parent.ID).
 		Join(artifactArtifacts, parent.ID.EqCol(artifactID)).
-		Where(parent.DeletedAt.Eq(0), artifactSubID.EqCol(s.tx.Artifact.ID))
+		Where(parent.DeletedAt.Eq(0), artifactSubID.EqCol(tx.Artifact.ID))
 	// liveSubjectSubQuery matches the subject artifact the referrer points at by
 	// digest. The digest is used instead of referrer_id so a subject that was
 	// deleted and pushed again keeps its referrers.
 	liveSubjectSubQuery := subject.WithContext(ctx).
 		Select(subject.ID).
-		Where(subject.RepositoryID.EqCol(s.tx.Artifact.RepositoryID)).
-		Where(subject.Digest.EqCol(s.tx.Artifact.ReferrerDigest)).
+		Where(subject.RepositoryID.EqCol(tx.Artifact.RepositoryID)).
+		Where(subject.Digest.EqCol(tx.Artifact.ReferrerDigest)).
 		Where(subject.DeletedAt.Eq(0))
 
 	notExists := func(subQuery *gorm.DB) field.Expr {
 		return field.Not(field.CompareSubQuery(field.ExistsOp, nil, subQuery))
 	}
 
-	return s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.ID.Gt(last), s.tx.Artifact.RepositoryID.Eq(repositoryID), s.tx.Artifact.DeletedAt.Eq(0)).
+	q := tx.Artifact.WithContext(ctx).
+		Where(tx.Artifact.ID.Gt(last), tx.Artifact.RepositoryID.Eq(repositoryID), tx.Artifact.DeletedAt.Eq(0)).
 		Where(field.Or(
 			field.And(
-				s.tx.Artifact.ReferrerDigest.IsNull(),
+				tx.Artifact.ReferrerDigest.IsNull(),
+				tx.Artifact.UpdatedAt.Lt(before),
 				field.Or(
-					s.tx.Artifact.LastPull.IsNull(),
-					s.tx.Artifact.LastPull.Lt(before),
-					s.tx.Artifact.UpdatedAt.Lt(before),
+					tx.Artifact.LastPull.IsNull(),
+					tx.Artifact.LastPull.Eq(0),
+					tx.Artifact.LastPull.Lt(before),
 				),
 				notExists(tagSubQuery.UnderlyingDB()),
 			),
 			field.And(
-				s.tx.Artifact.ReferrerDigest.IsNotNull(),
-				s.tx.Artifact.UpdatedAt.Lt(before),
+				tx.Artifact.ReferrerDigest.IsNotNull(),
+				tx.Artifact.UpdatedAt.Lt(before),
 				notExists(liveSubjectSubQuery.UnderlyingDB()),
 			),
 		)).
@@ -183,8 +188,22 @@ func (s *artifactRepository) FindDeletableWithCursor(ctx context.Context, reposi
 		// attestation manifests as both index children and referrers.
 		Not(gen.Exists(parentSubQuery)).
 		Limit(int(limit)).
-		Order(s.tx.Artifact.ID).
-		Find()
+		Order(tx.Artifact.ID)
+	if len(ids) > 0 {
+		q = q.Where(tx.Artifact.ID.In(ids...))
+	}
+	if forUpdate {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	return q.Find()
+}
+
+// FindDeletableArtifactsForUpdate revalidates and locks stale GC candidates.
+func FindDeletableArtifactsForUpdate(ctx context.Context, tx *query.Query, repositoryID string, before int64, ids []string) ([]*models.Artifact, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return findDeletableArtifacts(ctx, tx, repositoryID, before, "", int64(len(ids)), ids, true)
 }
 
 // ResolveReferrers links the referrers that were stored before their subject
