@@ -38,6 +38,7 @@ var _ workq.ProducerFactory = producerFactory{}
 // never fails.
 func (producerFactory) New(_ workq.ProducerParams) (workq.Producer, error) {
 	p := &producer{}
+	workq.SetBacklogProvider(enums.WorkQueueTypeInmemory.String(), backlog)
 	return p, nil
 }
 
@@ -48,6 +49,7 @@ func (p *producer) Produce(ctx context.Context, topic enums.Daemon, payload any)
 	if err != nil {
 		return fmt.Errorf("marshal work queue payload: %w", err)
 	}
+
 	wq := &models.WorkQueue{
 		Topic:   topic,
 		Payload: data,
@@ -62,4 +64,16 @@ func (p *producer) Produce(ctx context.Context, topic enums.Daemon, payload any)
 	default:
 		return fmt.Errorf("work queue backlog limit reached: topic=%s backlog=%d maxBacklog=%d", topic.String(), len(queue), cap(queue))
 	}
+}
+
+func backlog(context.Context) ([]workq.Backlog, error) {
+	backlogs := make([]workq.Backlog, 0, len(packs))
+	for topic, queue := range packs {
+		backlogs = append(backlogs, workq.Backlog{
+			Queue: topic.String(),
+			State: "pending",
+			Count: len(queue),
+		})
+	}
+	return backlogs, nil
 }
