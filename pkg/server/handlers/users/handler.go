@@ -42,11 +42,6 @@ type Handler interface {
 	// Post handles the post request
 	Post(c *gin.Context, req *api.PostUserRequest)
 
-	// RecoverPassword handles the recover user's password
-	RecoverPassword(c *gin.Context, req *api.PostUserRecoverPasswordRequest)
-	// RecoverPasswordReset handles the recover user's password reset
-	RecoverPasswordReset(c *gin.Context, req *api.PostUserRecoverResetPasswordRequest)
-
 	// Self handles the self request
 	SelfGet(c *gin.Context)
 	// SelfPut handles the self put request
@@ -77,8 +72,6 @@ func Initialize(e *gin.Engine, h handler) error {
 	group.GET("/self", h.SelfGet)
 	group.PUT("/self", server.WrapRequest(h.SelfPut))
 	group.PUT("/self/reset-password", server.WrapRequest(h.SelfResetPassword))
-	group.GET("/recover-password", server.WrapRequest(h.RecoverPassword))
-	group.PUT("/recover-password-reset/:code", server.WrapRequest(h.RecoverPasswordReset))
 	group.PUT("/:user_id/reset-password", server.WrapRequest(h.ResetPassword))
 	return nil
 }

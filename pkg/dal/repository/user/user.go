@@ -63,14 +63,6 @@ type User interface {
 	// not exist yet and returns the canonical row. It never rebinds an account that is
 	// already owned by another user: callers must compare UserID and reject conflicts.
 	UpsertUser3rdPartyByAccountID(ctx context.Context, user3rdParty *models.User3rdParty) (*models.User3rdParty, error)
-	// GetRecoverCodeByUserID gets the recover code with the specified user ID
-	GetRecoverCodeByUserID(ctx context.Context, userID string) (*models.UserRecoverCode, error)
-	// GetByRecoverCode gets the user with the specified recover code
-	GetByRecoverCode(ctx context.Context, code string) (*models.User, error)
-	// CreateRecoverCode creates a new recover code
-	CreateRecoverCode(ctx context.Context, recoverCode *models.UserRecoverCode) error
-	// DeleteRecoverCode deletes the recover code with the specified user ID
-	DeleteRecoverCode(ctx context.Context, userID string) error
 }
 
 type userRepository struct {
@@ -215,31 +207,6 @@ func (s *userRepository) UpsertUser3rdPartyByAccountID(ctx context.Context, user
 		return nil, fmt.Errorf("third-party account id is required")
 	}
 	return s.GetUser3rdPartyByAccountID(ctx, user3rdParty.Provider, ptr.To(user3rdParty.AccountID))
-}
-
-// GetRecoverCodeByUserID gets the recover code with the specified user ID
-func (s *userRepository) GetRecoverCodeByUserID(ctx context.Context, userID string) (*models.UserRecoverCode, error) {
-	return s.tx.UserRecoverCode.WithContext(ctx).Where(s.tx.UserRecoverCode.UserID.Eq(userID)).First()
-}
-
-// CreateRecoverCode creates a new recover code
-func (s *userRepository) CreateRecoverCode(ctx context.Context, recoverCode *models.UserRecoverCode) error {
-	return s.tx.UserRecoverCode.WithContext(ctx).Create(recoverCode)
-}
-
-// DeleteRecoverCode deletes the recover code with the specified user ID
-func (s *userRepository) DeleteRecoverCode(ctx context.Context, userID string) error {
-	_, err := s.tx.UserRecoverCode.WithContext(ctx).Where(s.tx.UserRecoverCode.UserID.Eq(userID)).Delete()
-	return err
-}
-
-// GetByRecoverCode gets the user with the specified recover code
-func (s *userRepository) GetByRecoverCode(ctx context.Context, code string) (*models.User, error) {
-	recoverCode, err := s.tx.UserRecoverCode.WithContext(ctx).Where(s.tx.UserRecoverCode.Code.Eq(code)).First()
-	if err != nil {
-		return nil, err
-	}
-	return s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(recoverCode.UserID)).First()
 }
 
 // UpdateByID updates the user with the specified user ID

@@ -82,16 +82,6 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
   )
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `user_recover_codes` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
-  `code` varchar(256) NOT NULL,
-  `created_at` bigint NOT NULL,
-  `updated_at` bigint NOT NULL,
-  `deleted_at` bigint NOT NULL DEFAULT 0,
-  CONSTRAINT `user_recover_codes_unique_with_use_id` UNIQUE (`user_id`, `deleted_at`)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS `namespaces` (
   `id` varchar(36) PRIMARY KEY,
   `name` varchar(64) NOT NULL,
@@ -579,8 +569,6 @@ DROP TABLE IF EXISTS `code_repository_clone_credentials`;
 DROP TABLE IF EXISTS `code_repository_owners`;
 
 DROP TABLE IF EXISTS `code_repositories`;
-
-DROP TABLE IF EXISTS `user_recover_codes`;
 
 DROP TABLE IF EXISTS `settings`;
 

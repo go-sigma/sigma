@@ -116,18 +116,6 @@ type PostUserLogoutRequest struct {
 	Tokens []string `json:"tokens" validate:"required,min=1" example:"123,234"`
 }
 
-// PostUserRecoverPasswordRequest is the request for starting password recovery.
-type PostUserRecoverPasswordRequest struct {
-	Username string `json:"username" validate:"required,is_valid_username,min=2,max=20" example:"test"`
-	Email    string `json:"email" validate:"required,is_valid_email" email:"test@email.com"`
-}
-
-// PostUserRecoverResetPasswordRequest is the request for resetting a recovered password.
-type PostUserRecoverResetPasswordRequest struct {
-	Code     string `json:"code" param:"code" validate:"required" example:"123456"`
-	Password string `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"sigma2023X"`
-}
-
 // PutUserSelfResetPasswordRequest is the request for resetting the current user's password.
 type PutUserSelfResetPasswordRequest struct {
 	Password string `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"Admin@123"`

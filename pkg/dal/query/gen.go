@@ -42,7 +42,6 @@ var (
 	User                          *user
 	User3rdParty                  *user3rdParty
 	UserActivityHourly            *userActivityHourly
-	UserRecoverCode               *userRecoverCode
 	Webhook                       *webhook
 	WebhookLog                    *webhookLog
 )
@@ -74,7 +73,6 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	User = &Q.User
 	User3rdParty = &Q.User3rdParty
 	UserActivityHourly = &Q.UserActivityHourly
-	UserRecoverCode = &Q.UserRecoverCode
 	Webhook = &Q.Webhook
 	WebhookLog = &Q.WebhookLog
 }
@@ -107,7 +105,6 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		User:                          newUser(db, opts...),
 		User3rdParty:                  newUser3rdParty(db, opts...),
 		UserActivityHourly:            newUserActivityHourly(db, opts...),
-		UserRecoverCode:               newUserRecoverCode(db, opts...),
 		Webhook:                       newWebhook(db, opts...),
 		WebhookLog:                    newWebhookLog(db, opts...),
 	}
@@ -141,7 +138,6 @@ type Query struct {
 	User                          user
 	User3rdParty                  user3rdParty
 	UserActivityHourly            userActivityHourly
-	UserRecoverCode               userRecoverCode
 	Webhook                       webhook
 	WebhookLog                    webhookLog
 }
@@ -178,7 +174,6 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		User:                          q.User.clone(db),
 		User3rdParty:                  q.User3rdParty.clone(db),
 		UserActivityHourly:            q.UserActivityHourly.clone(db),
-		UserRecoverCode:               q.UserRecoverCode.clone(db),
 		Webhook:                       q.Webhook.clone(db),
 		WebhookLog:                    q.WebhookLog.clone(db),
 	}
@@ -220,7 +215,6 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		User:                          q.User.replaceDB(db),
 		User3rdParty:                  q.User3rdParty.replaceDB(db),
 		UserActivityHourly:            q.UserActivityHourly.replaceDB(db),
-		UserRecoverCode:               q.UserRecoverCode.replaceDB(db),
 		Webhook:                       q.Webhook.replaceDB(db),
 		WebhookLog:                    q.WebhookLog.replaceDB(db),
 	}
@@ -252,7 +246,6 @@ type queryCtx struct {
 	User                          *userDo
 	User3rdParty                  *user3rdPartyDo
 	UserActivityHourly            *userActivityHourlyDo
-	UserRecoverCode               *userRecoverCodeDo
 	Webhook                       *webhookDo
 	WebhookLog                    *webhookLogDo
 }
@@ -284,7 +277,6 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		User:                          q.User.WithContext(ctx),
 		User3rdParty:                  q.User3rdParty.WithContext(ctx),
 		UserActivityHourly:            q.UserActivityHourly.WithContext(ctx),
-		UserRecoverCode:               q.UserRecoverCode.WithContext(ctx),
 		Webhook:                       q.Webhook.WithContext(ctx),
 		WebhookLog:                    q.WebhookLog.WithContext(ctx),
 	}

@@ -72,20 +72,6 @@ func (mr *MockUserMockRecorder) Create(ctx, user any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockUser)(nil).Create), ctx, user)
 }
 
-// CreateRecoverCode mocks base method.
-func (m *MockUser) CreateRecoverCode(ctx context.Context, recoverCode *models.UserRecoverCode) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateRecoverCode", ctx, recoverCode)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// CreateRecoverCode indicates an expected call of CreateRecoverCode.
-func (mr *MockUserMockRecorder) CreateRecoverCode(ctx, recoverCode any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRecoverCode", reflect.TypeOf((*MockUser)(nil).CreateRecoverCode), ctx, recoverCode)
-}
-
 // CreateUser3rdParty mocks base method.
 func (m *MockUser) CreateUser3rdParty(ctx context.Context, user3rdParty *models.User3rdParty) error {
 	m.ctrl.T.Helper()
@@ -98,20 +84,6 @@ func (m *MockUser) CreateUser3rdParty(ctx context.Context, user3rdParty *models.
 func (mr *MockUserMockRecorder) CreateUser3rdParty(ctx, user3rdParty any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUser3rdParty", reflect.TypeOf((*MockUser)(nil).CreateUser3rdParty), ctx, user3rdParty)
-}
-
-// DeleteRecoverCode mocks base method.
-func (m *MockUser) DeleteRecoverCode(ctx context.Context, userID string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteRecoverCode", ctx, userID)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteRecoverCode indicates an expected call of DeleteRecoverCode.
-func (mr *MockUserMockRecorder) DeleteRecoverCode(ctx, userID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRecoverCode", reflect.TypeOf((*MockUser)(nil).DeleteRecoverCode), ctx, userID)
 }
 
 // Get mocks base method.
@@ -129,21 +101,6 @@ func (mr *MockUserMockRecorder) Get(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockUser)(nil).Get), ctx, id)
 }
 
-// GetByRecoverCode mocks base method.
-func (m *MockUser) GetByRecoverCode(ctx context.Context, code string) (*models.User, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByRecoverCode", ctx, code)
-	ret0, _ := ret[0].(*models.User)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetByRecoverCode indicates an expected call of GetByRecoverCode.
-func (mr *MockUserMockRecorder) GetByRecoverCode(ctx, code any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByRecoverCode", reflect.TypeOf((*MockUser)(nil).GetByRecoverCode), ctx, code)
-}
-
 // GetByUsername mocks base method.
 func (m *MockUser) GetByUsername(ctx context.Context, username string) (*models.User, error) {
 	m.ctrl.T.Helper()
@@ -157,21 +114,6 @@ func (m *MockUser) GetByUsername(ctx context.Context, username string) (*models.
 func (mr *MockUserMockRecorder) GetByUsername(ctx, username any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByUsername", reflect.TypeOf((*MockUser)(nil).GetByUsername), ctx, username)
-}
-
-// GetRecoverCodeByUserID mocks base method.
-func (m *MockUser) GetRecoverCodeByUserID(ctx context.Context, userID string) (*models.UserRecoverCode, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetRecoverCodeByUserID", ctx, userID)
-	ret0, _ := ret[0].(*models.UserRecoverCode)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetRecoverCodeByUserID indicates an expected call of GetRecoverCodeByUserID.
-func (mr *MockUserMockRecorder) GetRecoverCodeByUserID(ctx, userID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRecoverCodeByUserID", reflect.TypeOf((*MockUser)(nil).GetRecoverCodeByUserID), ctx, userID)
 }
 
 // GetUser3rdParty mocks base method.

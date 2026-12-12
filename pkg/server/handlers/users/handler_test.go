@@ -35,10 +35,11 @@ func TestInitialize(t *testing.T) {
 	require.NoError(t, digCon.Invoke(Initialize))
 	require.NoError(t, digCon.Invoke(func(engine *gin.Engine) {
 		routes := engine.Routes()
-		require.Len(t, routes, 13)
+		require.Len(t, routes, 11)
 		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/users/login"))
 		require.True(t, hasRoute(routes, http.MethodPut, "/api/v1/users/self/reset-password"))
-		require.True(t, hasRoute(routes, http.MethodPut, "/api/v1/users/recover-password-reset/:code"))
+		require.False(t, hasRoute(routes, http.MethodGet, "/api/v1/users/recover-password"))
+		require.False(t, hasRoute(routes, http.MethodPut, "/api/v1/users/recover-password-reset/:code"))
 		require.True(t, hasRoute(routes, http.MethodPut, "/api/v1/users/:user_id"))
 		require.True(t, hasRoute(routes, http.MethodPut, "/api/v1/users/:user_id/reset-password"))
 	}))

@@ -43,26 +43,6 @@
 - [ ] Restore the current-hour counters from the database on startup so a rolling restart does not lose the in-flight hour
 - [ ] Wire the `analytics.reconcileCron` config value to a reconcile job (defined in config but not yet scheduled)
 
-## Backlog (non-HA)
-
-### 8. Password Recovery Flow Is Not Usable End-to-End
-
-**Current state**: the backend is already wired up — `GET /recover-password` and
-`PUT /recover-password-reset/:code`, `UserService.RecoverPassword` /
-`RecoverPasswordReset`, the `UserRecoverCode` model, its generated query, and
-the `user_recover_codes` migration all exist.
-
-What is missing is the delivery path: a code is generated and stored, but never
-sent to the user (there is no SMTP/email sender or related config), and the web
-UI has no recover/reset pages. As a result the code is created but nobody can
-receive or use it.
-
-- [ ] Deliver the recovery code to the user (email sender + `smtp`/`mail` config)
-- [ ] Add recover-password and reset-password pages to the web UI
-- [ ] Give recovery codes a TTL and rate-limit/reset them on use
-
----
-
 ## Not Planned
 
 ### 1. Rate Limiting and Circuit Breaking
@@ -83,6 +63,15 @@ additional complexity.
 Docker clients track bytes while sending the request and receive the
 server-confirmed `Range` after the OCI `PATCH` completes. A server-side progress
 callback cannot provide that confirmation to the client in real time.
+
+### 8. Email-Based Password Recovery
+
+- ⏭️ Add SMTP delivery, recovery/reset pages, and recovery-code TTL handling
+
+Password recovery is intentionally limited to administrator-managed reset.
+The authenticated self-service password change and administrator reset APIs
+remain available; the incomplete anonymous recovery API and its persisted codes
+were removed.
 
 ---
 
