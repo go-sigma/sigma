@@ -54,10 +54,6 @@ type Service interface {
 	UpdateUser(ctx context.Context, userID string, req api.PutUserRequest) error
 	// Signup registers a new user and returns the new user along with tokens.
 	Signup(ctx context.Context, req api.PostUserSignupRequest, ttl, refreshTTL time.Duration) (*models.User, string, string, error)
-	// RecoverPassword creates a recover code for the user matching the username/email.
-	RecoverPassword(ctx context.Context, req api.PostUserRecoverPasswordRequest) error
-	// RecoverPasswordReset resets the user's password using a recover code.
-	RecoverPasswordReset(ctx context.Context, req api.PostUserRecoverResetPasswordRequest) error
 	// ResetPassword resets a user's password (admin operation).
 	ResetPassword(ctx context.Context, userID string, password string) error
 	// SelfUpdate updates the current user's profile.
@@ -264,80 +260,6 @@ func (s *service) Signup(ctx context.Context, req api.PostUserSignupRequest, ttl
 	}
 
 	return userObj, accessToken, refreshToken, nil
-}
-
-func (s *service) RecoverPassword(ctx context.Context, req api.PostUserRecoverPasswordRequest) error {
-	user, err := s.RepoUser.GetByUsername(ctx, req.Username)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("username not found", "err", err, "username", req.Username)
-			return errcode.HTTPErrCodeNotFound.Detail("User or email not found")
-		}
-		slog.Error("username find failed", "err", err, "username", req.Username)
-		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Username find failed: %v", err))
-	}
-	if ptr.To(user.Email) != req.Email {
-		slog.Error("email not equal to real", "err", err, "username", req.Username, "realEmail", ptr.To(user.Email), "email", req.Email)
-		return errcode.HTTPErrCodeNotFound.Detail("User or email not found")
-	}
-
-	_, err = s.RepoUser.GetRecoverCodeByUserID(ctx, user.ID)
-	if err == nil {
-		slog.Error("recover code already exists", "err", err, "username", req.Username)
-		return errcode.HTTPErrCodeConflict.Detail("Recover code already exists")
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		slog.Error("get recover code failed", "err", err, "username", req.Username)
-		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get recover code failed: %v", err))
-	}
-
-	return query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUser(tx)
-		err = repoUser.CreateRecoverCode(ctx, &models.UserRecoverCode{
-			ID:     uuid.NewV7String(),
-			UserID: user.ID,
-			Code:   uuid.NewV7String(),
-		})
-		if err != nil {
-			slog.Error("create recover code failed", "err", err, "username", req.Username)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create recover code failed: %v", err))
-		}
-		return nil
-	})
-}
-
-func (s *service) RecoverPasswordReset(ctx context.Context, req api.PostUserRecoverResetPasswordRequest) error {
-	userObj, err := s.RepoUser.GetByRecoverCode(ctx, req.Code)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("recover code not found", "err", err, "code", req.Code)
-			return errcode.HTTPErrCodeNotFound.Detail("Recover code not found")
-		}
-		slog.Error("get recover code failed", "err", err, "code", req.Code)
-		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get recover code failed: %v", err))
-	}
-
-	return query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUser(tx)
-		err = repoUser.DeleteRecoverCode(ctx, userObj.ID)
-		if err != nil {
-			slog.Error("delete recover code failed", "err", err, "code", req.Code)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete recover code failed: %v", err))
-		}
-		pwdHash, err := s.SvcPassword.Hash(req.Password)
-		if err != nil {
-			slog.Error("hash password failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
-		}
-		err = repoUser.UpdateByID(ctx, userObj.ID, map[string]any{
-			query.User.Password.ColumnName().String(): pwdHash,
-		})
-		if err != nil {
-			slog.Error("update user failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
-		}
-		return nil
-	})
 }
 
 func (s *service) ResetPassword(ctx context.Context, userID string, password string) error {

@@ -173,33 +173,6 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 	require.Equal(t, first.ID, second.ID)
 }
 
-func TestUserRepositoryRecoverCode(t *testing.T) {
-	testkit.InitRepository(t)
-
-	ctx := t.Context()
-	repoUser := repouser.NewUser()
-	userObj := &models.User{ID: uuid.NewV7String(), Username: "recover"}
-	recoverCode := &models.UserRecoverCode{
-		ID:     uuid.NewV7String(),
-		UserID: userObj.ID,
-		Code:   "recover-code",
-	}
-	require.NoError(t, repoUser.Create(ctx, userObj))
-	require.NoError(t, repoUser.CreateRecoverCode(ctx, recoverCode))
-
-	gotRecoverCode, err := repoUser.GetRecoverCodeByUserID(ctx, userObj.ID)
-	require.NoError(t, err)
-	require.Equal(t, recoverCode.ID, gotRecoverCode.ID)
-
-	gotUser, err := repoUser.GetByRecoverCode(ctx, recoverCode.Code)
-	require.NoError(t, err)
-	require.Equal(t, userObj.ID, gotUser.ID)
-
-	require.NoError(t, repoUser.DeleteRecoverCode(ctx, userObj.ID))
-	_, err = repoUser.GetRecoverCodeByUserID(ctx, userObj.ID)
-	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
-}
-
 func testPagination() api.Pagination {
 	page := 1
 	limit := 10

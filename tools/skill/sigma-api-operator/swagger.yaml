@@ -1275,33 +1275,6 @@ definitions:
     required:
     - tokens
     type: object
-  api.PostUserRecoverPasswordRequest:
-    properties:
-      email:
-        type: string
-      username:
-        example: test
-        maxLength: 20
-        minLength: 2
-        type: string
-    required:
-    - email
-    - username
-    type: object
-  api.PostUserRecoverResetPasswordRequest:
-    properties:
-      code:
-        example: "123456"
-        type: string
-      password:
-        example: sigma2023X
-        maxLength: 20
-        minLength: 5
-        type: string
-    required:
-    - code
-    - password
-    type: object
   api.PostUserRequest:
     properties:
       email:
@@ -6110,65 +6083,6 @@ paths:
       security:
       - BasicAuth: []
       summary: Logout user
-      tags:
-      - User
-  /users/recover-password:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Recover password object
-        in: body
-        name: message
-        required: true
-        schema:
-          $ref: '#/definitions/api.PostUserRecoverPasswordRequest'
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Recover user password
-      tags:
-      - User
-  /users/recover-password-reset/{code}:
-    put:
-      consumes:
-      - application/json
-      parameters:
-      - description: Recovery code
-        in: path
-        name: code
-        required: true
-        type: string
-      - description: Reset password object
-        in: body
-        name: message
-        required: true
-        schema:
-          $ref: '#/definitions/api.PostUserRecoverResetPasswordRequest'
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Reset recovered password
       tags:
       - User
   /users/self:

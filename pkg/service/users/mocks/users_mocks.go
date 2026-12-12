@@ -103,34 +103,6 @@ func (mr *MockUserServiceMockRecorder) Logout(ctx, tokens, jti any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockUserService)(nil).Logout), ctx, tokens, jti)
 }
 
-// RecoverPassword mocks base method.
-func (m *MockUserService) RecoverPassword(ctx context.Context, req api.PostUserRecoverPasswordRequest) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RecoverPassword", ctx, req)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// RecoverPassword indicates an expected call of RecoverPassword.
-func (mr *MockUserServiceMockRecorder) RecoverPassword(ctx, req any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RecoverPassword", reflect.TypeOf((*MockUserService)(nil).RecoverPassword), ctx, req)
-}
-
-// RecoverPasswordReset mocks base method.
-func (m *MockUserService) RecoverPasswordReset(ctx context.Context, req api.PostUserRecoverResetPasswordRequest) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RecoverPasswordReset", ctx, req)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// RecoverPasswordReset indicates an expected call of RecoverPasswordReset.
-func (mr *MockUserServiceMockRecorder) RecoverPasswordReset(ctx, req any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RecoverPasswordReset", reflect.TypeOf((*MockUserService)(nil).RecoverPasswordReset), ctx, req)
-}
-
 // ResetPassword mocks base method.
 func (m *MockUserService) ResetPassword(ctx context.Context, userID, password string) error {
 	m.ctrl.T.Helper()

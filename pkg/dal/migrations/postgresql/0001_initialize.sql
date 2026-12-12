@@ -105,22 +105,6 @@ CREATE INDEX "code_repositories_idx_updated_at" ON "code_repositories" ("updated
 
 CREATE INDEX "code_repositories_idx_deleted_at" ON "code_repositories" ("deleted_at");
 
-CREATE TABLE IF NOT EXISTS "user_recover_codes" (
-  "id" varchar(36) PRIMARY KEY,
-  "user_id" varchar(36) NOT NULL,
-  "code" varchar(256) NOT NULL,
-  "created_at" bigint NOT NULL,
-  "updated_at" bigint NOT NULL,
-  "deleted_at" bigint NOT NULL DEFAULT 0,
-  CONSTRAINT "user_recover_codes_unique_with_user_id" UNIQUE ("user_id", "deleted_at")
-);
-
-CREATE INDEX "user_recover_codes_idx_created_at" ON "user_recover_codes" ("created_at");
-
-CREATE INDEX "user_recover_codes_idx_updated_at" ON "user_recover_codes" ("updated_at");
-
-CREATE INDEX "user_recover_codes_idx_deleted_at" ON "user_recover_codes" ("deleted_at");
-
 CREATE TABLE IF NOT EXISTS "namespaces" (
   "id" varchar(36) PRIMARY KEY,
   "name" varchar(64) NOT NULL,
@@ -640,8 +624,6 @@ DROP TABLE IF EXISTS "code_repository_clone_credentials";
 DROP TABLE IF EXISTS "code_repository_owners";
 
 DROP TABLE IF EXISTS "code_repositories";
-
-DROP TABLE IF EXISTS "user_recover_codes";
 
 DROP TABLE IF EXISTS "settings";
 
