@@ -15,6 +15,12 @@ Cross-module design documents.
 3. Implementation status is tracked by PRs / code; a document describes the target design and
    the decisions that have been made.
 
+## Architecture decision records
+
+Completed and rejected architecture decisions are recorded retrospectively
+under [`adr/`](../adr/README.md). Each record captures its context, decision,
+consequences, and supporting references.
+
 ## Index
 
 | Document | Language | Status | Last updated | Scope |
