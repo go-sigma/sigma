@@ -22,6 +22,7 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gen/field"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
@@ -114,13 +115,41 @@ func (s *repositoryRepository) FindDeletableWithCursor(ctx context.Context, name
 	tagSubQuery := s.tx.Tag.WithContext(ctx).
 		Select(s.tx.Tag.ID).
 		Where(s.tx.Tag.RepositoryID.EqCol(s.tx.Repository.ID))
+	artifactSubQuery := s.tx.Artifact.WithContext(ctx).
+		Select(s.tx.Artifact.ID).
+		Where(s.tx.Artifact.RepositoryID.EqCol(s.tx.Repository.ID))
 	return s.tx.Repository.WithContext(ctx).
 		Where(s.tx.Repository.ID.Gt(last), s.tx.Repository.NamespaceID.Eq(namespaceID)).
 		Where(s.tx.Repository.UpdatedAt.Lt(before)).
 		Not(gen.Exists(tagSubQuery)).
+		Not(gen.Exists(artifactSubQuery)).
 		Limit(int(limit)).
 		Order(s.tx.Repository.ID).
 		Find()
+}
+
+// LockRepositoryForUpdate locks a namespace and its repository in the shared
+// parent-child order used by manifest writes and repository GC.
+func LockRepositoryForUpdate(ctx context.Context, tx *query.Query, namespaceID, repositoryID string) (*models.Namespace, *models.Repository, error) {
+	namespaceObj, err := tx.Namespace.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where(tx.Namespace.ID.Eq(namespaceID)).
+		First()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	repositoryObj, err := tx.Repository.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where(
+			tx.Repository.ID.Eq(repositoryID),
+			tx.Repository.NamespaceID.Eq(namespaceID),
+		).
+		First()
+	if err != nil {
+		return nil, nil, err
+	}
+	return namespaceObj, repositoryObj, nil
 }
 
 // FindRecentlyUpdated finds recently updated repositories for cache prewarming.

@@ -118,18 +118,57 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 			return fmt.Errorf("find deletable repository failed: %w", err)
 		}
 		var mu sync.Mutex
+		deletedAny := false
 		if err := runWorkers(ctx, g.config.Daemon.GC.WorkerCount, repositories, func(ctx context.Context, repositoryObj *models.Repository) error {
-			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: repositoryObj.Name, Status: enums.GcRecordStatusSuccess}
+			deleted := false
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
-				// Mark the namespace dirty first: the push path locks namespace
-				// then repository, so doing the reverse here can deadlock.
+				_, lockedRepositoryObj, err := reporegistry.LockRepositoryForUpdate(
+					ctx, tx, namespaceID, repositoryObj.ID,
+				)
+				if err != nil {
+					return err
+				}
+				if lockedRepositoryObj.UpdatedAt >= before {
+					return nil
+				}
+
+				tagCount, err := tx.Tag.WithContext(ctx).
+					Where(tx.Tag.RepositoryID.Eq(lockedRepositoryObj.ID)).
+					Count()
+				if err != nil {
+					return err
+				}
+				artifactCount, err := tx.Artifact.WithContext(ctx).
+					Where(tx.Artifact.RepositoryID.Eq(lockedRepositoryObj.ID)).
+					Count()
+				if err != nil {
+					return err
+				}
+				if tagCount > 0 || artifactCount > 0 {
+					return nil
+				}
+
 				if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, namespaceID, map[string]any{
 					"size_dirty": true,
 				}); err != nil {
 					return err
 				}
-				return reporegistry.NewRepository(tx).DeleteByID(ctx, repositoryObj.ID)
+				if err := reporegistry.NewRepository(tx).DeleteByID(ctx, lockedRepositoryObj.ID); err != nil {
+					return err
+				}
+				deleted = true
+				return nil
 			})
+			if deleteErr == nil && !deleted {
+				return nil
+			}
+
+			record := &models.DaemonGcRecord{
+				ID:       uuid.NewV7String(),
+				RunnerID: g.runnerObj.ID,
+				Resource: repositoryObj.Name,
+				Status:   enums.GcRecordStatusSuccess,
+			}
 			if deleteErr != nil {
 				record.Status = enums.GcRecordStatusFailed
 				record.Message = []byte(deleteErr.Error())
@@ -139,6 +178,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 			} else {
 				mu.Lock()
 				g.successCount++
+				deletedAny = true
 				mu.Unlock()
 			}
 			if err := repoDaemon.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}); err != nil {
@@ -148,7 +188,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 		}); err != nil {
 			return err
 		}
-		if len(repositories) > 0 {
+		if deletedAny {
 			if invalidator, ok := g.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
 				if err := invalidator.InvalidateNamespaceID(ctx, namespaceID); err != nil {
 					slog.Warn("invalidate namespace cache after gc repository failed", "err", err, "namespace_id", namespaceID)

@@ -13,3 +13,65 @@
 // limitations under the License.
 
 package gc
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
+	"github.com/go-sigma/sigma/pkg/config"
+	"github.com/go-sigma/sigma/pkg/dal/models"
+	"github.com/go-sigma/sigma/pkg/dal/query"
+	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
+	"github.com/go-sigma/sigma/pkg/testkit"
+	"github.com/go-sigma/sigma/pkg/utils/uuid"
+)
+
+func TestDeleteRepositoriesInNamespaceSkipsStaleCandidateWithArtifact(t *testing.T) {
+	testkit.InitRepository(t)
+	ctx := t.Context()
+	before := time.Now().UnixMilli()
+
+	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-repository-stale"}
+	repositoryObj := &models.Repository{
+		ID:          uuid.NewV7String(),
+		NamespaceID: namespaceObj.ID,
+		Name:        "gc-repository-stale/artifact",
+		UpdatedAt:   before - 1,
+	}
+	artifactObj := &models.Artifact{
+		ID:           uuid.NewV7String(),
+		NamespaceID:  namespaceObj.ID,
+		RepositoryID: repositoryObj.ID,
+		Digest:       "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+	}
+	require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(namespaceObj))
+	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(repositoryObj))
+	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(artifactObj))
+
+	repoRepository := reporegistrymocks.NewMockRepository(gomock.NewController(t))
+	repoRepository.EXPECT().
+		FindDeletableWithCursor(ctx, namespaceObj.ID, before, "", int64(100)).
+		Return([]*models.Repository{repositoryObj}, nil)
+
+	gc := &gcRepository{
+		config: &config.Configuration{
+			Daemon: config.ConfigurationDaemon{
+				GC: config.ConfigurationDaemonGc{
+					BatchSize:   100,
+					WorkerCount: 1,
+				},
+			},
+		},
+	}
+	require.NoError(t, gc.deleteRepositoriesInNamespace(ctx, nil, repoRepository, namespaceObj.ID, before))
+
+	_, err := query.Q.Repository.WithContext(ctx).
+		Where(query.Repository.ID.Eq(repositoryObj.ID)).
+		First()
+	require.NoError(t, err)
+	require.Zero(t, gc.successCount)
+	require.Zero(t, gc.failedCount)
+}

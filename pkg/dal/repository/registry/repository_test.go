@@ -47,8 +47,10 @@ func TestRepositoryFindDeletableWithCursor(t *testing.T) {
 	oldUpdatedAt := time.Now().Add(-48 * time.Hour).UnixMilli()
 	emptyRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/empty", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
 	taggedRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/tagged", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
+	artifactOnlyRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/artifact-only", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(emptyRepository))
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(taggedRepository))
+	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(artifactOnlyRepository))
 
 	artifactObj := &models.Artifact{
 		ID:           uuid.NewV7String(),
@@ -62,6 +64,12 @@ func TestRepositoryFindDeletableWithCursor(t *testing.T) {
 		RepositoryID: taggedRepository.ID,
 		ArtifactID:   artifactObj.ID,
 		Name:         "latest",
+	}))
+	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(&models.Artifact{
+		ID:           uuid.NewV7String(),
+		NamespaceID:  namespaceObj.ID,
+		RepositoryID: artifactOnlyRepository.ID,
+		Digest:       "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 	}))
 
 	repositories, err := reporegistry.NewRepository().
@@ -235,7 +243,7 @@ func TestRepositoryFindDeletableWithCursorSQLiteSQL(t *testing.T) {
 		FindDeletableWithCursor(t.Context(), "1", before, "0", 10)
 	require.NoError(t, err)
 
-	require.Equal(t, "SELECT * FROM `repositories` WHERE `repositories`.`id` > \"0\" AND `repositories`.`namespace_id` = \"1\" AND `repositories`.`updated_at` < 1234567890 AND NOT EXISTS (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = `repositories`.`id` AND `tags`.`deleted_at` = 0) AND `repositories`.`deleted_at` = 0 ORDER BY `repositories`.`id` LIMIT 10", sqlLogger.sql)
+	require.Equal(t, "SELECT * FROM `repositories` WHERE `repositories`.`id` > \"0\" AND `repositories`.`namespace_id` = \"1\" AND `repositories`.`updated_at` < 1234567890 AND NOT EXISTS (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = `repositories`.`id` AND `tags`.`deleted_at` = 0) AND NOT EXISTS (SELECT `artifacts`.`id` FROM `artifacts` WHERE `artifacts`.`repository_id` = `repositories`.`id` AND `artifacts`.`deleted_at` = 0) AND `repositories`.`deleted_at` = 0 ORDER BY `repositories`.`id` LIMIT 10", sqlLogger.sql)
 }
 
 type captureSQLLogger struct {
