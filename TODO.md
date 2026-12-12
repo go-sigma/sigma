@@ -3,28 +3,12 @@
 > Architecture analysis based on the current codebase as of 2026-07-13.
 > Re-audited on 2026-08-01 against the current codebase and git history.
 > Items are grouped by status and ordered by priority.
-> Markers: `[ ]` means pending; `✅` means completed.
+> Existing item numbers are retained when items move between sections.
+> Markers: `[ ]` means pending; `✅` means completed; `⏭️` means not planned.
 
 ---
 
-## Not Started
-
-### 1. Missing Rate Limiting and Overload Protection
-
-**Current state**: middleware packages include `authn`, `authz`, `audit`, `bodylimit`, `etag`, `extractor`, `healthz`, and `metrics`
-
-Already completed:
-
-- ✅ Configure full `http.Server` timeouts: `ReadTimeout`, `WriteTimeout`, `IdleTimeout`
-- ✅ Add `MaxBytesReader` request body limits (`http.bodyLimit`, split by regular API / manifest / blob upload)
-- ✅ Support `storage.redirect` to redirect blob pull traffic to object storage
-
-Remaining (the core of the item):
-
-- [ ] Add rate-limiting middleware by IP, user, or namespace (token bucket or sliding window)
-- [ ] Add circuit breakers (e.g. `sony/gobreaker`) to protect DB and Redis calls, with graceful degradation
-
-**Why top priority**: the only remaining item that directly prevents traffic spikes from taking the service down, which is the primary goal of this document.
+## Pending
 
 ### 2. Weak Observability
 
@@ -46,14 +30,6 @@ Remaining (the core of the item):
 
 **Problem**: when an upsert conflicts during retry, the caller retains a newly generated ID instead of the persisted task ID. Later updates affect zero rows, so the storage object is never deleted.
 
-### 4. Artifact/Tag GC Deletes Have a TOCTOU Window
-
-- [ ] Revalidate references inside the delete transaction or acquire parent rows in the same lock order as push
-
-**Location**: `gc_artifact.go`, `gc_tag.go`
-
-**Problem**: a candidate is queried and later deleted in another transaction. A concurrent push can create a reference in between, causing GC to delete a referenced artifact or newly updated tag.
-
 ### 5. Every GC Batch Recalculates Full Scope Size
 
 - [ ] Recalculate once per GC run and deduplicate by scope
@@ -66,12 +42,6 @@ Remaining (the core of the item):
 
 - [ ] Restore the current-hour counters from the database on startup so a rolling restart does not lose the in-flight hour
 - [ ] Wire the `analytics.reconcileCron` config value to a reconcile job (defined in config but not yet scheduled)
-
-### 7. Streaming Upload Progress
-
-- [ ] Expose upload progress through a `StreamingWriter`/progress callback API (OCI `PATCH` already provides resumable semantics)
-
----
 
 ## Backlog (non-HA)
 
@@ -93,7 +63,47 @@ receive or use it.
 
 ---
 
+## Not Planned
+
+### 1. Rate Limiting and Circuit Breaking
+
+The completed timeout, request-size, and redirect protections remain in
+[Completed](#completed); this section only tracks the deferred portions.
+
+- ⏭️ Add rate-limiting middleware by IP, user, or namespace (token bucket or sliding window)
+- ⏭️ Add circuit breakers (e.g. `sony/gobreaker`) to protect DB and Redis calls, with graceful degradation
+
+Revisit when production traffic patterns and capacity requirements justify the
+additional complexity.
+
+### 7. Streaming Upload Progress
+
+- ⏭️ Expose upload progress through a `StreamingWriter`/progress callback API
+
+Docker clients track bytes while sending the request and receive the
+server-confirmed `Range` after the OCI `PATCH` completes. A server-side progress
+callback cannot provide that confirmation to the client in real time.
+
+---
+
 ## Completed
+
+### 1. Basic Request and Storage Protections
+
+- ✅ Configure full `http.Server` timeouts: `ReadTimeout`, `WriteTimeout`, `IdleTimeout`
+- ✅ Add `MaxBytesReader` request body limits (`http.bodyLimit`, split by regular API / manifest / blob upload)
+- ✅ Support `storage.redirect` to redirect blob pull traffic to object storage
+
+### 4. Artifact/Tag GC Revalidates Stale Candidates
+
+**Result**: `gc_artifact.go`, `gc_tag.go`, and their repository query helpers
+
+- ✅ Candidate selection remains the discovery step; deletion eligibility is rechecked inside the transaction
+- ✅ Artifact and tag GC use the same namespace → repository lock order as manifest pushes
+- ✅ Artifact candidates are locked and revalidated against recent pulls, tags, referrers, subjects, and parent indexes
+- ✅ Tag candidates are locked and revalidated against the active day or quantity retention rule
+- ✅ Stale candidates are skipped without emitting success records or mutating GC counters
+- ✅ Regression coverage verifies recently pulled/tagged artifacts and newly retained tags survive
 
 ### 9. Security Hardening
 

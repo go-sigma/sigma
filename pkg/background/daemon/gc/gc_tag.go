@@ -164,9 +164,35 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 				return nil
 			}
 			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: tagObj.Name, Status: enums.GcRecordStatusSuccess}
+			deleted := false
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
-				return reporegistry.NewTag(tx).DeleteByID(ctx, tagObj.ID)
+				_, _, err := reporegistry.LockRepositoryForUpdate(ctx, tx, namespaceID, repositoryID)
+				if err != nil {
+					return err
+				}
+				deletable, err := reporegistry.FindDeletableTagForUpdate(
+					ctx,
+					tx,
+					repositoryID,
+					tagObj.ID,
+					g.runnerObj.Rule.RetentionRuleType,
+					int(g.runnerObj.Rule.RetentionRuleAmount),
+				)
+				if err != nil {
+					return err
+				}
+				if deletable == nil {
+					return nil
+				}
+				if err := reporegistry.NewTag(tx).DeleteByID(ctx, deletable.ID); err != nil {
+					return err
+				}
+				deleted = true
+				return nil
 			})
+			if deleteErr == nil && !deleted {
+				return nil
+			}
 			if deleteErr != nil {
 				record.Status = enums.GcRecordStatusFailed
 				record.Message = []byte(deleteErr.Error())

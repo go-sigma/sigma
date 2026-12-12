@@ -23,6 +23,7 @@ import (
 
 	"github.com/jinzhu/copier"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
@@ -138,6 +139,32 @@ func (s *tagRepository) FindWithDayCursor(ctx context.Context, repositoryID stri
 		Where(s.tx.Tag.ID.Gt(last)).
 		Where(s.tx.Tag.UpdatedAt.Lt(before)).
 		Limit(limit).Order(s.tx.Tag.ID).Find()
+}
+
+// FindDeletableTagForUpdate revalidates and locks a stale GC candidate.
+func FindDeletableTagForUpdate(ctx context.Context, tx *query.Query, repositoryID, tagID string, ruleType enums.RetentionRuleType, amount int) (*models.Tag, error) {
+	q := tx.Tag.WithContext(ctx).
+		Where(tx.Tag.RepositoryID.Eq(repositoryID), tx.Tag.ID.Eq(tagID)).
+		Clauses(clause.Locking{Strength: "UPDATE"})
+
+	switch ruleType {
+	case enums.RetentionRuleTypeDay:
+		q = q.Where(tx.Tag.UpdatedAt.Lt(time.Now().Add(-24 * time.Hour * time.Duration(amount)).UTC().UnixMilli()))
+	case enums.RetentionRuleTypeQuantity:
+		keptSubQuery := tx.Tag.WithContext(ctx).
+			Select(tx.Tag.ID).
+			Where(tx.Tag.RepositoryID.Eq(repositoryID)).
+			Order(tx.Tag.UpdatedAt.Desc(), tx.Tag.ID.Desc()).
+			Limit(amount)
+		q = q.Where(tx.Tag.Columns(tx.Tag.ID).NotIn(keptSubQuery))
+	default:
+		return nil, fmt.Errorf("unsupported retention rule type %q", ruleType)
+	}
+	tagObj, err := q.First()
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return tagObj, err
 }
 
 // GetByID gets the tag with the specified tag ID

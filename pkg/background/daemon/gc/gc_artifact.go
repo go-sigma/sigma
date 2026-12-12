@@ -135,14 +135,38 @@ func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, repoDaemon
 		if err != nil {
 			return fmt.Errorf("find deletable artifact failed: %w", err)
 		}
-		deleteIDs := make([]string, 0, len(artifacts))
-		records := make([]*models.DaemonGcRecord, 0, len(artifacts))
+		candidateIDs := make([]string, 0, len(artifacts))
 		for _, artifactObj := range artifacts {
-			deleteIDs = append(deleteIDs, artifactObj.ID)
-			records = append(records, &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: artifactObj.Digest, Status: enums.GcRecordStatusSuccess})
+			candidateIDs = append(candidateIDs, artifactObj.ID)
 		}
-		if len(deleteIDs) > 0 {
+		records := make([]*models.DaemonGcRecord, 0, len(artifacts))
+		if len(candidateIDs) > 0 {
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
+				_, _, err := reporegistry.LockRepositoryForUpdate(
+					ctx, tx, repositoryObj.NamespaceID, repositoryObj.ID,
+				)
+				if err != nil {
+					return err
+				}
+				deletable, err := reporegistry.FindDeletableArtifactsForUpdate(
+					ctx, tx, repositoryObj.ID, before, candidateIDs,
+				)
+				if err != nil {
+					return err
+				}
+				deleteIDs := make([]string, 0, len(deletable))
+				for _, artifactObj := range deletable {
+					deleteIDs = append(deleteIDs, artifactObj.ID)
+					records = append(records, &models.DaemonGcRecord{
+						ID:       uuid.NewV7String(),
+						RunnerID: g.runnerObj.ID,
+						Resource: artifactObj.Digest,
+						Status:   enums.GcRecordStatusSuccess,
+					})
+				}
+				if len(deleteIDs) == 0 {
+					return nil
+				}
 				if err := reporegistry.NewArtifact(tx).DeleteByIDs(ctx, deleteIDs); err != nil {
 					return err
 				}
@@ -164,6 +188,28 @@ func (g *gcArtifact) deleteArtifactsInRepository(ctx context.Context, repoDaemon
 					"size_dirty": true,
 				})
 			})
+			if deleteErr != nil && len(records) == 0 {
+				for _, artifactObj := range artifacts {
+					records = append(records, &models.DaemonGcRecord{
+						ID:       uuid.NewV7String(),
+						RunnerID: g.runnerObj.ID,
+						Resource: artifactObj.Digest,
+						Status:   enums.GcRecordStatusFailed,
+						Message:  []byte(deleteErr.Error()),
+					})
+				}
+			}
+			if len(records) == 0 {
+				// A concurrent push or pull made every stale candidate live.
+				if deleteErr != nil {
+					return deleteErr
+				}
+				if len(artifacts) < g.config.Daemon.GC.BatchSize {
+					return nil
+				}
+				artifactCurIndex = artifacts[len(artifacts)-1].ID
+				continue
+			}
 			if deleteErr != nil {
 				for _, record := range records {
 					record.Status = enums.GcRecordStatusFailed
