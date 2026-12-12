@@ -2,7 +2,8 @@
 
 > Architecture analysis based on the current codebase as of 2026-07-13.
 > Re-audited on 2026-08-01 against the current codebase and git history.
-> Items are grouped by status: **Not Started / In Progress / Completed**, ordered by priority.
+> Items are grouped by status and ordered by priority.
+> Markers: `[ ]` means pending; `✅` means completed.
 
 ---
 
@@ -14,9 +15,9 @@
 
 Already completed:
 
-- [x] Configure full `http.Server` timeouts: `ReadTimeout`, `WriteTimeout`, `IdleTimeout`
-- [x] Add `MaxBytesReader` request body limits (`http.bodyLimit`, split by regular API / manifest / blob upload)
-- [x] Support `storage.redirect` to redirect blob pull traffic to object storage
+- ✅ Configure full `http.Server` timeouts: `ReadTimeout`, `WriteTimeout`, `IdleTimeout`
+- ✅ Add `MaxBytesReader` request body limits (`http.bodyLimit`, split by regular API / manifest / blob upload)
+- ✅ Support `storage.redirect` to redirect blob pull traffic to object storage
 
 Remaining (the core of the item):
 
@@ -37,46 +38,44 @@ Remaining (the core of the item):
 
 **Why high priority**: fully open, and an HA system cannot be operated or capacity-planned without business metrics and alerting; it is the enabler for validating all other work in this document.
 
-### 3. Security Hardening
+### 3. Frozen Blob GC Retry Path
 
-**Current state**: multiple security risks remain
+- [ ] Make `UpsertGcStorageDeletionTask` backfill/return the persisted task ID after a conflict, and use it in `gc_blob`
 
-Completed:
+**Location**: `pkg/background/daemon/gc/gc_blob.go` `deleteBlobObject`; `pkg/dal/repository/daemon/daemon.go` `UpsertGcStorageDeletionTask`
 
-- [x] Support injecting database, Redis, and object storage credentials through Kubernetes Secrets and overriding YAML configuration through environment variables
-- [x] Remove `multiStatements=true` from MySQL DSNs ([`pkg/dal/dal.go`](file:///Users/tosone/code/github/sigma/pkg/dal/dal.go)) and use single-statement execution — goose splits migration files per statement, and no business code executes multi-statement SQL
+**Problem**: when an upsert conflicts during retry, the caller retains a newly generated ID instead of the persisted task ID. Later updates affect zero rows, so the storage object is never deleted.
 
-Remaining:
+### 4. Artifact/Tag GC Deletes Have a TOCTOU Window
 
-- [x] Add failed-login throttling: after `auth.loginRateLimit.maxFailures` failed Basic auth attempts within the window per username, each authentication attempt is delayed by `auth.loginRateLimit.delay` (no hard lockout). Counters are stored through `pkg/infra/cache`, and all Basic failures (including `/v2/`) are counted.
+- [ ] Revalidate references inside the delete transaction or acquire parent rows in the same lock order as push
 
-**Why high priority**: login brute-force protection is cheap to add and closes an active attack surface; removing `multiStatements=true` reduces SQL injection risk.
+**Location**: `gc_artifact.go`, `gc_tag.go`
 
----
+**Problem**: a candidate is queried and later deleted in another transaction. A concurrent push can create a reference in between, causing GC to delete a referenced artifact or newly updated tag.
 
-## In Progress
+### 5. Every GC Batch Recalculates Full Scope Size
 
-### 4. Missing Fine-Grained Distributed Mutual Exclusion for Some Background Tasks
+- [ ] Recalculate once per GC run and deduplicate by scope
 
-**Result**:
+**Location**: `gc_artifact.go`, `gc_repository.go`, `quota_reconcile.go`
 
-- Workqueue uses channels in single-instance mode and Redis MQ in multi-instance mode; consumers never claim the same message twice
-- GC uses rule-level locks, builder uses builder-ID-level locks, analytics flush uses hour-level locks; audit, size, and vulnerability tasks use their own logical task keys
-- Lock acquisition failure skips the current task quickly; builder also uses DB conditional updates to claim expired tasks; vulnerability tasks recover stale `Doing` tasks after a 6-hour grace period
-- Multi-replica Helm deployments use Redis workqueue + Redis locker together; task operations stay idempotent with DB atomic status transitions as the final fallback
+**Problem**: every batch performs a full-scope aggregation and locking transaction, creating repeated scans and concurrent goroutines.
 
-**Completed items**:
+### 6. Analytics Consistency and Scheduling Follow-Ups
 
-- [x] Add Redis-based fine-grained distributed locks only where task deduplication is required
-- [x] Name lock keys by task type and resource ID, avoiding daemon-level global locks
-- [x] Skip the current task quickly when lock acquisition fails and continue processing the next task
-- [x] Keep task operations idempotent and use database atomic status transitions as the final fallback where needed
+- [ ] Restore the current-hour counters from the database on startup so a rolling restart does not lose the in-flight hour
+- [ ] Wire the `analytics.reconcileCron` config value to a reconcile job (defined in config but not yet scheduled)
+
+### 7. Streaming Upload Progress
+
+- [ ] Expose upload progress through a `StreamingWriter`/progress callback API (OCI `PATCH` already provides resumable semantics)
 
 ---
 
 ## Backlog (non-HA)
 
-### 5. Password Recovery Flow Is Not Usable End-to-End
+### 8. Password Recovery Flow Is Not Usable End-to-End
 
 **Current state**: the backend is already wired up — `GET /recover-password` and
 `PUT /recover-password-reset/:code`, `UserService.RecoverPassword` /
@@ -96,94 +95,102 @@ receive or use it.
 
 ## Completed
 
-### 6. Database Connection Pool Configuration
+### 9. Security Hardening
+
+**Result**:
+
+- ✅ Support injecting database, Redis, and object storage credentials through Kubernetes Secrets and overriding YAML configuration through environment variables
+- ✅ Remove `multiStatements=true` from MySQL DSNs ([`pkg/dal/dal.go`](file:///Users/tosone/code/github/sigma/pkg/dal/dal.go)) and use single-statement execution
+- ✅ Add failed-login throttling per username through `auth.loginRateLimit`; all Basic failures, including `/v2/`, are counted through `pkg/infra/cache`
+
+### 10. Fine-Grained Distributed Mutual Exclusion for Background Tasks
+
+**Result**:
+
+- ✅ Workqueue uses channels in single-instance mode and Redis MQ in multi-instance mode; consumers never claim the same message twice
+- ✅ GC uses rule-level locks, builder uses builder-ID locks, analytics flush uses hour-level locks, and audit/size/vulnerability tasks use their own logical keys
+- ✅ Lock acquisition failure skips the current task quickly; builder and vulnerability tasks recover stale work through conditional DB transitions
+- ✅ Multi-replica deployments use Redis workqueue + Redis locker; operations remain idempotent with atomic DB transitions as the fallback
+
+### 11. Database Connection Pool Configuration
 
 **Result**: [`pkg/dal/dal.go`](file:///Users/tosone/code/github/sigma/pkg/dal/dal.go)
 
-- MySQL and PostgreSQL now configure `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`, and `SetConnMaxIdleTime` instead of using unlimited driver defaults
-- All pool parameters are exposed in `config.yaml` so each environment can tune them
+- ✅ MySQL and PostgreSQL now configure `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`, and `SetConnMaxIdleTime` instead of using unlimited driver defaults
+- ✅ All pool parameters are exposed in `config.yaml` so each environment can tune them
 
-### 7. Full Aggregation Queries on the Push Hot Path
+### 12. Full Aggregation Queries on the Push Hot Path
 
 **Result**: [`pkg/dal/repository/registry/artifact.go`](file:///Users/tosone/code/github/sigma/pkg/dal/repository/registry/artifact.go)
 
-- Repository/namespace size is updated atomically inside the push transaction with `UPDATE repository SET size = size + ?` (O(1) instead of O(N))
-- Quota checks use the incremental counters instead of real-time `SELECT SUM(...)`
+- ✅ Repository/namespace size is updated atomically inside the push transaction with `UPDATE repository SET size = size + ?` (O(1) instead of O(N))
+- ✅ Quota checks use incremental counters instead of real-time `SELECT SUM(...)`
 
-### 8. Database Hot Spots in the Analytics Backend
+### 13. Database Hot Spots in the Analytics Backend
 
 **Result**: [`pkg/infra/counter/`](file:///Users/tosone/code/github/sigma/pkg/infra/counter/), [`pkg/background/daemon/analytics/flush.go`](file:///Users/tosone/code/github/sigma/pkg/background/daemon/analytics/flush.go), [`pkg/service/analytics/analytics.go`](file:///Users/tosone/code/github/sigma/pkg/service/analytics/analytics.go)
 
-- The `database` counter backend has been removed; only `inmemory` and `redis` are registered
-- `counterBackend` defaults to `inmemory` in `conf/config.yaml`; the inmemory counter aggregates by hour with mutex-protected maps and flushes dirty hours to the DB in `Flush`
-- Inmemory and redis backends both flush during graceful shutdown via `graceful.RunAtShutdown`
-- Production deployments can switch to `redis` for shared multi-replica aggregation
+- ✅ The `database` counter backend has been removed; only `inmemory` and `redis` are registered
+- ✅ `counterBackend` defaults to `inmemory` in `conf/config.yaml`; the inmemory counter aggregates by hour and flushes dirty hours to the DB
+- ✅ Inmemory and redis backends flush during graceful shutdown via `graceful.RunAtShutdown`
+- ✅ Production deployments can switch to `redis` for shared multi-replica aggregation
 
-**Follow-ups (small)**:
-
-- [ ] Restore the current-hour counters from the database on startup so a rolling restart does not lose the in-flight hour
-- [ ] Wire the `analytics.reconcileCron` config value to a reconcile job (defined in config but not yet scheduled)
-
-### 9. Insufficient Cache System
+### 14. Insufficient Cache System
 
 **Result**: [`pkg/infra/cache/`](file:///Users/tosone/code/github/sigma/pkg/infra/cache/), [`pkg/dal/repository/namespace/namespace_cache.go`](file:///Users/tosone/code/github/sigma/pkg/dal/repository/namespace/namespace_cache.go), [`pkg/dal/repository/registry/repository_cache.go`](file:///Users/tosone/code/github/sigma/pkg/dal/repository/registry/repository_cache.go), [`pkg/app/cache_prewarm.go`](file:///Users/tosone/code/github/sigma/pkg/app/cache_prewarm.go)
 
-- `Get` merges concurrent fetches for the same missed key with `singleflight`; in-memory and Redis caches both support TTL
-- Short-lived negative caching prevents deterministic misses (e.g. `gorm.ErrRecordNotFound`) from hitting the DB
-- `cache_requests_total` and `cache_fetch_duration_seconds` expose low-cardinality metrics by backend, prefix, and result
-- Namespace/repository metadata is cached through DI-injected DAL cached decorators; transaction-scoped `New...Repository(tx)` returns the raw implementation to avoid caching uncommitted data
-- Create/update/delete/size paths invalidate cache after successful writes; startup prewarming covers recently updated namespaces/repositories up to `cache.prewarm.limit`
-- Multi-replica production deployments should use Redis cache so invalidation is shared; single-node dev can use inmemory
+- ✅ `Get` merges concurrent misses with `singleflight`; in-memory and Redis caches support TTL
+- ✅ Short-lived negative caching prevents deterministic misses from hitting the DB
+- ✅ `cache_requests_total` and `cache_fetch_duration_seconds` expose low-cardinality metrics
+- ✅ Namespace/repository metadata uses DI-injected cached decorators; transactional repositories remain raw
+- ✅ Successful writes invalidate cache; startup prewarming respects `cache.prewarm.limit`
+- ✅ Multi-replica production can use Redis cache; single-node development can use inmemory
 
-### 10. Distributed Lock Reliability
+### 15. Distributed Lock Reliability
 
 **Result**: [`pkg/infra/lock/`](file:///Users/tosone/code/github/sigma/pkg/infra/lock/)
 
-- Redis locks use `github.com/go-redsync/redsync/v4` with a renewal watchdog on `AcquireWithRenew`
-- Lock retry uses exponential backoff through the redsync retry delay function
-- Metrics cover lock wait time, hold time, and renewal results
-- Multi-node Redlock/Raft quorum was evaluated and intentionally not introduced; re-evaluate only if stronger multi-Redis consistency is required
+- ✅ Redis locks use `github.com/go-redsync/redsync/v4` with a renewal watchdog on `AcquireWithRenew`
+- ✅ Lock retry uses exponential backoff through the redsync retry delay function
+- ✅ Metrics cover lock wait time, hold time, and renewal results
+- ℹ️ Multi-node Redlock/Raft quorum was evaluated and intentionally not introduced; re-evaluate only if stronger multi-Redis consistency is required
 
-### 11. Missing Streaming and Multipart Uploads in Storage
+### 16. Missing Streaming and Multipart Uploads in Storage
 
 **Result**: [`pkg/storage/storage.go`](file:///Users/tosone/code/github/sigma/pkg/storage/storage.go), drivers in [`pkg/storage/`](file:///Users/tosone/code/github/sigma/pkg/storage/), [`pkg/service/distribution/upload/upload.go`](file:///Users/tosone/code/github/sigma/pkg/service/distribution/upload/upload.go)
 
-- The `StorageDriver` interface now exposes a multipart abstraction: `CreateUploadID`, `UploadPart`, `CommitUpload`, `AbortUpload`
-- All four drivers (filesystem, S3, COS, OSS) implement multipart upload; the blob upload path uses `UploadPart`/`CommitUpload` with part-number tracking
-- Multipart copy constants (`MultipartCopyThresholdSize=64MB`, chunk size, max concurrency) support large object copies
+- ✅ The `StorageDriver` interface exposes `CreateUploadID`, `UploadPart`, `CommitUpload`, and `AbortUpload`
+- ✅ Filesystem, S3, COS, and OSS implement multipart upload with part-number tracking
+- ✅ Multipart copy thresholds, chunk sizes, and concurrency limits support large objects
 
-**Follow-ups (small)**:
-
-- [ ] Expose upload progress tracking through a `StreamingWriter`/progress callback API (OCI `PATCH` already provides resumable semantics)
-
-### 12. Incomplete Graceful Shutdown and Startup Checks
+### 17. Incomplete Graceful Shutdown and Startup Checks
 
 **Result**: [`pkg/graceful/graceful.go`](file:///Users/tosone/code/github/sigma/pkg/graceful/graceful.go), [`pkg/app/readiness.go`](file:///Users/tosone/code/github/sigma/pkg/app/readiness.go), [`pkg/app/drain.go`](file:///Users/tosone/code/github/sigma/pkg/app/drain.go)
 
-- One shared 30-second `context.WithTimeout` budget for both `httpServer.Shutdown(ctx)` and `graceful.Shutdown(ctx)`
-- `Shutdown(ctx)` is idempotent (`sync.Once`), panic-safe (`defer recover()` with structured slog fields), and returns `context.DeadlineExceeded` on timeout
-- `/readyz` checks DB ping, Redis ping, and storage `Ping` (implemented by all four drivers via probe object write/delete); startup validation retries dependencies with 2-second backoff up to 60 seconds
-- Pre-stop draining: `SetDraining(true)` makes `/readyz` return 503, waits `drainDelay` (default 5s), then shuts down; manifests add `lifecycle.preStop` as a fallback and `terminationGracePeriodSeconds: 45`
-- Tests follow project conventions (`require`, `t.Context()`, idempotency and panic-recovery cases)
+- ✅ One shared 30-second timeout budget covers HTTP and application shutdown
+- ✅ `Shutdown(ctx)` is idempotent, panic-safe, and reports deadline expiry
+- ✅ `/readyz` checks DB, Redis, and storage; startup retries dependencies with bounded backoff
+- ✅ Pre-stop draining, readiness transition, lifecycle fallback, and termination grace are configured
+- ✅ Tests cover idempotency and panic recovery with project conventions
 
-### 13. Outdated Kubernetes Deployment Configuration
+### 18. Outdated Kubernetes Deployment Configuration
 
 **Result**: [`deploy/sigma/templates/`](file:///Users/tosone/code/github/sigma/deploy/sigma/templates/)
 
-- HPA upgraded to `autoscaling/v2`; PodDisruptionBudget added
-- Default requests/limits configured for server, worker, distribution, and web
-- Go components use `/readyz` for readinessProbe (dependency checks) and `/healthz` for livenessProbe (process liveness); `terminationGracePeriodSeconds` added
+- ✅ HPA uses `autoscaling/v2`; PodDisruptionBudgets were added
+- ✅ Server, worker, distribution, and web have default requests/limits
+- ✅ Go components use `/readyz` for readiness and `/healthz` for liveness; termination grace periods are configured
 
-### 14. Code Architecture Optimization
+### 19. Code Architecture Optimization
 
 **Result**: [`pkg/dal/dal.go`](file:///Users/tosone/code/github/sigma/pkg/dal/dal.go), [`pkg/service/repositories/repositories.go`](file:///Users/tosone/code/github/sigma/pkg/service/repositories/repositories.go), [`pkg/service/distribution/manifest/manifest.go`](file:///Users/tosone/code/github/sigma/pkg/service/distribution/manifest/manifest.go)
 
-- Global `DB *gorm.DB` removed; database connections are injected through dig (`pkg/dal/dig.go`)
-- Commented-out dead code removed
-- Audit moved to Gin middleware recording request context (user, path, method) instead of hand-written audit calls in services/repositories
-- Auto-create orchestration (namespace/repository, namespace member, webhook) moved from the registry DAL into the repository and manifest services (commit `29b101e9`); the DAL repository now only handles repository table CRUD
+- ✅ Global `DB *gorm.DB` was removed; database connections are injected through dig
+- ✅ Commented-out dead code was removed
+- ✅ Audit records request context through Gin middleware
+- ✅ Auto-create orchestration moved to repository and manifest services
 
-### 15. Unit Test Coverage Priorities
+### 20. Unit Test Coverage Priorities
 
 **Result**: coverage added across the runtime-critical paths:
 
@@ -197,3 +204,21 @@ receive or use it.
 - ✅ P2: `pkg/background/daemon/gc`, `pkg/background/daemon/scan/vulngrype`, `pkg/infra/workq` (+redis) — background executor and queue adapters
 
 **Leftovers**: keep `analytics`, `validators`, `systems`, `tokens`, `password`, `pkg/storage`, and `pkg/telemetry` tests current when their adapters change; extend integration-style tests for `pkg/background/buildrunner/docker` and any new storage driver behavior.
+
+### 21. GC Storage Deletion Task Cleanup
+
+- ✅ `pkg/background/cronjob/gcstorage` periodically hard-deletes expired terminal deletion tasks
+- ✅ Status, deletion-time, and update-time indexes support continuous cleanup
+
+### 22. Artifact GC Referrer Reclamation
+
+- ✅ Referrers must point to a live subject; tags no longer protect referrers by themselves
+- ✅ When a subject disappears, its referrers and tags are reclaimed in the same transaction
+- ✅ Removed the incomplete `FindReferrersBySubjects` cascade
+
+### 23. Repository GC Preserves Live Artifacts
+
+- ✅ Candidate queries exclude repositories with live tags or live artifacts
+- ✅ Delete transactions lock namespace → repository and recheck retention, tags, and artifacts
+- ✅ Manifest pushes acquire the same parent-row locks before writing artifacts or tags
+- ✅ Regression coverage verifies stale candidates are skipped after revalidation
