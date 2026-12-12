@@ -16,6 +16,7 @@ package workq
 
 import (
 	"context"
+	"maps"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -80,9 +81,7 @@ func (c *workqueueCollector) Describe(ch chan<- *prometheus.Desc) {
 func (c *workqueueCollector) Collect(ch chan<- prometheus.Metric) {
 	c.mu.RLock()
 	providers := make(map[string]backlogProvider, len(c.providers))
-	for backend, provider := range c.providers {
-		providers[backend] = provider
-	}
+	maps.Copy(providers, c.providers)
 	c.mu.RUnlock()
 
 	for backend, provider := range providers {
