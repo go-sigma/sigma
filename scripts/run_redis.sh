@@ -9,4 +9,4 @@ DOCKER=${DOCKER:-docker}
   --health-interval 10s \
   --health-timeout 5s \
   --health-retries 10 \
-  redis:7-alpine --requirepass sigma
+  redis:8-alpine --requirepass sigma

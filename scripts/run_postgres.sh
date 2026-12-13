@@ -12,4 +12,4 @@ DOCKER=${DOCKER:-docker}
   --health-interval 10s \
   --health-timeout 5s \
   --health-retries 10 \
-  postgres:15-alpine
+  postgres:19-alpine
