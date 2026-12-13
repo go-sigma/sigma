@@ -22,6 +22,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
 )
 
@@ -33,7 +34,7 @@ func TestBlobStorageCollector(t *testing.T) {
 		Update("size", 12345).Error)
 
 	collector := newBlobStorageCollector()
-	collector.db = query.Q.UnderlyingDB()
+	collector.repository = reporegistry.NewQuotaUsage()
 	collector.backend = "s3"
 	collector.capacity = 1 << 20
 

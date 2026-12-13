@@ -39,6 +39,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 	dalredis "github.com/go-sigma/sigma/pkg/dal/redis"
 	repoaudit "github.com/go-sigma/sigma/pkg/dal/repository/audit"
+	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	"github.com/go-sigma/sigma/pkg/infra/cache"
 	"github.com/go-sigma/sigma/pkg/infra/ratelimit"
@@ -60,14 +61,15 @@ import (
 type GinServerParams struct {
 	dig.In
 
-	Config          *config.Configuration
-	TokenSvc        token.Service
-	PasswordSvc     password.Service
-	UserRepository  repouser.User
-	AuditRepository repoaudit.Audit
-	Authorizer      authzsvc.Authorizer
-	StorageDriver   storage.StorageDriver
-	Database        *gorm.DB
+	Config               *config.Configuration
+	TokenSvc             token.Service
+	PasswordSvc          password.Service
+	UserRepository       repouser.User
+	AuditRepository      repoaudit.Audit
+	QuotaUsageRepository reporegistry.QuotaUsage
+	Authorizer           authzsvc.Authorizer
+	StorageDriver        storage.StorageDriver
+	Database             *gorm.DB
 
 	RedisClientFactory dalredis.ClientFactory `optional:"true"`
 }
@@ -141,7 +143,7 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 	}))
 	e.Use(metrics.Middleware(consts.AppName))
 	e.Use(bodylimit.BodyLimit(params.Config.HTTP.BodyLimit))
-	metrics.ConfigureBlobStorage(params.Database, params.Config.Storage.Type.String(), params.Config.Storage.Capacity)
+	metrics.ConfigureBlobStorage(params.QuotaUsageRepository, params.Config.Storage.Type.String(), params.Config.Storage.Capacity)
 	e.GET("/metrics", gin.WrapH(promhttp.Handler()))
 	e.Use(healthz.Healthz(NewReadinessResources(params)...))
 	if params.Config.Log.Level == enums.LogLevelDebug || params.Config.Log.Level == enums.LogLevelTrace {

@@ -16,7 +16,6 @@ package metrics
 
 import (
 	"context"
-	"errors"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -24,7 +23,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus"
-	"gorm.io/gorm"
+
+	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 )
 
 var (
@@ -51,10 +51,10 @@ func init() {
 }
 
 type blobStorageCollector struct {
-	mu       sync.RWMutex
-	db       *gorm.DB
-	backend  string
-	capacity int64
+	mu         sync.RWMutex
+	repository reporegistry.QuotaUsage
+	backend    string
+	capacity   int64
 
 	usedDesc      *prometheus.Desc
 	maxDesc       *prometheus.Desc
@@ -109,9 +109,9 @@ func Middleware(subsystem string) gin.HandlerFunc {
 
 // ConfigureBlobStorage configures the blob usage collector registered with
 // the process Prometheus registry.
-func ConfigureBlobStorage(db *gorm.DB, backend string, capacity int64) {
+func ConfigureBlobStorage(repository reporegistry.QuotaUsage, backend string, capacity int64) {
 	blobStorage.mu.Lock()
-	blobStorage.db = db
+	blobStorage.repository = repository
 	blobStorage.backend = backend
 	blobStorage.capacity = capacity
 	blobStorage.mu.Unlock()
@@ -125,12 +125,12 @@ func (c *blobStorageCollector) Describe(ch chan<- *prometheus.Desc) {
 
 func (c *blobStorageCollector) Collect(ch chan<- prometheus.Metric) {
 	c.mu.RLock()
-	db := c.db
+	repository := c.repository
 	backend := c.backend
 	capacity := c.capacity
 	c.mu.RUnlock()
 
-	if db == nil || backend == "" {
+	if repository == nil || backend == "" {
 		return
 	}
 	ch <- prometheus.MustNewConstMetric(
@@ -142,15 +142,8 @@ func (c *blobStorageCollector) Collect(ch chan<- prometheus.Metric) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	var usage struct {
-		Size int64
-	}
-	err := db.WithContext(ctx).
-		Table("quota_usages").
-		Select("size").
-		Where("scope_type = ? AND scope_id = ?", "global", "").
-		Take(&usage).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	used, err := repository.GetGlobal(ctx)
+	if err != nil {
 		ch <- prometheus.MustNewConstMetric(
 			c.collectErr,
 			prometheus.CounterValue,
@@ -166,7 +159,7 @@ func (c *blobStorageCollector) Collect(ch chan<- prometheus.Metric) {
 	ch <- prometheus.MustNewConstMetric(
 		c.usedDesc,
 		prometheus.GaugeValue,
-		float64(usage.Size),
+		float64(used),
 		backend,
 	)
 }
