@@ -25,4 +25,3 @@ abort and retry paths.
 
 - `pkg/storage/storage.go`
 - `pkg/service/distribution/upload/upload.go`
-

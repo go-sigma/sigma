@@ -41,4 +41,3 @@ New records should start from [`template.md`](./template.md).
 | [0020](./0020-reclaim-orphaned-artifact-referrers.md) | Accepted | Reclaim orphaned artifact referrers |
 | [0021](./0021-protect-repository-gc-with-parent-row-locks.md) | Accepted | Protect repository GC with parent-row locks |
 | [0022](./0022-expose-storage-and-workqueue-capacity.md) | Accepted | Expose storage and workqueue capacity |
-

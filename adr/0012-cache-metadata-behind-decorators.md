@@ -27,4 +27,3 @@ new metadata write paths must preserve cache invalidation.
 
 - `pkg/infra/cache/`
 - `pkg/app/cache_prewarm.go`
-

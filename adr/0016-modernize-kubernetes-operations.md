@@ -24,4 +24,3 @@ guidance rather than a capacity guarantee.
 ## References
 
 - `deploy/sigma/templates/`
-

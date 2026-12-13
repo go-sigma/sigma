@@ -19,5 +19,3 @@ justifies it.
 Incident diagnosis retains full local context at the cost of potentially higher
 log storage and transport volume. Any future sampling decision must preserve
 errors and define measurable sampling criteria.
-
-

@@ -25,4 +25,3 @@ is an invariant and must be preserved by future write paths.
 ## References
 
 - PR: #498
-

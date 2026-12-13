@@ -23,4 +23,3 @@ transaction coverage and periodic reconciliation after exceptional repair.
 ## References
 
 - `pkg/dal/repository/registry/artifact.go`
-

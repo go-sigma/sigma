@@ -27,4 +27,3 @@ backends, and every task key must remain stable across retries.
 
 - `pkg/infra/workq/`
 - `pkg/infra/lock/`
-
