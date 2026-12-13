@@ -170,6 +170,7 @@ web/pkg/
 .idea/
 
 # conf
+conf/config-dev.yaml
 conf/sigma-dev.yaml
 
 # database
