@@ -1,4 +1,4 @@
 [tools]
 bun = "latest"
-go = "1.27.5"
+go = "latest"
 node = "latest"
