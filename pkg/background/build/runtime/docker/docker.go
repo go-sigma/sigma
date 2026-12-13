@@ -25,9 +25,9 @@ import (
 	"time"
 
 	mapset "github.com/deckarep/golang-set/v2"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
+	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 
 	"github.com/go-sigma/sigma/pkg/background/build"
 	"github.com/go-sigma/sigma/pkg/background/build/runtime"
@@ -52,7 +52,7 @@ func (f factory) New(config *config.Configuration, coordinator build.Coordinator
 	if sock := ptr.To(config.Daemon.Builder.Docker.Sock); sock != "" {
 		opts = append(opts, client.WithHost(dockerHost(sock)))
 	}
-	cli, err := client.NewClientWithOpts(opts...)
+	cli, err := client.New(opts...)
 	if err != nil {
 		return nil, fmt.Errorf("create docker client failed: %v", err)
 	}
@@ -113,13 +113,21 @@ func (i instance) Start(ctx context.Context, builderConfig runtime.Config) error
 		NetworkMode: container.NetworkMode(i.config.Daemon.Builder.Docker.Network),
 		ExtraHosts:  builderConfig.ExtraHosts,
 	}
-	_, err = i.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID))
+	_, err = i.client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     containerConfig,
+		HostConfig: hostConfig,
+		Name:       runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID),
+	})
 
 	if err != nil {
 		return fmt.Errorf("create container failed: %v", err)
 	}
 
-	err = i.client.ContainerStart(ctx, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID), container.StartOptions{})
+	_, err = i.client.ContainerStart(
+		ctx,
+		runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID),
+		client.ContainerStartOptions{},
+	)
 	if err != nil {
 		return fmt.Errorf("start container failed: %v", err)
 	}
@@ -144,7 +152,11 @@ func (i instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		}
 	}()
 
-	err = i.client.ContainerKill(ctx, runtime.GenContainerID(builderID, runnerID), "SIGKILL")
+	_, err = i.client.ContainerKill(
+		ctx,
+		runtime.GenContainerID(builderID, runnerID),
+		client.ContainerKillOptions{Signal: "SIGKILL"},
+	)
 	if err != nil {
 		if strings.Contains(err.Error(), "No such container") || strings.Contains(err.Error(), "is not running") {
 			slog.Info("container is not running or container is not exist", "id", runtime.GenContainerID(builderID, runnerID))
@@ -156,14 +168,22 @@ func (i instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		return fmt.Errorf("kill container failed: %v", err)
 	}
 
-	err = i.client.ContainerRemove(ctx, runtime.GenContainerID(builderID, runnerID), container.RemoveOptions{})
+	_, err = i.client.ContainerRemove(
+		ctx,
+		runtime.GenContainerID(builderID, runnerID),
+		client.ContainerRemoveOptions{},
+	)
 	if err != nil {
 		slog.Error("remove container failed", "err", err, "id", runtime.GenContainerID(builderID, runnerID))
 		return fmt.Errorf("remove container failed: %v", err)
 	}
 
 	for range retryMax {
-		_, err = i.client.ContainerInspect(ctx, runtime.GenContainerID(builderID, runnerID))
+		_, err = i.client.ContainerInspect(
+			ctx,
+			runtime.GenContainerID(builderID, runnerID),
+			client.ContainerInspectOptions{},
+		)
 		if err != nil {
 			if strings.Contains(err.Error(), fmt.Sprintf("No such container: %s", runtime.GenContainerID(builderID, runnerID))) {
 				return nil
@@ -196,7 +216,7 @@ func (i instance) Restart(ctx context.Context, builderConfig runtime.Config) err
 // LogStream get the real time log stream
 func (i instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
 	reader, err := i.client.ContainerLogs(ctx, runtime.GenContainerID(builderID, runnerID),
-		container.LogsOptions{
+		client.ContainerLogsOptions{
 			ShowStdout: true,
 			ShowStderr: false,
 			Follow:     true,

@@ -21,10 +21,10 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/events"
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/pkg/stdcopy"
+	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/events"
+	"github.com/moby/moby/client"
 
 	"github.com/go-sigma/sigma/pkg/background/build/runtime"
 	"github.com/go-sigma/sigma/pkg/consts"
@@ -32,10 +32,11 @@ import (
 
 func (i instance) informer(ctx context.Context) {
 	go func(ctx context.Context) {
-		eventsOpt := events.ListOptions{
-			Filters: filters.NewArgs(filters.KeyValuePair{Key: "label", Value: fmt.Sprintf("oci-image-builder=%s", consts.AppName)}),
-		}
-		evts, errs := i.client.Events(ctx, eventsOpt)
+		eventsResult := i.client.Events(ctx, client.EventsListOptions{
+			Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
+		})
+		evts := eventsResult.Messages
+		errs := eventsResult.Err
 		for {
 			select {
 			case <-ctx.Done():
@@ -46,11 +47,12 @@ func (i instance) informer(ctx context.Context) {
 					slog.Debug("got a new docker event", "type", string(evt.Type), "action", string(evt.Action))
 					switch evt.Action {
 					case events.ActionStart:
-						container, err := i.client.ContainerInspect(ctx, evt.Actor.ID)
+						inspectResult, err := i.client.ContainerInspect(ctx, evt.Actor.ID, client.ContainerInspectOptions{})
 						if err != nil {
 							slog.Error("inspect container failed", "err", err, "id", evt.Actor.ID)
 							continue
 						}
+						container := inspectResult.Container
 						if container.Config != nil && container.Config.Labels != nil {
 							if container.Config.Labels["oci-image-builder"] != consts.AppName ||
 								container.Config.Labels["builder-id"] == "" ||
@@ -59,7 +61,7 @@ func (i instance) informer(ctx context.Context) {
 								continue
 							}
 						}
-						if container.ContainerJSONBase != nil && container.State != nil &&
+						if container.State != nil &&
 							(container.State.Running ||
 								container.State.Status == "running" ||
 								// TODO: we should test all case
@@ -78,13 +80,14 @@ func (i instance) informer(ctx context.Context) {
 							}(evt.Actor.ID)
 						}
 					case events.ActionDie:
-						container, err := i.client.ContainerInspect(ctx, evt.Actor.ID)
+						inspectResult, err := i.client.ContainerInspect(ctx, evt.Actor.ID, client.ContainerInspectOptions{})
 						if err != nil {
 							slog.Error("inspect container failed", "err", err, "id", evt.Actor.ID)
 							continue
 						}
-						if container.ContainerJSONBase == nil {
-							slog.Debug("container JSON base is nil, skipping", "id", evt.Actor.ID)
+						container := inspectResult.Container
+						if container.State == nil {
+							slog.Debug("container state is nil, skipping", "id", evt.Actor.ID)
 							continue
 						}
 						if container.Config != nil && container.Config.Labels != nil {
@@ -111,7 +114,7 @@ func (i instance) informer(ctx context.Context) {
 
 						i.controlled.Remove(evt.Actor.ID)
 
-						if container.ContainerJSONBase != nil && container.State != nil {
+						if container.State != nil {
 							var message string
 							if container.State.ExitCode == 0 {
 								slog.Info("builder container succeed", "id", evt.Actor.ID, "name", container.Name)
@@ -148,7 +151,7 @@ func (i instance) logStore(ctx context.Context, containerID, builderID, runnerID
 		return fmt.Errorf("add container id to controlled array failed")
 	}
 	err := i.coordinator.StoreLogs(builderID, runnerID, func(stdout, stderr io.Writer) error {
-		reader, err := i.client.ContainerLogs(ctx, containerID, container.LogsOptions{
+		reader, err := i.client.ContainerLogs(ctx, containerID, client.ContainerLogsOptions{
 			ShowStdout: true,
 			ShowStderr: true,
 			Follow:     true,
@@ -166,7 +169,7 @@ func (i instance) logStore(ctx context.Context, containerID, builderID, runnerID
 		return err
 	}
 
-	err = i.client.ContainerRemove(ctx, containerID, container.RemoveOptions{})
+	_, err = i.client.ContainerRemove(ctx, containerID, client.ContainerRemoveOptions{})
 	if err != nil {
 		slog.Error("remove container failed", "err", err, "container", containerID, "builder", builderID, "runner", runnerID)
 		return fmt.Errorf("remove container failed: %v", err)
@@ -182,15 +185,15 @@ func exitCodeStatusMessage(exitCode int) string {
 }
 
 func (i instance) cacheList(ctx context.Context) error {
-	containers, err := i.client.ContainerList(ctx, container.ListOptions{
+	listResult, err := i.client.ContainerList(ctx, client.ContainerListOptions{
 		All:     true,
-		Filters: filters.NewArgs(filters.KeyValuePair{Key: "label", Value: fmt.Sprintf("oci-image-builder=%s", consts.AppName)}),
+		Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
 	})
 	if err != nil {
 		slog.Error("list containers failed", "err", err)
 		return err
 	}
-	for _, ctr := range containers {
+	for _, ctr := range listResult.Items {
 		var name string
 		if len(ctr.Names) > 0 {
 			name = strings.TrimPrefix(ctr.Names[0], "/")
@@ -202,17 +205,18 @@ func (i instance) cacheList(ctx context.Context) error {
 			slog.Error("parse builder task id failed", "err", err)
 			continue
 		}
-		con, err := i.client.ContainerInspect(ctx, ctr.ID)
+		inspectResult, err := i.client.ContainerInspect(ctx, ctr.ID, client.ContainerInspectOptions{})
 		if err != nil {
 			slog.Error("inspect container failed", "err", err, "id", ctr.ID)
 			continue
 		}
+		con := inspectResult.Container
 		go func(id, bID, rID string, con container.InspectResponse) {
 			err := i.logStore(ctx, id, bID, rID)
 			if err != nil {
 				slog.Error("get container log failed", "err", err, "id", id)
 			}
-			if con.ContainerJSONBase != nil && con.State != nil {
+			if con.State != nil {
 				var message string
 				if con.State.ExitCode == 0 {
 					slog.Info("builder container succeed", "id", id, "name", con.Name)
