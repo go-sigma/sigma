@@ -2,8 +2,6 @@ module github.com/go-sigma/sigma
 
 go 1.27.0
 
-toolchain go1.27.5
-
 godebug default=go1.27
 
 require (
