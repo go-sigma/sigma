@@ -26,7 +26,8 @@ docker run --name sigma -p 3000:3000 --rm tosone/sigma:nightly-alpine
 # Run locally (needs a config file, default /etc/sigma/config.yaml)
 go run . server -c conf/config.yaml
 
-# Static-only web front end on :8080, using web/dist from config-dev
+# Static-only web front end on :8080, using web/dist from a local, git-ignored
+# conf/config-dev.yaml (copy conf/config.yaml and adjust it for local development)
 go run . web -c conf/config-dev.yaml
 
 # Subcommands: server, worker, web, builder, distribution, tools
