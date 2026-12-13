@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        go: ["1.27.5"]
+        go: ["1.27"]
         bun: ["latest"]
     steps:
       # Android, .NET and Haskell tooling ship with the runner and nothing here
