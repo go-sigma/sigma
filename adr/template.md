@@ -18,4 +18,3 @@ Describe positive, negative, and follow-up consequences.
 ## References
 
 - Related design documents, code, or pull requests
-

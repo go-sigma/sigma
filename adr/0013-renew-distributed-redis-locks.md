@@ -25,4 +25,3 @@ process failure still permits later recovery.
 ## References
 
 - `pkg/infra/lock/`
-

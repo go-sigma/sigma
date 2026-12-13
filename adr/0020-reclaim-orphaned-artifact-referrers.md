@@ -19,5 +19,3 @@ counters atomically. Remove the incomplete subject-level cascade query.
 Deleted subjects do not leave orphaned referrer graphs or stale tag counts.
 Subject and referrer reachability must be revalidated under the same GC
 transactional protections.
-
-

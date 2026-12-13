@@ -26,4 +26,3 @@ workqueue backend integration; the endpoint must remain cheap to scrape.
 
 - `pkg/server/middlewares/metrics/metrics.go`
 - `pkg/infra/workq/metrics.go`
-

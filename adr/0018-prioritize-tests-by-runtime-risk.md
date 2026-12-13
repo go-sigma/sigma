@@ -21,5 +21,3 @@ those modules change.
 The test suite concentrates on destructive and protocol-sensitive behavior.
 Coverage priorities require periodic review when new runtime-critical
 components or storage drivers are added.
-
-

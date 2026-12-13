@@ -26,4 +26,3 @@ Lock ordering must remain consistent across GC and manifest write paths.
 - `gc_artifact.go`
 - `gc_tag.go`
 - PR: #500
-

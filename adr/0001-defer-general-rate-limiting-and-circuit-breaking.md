@@ -21,5 +21,3 @@ HTTP timeouts, body-size limits, and dependency readiness checks.
 The request path remains simpler. Admission control and dependency isolation
 must be reconsidered with real traffic distributions, capacity measurements,
 and required degradation behavior.
-
-

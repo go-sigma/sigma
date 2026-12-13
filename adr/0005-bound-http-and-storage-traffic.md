@@ -20,5 +20,3 @@ pulls through `storage.redirect`.
 Abusive or stalled requests are bounded, and redirected pulls reduce registry
 bandwidth. Operators must set body limits and redirect trust policy for their
 storage provider and clients.
-
-

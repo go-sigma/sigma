@@ -24,4 +24,3 @@ rate limiting, expiry, abuse protection, UI, and a replacement ADR.
 ## References
 
 - Removal PR: #501
-

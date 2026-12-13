@@ -26,4 +26,3 @@ budgets, and readiness callbacks must not perform expensive scrape-time work.
 - `pkg/graceful/graceful.go`
 - `pkg/app/readiness.go`
 - `pkg/app/drain.go`
-

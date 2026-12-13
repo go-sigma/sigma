@@ -22,4 +22,3 @@ investigation.
 ## References
 
 - `pkg/background/cronjob/gcstorage/`
-

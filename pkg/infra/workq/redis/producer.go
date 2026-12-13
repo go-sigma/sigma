@@ -69,6 +69,7 @@ func (producerFactory) New(params workq.ProducerParams) (workq.Producer, error) 
 		inspector:  asynq.NewInspector(redisClient),
 		maxBacklog: config.WorkQueue.Redis.MaxBacklog,
 	}
+	workq.SetBacklogProvider(config.WorkQueue.Type.String(), p.backlog)
 	return p, nil
 }
 
@@ -106,4 +107,23 @@ func queueBacklog(queueInfo *asynq.QueueInfo) int {
 		return 0
 	}
 	return queueInfo.Pending + queueInfo.Scheduled + queueInfo.Retry + queueInfo.Aggregating
+}
+
+func (p *producer) backlog(_ context.Context) ([]workq.Backlog, error) {
+	queueInfo, err := p.inspector.GetQueueInfo(defaultQueueName)
+	if err != nil {
+		return nil, fmt.Errorf("inspect work queue backlog: %w", err)
+	}
+	if queueInfo == nil {
+		return nil, nil
+	}
+	return []workq.Backlog{
+		{Queue: defaultQueueName, State: "pending", Count: queueInfo.Pending},
+		{Queue: defaultQueueName, State: "active", Count: queueInfo.Active},
+		{Queue: defaultQueueName, State: "scheduled", Count: queueInfo.Scheduled},
+		{Queue: defaultQueueName, State: "retry", Count: queueInfo.Retry},
+		{Queue: defaultQueueName, State: "archived", Count: queueInfo.Archived},
+		{Queue: defaultQueueName, State: "completed", Count: queueInfo.Completed},
+		{Queue: defaultQueueName, State: "aggregating", Count: queueInfo.Aggregating},
+	}, nil
 }

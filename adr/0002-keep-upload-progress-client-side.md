@@ -21,5 +21,3 @@ The storage interface avoids observer callbacks and asynchronous notification
 cost. Server-side live upload telemetry, if needed for a separate operator use
 case, requires its own metrics design rather than pretending to be client
 confirmation.
-
-

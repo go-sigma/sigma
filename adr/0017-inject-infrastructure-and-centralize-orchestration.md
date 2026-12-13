@@ -26,4 +26,3 @@ dependencies.
 - `pkg/dal/dig.go`
 - `pkg/service/repositories/repositories.go`
 - `pkg/service/distribution/manifest/manifest.go`
-

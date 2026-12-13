@@ -25,4 +25,3 @@ Redis for shared aggregation and durable coordination.
 
 - `pkg/infra/counter/`
 - `pkg/background/daemon/analytics/flush.go`
-

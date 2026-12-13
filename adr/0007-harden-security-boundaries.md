@@ -26,4 +26,3 @@ of authentication behavior and must be monitored.
 
 - `pkg/dal/dal.go`
 - `pkg/infra/ratelimit/`
-
