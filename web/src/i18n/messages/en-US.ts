@@ -165,7 +165,7 @@ const enUS = {
   "codeRepository.searchPlaceholder": "search repository",
   "namespace.searchPlaceholder": "search namespace",
   "namespace.table.name": "Namespace",
-  "namespace.table.size": "Size (deduplicated)",
+  "namespace.table.size": "Size",
   "namespace.table.repository": "Repository",
   "namespace.table.repositoryCount": "Repository count",
   "namespace.table.tag": "Tag",
@@ -176,7 +176,7 @@ const enUS = {
 
   "repository.searchPlaceholder": "search repository",
   "repository.table.name": "Repository",
-  "repository.table.size": "Size (deduplicated)",
+  "repository.table.size": "Size",
   "repository.table.tag": "Tag",
   "repository.table.tagCount": "Tag count",
   "repository.table.artifact": "Artifact",

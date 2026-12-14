@@ -167,7 +167,7 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "codeRepository.searchPlaceholder": "搜索代码仓库",
   "namespace.searchPlaceholder": "搜索命名空间",
   "namespace.table.name": "命名空间",
-  "namespace.table.size": "大小（去重后）",
+  "namespace.table.size": "大小",
   "namespace.table.repository": "仓库",
   "namespace.table.repositoryCount": "仓库数",
   "namespace.table.tag": "标签",
@@ -178,7 +178,7 @@ const zhCN: Record<keyof typeof enUS, string> = {
 
   "repository.searchPlaceholder": "搜索仓库",
   "repository.table.name": "仓库",
-  "repository.table.size": "大小（去重后）",
+  "repository.table.size": "大小",
   "repository.table.tag": "标签",
   "repository.table.tagCount": "标签数",
   "repository.table.artifact": "制品",
