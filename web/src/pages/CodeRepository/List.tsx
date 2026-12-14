@@ -189,7 +189,7 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("common.codeRepository")}</title>
+          <title>sigma - Code Repositories</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">

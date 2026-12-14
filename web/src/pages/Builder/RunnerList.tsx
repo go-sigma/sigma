@@ -263,7 +263,7 @@ export default function ({ localServer }: { localServer: string }) {
     <>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - Runners</title>
+          <title>sigma - Builder Runners</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen max-h-screen flex overflow-hidden bg-background">

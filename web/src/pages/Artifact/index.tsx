@@ -161,7 +161,7 @@ export default function Artifact({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("artifact.title")}</title>
+          <title>sigma - Repository Artifact</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">

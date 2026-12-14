@@ -216,7 +216,7 @@ export default function ({ localServer }: { localServer: string }) {
     <>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - Runner log</title>
+          <title>sigma - Builder Runner Log</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen max-h-screen flex overflow-hidden bg-background">

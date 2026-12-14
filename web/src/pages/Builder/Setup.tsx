@@ -632,7 +632,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("header.setupBuilder")}</title>
+          <title>sigma - Setup Builder</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">

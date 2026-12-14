@@ -80,7 +80,7 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - Namespace Daemon Task</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Task Records" : "Namespace Daemon Task Records"}</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">

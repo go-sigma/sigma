@@ -319,7 +319,7 @@ export default function Tag({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("common.tags")}</title>
+          <title>sigma - Repository Tags</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">

@@ -242,7 +242,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("common.namespaces")}</title>
+          <title>sigma - Namespaces</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">

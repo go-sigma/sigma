@@ -158,7 +158,7 @@ export default function ({ localServer }: { localServer: string }) {
   return (
     <Fragment>
       <HelmetProvider>
-        <Helmet><title>{t("header.settingUsers")}</title></Helmet>
+        <Helmet><title>sigma - Settings Users</title></Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
         <Menu localServer={localServer} item="users" />
