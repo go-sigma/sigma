@@ -150,3 +150,9 @@
     cursor: pointer;
   }
 }
+
+/* bytemd ships a 1px border on the editor; the page already gives it a card outline.
+   The doubled selector outranks the stylesheet bundled by bytemd regardless of order. */
+.bytemd.bytemd {
+  border: none;
+}
