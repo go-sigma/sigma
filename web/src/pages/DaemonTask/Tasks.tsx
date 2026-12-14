@@ -530,13 +530,13 @@ export default function ({ localServer }: { localServer: string }) {
           <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Tasks" : "Namespace Daemon Tasks"}</title>
         </Helmet>
       </HelmetProvider>
-      <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">
+      <div className="min-h-screen flex overflow-hidden bg-background">
         <IMenu localServer={localServer} item={location.pathname.startsWith("/settings") ? "daemon-tasks" : "repositories"} namespace={namespace} />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 flex min-h-0 flex-1 flex-col focus:outline-none" tabIndex={0}>
             <Header title={t("common.daemonTask")} />
             <div className="flex min-h-0 flex-1 overflow-auto">
-              <div className="align-middle inline-block min-w-full border-gray-200">
+              <div className="align-middle inline-block min-w-full border-border">
                 <table className="min-w-full flex-1 overflow-visible">
                   <thead>
                     <tr className="border-b">
@@ -561,7 +561,7 @@ export default function ({ localServer }: { localServer: string }) {
                     {!isSettings && (
                       <>
                         <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (!gcRepositoryRuleExist) {
                                 return;
@@ -573,20 +573,20 @@ export default function ({ localServer }: { localServer: string }) {
                               Garbage collect the empty repositories
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcRepositoryRuleExist && gcRepositoryRule.is_running ? "true" : "false"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcRepositoryRuleExist && gcRepositoryLatestRunner.started_at != undefined ? gcRepositoryLatestRunner.started_at : "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcRepositoryRuleExist && gcRepositoryRule.cron_enabled && gcRepositoryRule.cron_next_trigger != undefined ? gcRepositoryRule.cron_next_trigger : "-"}
                           </td>
                           <td className="px-6 text-center whitespace-nowrap">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={
-                                  <Button variant="ghost" size="icon-sm" className="text-gray-500">
+                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
                                     <span className="sr-only">Open options</span>
                                     <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                                   </Button>
@@ -613,7 +613,7 @@ export default function ({ localServer }: { localServer: string }) {
                           </td>
                         </tr>
                         <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (!gcTagRuleExist) {
                                 return;
@@ -625,20 +625,20 @@ export default function ({ localServer }: { localServer: string }) {
                               Garbage collect the tags
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcTagRuleExist && gcTagRule.is_running ? "true" : "false"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcTagRuleExist && gcTagLatestRunner.started_at != undefined ? gcTagLatestRunner.started_at : "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcTagRuleExist && gcTagRule.cron_enabled && gcTagRule.cron_next_trigger != undefined ? gcTagRule.cron_next_trigger : "-"}
                           </td>
                           <td className="px-6 text-center whitespace-nowrap">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={
-                                  <Button variant="ghost" size="icon-sm" className="text-gray-500">
+                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
                                     <span className="sr-only">Open options</span>
                                     <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                                   </Button>
@@ -667,7 +667,7 @@ export default function ({ localServer }: { localServer: string }) {
                           </td>
                         </tr>
                         <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (!gcArtifactRuleExist) {
                                 return;
@@ -679,20 +679,20 @@ export default function ({ localServer }: { localServer: string }) {
                               Garbage collect the artifacts
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcArtifactRuleExist && gcArtifactRule.is_running ? "true" : "false"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcArtifactRuleExist && gcArtifactLatestRunner.started_at != undefined ? gcArtifactLatestRunner.started_at : "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcArtifactRuleExist && gcArtifactRule.cron_enabled && gcArtifactRule.cron_next_trigger != undefined ? gcArtifactRule.cron_next_trigger : "-"}
                           </td>
                           <td className="px-6 text-center whitespace-nowrap">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={
-                                  <Button variant="ghost" size="icon-sm" className="text-gray-500">
+                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
                                     <span className="sr-only">Open options</span>
                                     <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                                   </Button>
@@ -723,7 +723,7 @@ export default function ({ localServer }: { localServer: string }) {
                     {
                       isSettings && (
                         <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (!gcBlobRuleExist) {
                                 return;
@@ -735,20 +735,20 @@ export default function ({ localServer }: { localServer: string }) {
                               Garbage collect the blobs
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcBlobRuleExist && gcBlobRule.is_running ? "true" : "false"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcBlobRuleExist && gcBlobLatestRunner.started_at != undefined ? gcBlobLatestRunner.started_at : "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {gcBlobRuleExist && gcBlobRule.cron_enabled && gcBlobRule.cron_next_trigger != undefined ? gcBlobRule.cron_next_trigger : "-"}
                           </td>
                           <td className="px-6 text-center whitespace-nowrap">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={
-                                  <Button variant="ghost" size="icon-sm" className="text-gray-500">
+                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
                                     <span className="sr-only">Open options</span>
                                     <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                                   </Button>
@@ -848,7 +848,7 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Retention Days</span>
@@ -907,7 +907,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Cron Enabled</span>
@@ -931,7 +931,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
                           <span className="leading-6">Cron Rule</span>
@@ -987,7 +987,7 @@ export default function ({ localServer }: { localServer: string }) {
                             </span>
                           </p>
                         ) : gcBlobRuleCronRule == "" ? null : (
-                          <p className="mt-1 text-xs text-gray-600">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             <span>
                               Next run at '{gcBlobRuleCronRuleNextRunAt}'.
                             </span>
@@ -1016,7 +1016,7 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Retention Days</span>
@@ -1075,7 +1075,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Cron Enabled</span>
@@ -1099,7 +1099,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
                           <span className="leading-6">Cron Rule</span>
@@ -1156,7 +1156,7 @@ export default function ({ localServer }: { localServer: string }) {
                             </span>
                           </p>
                         ) : gcRepositoryRuleCronRule == "" ? null : (
-                          <p className="mt-1 text-xs text-gray-600">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             <span>
                               Next run at '{gcRepositoryRuleCronRuleNextRunAt}'.
                             </span>
@@ -1185,7 +1185,7 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Retention Days</span>
@@ -1244,7 +1244,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Cron Enabled</span>
@@ -1268,7 +1268,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
                           <span className="leading-6">Cron Rule</span>
@@ -1323,7 +1323,7 @@ export default function ({ localServer }: { localServer: string }) {
                             </span>
                           </p>
                         ) : gcArtifactRuleCronRule == "" ? null : (
-                          <p className="mt-1 text-xs text-gray-600">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             <span>
                               Next run at '{gcArtifactRuleCronRuleNextRunAt}'.
                             </span>
@@ -1352,7 +1352,7 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-8 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Retention Amount</span>
@@ -1429,7 +1429,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     {/* <span className="text-red-600">*</span> */}
                     <span className="leading-6">Retention Regex</span>
@@ -1488,7 +1488,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
                     <span className="leading-6">Cron Enabled</span>
@@ -1512,7 +1512,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-8 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
                           <span className="leading-6">Cron Rule</span>
@@ -1567,7 +1567,7 @@ export default function ({ localServer }: { localServer: string }) {
                             </span>
                           </p>
                         ) : gcTagRuleCronRule == "" ? null : (
-                          <p className="mt-1 text-xs text-gray-600">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             <span>
                               Next run at '{gcTagRuleCronRuleNextRunAt}'.
                             </span>

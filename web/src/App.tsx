@@ -124,7 +124,7 @@ function AppLayout() {
 
   return (
     <AppLayoutMenuContext.Provider value={true}>
-      <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">
+      <div className="min-h-screen flex overflow-hidden bg-background">
         <Menu localServer={apiBaseURL} persistent {...menuProps} />
         <div className="flex min-w-0 flex-1 *:w-full">
           <Outlet />

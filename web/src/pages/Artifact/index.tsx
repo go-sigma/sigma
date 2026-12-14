@@ -164,7 +164,7 @@ export default function Artifact({ localServer }: { localServer: string }) {
           <title>sigma - Repository Artifact</title>
         </Helmet>
       </HelmetProvider>
-      <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">
+      <div className="min-h-screen flex overflow-hidden bg-background">
         <IMenu
           localServer={localServer}
           item="tags"

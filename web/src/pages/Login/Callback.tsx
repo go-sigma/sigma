@@ -103,7 +103,7 @@ export default function ({ localServer }: { localServer: string }) {
   }, [code, localServer, provider]);
 
   return (
-    <div className="bg-white min-h-screen flex items-center dark:bg-gray-950">
+    <div className="bg-background min-h-screen flex items-center">
       <HelmetProvider>
         <Helmet>
           <title>{t("login.callbackTitle")}</title>
