@@ -137,19 +137,19 @@ export default function ({ localServer }: { localServer: string }) {
                   <div className="flex space-x-8">
                     <Link
                       to={`/namespaces/${namespace}/repositories`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Repository list
                     </Link>
                     <Link
                       to={`/namespaces/${namespace}/namespace-users`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Users
                     </Link>
                     <Link
                       to={`/namespaces/${namespace}/webhooks`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Webhook
                     </Link>
@@ -173,26 +173,26 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
           </main>
           <div className="flex flex-1 overflow-y-auto">
-            <div className="align-middle inline-block min-w-full border-gray-200">
+            <div className="align-middle inline-block min-w-full border-border">
               <table className="min-w-full flex-1">
                 <thead>
-                  <tr className="border-gray-200">
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-left text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                  <tr className="border-border">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-left text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Status</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Success</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Failed</span>
                     </th>
-                    <th className="sticky top-0 z-10 pr-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 pr-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Elapsed</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Started At</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Ended At</span>
                     </th>
                   </tr>
@@ -202,7 +202,7 @@ export default function ({ localServer }: { localServer: string }) {
                     resource === "gc-repository" && repositoryRunnerList.items?.map(runner => {
                       return (
                         <tr className="border-b" key={runner.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
                                 navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
@@ -238,19 +238,19 @@ export default function ({ localServer }: { localServer: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.success_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.failed_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.duration || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.started_at || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.ended_at || "-"}
                           </td>
                         </tr>
@@ -261,7 +261,7 @@ export default function ({ localServer }: { localServer: string }) {
                     resource === "gc-tag" && tagRunnerList.items?.map(runner => {
                       return (
                         <tr className="border-b" key={runner.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
                                 navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
@@ -297,19 +297,19 @@ export default function ({ localServer }: { localServer: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.success_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.failed_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.duration || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.started_at || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.ended_at || "-"}
                           </td>
                         </tr>
@@ -320,7 +320,7 @@ export default function ({ localServer }: { localServer: string }) {
                     resource === "gc-artifact" && artifactRunnerList.items?.map(runner => {
                       return (
                         <tr className="border-b" key={runner.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
                                 navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
@@ -356,19 +356,19 @@ export default function ({ localServer }: { localServer: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.success_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.failed_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.duration || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.started_at || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.ended_at || "-"}
                           </td>
                         </tr>
@@ -379,7 +379,7 @@ export default function ({ localServer }: { localServer: string }) {
                     resource === "gc-blob" && blobRunnerList.items?.map(runner => {
                       return (
                         <tr className="border-b" key={runner.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer"
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
                                 navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
@@ -415,19 +415,19 @@ export default function ({ localServer }: { localServer: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.success_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.failed_count || 0}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.duration || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.started_at || "-"}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {runner.ended_at || "-"}
                           </td>
                         </tr>

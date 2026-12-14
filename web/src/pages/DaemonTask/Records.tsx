@@ -93,19 +93,19 @@ export default function ({ localServer }: { localServer: string }) {
                   <div className="flex space-x-8">
                     <Link
                       to={`/namespaces/${namespace}/repositories`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Repository list
                     </Link>
                     <Link
                       to={`/namespaces/${namespace}/namespace-users`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Users
                     </Link>
                     <Link
                       to={`/namespaces/${namespace}/webhooks`}
-                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize"
+                      className="inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground capitalize"
                     >
                       Webhook
                     </Link>
@@ -120,17 +120,17 @@ export default function ({ localServer }: { localServer: string }) {
               } />
           </main>
           <div className="flex min-h-0 flex-1 overflow-auto">
-            <div className="align-middle inline-block min-w-full border-gray-200">
+            <div className="align-middle inline-block min-w-full border-border">
               <table className="min-w-full flex-1 overflow-visible">
                 <thead>
-                  <tr className="border-gray-200">
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-left text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                  <tr className="border-border">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-left text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Digest</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Status</span>
                     </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                    <th className="sticky top-0 z-10 px-6 py-3 border-border bg-muted text-right text-xs font-medium text-muted-foreground tracking-wider whitespace-nowrap">
                       <span className="lg:pl-2">Created At</span>
                     </th>
                   </tr>
@@ -140,10 +140,10 @@ export default function ({ localServer }: { localServer: string }) {
                     recordList.items?.map(record => {
                       return (
                         <tr className="border-b" key={record.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-gray-900 cursor-pointer">
+                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer">
                             {record.digest}
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
                             <div className="flex items-center space-x-3 lg:pl-2">
                               <div className="flex">
                                 <div>
@@ -171,7 +171,7 @@ export default function ({ localServer }: { localServer: string }) {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
                             {record.created_at || "-"}
                           </td>
                         </tr>
