@@ -96,7 +96,7 @@ export default function Home({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{t("header.home")}</title>
+          <title>sigma - Home</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">

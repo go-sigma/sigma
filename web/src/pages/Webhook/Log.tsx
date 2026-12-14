@@ -232,7 +232,7 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - Namespace Webhook</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Webhook Log" : "Namespace Webhook Log"}</title>
         </Helmet>
       </HelmetProvider>
       <div

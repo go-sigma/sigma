@@ -16,6 +16,7 @@
 
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./index.css";
@@ -103,6 +104,11 @@ export default function ({ localServer }: { localServer: string }) {
 
   return (
     <div className="bg-white min-h-screen flex items-center dark:bg-gray-950">
+      <HelmetProvider>
+        <Helmet>
+          <title>{t("login.callbackTitle")}</title>
+        </Helmet>
+      </HelmetProvider>
       <div className="relative isolate w-full">
         <div
           className="absolute inset-x-0 -top-40 -z-10 transform-gpu overflow-hidden blur-3xl sm:-top-80"

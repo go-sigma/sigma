@@ -610,7 +610,7 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>{location.pathname.startsWith("/settings") ? t("header.settingDaemonTask") : t("header.namespaceDaemonTask")}</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Tasks" : "Namespace Daemon Tasks"}</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-white dark:bg-gray-950">
