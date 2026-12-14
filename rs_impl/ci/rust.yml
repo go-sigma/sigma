@@ -1,0 +1,39 @@
+# Template CI for the Rust implementation.
+# Copy to .github/workflows/rust.yml when rs_impl becomes the primary tree.
+
+name: rust
+
+on:
+  push:
+    paths:
+      - "rs_impl/**"
+      - ".github/workflows/rust.yml"
+  pull_request:
+    paths:
+      - "rs_impl/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rs_impl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rs_impl
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo build --release --bin sigma --bin sigma-cli

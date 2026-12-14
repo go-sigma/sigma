@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+/sigma.db
+/sigma.db-*
+/storage/
+/data/

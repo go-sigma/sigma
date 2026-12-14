@@ -1,0 +1,19 @@
+[package]
+name = "sigma-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+bytes = { workspace = true }
+futures-util = { workspace = true }
+sigma-config = { path = "../sigma-config" }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true, features = ["io"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

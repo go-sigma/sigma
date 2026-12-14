@@ -1,0 +1,43 @@
+# Local development configuration with an explicit admin password.
+# Never use this password outside a development machine.
+
+log:
+  level: debug
+
+database:
+  type: sqlite3
+  sqlite3:
+    path: ./rs_impl/data/sigma-dev.db
+
+storage:
+  type: filesystem
+  filesystem:
+    path: ./rs_impl/data/oci-dev
+
+namespace:
+  visibility: public
+  initialize:
+    - name: library
+      visibility: public
+
+http:
+  endpoint: http://127.0.0.1:3000
+  static:
+    enabled: true
+    dir: ./web/dist
+  tls:
+    enabled: false
+
+auth:
+  anonymous:
+    enabled: true
+  admin:
+    username: sigma
+    password: "Admin@123"
+    email: sigma@sigma.io
+  jwt:
+    ttl: 6h
+    refreshTTL: 72h
+
+audit:
+  enabled: true

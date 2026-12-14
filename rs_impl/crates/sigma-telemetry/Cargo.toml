@@ -1,0 +1,13 @@
+[package]
+name = "sigma-telemetry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+metrics = { workspace = true }
+metrics-exporter-prometheus = { workspace = true }
+sigma-config = { path = "../sigma-config" }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

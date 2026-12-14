@@ -1,0 +1,38 @@
+[package]
+name = "sigma-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+argon2 = { workspace = true }
+async-trait = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+bytes = { workspace = true }
+chrono = { workspace = true }
+hex = { workspace = true }
+jsonwebtoken = { workspace = true }
+metrics = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+sigma-config = { path = "../sigma-config" }
+sigma-core = { path = "../sigma-core", features = ["axum"] }
+sigma-dal = { path = "../sigma-dal" }
+sigma-infra = { path = "../sigma-infra" }
+sigma-storage = { path = "../sigma-storage" }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+sigma-daemon = { path = "../sigma-daemon" }
+
+[dev-dependencies]
+sqlx = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }

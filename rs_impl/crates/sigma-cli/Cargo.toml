@@ -1,0 +1,38 @@
+[package]
+name = "sigma-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sigma"
+path = "src/main.rs"
+
+[[bin]]
+name = "sigma-cli"
+path = "src/bin/sigma-cli.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+clap = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sigma-api = { path = "../sigma-api" }
+sigma-builder = { path = "../sigma-builder" }
+sigma-config = { path = "../sigma-config" }
+sigma-core = { path = "../sigma-core" }
+sigma-daemon = { path = "../sigma-daemon" }
+sigma-dal = { path = "../sigma-dal" }
+sigma-distribution = { path = "../sigma-distribution" }
+sigma-infra = { path = "../sigma-infra" }
+sigma-storage = { path = "../sigma-storage" }
+sigma-telemetry = { path = "../sigma-telemetry" }
+sigma-web = { path = "../sigma-web" }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }

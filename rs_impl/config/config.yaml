@@ -1,0 +1,210 @@
+# Example configuration for the Rust implementation.
+#
+# Paths are relative to the process working directory. Run the binary from the
+# repository root, or adjust the paths for your deployment. Every leaf can be
+# overridden with a SIGMA_ environment variable, e.g.
+# SIGMA_DATABASE_SQLITE3_PATH or SIGMA_LOG_LEVEL.
+
+log:
+  level: info
+  proxyLevel: info
+
+database:
+  # sqlite3 and turso share the SQLite driver; postgresql/mysql adapters are
+  # not linked in this build yet.
+  type: sqlite3
+  maxOpenConns: 50
+  maxIdleConns: 10
+  connMaxLifetime: 1h
+  connMaxIdleTime: 10m
+  sqlite3:
+    path: /var/lib/sigma/sigma.db
+  turso:
+    dsn: /var/lib/sigma/sigma-turso.db
+  mysql:
+    host: localhost
+    port: 3306
+    username: sigma
+    password: sigma
+    database: sigma
+  postgresql:
+    host: localhost
+    port: 5432
+    username: sigma
+    password: sigma
+    database: sigma
+    sslMode: disable
+
+deploy: single
+
+redis:
+  type: none
+
+cache:
+  type: inmemory
+  prefix: sigma-cache
+  ttl: 72h
+  negativeTtl: 5m
+  inmemory:
+    size: 10240
+  redis:
+    ttl: 72h
+  prewarm:
+    enabled: true
+    limit: 1000
+    timeout: 10s
+
+workqueue:
+  type: inmemory
+  redis:
+    concurrency: 10
+    maxBacklog: 0
+  database: {}
+  inmemory:
+    concurrency: 1024
+    maxBacklog: 1000
+
+locker:
+  type: inmemory
+  prefix: sigma-locker
+  inmemory: {}
+  redis: {}
+
+namespace:
+  visibility: public
+  initialize:
+    - name: library
+      visibility: public
+
+http:
+  endpoint: http://127.0.0.1:3000
+  internalEndpoint: http://127.0.0.1:3000
+  timeout:
+    readHeader: 30s
+    read: 1h
+    write: 1h
+    idle: 2m
+  bodyLimit:
+    enabled: true
+    default: 10485760
+    manifest: 104857600
+    blob: 10737418240
+  static:
+    enabled: true
+    dir: /app
+    spa: true
+    cacheControl: no-cache
+    immutablePrefixes:
+      - /assets/
+    immutableCacheControl: public, max-age=31536000, immutable
+  tls:
+    enabled: false
+    certificate: ./conf/server.crt
+    key: ./conf/server.key
+
+storage:
+  rootdirectory: /var/lib/sigma
+  redirect: false
+  capacity: 0
+  type: filesystem
+  filesystem:
+    path: /var/lib/sigma/oci/
+  s3:
+    ak: sigma
+    sk: sigma-sigma
+    endpoint: http://127.0.0.1:9000
+    region: cn-north-1
+    bucket: sigma
+    forcePathStyle: true
+  cos:
+    ak: ""
+    sk: ""
+    endpoint: ""
+  oss:
+    ak: ""
+    sk: ""
+    endpoint: ""
+    forcePathStyle: true
+
+proxy:
+  enabled: false
+  endpoint: https://registry-1.docker.io
+  tlsVerify: true
+  username: ""
+  password: ""
+
+daemon:
+  gc:
+    batchSize: 100
+    workerCount: 2
+    recordBatchSize: 100
+    lockExpire: 30s
+    lockWaitTimeout: 5s
+    cleanup:
+      interval: 6h
+      retention: 168h
+      batchSize: 1000
+  builder:
+    enabled: false
+    image: ghcr.io/go-sigma/sigma-builder:nightly
+    type: docker
+    tlsVerify: true
+    docker:
+      sock:
+      network: sigma
+    kubernetes:
+      kubeconfig:
+      namespace: sigma-builder
+    podman:
+      uri: unix:///run/podman/podman.sock
+  vulnerability:
+    staleTimeout: 6h
+    grype:
+      dbCacheDir: ""
+
+auth:
+  anonymous:
+    enabled: true
+  admin:
+    username: sigma
+    # Leave empty to generate a password on first start and print it in the log.
+    password: ""
+    email: sigma@sigma.io
+  token:
+    realm: ""
+    service: ""
+  jwt:
+    ttl: 6h
+    refreshTTL: 72h
+    privateKey: ""
+  oauth2:
+    github:
+      enabled: false
+      clientId: ""
+      clientSecret: ""
+    gitlab:
+      enabled: false
+      clientId: ""
+      clientSecret: ""
+  loginRateLimit:
+    enabled: true
+    maxFailures: 5
+    window: 5m
+    delay: 1s
+
+audit:
+  enabled: true
+  recordListGet: false
+  cleanup:
+    softDeleteAfterMonths: 3
+    hardDeleteAfterMonths: 6
+    interval: 168h
+    batchSize: 1000
+
+trace:
+  enabled: false
+  endpoint: ""
+  protocol: grpc
+  insecure: true
+  sampleRatio: 1.0
+  serviceName: sigma

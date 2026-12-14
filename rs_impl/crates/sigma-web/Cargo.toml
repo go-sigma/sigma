@@ -1,0 +1,19 @@
+[package]
+name = "sigma-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = { workspace = true }
+mime_guess = { workspace = true }
+percent-encoding = "2"
+sigma-config = { path = "../sigma-config" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }

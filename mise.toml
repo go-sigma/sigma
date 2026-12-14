@@ -2,3 +2,4 @@
 bun = "latest"
 go = "latest"
 node = "latest"
+rust = "latest"
