@@ -86,9 +86,23 @@ export class Tooltip {
 
     const rect = this.trigger.getBoundingClientRect();
     this.target.style.position = "fixed";
-    this.target.style.left = `${rect.left + rect.width / 2}px`;
+    this.target.style.width = "max-content";
+    this.target.style.maxWidth = "min(22rem, calc(100vw - 1rem))";
     this.target.style.top = `${rect.top - 8}px`;
     this.target.style.transform = "translate(-50%, -100%)";
+    // Tooltips are rendered in the page tree, while dialogs are portaled to the body and use
+    // z-50, so the tooltip needs a higher z-index to stay above the dialog it is opened from.
+    this.target.style.zIndex = "60";
+
+    // Keep the tooltip centered over the trigger, but clamp it inside the viewport so it never
+    // overflows past the left or right edge.
+    const viewportPadding = 8;
+    const halfWidth = this.target.getBoundingClientRect().width / 2;
+    const center = rect.left + rect.width / 2;
+    const minLeft = viewportPadding + halfWidth;
+    const maxLeft = window.innerWidth - viewportPadding - halfWidth;
+    const left = Math.min(Math.max(center, minLeft), maxLeft);
+    this.target.style.left = `${left}px`;
     this.target.classList.remove("invisible", "opacity-0");
     this.target.classList.add("visible", "opacity-100");
 
