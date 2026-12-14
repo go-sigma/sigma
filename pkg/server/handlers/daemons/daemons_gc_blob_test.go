@@ -60,86 +60,6 @@ func TestUpdateGcBlobRuleReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcBlobRule(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRule(gomock.Any()).
-		Return(&models.DaemonGcRule{
-			ID:              "1",
-			IsRunning:       false,
-			RetentionDay:    7,
-			CronEnabled:     true,
-			CronRule:        new("0 0 * * 6"),
-			CronNextTrigger: nil,
-			CreatedAt:       1,
-			UpdatedAt:       1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRule(c, &api.GetGcBlobRuleRequest{})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"retention_day":7`)
-	require.Contains(t, recorder.Body.String(), `"cron_enabled":true`)
-}
-
-func TestGetGcBlobRuleReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRule(gomock.Any()).
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRule(c, &api.GetGcBlobRuleRequest{})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
-func TestGetGcBlobLatestRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobLatestRunner(gomock.Any(), "1").
-		Return(&models.DaemonGcRunner{
-			ID:           "2",
-			Status:       enums.TaskCommonStatusPending,
-			Message:      []byte("log"),
-			SuccessCount: new(int64(10)),
-			FailedCount:  new(int64(1)),
-			StartedAt:    new(int64(1)),
-			EndedAt:      new(int64(2)),
-			Duration:     new(int64(1000)),
-			CreatedAt:    1,
-			UpdatedAt:    1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobLatestRunner(c, &api.GetGcBlobLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-	require.Contains(t, recorder.Body.String(), `"status":"Pending"`)
-}
-
-func TestGetGcBlobLatestRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobLatestRunner(gomock.Any(), "1").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobLatestRunner(c, &api.GetGcBlobLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestCreateGcBlobRunner(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -208,41 +128,6 @@ func TestListGcBlobRunnersReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcBlobRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRunner(gomock.Any(), "2").
-		Return(&models.DaemonGcRunner{
-			ID:        "2",
-			Status:    enums.TaskCommonStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRunner(c, &api.GetGcBlobRunnerRequest{RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-}
-
-func TestGetGcBlobRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRunner(gomock.Any(), "2").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRunner(c, &api.GetGcBlobRunnerRequest{RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestListGcBlobRecords(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -284,42 +169,6 @@ func TestListGcBlobRecordsReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcBlobRecord(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRecord(gomock.Any(), "2", "3").
-		Return(&models.DaemonGcRecord{
-			ID:        "3",
-			RunnerID:  "2",
-			Resource:  "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			Status:    enums.GcRecordStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRecord(c, &api.GetGcBlobRecordRequest{RunnerID: "2", RecordID: "3"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"3"`)
-}
-
-func TestGetGcBlobRecordReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcBlobRecord(gomock.Any(), "2", "3").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcBlobRecord(c, &api.GetGcBlobRecordRequest{RunnerID: "2", RecordID: "3"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
 func newDaemonsContext(t *testing.T) (*httptest.ResponseRecorder, *gin.Context) {
 	t.Helper()
 	recorder := httptest.NewRecorder()

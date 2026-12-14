@@ -57,87 +57,6 @@ func TestUpdateGcTagRuleReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcTagRule(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRule(gomock.Any(), "1").
-		Return(&models.DaemonGcRule{
-			ID:                  "1",
-			IsRunning:           false,
-			CronEnabled:         true,
-			RetentionRuleType:   enums.RetentionRuleTypeDay,
-			RetentionRuleAmount: 30,
-			CronRule:            new("0 0 * * 6"),
-			CronNextTrigger:     nil,
-			CreatedAt:           1,
-			UpdatedAt:           1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRule(c, &api.GetGcTagRuleRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"cron_enabled":true`)
-	require.Contains(t, recorder.Body.String(), `"retention_rule_amount":30`)
-}
-
-func TestGetGcTagRuleReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRule(gomock.Any(), "1").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRule(c, &api.GetGcTagRuleRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
-func TestGetGcTagLatestRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagLatestRunner(gomock.Any(), "1").
-		Return(&models.DaemonGcRunner{
-			ID:           "2",
-			Status:       enums.TaskCommonStatusPending,
-			Message:      []byte("log"),
-			SuccessCount: new(int64(10)),
-			FailedCount:  new(int64(1)),
-			StartedAt:    new(int64(1)),
-			EndedAt:      new(int64(2)),
-			Duration:     new(int64(1000)),
-			CreatedAt:    1,
-			UpdatedAt:    1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagLatestRunner(c, &api.GetGcTagLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-	require.Contains(t, recorder.Body.String(), `"status":"Pending"`)
-}
-
-func TestGetGcTagLatestRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagLatestRunner(gomock.Any(), "1").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagLatestRunner(c, &api.GetGcTagLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestCreateGcTagRunner(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -207,41 +126,6 @@ func TestListGcTagRunnersReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcTagRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRunner(gomock.Any(), "1", "2").
-		Return(&models.DaemonGcRunner{
-			ID:        "2",
-			Status:    enums.TaskCommonStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRunner(c, &api.GetGcTagRunnerRequest{NamespaceID: "1", RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-}
-
-func TestGetGcTagRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRunner(gomock.Any(), "1", "2").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRunner(c, &api.GetGcTagRunnerRequest{NamespaceID: "1", RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestListGcTagRecords(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -278,43 +162,6 @@ func TestListGcTagRecordsReturnsInternalError(t *testing.T) {
 
 	recorder, c := newDaemonsContext(t)
 	(&handler{DaemonSvc: serviceObj}).ListGcTagRecords(c, &api.ListGcTagRecordsRequest{RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
-func TestGetGcTagRecord(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRecord(gomock.Any(), "1", "2", "3").
-		Return(&models.DaemonGcRecord{
-			ID:        "3",
-			RunnerID:  "2",
-			Resource:  "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			Status:    enums.GcRecordStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRecord(c, &api.GetGcTagRecordRequest{NamespaceID: "1", RunnerID: "2", RecordID: "3"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"3"`)
-}
-
-func TestGetGcTagRecordReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcTagRecord(gomock.Any(), "1", "2", "3").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcTagRecord(c, &api.GetGcTagRecordRequest{NamespaceID: "1", RunnerID: "2", RecordID: "3"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)

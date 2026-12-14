@@ -466,6 +466,35 @@ export interface IGcBlobRule {
   updated_at: string;
 }
 
+export interface IDaemonGcLatestRunner {
+  id?: string;
+  status?: string;
+  started_at?: string;
+  ended_at?: string;
+  success_count?: number;
+  failed_count?: number;
+  created_at?: string;
+}
+
+export interface IDaemonGcRuleItem {
+  type: string;
+  is_running: boolean;
+  retention_day: number;
+  cron_enabled: boolean;
+  cron_rule?: string;
+  cron_next_trigger?: string;
+  retention_rule_type?: string;
+  retention_rule_amount?: number;
+  retention_pattern?: string;
+  latest_runner?: IDaemonGcLatestRunner;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IDaemonGcRuleList {
+  items: IDaemonGcRuleItem[];
+}
+
 export interface IGcRepositoryRunnerItem {
   id: number;
   status: string;

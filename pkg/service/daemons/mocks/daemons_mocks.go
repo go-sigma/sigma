@@ -15,6 +15,7 @@ import (
 
 	api "github.com/go-sigma/sigma/pkg/api"
 	models "github.com/go-sigma/sigma/pkg/dal/models"
+	daemons "github.com/go-sigma/sigma/pkg/service/daemons"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -96,246 +97,6 @@ func (m *MockDaemonService) CreateGcTagRunner(ctx context.Context, req api.Creat
 func (mr *MockDaemonServiceMockRecorder) CreateGcTagRunner(ctx, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateGcTagRunner", reflect.TypeOf((*MockDaemonService)(nil).CreateGcTagRunner), ctx, req)
-}
-
-// GetGcArtifactLatestRunner mocks base method.
-func (m *MockDaemonService) GetGcArtifactLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcArtifactLatestRunner", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcArtifactRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcArtifactLatestRunner indicates an expected call of GetGcArtifactLatestRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcArtifactLatestRunner(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcArtifactLatestRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcArtifactLatestRunner), ctx, namespaceID)
-}
-
-// GetGcArtifactRecord mocks base method.
-func (m *MockDaemonService) GetGcArtifactRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcArtifactRecord, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcArtifactRecord", ctx, namespaceID, runnerID, recordID)
-	ret0, _ := ret[0].(*models.DaemonGcArtifactRecord)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcArtifactRecord indicates an expected call of GetGcArtifactRecord.
-func (mr *MockDaemonServiceMockRecorder) GetGcArtifactRecord(ctx, namespaceID, runnerID, recordID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcArtifactRecord", reflect.TypeOf((*MockDaemonService)(nil).GetGcArtifactRecord), ctx, namespaceID, runnerID, recordID)
-}
-
-// GetGcArtifactRule mocks base method.
-func (m *MockDaemonService) GetGcArtifactRule(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRule, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcArtifactRule", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcArtifactRule)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcArtifactRule indicates an expected call of GetGcArtifactRule.
-func (mr *MockDaemonServiceMockRecorder) GetGcArtifactRule(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcArtifactRule", reflect.TypeOf((*MockDaemonService)(nil).GetGcArtifactRule), ctx, namespaceID)
-}
-
-// GetGcArtifactRunner mocks base method.
-func (m *MockDaemonService) GetGcArtifactRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcArtifactRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcArtifactRunner", ctx, namespaceID, runnerID)
-	ret0, _ := ret[0].(*models.DaemonGcArtifactRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcArtifactRunner indicates an expected call of GetGcArtifactRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcArtifactRunner(ctx, namespaceID, runnerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcArtifactRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcArtifactRunner), ctx, namespaceID, runnerID)
-}
-
-// GetGcBlobLatestRunner mocks base method.
-func (m *MockDaemonService) GetGcBlobLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcBlobRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcBlobLatestRunner", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcBlobRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcBlobLatestRunner indicates an expected call of GetGcBlobLatestRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcBlobLatestRunner(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcBlobLatestRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcBlobLatestRunner), ctx, namespaceID)
-}
-
-// GetGcBlobRecord mocks base method.
-func (m *MockDaemonService) GetGcBlobRecord(ctx context.Context, runnerID, recordID string) (*models.DaemonGcBlobRecord, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcBlobRecord", ctx, runnerID, recordID)
-	ret0, _ := ret[0].(*models.DaemonGcBlobRecord)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcBlobRecord indicates an expected call of GetGcBlobRecord.
-func (mr *MockDaemonServiceMockRecorder) GetGcBlobRecord(ctx, runnerID, recordID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcBlobRecord", reflect.TypeOf((*MockDaemonService)(nil).GetGcBlobRecord), ctx, runnerID, recordID)
-}
-
-// GetGcBlobRule mocks base method.
-func (m *MockDaemonService) GetGcBlobRule(ctx context.Context) (*models.DaemonGcBlobRule, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcBlobRule", ctx)
-	ret0, _ := ret[0].(*models.DaemonGcBlobRule)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcBlobRule indicates an expected call of GetGcBlobRule.
-func (mr *MockDaemonServiceMockRecorder) GetGcBlobRule(ctx any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcBlobRule", reflect.TypeOf((*MockDaemonService)(nil).GetGcBlobRule), ctx)
-}
-
-// GetGcBlobRunner mocks base method.
-func (m *MockDaemonService) GetGcBlobRunner(ctx context.Context, runnerID string) (*models.DaemonGcBlobRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcBlobRunner", ctx, runnerID)
-	ret0, _ := ret[0].(*models.DaemonGcBlobRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcBlobRunner indicates an expected call of GetGcBlobRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcBlobRunner(ctx, runnerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcBlobRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcBlobRunner), ctx, runnerID)
-}
-
-// GetGcRepositoryLatestRunner mocks base method.
-func (m *MockDaemonService) GetGcRepositoryLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcRepositoryLatestRunner", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcRepositoryRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcRepositoryLatestRunner indicates an expected call of GetGcRepositoryLatestRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcRepositoryLatestRunner(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcRepositoryLatestRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcRepositoryLatestRunner), ctx, namespaceID)
-}
-
-// GetGcRepositoryRecord mocks base method.
-func (m *MockDaemonService) GetGcRepositoryRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcRepositoryRecord, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcRepositoryRecord", ctx, namespaceID, runnerID, recordID)
-	ret0, _ := ret[0].(*models.DaemonGcRepositoryRecord)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcRepositoryRecord indicates an expected call of GetGcRepositoryRecord.
-func (mr *MockDaemonServiceMockRecorder) GetGcRepositoryRecord(ctx, namespaceID, runnerID, recordID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcRepositoryRecord", reflect.TypeOf((*MockDaemonService)(nil).GetGcRepositoryRecord), ctx, namespaceID, runnerID, recordID)
-}
-
-// GetGcRepositoryRule mocks base method.
-func (m *MockDaemonService) GetGcRepositoryRule(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRule, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcRepositoryRule", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcRepositoryRule)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcRepositoryRule indicates an expected call of GetGcRepositoryRule.
-func (mr *MockDaemonServiceMockRecorder) GetGcRepositoryRule(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcRepositoryRule", reflect.TypeOf((*MockDaemonService)(nil).GetGcRepositoryRule), ctx, namespaceID)
-}
-
-// GetGcRepositoryRunner mocks base method.
-func (m *MockDaemonService) GetGcRepositoryRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcRepositoryRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcRepositoryRunner", ctx, namespaceID, runnerID)
-	ret0, _ := ret[0].(*models.DaemonGcRepositoryRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcRepositoryRunner indicates an expected call of GetGcRepositoryRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcRepositoryRunner(ctx, namespaceID, runnerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcRepositoryRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcRepositoryRunner), ctx, namespaceID, runnerID)
-}
-
-// GetGcTagLatestRunner mocks base method.
-func (m *MockDaemonService) GetGcTagLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcTagRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcTagLatestRunner", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcTagRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcTagLatestRunner indicates an expected call of GetGcTagLatestRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcTagLatestRunner(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcTagLatestRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcTagLatestRunner), ctx, namespaceID)
-}
-
-// GetGcTagRecord mocks base method.
-func (m *MockDaemonService) GetGcTagRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcTagRecord, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcTagRecord", ctx, namespaceID, runnerID, recordID)
-	ret0, _ := ret[0].(*models.DaemonGcTagRecord)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcTagRecord indicates an expected call of GetGcTagRecord.
-func (mr *MockDaemonServiceMockRecorder) GetGcTagRecord(ctx, namespaceID, runnerID, recordID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcTagRecord", reflect.TypeOf((*MockDaemonService)(nil).GetGcTagRecord), ctx, namespaceID, runnerID, recordID)
-}
-
-// GetGcTagRule mocks base method.
-func (m *MockDaemonService) GetGcTagRule(ctx context.Context, namespaceID string) (*models.DaemonGcTagRule, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcTagRule", ctx, namespaceID)
-	ret0, _ := ret[0].(*models.DaemonGcTagRule)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcTagRule indicates an expected call of GetGcTagRule.
-func (mr *MockDaemonServiceMockRecorder) GetGcTagRule(ctx, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcTagRule", reflect.TypeOf((*MockDaemonService)(nil).GetGcTagRule), ctx, namespaceID)
-}
-
-// GetGcTagRunner mocks base method.
-func (m *MockDaemonService) GetGcTagRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcTagRunner, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcTagRunner", ctx, namespaceID, runnerID)
-	ret0, _ := ret[0].(*models.DaemonGcTagRunner)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcTagRunner indicates an expected call of GetGcTagRunner.
-func (mr *MockDaemonServiceMockRecorder) GetGcTagRunner(ctx, namespaceID, runnerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcTagRunner", reflect.TypeOf((*MockDaemonService)(nil).GetGcTagRunner), ctx, namespaceID, runnerID)
 }
 
 // ListGcArtifactRecords mocks base method.
@@ -432,6 +193,21 @@ func (m *MockDaemonService) ListGcRepositoryRunners(ctx context.Context, namespa
 func (mr *MockDaemonServiceMockRecorder) ListGcRepositoryRunners(ctx, namespaceID, pagination, sort any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcRepositoryRunners", reflect.TypeOf((*MockDaemonService)(nil).ListGcRepositoryRunners), ctx, namespaceID, pagination, sort)
+}
+
+// ListGcRules mocks base method.
+func (m *MockDaemonService) ListGcRules(ctx context.Context, namespaceID string) ([]*daemons.GcRuleWithLatestRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListGcRules", ctx, namespaceID)
+	ret0, _ := ret[0].([]*daemons.GcRuleWithLatestRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListGcRules indicates an expected call of ListGcRules.
+func (mr *MockDaemonServiceMockRecorder) ListGcRules(ctx, namespaceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcRules", reflect.TypeOf((*MockDaemonService)(nil).ListGcRules), ctx, namespaceID)
 }
 
 // ListGcTagRecords mocks base method.

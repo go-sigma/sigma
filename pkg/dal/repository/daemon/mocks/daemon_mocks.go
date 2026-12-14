@@ -115,21 +115,6 @@ func (mr *MockDaemonMockRecorder) GetGcLatestRunner(arg0, arg1 any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcLatestRunner", reflect.TypeOf((*MockDaemon)(nil).GetGcLatestRunner), arg0, arg1)
 }
 
-// GetGcRecord mocks base method.
-func (m *MockDaemon) GetGcRecord(arg0 context.Context, arg1 string) (*models.DaemonGcRecord, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGcRecord", arg0, arg1)
-	ret0, _ := ret[0].(*models.DaemonGcRecord)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetGcRecord indicates an expected call of GetGcRecord.
-func (mr *MockDaemonMockRecorder) GetGcRecord(arg0, arg1 any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGcRecord", reflect.TypeOf((*MockDaemon)(nil).GetGcRecord), arg0, arg1)
-}
-
 // GetGcRule mocks base method.
 func (m *MockDaemon) GetGcRule(arg0 context.Context, arg1 enums.Daemon, arg2 *string) (*models.DaemonGcRule, error) {
 	m.ctrl.T.Helper()
@@ -174,6 +159,21 @@ func (m *MockDaemon) ListGcRecords(arg0 context.Context, arg1 string, arg2 api.P
 func (mr *MockDaemonMockRecorder) ListGcRecords(arg0, arg1, arg2, arg3 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcRecords", reflect.TypeOf((*MockDaemon)(nil).ListGcRecords), arg0, arg1, arg2, arg3)
+}
+
+// ListGcRules mocks base method.
+func (m *MockDaemon) ListGcRules(arg0 context.Context, arg1 *string) ([]*models.DaemonGcRule, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListGcRules", arg0, arg1)
+	ret0, _ := ret[0].([]*models.DaemonGcRule)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListGcRules indicates an expected call of ListGcRules.
+func (mr *MockDaemonMockRecorder) ListGcRules(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcRules", reflect.TypeOf((*MockDaemon)(nil).ListGcRules), arg0, arg1)
 }
 
 // ListGcRunners mocks base method.

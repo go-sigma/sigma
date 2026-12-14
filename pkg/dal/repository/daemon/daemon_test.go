@@ -89,11 +89,58 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, int64(1), total)
 			require.Equal(t, tt.resource, records[0].Resource)
-			gotRecord, err := repoDaemon.GetGcRecord(ctx, record.ID)
-			require.NoError(t, err)
-			require.Equal(t, rule.ID, gotRecord.Runner.Rule.ID)
 		})
 	}
+}
+
+func TestDaemonRepositoryListGcRules(t *testing.T) {
+	testkit.InitRepository(t)
+
+	ctx := t.Context()
+	repoDaemon := repodaemon.NewDaemon()
+	namespaceID := uuid.NewV7String()
+	otherNamespaceID := uuid.NewV7String()
+
+	rules := []*models.DaemonGcRule{
+		{ID: uuid.NewV7String(), Type: enums.DaemonGcRepository, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+		{ID: uuid.NewV7String(), Type: enums.DaemonGcTag, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+		{ID: uuid.NewV7String(), Type: enums.DaemonGcBlob, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+	}
+	for _, rule := range rules {
+		require.NoError(t, repoDaemon.CreateGcRule(ctx, rule))
+	}
+
+	got, err := repoDaemon.ListGcRules(ctx, &namespaceID)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	require.ElementsMatch(t, []enums.Daemon{enums.DaemonGcRepository, enums.DaemonGcTag}, []enums.Daemon{got[0].Type, got[1].Type})
+
+	got, err = repoDaemon.ListGcRules(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, enums.DaemonGcBlob, got[0].Type)
+
+	got, err = repoDaemon.ListGcRules(ctx, &otherNamespaceID)
+	require.NoError(t, err)
+	require.Empty(t, got)
+}
+
+func TestDaemonRepositoryCreateGcRuleDefaultsRetentionType(t *testing.T) {
+	testkit.InitRepository(t)
+
+	ctx := t.Context()
+	repoDaemon := repodaemon.NewDaemon()
+	rule := &models.DaemonGcRule{ID: uuid.NewV7String(), Type: enums.DaemonGcBlob}
+	require.NoError(t, repoDaemon.CreateGcRule(ctx, rule))
+	require.Equal(t, enums.RetentionRuleTypeDay, rule.RetentionRuleType)
+
+	gotRule, err := repoDaemon.GetGcRule(ctx, enums.DaemonGcBlob, nil)
+	require.NoError(t, err)
+	require.Equal(t, enums.RetentionRuleTypeDay, gotRule.RetentionRuleType)
+
+	rules, err := repoDaemon.ListGcRules(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, rules, 1)
 }
 
 func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {

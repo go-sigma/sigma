@@ -50,174 +50,54 @@ func TestParseCronNextTrigger(t *testing.T) {
 	require.LessOrEqual(t, *next, time.Now().Add(61*time.Second).UnixMilli())
 }
 
-func TestGetGcRule(t *testing.T) {
+func TestListGcRules(t *testing.T) {
 	ctx := t.Context()
-	tests := []struct {
-		name   string
-		daemon enums.Daemon
-		call   func(*service) (*models.DaemonGcRule, error)
-	}{
-		{"artifact", enums.DaemonGcArtifact, func(s *service) (*models.DaemonGcRule, error) { return s.GetGcArtifactRule(ctx, testNamespace) }},
-		{"repository", enums.DaemonGcRepository, func(s *service) (*models.DaemonGcRule, error) { return s.GetGcRepositoryRule(ctx, testNamespace) }},
-		{"tag", enums.DaemonGcTag, func(s *service) (*models.DaemonGcRule, error) { return s.GetGcTagRule(ctx, testNamespace) }},
-		{"blob", enums.DaemonGcBlob, func(s *service) (*models.DaemonGcRule, error) { return s.GetGcBlobRule(ctx) }},
-	}
 
-	for _, tt := range tests {
-		t.Run(tt.name+"_success", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
+	t.Run("namespace_with_runners", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := repodaemonmocks.NewMockDaemon(ctrl)
+		repo.EXPECT().ListGcRules(gomock.Any(), gomock.Eq(&testNamespace)).Return([]*models.DaemonGcRule{
+			{ID: "rule-1", Type: enums.DaemonGcRepository},
+			{ID: "rule-2", Type: enums.DaemonGcTag},
+		}, nil)
+		repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-1").Return(&models.DaemonGcRunner{ID: "runner-1"}, nil)
+		repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-2").Return(nil, gorm.ErrRecordNotFound)
 
-			got, err := tt.call(&service{RepoDaemon: repo})
-			require.NoError(t, err)
-			require.Equal(t, "rule-1", got.ID)
-		})
-		t.Run(tt.name+"_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+		got, err := (&service{RepoDaemon: repo}).ListGcRules(ctx, testNamespace)
+		require.NoError(t, err)
+		require.Len(t, got, 2)
+		require.Equal(t, "runner-1", got[0].Latest.ID)
+		require.Nil(t, got[1].Latest)
+	})
 
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_internal_error", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, errors.New("db error"))
+	t.Run("global_empty", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := repodaemonmocks.NewMockDaemon(ctrl)
+		repo.EXPECT().ListGcRules(gomock.Any(), gomock.Nil()).Return(nil, nil)
 
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
-		})
-	}
-}
+		got, err := (&service{RepoDaemon: repo}).ListGcRules(ctx, "")
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
 
-func TestGetGcLatestRunner(t *testing.T) {
-	ctx := t.Context()
-	tests := []struct {
-		name   string
-		daemon enums.Daemon
-		call   func(*service) (*models.DaemonGcRunner, error)
-	}{
-		{"artifact", enums.DaemonGcArtifact, func(s *service) (*models.DaemonGcRunner, error) {
-			return s.GetGcArtifactLatestRunner(ctx, testNamespace)
-		}},
-		{"repository", enums.DaemonGcRepository, func(s *service) (*models.DaemonGcRunner, error) {
-			return s.GetGcRepositoryLatestRunner(ctx, testNamespace)
-		}},
-		{"tag", enums.DaemonGcTag, func(s *service) (*models.DaemonGcRunner, error) { return s.GetGcTagLatestRunner(ctx, testNamespace) }},
-		{"blob", enums.DaemonGcBlob, func(s *service) (*models.DaemonGcRunner, error) { return s.GetGcBlobLatestRunner(ctx, "") }},
-	}
+	t.Run("list_error", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := repodaemonmocks.NewMockDaemon(ctrl)
+		repo.EXPECT().ListGcRules(gomock.Any(), gomock.Any()).Return(nil, errors.New("db error"))
 
-	for _, tt := range tests {
-		t.Run(tt.name+"_success", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-1").Return(&models.DaemonGcRunner{ID: "runner-1"}, nil)
+		_, err := (&service{RepoDaemon: repo}).ListGcRules(ctx, testNamespace)
+		requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
+	})
 
-			got, err := tt.call(&service{RepoDaemon: repo})
-			require.NoError(t, err)
-			require.Equal(t, "runner-1", got.ID)
-		})
-		t.Run(tt.name+"_rule_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	t.Run("latest_runner_error", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := repodaemonmocks.NewMockDaemon(ctrl)
+		repo.EXPECT().ListGcRules(gomock.Any(), gomock.Any()).Return([]*models.DaemonGcRule{{ID: "rule-1"}}, nil)
+		repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-1").Return(nil, errors.New("db error"))
 
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_rule_internal_error", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, errors.New("db error"))
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
-		})
-		t.Run(tt.name+"_runner_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-1").Return(nil, gorm.ErrRecordNotFound)
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_runner_internal_error", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcLatestRunner(gomock.Any(), "rule-1").Return(nil, errors.New("db error"))
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
-		})
-	}
-}
-
-func TestGetGcRunner(t *testing.T) {
-	ctx := t.Context()
-	otherNS := "other-namespace"
-	tests := []struct {
-		name  string
-		call  func(*service) (*models.DaemonGcRunner, error)
-		hasNS bool
-	}{
-		{"artifact", func(s *service) (*models.DaemonGcRunner, error) {
-			return s.GetGcArtifactRunner(ctx, testNamespace, "runner-1")
-		}, true},
-		{"repository", func(s *service) (*models.DaemonGcRunner, error) {
-			return s.GetGcRepositoryRunner(ctx, testNamespace, "runner-1")
-		}, true},
-		{"tag", func(s *service) (*models.DaemonGcRunner, error) {
-			return s.GetGcTagRunner(ctx, testNamespace, "runner-1")
-		}, true},
-		{"blob", func(s *service) (*models.DaemonGcRunner, error) { return s.GetGcBlobRunner(ctx, "runner-1") }, false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name+"_success", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			runner := &models.DaemonGcRunner{ID: "runner-1"}
-			if tt.hasNS {
-				runner.Rule = models.DaemonGcRule{NamespaceID: &testNamespace}
-			}
-			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(runner, nil)
-
-			got, err := tt.call(&service{RepoDaemon: repo})
-			require.NoError(t, err)
-			require.Equal(t, "runner-1", got.ID)
-		})
-		t.Run(tt.name+"_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(nil, gorm.ErrRecordNotFound)
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_internal_error", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(nil, errors.New("db error"))
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
-		})
-		if tt.hasNS {
-			t.Run(tt.name+"_namespace_mismatch", func(t *testing.T) {
-				ctrl := gomock.NewController(t)
-				repo := repodaemonmocks.NewMockDaemon(ctrl)
-				repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(&models.DaemonGcRunner{ID: "runner-1", Rule: models.DaemonGcRule{NamespaceID: &otherNS}}, nil)
-
-				_, err := tt.call(&service{RepoDaemon: repo})
-				requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-			})
-		}
-	}
+		_, err := (&service{RepoDaemon: repo}).ListGcRules(ctx, testNamespace)
+		requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
+	})
 }
 
 func TestListGcRunners(t *testing.T) {
@@ -323,75 +203,6 @@ func TestListGcRecords(t *testing.T) {
 	}
 }
 
-func TestGetGcRecord(t *testing.T) {
-	ctx := t.Context()
-	tests := []struct {
-		name   string
-		daemon enums.Daemon
-		call   func(*service) (*models.DaemonGcRecord, error)
-	}{
-		{"artifact", enums.DaemonGcArtifact, func(s *service) (*models.DaemonGcRecord, error) {
-			return s.GetGcArtifactRecord(ctx, testNamespace, "runner-1", "record-1")
-		}},
-		{"repository", enums.DaemonGcRepository, func(s *service) (*models.DaemonGcRecord, error) {
-			return s.GetGcRepositoryRecord(ctx, testNamespace, "runner-1", "record-1")
-		}},
-		{"tag", enums.DaemonGcTag, func(s *service) (*models.DaemonGcRecord, error) {
-			return s.GetGcTagRecord(ctx, testNamespace, "runner-1", "record-1")
-		}},
-		{"blob", enums.DaemonGcBlob, func(s *service) (*models.DaemonGcRecord, error) {
-			return s.GetGcBlobRecord(ctx, "runner-1", "record-1")
-		}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name+"_success", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			record := &models.DaemonGcRecord{
-				ID:     "record-1",
-				Runner: models.DaemonGcRunner{ID: "runner-1", Rule: models.DaemonGcRule{ID: "rule-1"}},
-			}
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcRecord(gomock.Any(), "record-1").Return(record, nil)
-
-			got, err := tt.call(&service{RepoDaemon: repo})
-			require.NoError(t, err)
-			require.Equal(t, "record-1", got.ID)
-		})
-		t.Run(tt.name+"_rule_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_record_not_found", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcRecord(gomock.Any(), "record-1").Return(nil, gorm.ErrRecordNotFound)
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-		t.Run(tt.name+"_mismatch", func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := repodaemonmocks.NewMockDaemon(ctrl)
-			record := &models.DaemonGcRecord{
-				ID:     "record-1",
-				Runner: models.DaemonGcRunner{ID: "other-runner", Rule: models.DaemonGcRule{ID: "rule-1"}},
-			}
-			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
-			repo.EXPECT().GetGcRecord(gomock.Any(), "record-1").Return(record, nil)
-
-			_, err := tt.call(&service{RepoDaemon: repo})
-			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
-		})
-	}
-}
-
 func TestUpdateGcRuleRejectsRunning(t *testing.T) {
 	ctx := t.Context()
 	tests := []struct {
@@ -459,9 +270,10 @@ func TestUpdateGcBlobRuleRejectsNamespace(t *testing.T) {
 	requireErrCode(t, err, errcode.HTTPErrCodeUnauthorized.Code)
 }
 
-func TestGetGcBlobLatestRunnerRejectsNamespace(t *testing.T) {
-	_, err := (&service{}).GetGcBlobLatestRunner(t.Context(), testNamespace)
-	requireErrCode(t, err, errcode.HTTPErrCodeUnauthorized.Code)
+func TestIsGlobalNamespace(t *testing.T) {
+	require.True(t, isGlobalNamespace(""))
+	require.True(t, isGlobalNamespace("0"))
+	require.False(t, isGlobalNamespace(testNamespace))
 }
 
 func TestCreateGcRunnerErrorMapping(t *testing.T) {

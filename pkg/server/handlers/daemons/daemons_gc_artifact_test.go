@@ -57,86 +57,6 @@ func TestUpdateGcArtifactRuleReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcArtifactRule(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRule(gomock.Any(), "1").
-		Return(&models.DaemonGcRule{
-			ID:              "1",
-			IsRunning:       false,
-			RetentionDay:    7,
-			CronEnabled:     true,
-			CronRule:        new("0 0 * * 6"),
-			CronNextTrigger: nil,
-			CreatedAt:       1,
-			UpdatedAt:       1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRule(c, &api.GetGcArtifactRuleRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"cron_enabled":true`)
-	require.Contains(t, recorder.Body.String(), `"retention_day":7`)
-}
-
-func TestGetGcArtifactRuleReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRule(gomock.Any(), "1").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRule(c, &api.GetGcArtifactRuleRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
-func TestGetGcArtifactLatestRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactLatestRunner(gomock.Any(), "1").
-		Return(&models.DaemonGcRunner{
-			ID:           "2",
-			Status:       enums.TaskCommonStatusPending,
-			Message:      []byte("log"),
-			SuccessCount: new(int64(10)),
-			FailedCount:  new(int64(1)),
-			StartedAt:    new(int64(1)),
-			EndedAt:      new(int64(2)),
-			Duration:     new(int64(1000)),
-			CreatedAt:    1,
-			UpdatedAt:    1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactLatestRunner(c, &api.GetGcArtifactLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-	require.Contains(t, recorder.Body.String(), `"status":"Pending"`)
-}
-
-func TestGetGcArtifactLatestRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactLatestRunner(gomock.Any(), "1").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactLatestRunner(c, &api.GetGcArtifactLatestRunnerRequest{NamespaceID: "1"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestCreateGcArtifactRunner(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -206,41 +126,6 @@ func TestListGcArtifactRunnersReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetGcArtifactRunner(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRunner(gomock.Any(), "1", "2").
-		Return(&models.DaemonGcRunner{
-			ID:        "2",
-			Status:    enums.TaskCommonStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRunner(c, &api.GetGcArtifactRunnerRequest{NamespaceID: "1", RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"2"`)
-}
-
-func TestGetGcArtifactRunnerReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRunner(gomock.Any(), "1", "2").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRunner(c, &api.GetGcArtifactRunnerRequest{NamespaceID: "1", RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
 func TestListGcArtifactRecords(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
@@ -277,43 +162,6 @@ func TestListGcArtifactRecordsReturnsInternalError(t *testing.T) {
 
 	recorder, c := newDaemonsContext(t)
 	(&handler{DaemonSvc: serviceObj}).ListGcArtifactRecords(c, &api.ListGcArtifactRecordsRequest{RunnerID: "2"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
-}
-
-func TestGetGcArtifactRecord(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRecord(gomock.Any(), "1", "2", "3").
-		Return(&models.DaemonGcRecord{
-			ID:        "3",
-			RunnerID:  "2",
-			Resource:  "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			Status:    enums.GcRecordStatusSuccess,
-			Message:   []byte("log"),
-			CreatedAt: 1,
-			UpdatedAt: 1,
-		}, nil)
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRecord(c, &api.GetGcArtifactRecordRequest{NamespaceID: "1", RunnerID: "2", RecordID: "3"})
-	c.Writer.WriteHeaderNow()
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Contains(t, recorder.Body.String(), `"id":"3"`)
-}
-
-func TestGetGcArtifactRecordReturnsInternalError(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
-	serviceObj.EXPECT().
-		GetGcArtifactRecord(gomock.Any(), "1", "2", "3").
-		Return(nil, errors.New("get failed"))
-
-	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).GetGcArtifactRecord(c, &api.GetGcArtifactRecordRequest{NamespaceID: "1", RunnerID: "2", RecordID: "3"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)

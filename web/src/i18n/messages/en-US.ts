@@ -38,7 +38,7 @@ const enUS = {
   "common.create": "Create",
   "common.createdAt": "Created At",
   "common.cronRule": "Cron Rule",
-  "common.daemonTask": "Daemon task",
+  "common.daemonTask": "Daemon Task",
   "common.delete": "Delete",
   "common.description": "Description",
   "common.disable": "Disable",
