@@ -14,14 +14,9 @@
  * limitations under the License.
  */
 
-import { toast } from "sonner";
-
-import { messagesByLocale } from "@/i18n/messages";
-import { useUiStore } from "@/stores";
-
-// A request burst that hits an expired access token fails once per request, and every failing
-// caller reports its own toast. The window keeps the burst to a single toast while still letting
-// a later failure (for example a wrong password on the login page) surface normally.
+// A request burst that hits an expired access token fails once per request. Keep the burst
+// state so callers can avoid duplicate handling while still allowing a later login failure
+// to surface normally.
 const suppressionWindowMs = 2000;
 
 let expiredAt = 0;
@@ -42,8 +37,8 @@ export function clearSession() {
 }
 
 /**
- * notifySessionExpired reports an expired session once: it clears the credentials, shows a single
- * toast and runs onExpire (navigation, timer teardown). Concurrent 401 responses are ignored.
+ * notifySessionExpired reports an expired session once: it clears the credentials and runs
+ * onExpire (navigation, timer teardown). Concurrent 401 responses are ignored.
  */
 export function notifySessionExpired(onExpire: () => void) {
   if (notifying) {
@@ -51,14 +46,7 @@ export function notifySessionExpired(onExpire: () => void) {
   }
   notifying = true;
   expiredAt = Date.now();
-
-  const locale = useUiStore.getState().locale;
-  const messages = messagesByLocale[locale] ?? messagesByLocale["en-US"];
   clearSession();
-  toast.warning(messages["auth.sessionExpired"], {
-    description: messages["auth.sessionExpiredDescription"],
-    duration: 4000,
-  });
   onExpire();
 
   // A new session can expire again later, so stop ignoring after the burst settles.

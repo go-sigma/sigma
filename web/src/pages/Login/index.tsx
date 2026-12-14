@@ -15,15 +15,16 @@
  */
 
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 
 import Notification from "@/components/Notification";
 import SigmaSvg from "@/components/svg/sigma";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IEndpoint, IHTTPError, IOauth2ClientID, ISystemConfig, IUserLoginResponse } from "@/interfaces";
@@ -35,6 +36,7 @@ export default function Login({ localServer }: { localServer: string }) {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   // mustChangePassword flips the card when the account still uses its generated password.
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -62,10 +64,18 @@ export default function Login({ localServer }: { localServer: string }) {
           }
           navigate("/namespaces");
         } else {
+          if (response?.status === 401) {
+            setLoginError(t("login.invalidCredentials"));
+            return;
+          }
           const errorcode = response.data as IHTTPError;
           Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
         }
       }).catch(err => {
+        if (err.response?.status === 401) {
+          setLoginError(t("login.invalidCredentials"));
+          return;
+        }
         const errorcode = err.response?.data as IHTTPError;
         Notification({ level: "warning", title: errorcode?.title, message: errorcode?.description });
       })
@@ -143,11 +153,11 @@ export default function Login({ localServer }: { localServer: string }) {
       </HelmetProvider>
       <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
         <div className="flex w-full max-w-sm flex-col gap-6 pb-28">
-          <div className="flex items-center gap-2 self-center font-medium">
-            <span className="flex size-10 items-center justify-center [&>svg]:size-10">
+          <div className="flex items-center gap-4 self-center font-medium">
+            <span className="flex size-20 items-center justify-center [&>svg]:size-20">
               <SigmaSvg />
             </span>
-            <span className="text-xl">sigma</span>
+            <span className="text-3xl">sigma</span>
           </div>
           <div className="perspective-[1600px]">
             <div
@@ -158,15 +168,14 @@ export default function Login({ localServer }: { localServer: string }) {
             >
               <Card
                 className={cn(
-                  "backface-hidden",
+                  "gap-0 py-0 backface-hidden",
                   mustChangePassword ? "pointer-events-none absolute inset-0" : "relative",
                 )}
               >
-                <CardHeader>
-                  <CardTitle>{t("login.cardTitle")}</CardTitle>
-                  <CardDescription>{t("login.subtitle")}</CardDescription>
+                <CardHeader className="border-b border-border px-6 py-4 [.border-b]:pb-4">
+                  <CardTitle className="text-center text-base leading-[100%]">{t("common.login")}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="py-5">
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -180,16 +189,24 @@ export default function Login({ localServer }: { localServer: string }) {
                           id="username"
                           type="text"
                           value={username}
-                          onChange={(e) => setUsername(e.target.value)}
+                          aria-invalid={loginError ? true : undefined}
+                          onChange={(e) => {
+                            setUsername(e.target.value);
+                            setLoginError("");
+                          }}
                         />
+                        {loginError && <FieldError>{loginError}</FieldError>}
                       </Field>
                       <Field>
                         <FieldLabel htmlFor="password">{t("common.password")}</FieldLabel>
-                        <Input
+                        <PasswordInput
                           id="password"
-                          type="password"
+                          autoComplete="current-password"
                           value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            setLoginError("");
+                          }}
                         />
                       </Field>
                       <Field>
@@ -213,15 +230,14 @@ export default function Login({ localServer }: { localServer: string }) {
 
               <Card
                 className={cn(
-                  "backface-hidden transform-[rotateY(180deg)]",
+                  "gap-0 py-0 backface-hidden transform-[rotateY(180deg)]",
                   mustChangePassword ? "relative" : "pointer-events-none absolute inset-0",
                 )}
               >
-                <CardHeader>
-                  <CardTitle>{t("login.firstLoginTitle")}</CardTitle>
-                  <CardDescription>{t("login.firstLoginSubtitle")}</CardDescription>
+                <CardHeader className="border-b border-border px-6 py-4 [.border-b]:pb-4">
+                  <CardTitle className="text-center text-base leading-[100%]">{t("login.firstLoginTitle")}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="py-5">
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -231,9 +247,8 @@ export default function Login({ localServer }: { localServer: string }) {
                     <FieldGroup>
                       <Field>
                         <FieldLabel htmlFor="new-password">{t("login.newPassword")}</FieldLabel>
-                        <Input
+                        <PasswordInput
                           id="new-password"
-                          type="password"
                           autoComplete="new-password"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
@@ -241,9 +256,8 @@ export default function Login({ localServer }: { localServer: string }) {
                       </Field>
                       <Field>
                         <FieldLabel htmlFor="confirm-password">{t("login.confirmPassword")}</FieldLabel>
-                        <Input
+                        <PasswordInput
                           id="confirm-password"
-                          type="password"
                           autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
@@ -262,6 +276,29 @@ export default function Login({ localServer }: { localServer: string }) {
       </div>
     </>
   )
+}
+
+function PasswordInput({ className, ...props }: ComponentProps<typeof Input>) {
+  const { t } = useTranslation();
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="relative">
+      <Input
+        {...props}
+        type={visible ? "text" : "password"}
+        className={cn("pr-10", className)}
+      />
+      <button
+        type="button"
+        aria-label={visible ? t("login.hidePassword") : t("login.showPassword")}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
 }
 
 function GitHubButton({ localServer, endpoint }: { localServer: string, endpoint: string }) {
