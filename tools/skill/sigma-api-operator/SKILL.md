@@ -201,13 +201,15 @@ The resources below are **not** implemented in `sigma-cli`, so call them over
 HTTP. Always confirm the exact path, method, and schema in `swagger.yaml` before
 executing an example.
 
-Garbage collection rules are namespace scoped. Read the current rule:
+Garbage collection rules are namespace scoped. List the configured rules
+(each item includes its latest run, and `items` is empty when nothing is
+configured):
 
 ```bash
 curl --fail-with-body --silent --show-error \
   --user "${SIGMA_USERNAME}:${SIGMA_PASSWORD}" \
   --header "Accept: application/json" \
-  "${SIGMA_SERVER}/api/v1/daemons/gc-artifact/${NAMESPACE_ID}/"
+  "${SIGMA_SERVER}/api/v1/daemons/?namespace_id=${NAMESPACE_ID}"
 ```
 
 Update the rule, then start a run:

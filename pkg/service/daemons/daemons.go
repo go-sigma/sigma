@@ -41,81 +41,54 @@ import (
 
 // Service encapsulates daemon GC runner related business logic
 type Service interface {
+	// --- GcRules ---
+
+	// ListGcRules lists the GC rules configured for a namespace, or the global rules when namespaceID is empty
+	ListGcRules(ctx context.Context, namespaceID string) ([]*GcRuleWithLatestRunner, error)
+
 	// --- GcArtifact ---
 
 	// UpdateGcArtifactRule updates or creates the GC artifact rule and emits a webhook when updating
 	UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArtifactRuleRequest) error
-	// GetGcArtifactRule gets the GC artifact rule by namespace ID
-	GetGcArtifactRule(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRule, error)
-	// GetGcArtifactLatestRunner gets the latest GC artifact runner by namespace ID
-	GetGcArtifactLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRunner, error)
 	// CreateGcArtifactRunner creates a GC artifact runner and queues the GC task and webhook event
 	CreateGcArtifactRunner(ctx context.Context, req api.CreateGcArtifactRunnerRequest) error
 	// ListGcArtifactRunners lists GC artifact runners by namespace ID
 	ListGcArtifactRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRunner, int64, error)
-	// GetGcArtifactRunner gets a GC artifact runner by namespace ID and runner ID
-	GetGcArtifactRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcArtifactRunner, error)
 	// ListGcArtifactRecords lists GC artifact records by runner ID
 	ListGcArtifactRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error)
-	// GetGcArtifactRecord gets a GC artifact record by namespace ID, runner ID and record ID
-	GetGcArtifactRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcArtifactRecord, error)
 
 	// --- GcRepository ---
 
 	// UpdateGcRepositoryRule updates or creates the GC repository rule and emits a webhook when updating
 	UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRepositoryRuleRequest) error
-	// GetGcRepositoryRule gets the GC repository rule by namespace ID
-	GetGcRepositoryRule(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRule, error)
-	// GetGcRepositoryLatestRunner gets the latest GC repository runner by namespace ID
-	GetGcRepositoryLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRunner, error)
 	// CreateGcRepositoryRunner creates a GC repository runner and queues the GC task and webhook event
 	CreateGcRepositoryRunner(ctx context.Context, req api.CreateGcRepositoryRunnerRequest) error
 	// ListGcRepositoryRunners lists GC repository runners by namespace ID
 	ListGcRepositoryRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRunner, int64, error)
-	// GetGcRepositoryRunner gets a GC repository runner by namespace ID and runner ID
-	GetGcRepositoryRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcRepositoryRunner, error)
 	// ListGcRepositoryRecords lists GC repository records by runner ID
 	ListGcRepositoryRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error)
-	// GetGcRepositoryRecord gets a GC repository record by namespace ID, runner ID and record ID
-	GetGcRepositoryRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcRepositoryRecord, error)
 
 	// --- GcTag ---
 
 	// UpdateGcTagRule updates or creates the GC tag rule and emits a webhook when updating
 	UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRequest) error
-	// GetGcTagRule gets the GC tag rule by namespace ID
-	GetGcTagRule(ctx context.Context, namespaceID string) (*models.DaemonGcTagRule, error)
-	// GetGcTagLatestRunner gets the latest GC tag runner by namespace ID
-	GetGcTagLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcTagRunner, error)
 	// CreateGcTagRunner creates a GC tag runner and queues the GC task and webhook event
 	CreateGcTagRunner(ctx context.Context, req api.CreateGcTagRunnerRequest) error
 	// ListGcTagRunners lists GC tag runners by namespace ID
 	ListGcTagRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRunner, int64, error)
-	// GetGcTagRunner gets a GC tag runner by namespace ID and runner ID
-	GetGcTagRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcTagRunner, error)
 	// ListGcTagRecords lists GC tag records by runner ID
 	ListGcTagRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error)
-	// GetGcTagRecord gets a GC tag record by namespace ID, runner ID and record ID
-	GetGcTagRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcTagRecord, error)
 
 	// --- GcBlob ---
 
 	// UpdateGcBlobRule updates or creates the global GC blob rule and emits a webhook when updating
 	UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRuleRequest) error
-	// GetGcBlobRule gets the global GC blob rule
-	GetGcBlobRule(ctx context.Context) (*models.DaemonGcBlobRule, error)
-	// GetGcBlobLatestRunner gets the latest global GC blob runner after validating namespace scope
-	GetGcBlobLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcBlobRunner, error)
 	// CreateGcBlobRunner creates a global GC blob runner and queues the GC task and webhook event
 	CreateGcBlobRunner(ctx context.Context, userID string, req api.CreateGcBlobRunnerRequest) error
 	// ListGcBlobRunners lists global GC blob runners
 	ListGcBlobRunners(ctx context.Context, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRunner, int64, error)
-	// GetGcBlobRunner gets a global GC blob runner by runner ID
-	GetGcBlobRunner(ctx context.Context, runnerID string) (*models.DaemonGcBlobRunner, error)
 	// ListGcBlobRecords lists global GC blob records by runner ID
 	ListGcBlobRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRecord, int64, error)
-	// GetGcBlobRecord gets a global GC blob record by runner ID and record ID
-	GetGcBlobRecord(ctx context.Context, runnerID, recordID string) (*models.DaemonGcBlobRecord, error)
 }
 
 type service struct {
@@ -127,6 +100,38 @@ type service struct {
 
 func NewService(params service) Service {
 	return &params
+}
+
+// GcRuleWithLatestRunner pairs a GC rule with its most recent run.
+type GcRuleWithLatestRunner struct {
+	Rule   *models.DaemonGcRule
+	Latest *models.DaemonGcRunner
+}
+
+// ListGcRules lists the GC rules configured for a namespace, or the global rules when namespaceID is empty
+func (s *service) ListGcRules(ctx context.Context, namespaceID string) ([]*GcRuleWithLatestRunner, error) {
+	var nsID *string
+	if namespaceID != "" {
+		nsID = &namespaceID
+	}
+	ruleObjs, err := s.RepoDaemon.ListGcRules(ctx, nsID)
+	if err != nil {
+		slog.Error("list gc rules failed", "err", err, "namespaceID", namespaceID)
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc rules failed: %v", err))
+	}
+	result := make([]*GcRuleWithLatestRunner, 0, len(ruleObjs))
+	for _, ruleObj := range ruleObjs {
+		runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
+		if err != nil {
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				slog.Error("get gc latest runner failed", "err", err, "ruleID", ruleObj.ID)
+				return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc latest runner failed: %v", err))
+			}
+			runnerObj = nil
+		}
+		result = append(result, &GcRuleWithLatestRunner{Rule: ruleObj, Latest: runnerObj})
+	}
+	return result, nil
 }
 
 // parseCronNextTrigger parses the cron rule and returns the next trigger timestamp in milliseconds
@@ -204,51 +209,6 @@ func (s *service) UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArti
 	})
 }
 
-// GetGcArtifactRule gets the GC artifact rule by namespace ID
-func (s *service) GetGcArtifactRule(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRule, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcArtifact, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact rule not found: %v", err))
-		}
-		slog.Error("get gc artifact rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact rule failed: %v", err))
-	}
-	return ruleObj, nil
-}
-
-// GetGcArtifactLatestRunner gets the latest GC artifact runner by namespace ID
-func (s *service) GetGcArtifactLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcArtifactRunner, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcArtifact, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact rule not found: %v", err))
-		}
-		slog.Error("get gc artifact rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact rule failed: %v", err))
-	}
-	runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact runner not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact runner not found: %v", err))
-		}
-		slog.Error("get gc artifact runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact runner failed: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // CreateGcArtifactRunner creates a GC artifact runner and queues the GC task and webhook event
 func (s *service) CreateGcArtifactRunner(ctx context.Context, req api.CreateGcArtifactRunnerRequest) error {
 	var namespaceID *string
@@ -318,24 +278,6 @@ func (s *service) ListGcArtifactRunners(ctx context.Context, namespaceID string,
 	return runnerObjs, total, nil
 }
 
-// GetGcArtifactRunner gets a GC artifact runner by namespace ID and runner ID
-func (s *service) GetGcArtifactRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcArtifactRunner, error) {
-	runnerObj, err := s.RepoDaemon.GetGcRunner(ctx, runnerID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact runner not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact runner not found: %v", err))
-		}
-		slog.Error("get gc artifact runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact runner failed: %v", err))
-	}
-	if ptr.To(runnerObj.Rule.NamespaceID) != namespaceID {
-		slog.Error("get gc artifact runner not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact runner not found: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // ListGcArtifactRecords lists GC artifact records by runner ID
 func (s *service) ListGcArtifactRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error) {
 	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
@@ -344,37 +286,6 @@ func (s *service) ListGcArtifactRecords(ctx context.Context, runnerID string, pa
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc artifact records failed: %v", err))
 	}
 	return recordObjs, total, nil
-}
-
-// GetGcArtifactRecord gets a GC artifact record by namespace ID, runner ID and record ID
-func (s *service) GetGcArtifactRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcArtifactRecord, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcArtifact, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact rule not found", "err", err, "namespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact rule not found: %v", err))
-		}
-		slog.Error("get gc artifact rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact rule failed: %v", err))
-	}
-	recordObj, err := s.RepoDaemon.GetGcRecord(ctx, recordID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc artifact record not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact record not found: %v", err))
-		}
-		slog.Error("get gc artifact record failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact record failed: %v", err))
-	}
-	if recordObj.Runner.ID != runnerID || recordObj.Runner.Rule.ID != ruleObj.ID {
-		slog.Error("get gc artifact record not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc artifact record not found: %v", err))
-	}
-	return recordObj, nil
 }
 
 // ===================== GcRepository =====================
@@ -440,51 +351,6 @@ func (s *service) UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRe
 		}
 		return nil
 	})
-}
-
-// GetGcRepositoryRule gets the GC repository rule by namespace ID
-func (s *service) GetGcRepositoryRule(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRule, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcRepository, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository rule not found: %v", err))
-		}
-		slog.Error("get gc repository rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository rule failed: %v", err))
-	}
-	return ruleObj, nil
-}
-
-// GetGcRepositoryLatestRunner gets the latest GC repository runner by namespace ID
-func (s *service) GetGcRepositoryLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcRepositoryRunner, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcRepository, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository rule not found: %v", err))
-		}
-		slog.Error("get gc repository rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository rule failed: %v", err))
-	}
-	runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository rule not found: %v", err))
-		}
-		slog.Error("get gc repository rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository rule failed: %v", err))
-	}
-	return runnerObj, nil
 }
 
 // CreateGcRepositoryRunner creates a GC repository runner and queues the GC task and webhook event
@@ -556,24 +422,6 @@ func (s *service) ListGcRepositoryRunners(ctx context.Context, namespaceID strin
 	return runnerObjs, total, nil
 }
 
-// GetGcRepositoryRunner gets a GC repository runner by namespace ID and runner ID
-func (s *service) GetGcRepositoryRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcRepositoryRunner, error) {
-	runnerObj, err := s.RepoDaemon.GetGcRunner(ctx, runnerID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository runner not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository runner not found: %v", err))
-		}
-		slog.Error("get gc repository runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository runner failed: %v", err))
-	}
-	if ptr.To(runnerObj.Rule.NamespaceID) != namespaceID {
-		slog.Error("get gc repository runner not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository runner not found: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // ListGcRepositoryRecords lists GC repository records by runner ID
 func (s *service) ListGcRepositoryRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error) {
 	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
@@ -582,37 +430,6 @@ func (s *service) ListGcRepositoryRecords(ctx context.Context, runnerID string, 
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc repository records failed: %v", err))
 	}
 	return recordObjs, total, nil
-}
-
-// GetGcRepositoryRecord gets a GC repository record by namespace ID, runner ID and record ID
-func (s *service) GetGcRepositoryRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcRepositoryRecord, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcRepository, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository rule not found", "err", err, "namespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository rule not found: %v", err))
-		}
-		slog.Error("get gc repository rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository rule failed: %v", err))
-	}
-	recordObj, err := s.RepoDaemon.GetGcRecord(ctx, recordID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc repository record not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository record not found: %v", err))
-		}
-		slog.Error("get gc repository record failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository record failed: %v", err))
-	}
-	if recordObj.Runner.ID != runnerID || recordObj.Runner.Rule.ID != ruleObj.ID {
-		slog.Error("get gc repository record not found", "err", err, "namespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc repository record not found: %v", err))
-	}
-	return recordObj, nil
 }
 
 // ===================== GcTag =====================
@@ -688,51 +505,6 @@ func (s *service) UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRe
 	})
 }
 
-// GetGcTagRule gets the GC tag rule by namespace ID
-func (s *service) GetGcTagRule(ctx context.Context, namespaceID string) (*models.DaemonGcTagRule, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcTag, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag rule not found: %v", err))
-		}
-		slog.Error("get gc tag rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag rule failed: %v", err))
-	}
-	return ruleObj, nil
-}
-
-// GetGcTagLatestRunner gets the latest GC tag runner by namespace ID
-func (s *service) GetGcTagLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcTagRunner, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcTag, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag rule not found: %v", err))
-		}
-		slog.Error("get gc tag rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag rule failed: %v", err))
-	}
-	runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag rule not found: %v", err))
-		}
-		slog.Error("get gc tag rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag rule failed: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // CreateGcTagRunner creates a GC tag runner and queues the GC task and webhook event
 func (s *service) CreateGcTagRunner(ctx context.Context, req api.CreateGcTagRunnerRequest) error {
 	var namespaceID *string
@@ -802,24 +574,6 @@ func (s *service) ListGcTagRunners(ctx context.Context, namespaceID string, pagi
 	return runnerObjs, total, nil
 }
 
-// GetGcTagRunner gets a GC tag runner by namespace ID and runner ID
-func (s *service) GetGcTagRunner(ctx context.Context, namespaceID, runnerID string) (*models.DaemonGcTagRunner, error) {
-	runnerObj, err := s.RepoDaemon.GetGcRunner(ctx, runnerID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag runner not found", "err", err, "NamespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag runner not found: %v", err))
-		}
-		slog.Error("get gc tag runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag runner failed: %v", err))
-	}
-	if ptr.To(runnerObj.Rule.NamespaceID) != namespaceID {
-		slog.Error("get gc tag runner not found", "err", err, "NamespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag runner not found: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // ListGcTagRecords lists GC tag records by runner ID
 func (s *service) ListGcTagRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error) {
 	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
@@ -830,44 +584,19 @@ func (s *service) ListGcTagRecords(ctx context.Context, runnerID string, paginat
 	return recordObjs, total, nil
 }
 
-// GetGcTagRecord gets a GC tag record by namespace ID, runner ID and record ID
-func (s *service) GetGcTagRecord(ctx context.Context, namespaceID, runnerID, recordID string) (*models.DaemonGcTagRecord, error) {
-	var nsID *string
-	if namespaceID != "" {
-		nsID = &namespaceID
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcTag, nsID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag rule not found", "err", err, "NamespaceID", namespaceID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag rule not found: %v", err))
-		}
-		slog.Error("get gc tag rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag rule failed: %v", err))
-	}
-	recordObj, err := s.RepoDaemon.GetGcRecord(ctx, recordID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag record not found", "err", err, "NamespaceID", namespaceID, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag record not found: %v", err))
-		}
-		slog.Error("get gc tag record failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag record failed: %v", err))
-	}
-	if recordObj.Runner.ID != runnerID || recordObj.Runner.Rule.ID != ruleObj.ID {
-		slog.Error("get gc tag record not found", "err", err, "NamespaceID", namespaceID, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag record not found: %v", err))
-	}
-	return recordObj, nil
-}
-
 // ===================== GcBlob =====================
+
+// isGlobalNamespace reports whether the namespace id refers to the global scope. The web UI
+// passes "0" for global daemon tasks, while API callers may simply omit the namespace.
+func isGlobalNamespace(namespaceID string) bool {
+	return namespaceID == "" || namespaceID == "0"
+}
 
 // UpdateGcBlobRule updates or creates the global GC blob rule and emits a webhook when updating
 func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRuleRequest) error {
-	if req.NamespaceID != "" {
-		slog.Error("namespaceID should always be 0 in action UpdateGcBlobRule")
-		return errcode.HTTPErrCodeUnauthorized.Detail("NamespaceID should always be 0 in action UpdateGcBlobRule")
+	if !isGlobalNamespace(req.NamespaceID) {
+		slog.Error("namespaceID should always be 0 or empty in action UpdateGcBlobRule", "namespaceID", req.NamespaceID)
+		return errcode.HTTPErrCodeUnauthorized.Detail("NamespaceID should always be 0 or empty in action UpdateGcBlobRule")
 	}
 	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcBlob, nil)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -922,47 +651,6 @@ func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRule
 		}
 		return nil
 	})
-}
-
-// GetGcBlobRule gets the global GC blob rule
-func (s *service) GetGcBlobRule(ctx context.Context) (*models.DaemonGcBlobRule, error) {
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcBlob, nil)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc blob rule not found", "err", err)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob rule not found: %v", err))
-		}
-		slog.Error("get gc blob rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob rule failed: %v", err))
-	}
-	return ruleObj, nil
-}
-
-// GetGcBlobLatestRunner gets the latest global GC blob runner after validating namespace scope
-func (s *service) GetGcBlobLatestRunner(ctx context.Context, namespaceID string) (*models.DaemonGcBlobRunner, error) {
-	if namespaceID != "" {
-		slog.Error("namespaceID should always be 0 in action GetGcBlobLatestRunner")
-		return nil, errcode.HTTPErrCodeUnauthorized.Detail("NamespaceID should always be 0 in action GetGcBlobLatestRunner")
-	}
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcBlob, nil)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc blob rule not found", "err", err)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob rule not found: %v", err))
-		}
-		slog.Error("get gc blob rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob rule failed: %v", err))
-	}
-	runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc blob latest runner not found", "err", err)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob latest runner not found: %v", err))
-		}
-		slog.Error("get gc blob latest runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob latest runner failed: %v", err))
-	}
-	return runnerObj, nil
 }
 
 // CreateGcBlobRunner creates a global GC blob runner and queues the GC task and webhook event
@@ -1027,20 +715,6 @@ func (s *service) ListGcBlobRunners(ctx context.Context, pagination api.Paginati
 	return runnerObjs, total, nil
 }
 
-// GetGcBlobRunner gets a global GC blob runner by runner ID
-func (s *service) GetGcBlobRunner(ctx context.Context, runnerID string) (*models.DaemonGcBlobRunner, error) {
-	runnerObj, err := s.RepoDaemon.GetGcRunner(ctx, runnerID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc tag runner not found", "err", err, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc tag runner not found: %v", err))
-		}
-		slog.Error("get gc tag runner failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag runner failed: %v", err))
-	}
-	return runnerObj, nil
-}
-
 // ListGcBlobRecords lists global GC blob records by runner ID
 func (s *service) ListGcBlobRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRecord, int64, error) {
 	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
@@ -1049,31 +723,4 @@ func (s *service) ListGcBlobRecords(ctx context.Context, runnerID string, pagina
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc blob records failed: %v", err))
 	}
 	return recordObjs, total, nil
-}
-
-// GetGcBlobRecord gets a global GC blob record by runner ID and record ID
-func (s *service) GetGcBlobRecord(ctx context.Context, runnerID, recordID string) (*models.DaemonGcBlobRecord, error) {
-	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, enums.DaemonGcBlob, nil)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc blob rule not found", "err", err)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob rule not found: %v", err))
-		}
-		slog.Error("get gc blob rule failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob rule failed: %v", err))
-	}
-	recordObj, err := s.RepoDaemon.GetGcRecord(ctx, recordID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("get gc blob record not found", "err", err, "runnerID", runnerID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob record not found: %v", err))
-		}
-		slog.Error("get gc blob record failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob record failed: %v", err))
-	}
-	if recordObj.Runner.ID != runnerID || recordObj.Runner.Rule.ID != ruleObj.ID {
-		slog.Error("get gc blob record not found", "err", err, "runnerID", runnerID)
-		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc blob record not found: %v", err))
-	}
-	return recordObj, nil
 }

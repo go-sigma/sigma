@@ -92,27 +92,6 @@ type UpdateGcArtifactRuleRequest struct {
 	CronRule     *string `json:"cron_rule,omitempty" validate:"omitempty,is_valid_cron_rule" example:"0 0 * * 6"`
 }
 
-// GetGcArtifactRuleRequest is the request for getting artifact GC rules.
-type GetGcArtifactRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-}
-
-// GetGcArtifactRuleResponse is the response containing artifact GC rules.
-type GetGcArtifactRuleResponse struct {
-	IsRunning       bool    `json:"is_running" example:"true"`
-	RetentionDay    int     `json:"retention_day" example:"7"`
-	CronEnabled     bool    `json:"cron_enabled" example:"true"`
-	CronRule        *string `json:"cron_rule,omitempty" example:"0 0 * * 6"`
-	CronNextTrigger *string `json:"cron_next_trigger,omitempty" example:"2021-01-01 00:00:00"`
-	CreatedAt       string  `json:"created_at" example:"2006-01-02 15:04:05"`
-	UpdatedAt       string  `json:"updated_at" example:"2006-01-02 15:04:05"`
-}
-
-// GetGcArtifactLatestRunnerRequest is the request for getting the latest artifact GC runner.
-type GetGcArtifactLatestRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-}
-
 // GcArtifactRunnerItem represents an artifact GC runner execution.
 type GcArtifactRunnerItem struct {
 	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -141,12 +120,6 @@ type ListGcArtifactRunnersRequest struct {
 	Sortable
 }
 
-// GetGcArtifactRunnerRequest is the request for getting an artifact GC runner.
-type GetGcArtifactRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-}
-
 // ListGcArtifactRecordsRequest is the request for listing artifact GC records.
 type ListGcArtifactRecordsRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
@@ -166,13 +139,6 @@ type GcArtifactRecordItem struct {
 	UpdatedAt string               `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
 
-// GetGcArtifactRecordRequest is the request for getting an artifact GC record.
-type GetGcArtifactRecordRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-	RecordID    string `json:"record_id" param:"record_id" validate:"required"`
-}
-
 // UpdateGcBlobRuleRequest is the request for updating blob GC rules.
 type UpdateGcBlobRuleRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -180,26 +146,6 @@ type UpdateGcBlobRuleRequest struct {
 	RetentionDay int     `json:"retention_day" validate:"gte=0,lte=180" example:"7" minimum:"0" maximum:"180"`
 	CronEnabled  bool    `json:"cron_enabled" example:"true"`
 	CronRule     *string `json:"cron_rule,omitempty" validate:"omitempty,is_valid_cron_rule" example:"0 0 * * 6"`
-}
-
-// GetGcBlobRuleRequest is the request for getting blob GC rules.
-type GetGcBlobRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-}
-
-// GetGcBlobRuleResponse is the response containing blob GC rules.
-type GetGcBlobRuleResponse struct {
-	RetentionDay    int     `json:"retention_day" example:"7"`
-	CronEnabled     bool    `json:"cron_enabled" example:"true"`
-	CronRule        *string `json:"cron_rule,omitempty" example:"0 0 * * 6"`
-	CronNextTrigger *string `json:"cron_next_trigger,omitempty" example:"2021-01-01 00:00:00"`
-	CreatedAt       string  `json:"created_at" example:"2006-01-02 15:04:05"`
-	UpdatedAt       string  `json:"updated_at" example:"2006-01-02 15:04:05"`
-}
-
-// GetGcBlobLatestRunnerRequest is the request for getting the latest blob GC runner.
-type GetGcBlobLatestRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
 }
 
 // GcBlobRunnerItem represents a blob GC runner execution.
@@ -230,12 +176,6 @@ type ListGcBlobRunnersRequest struct {
 	Sortable
 }
 
-// GetGcBlobRunnerRequest is the request for getting a blob GC runner.
-type GetGcBlobRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-}
-
 // ListGcBlobRecordsRequest is the request for listing blob GC records.
 type ListGcBlobRecordsRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
@@ -255,13 +195,6 @@ type GcBlobRecordItem struct {
 	UpdatedAt string               `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
 
-// GetGcBlobRecordRequest is the request for getting a blob GC record.
-type GetGcBlobRecordRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-	RecordID    string `json:"record_id" param:"record_id" validate:"required"`
-}
-
 // UpdateGcRepositoryRuleRequest is the request for updating repository GC rules.
 type UpdateGcRepositoryRuleRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -269,26 +202,6 @@ type UpdateGcRepositoryRuleRequest struct {
 	RetentionDay int     `json:"retention_day" validate:"gte=0,lte=180" example:"7" minimum:"0" maximum:"180"`
 	CronEnabled  *bool   `json:"cron_enabled,omitempty" example:"true"`
 	CronRule     *string `json:"cron_rule,omitempty" validate:"omitempty,is_valid_cron_rule" example:"0 0 * * 6"`
-}
-
-// GetGcRepositoryRuleRequest is the request for getting repository GC rules.
-type GetGcRepositoryRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-}
-
-// GetGcRepositoryRuleResponse is the response containing repository GC rules.
-type GetGcRepositoryRuleResponse struct {
-	RetentionDay    int     `json:"retention_day" example:"7"`
-	CronEnabled     bool    `json:"cron_enabled" example:"true"`
-	CronRule        *string `json:"cron_rule,omitempty" example:"0 0 * * 6"`
-	CronNextTrigger *string `json:"cron_next_trigger,omitempty" example:"2021-01-01 00:00:00"`
-	CreatedAt       string  `json:"created_at" example:"2006-01-02 15:04:05"`
-	UpdatedAt       string  `json:"updated_at" example:"2006-01-02 15:04:05"`
-}
-
-// GetGcRepositoryLatestRunnerRequest is the request for getting the latest repository GC runner.
-type GetGcRepositoryLatestRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
 }
 
 // GcRepositoryRunnerItem represents a repository GC runner execution.
@@ -319,12 +232,6 @@ type ListGcRepositoryRunnersRequest struct {
 	Sortable
 }
 
-// GetGcRepositoryRunnerRequest is the request for getting a repository GC runner.
-type GetGcRepositoryRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-}
-
 // ListGcRepositoryRecordsRequest is the request for listing repository GC records.
 type ListGcRepositoryRecordsRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
@@ -344,13 +251,6 @@ type GcRepositoryRecordItem struct {
 	UpdatedAt  string               `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
 
-// GetGcRepositoryRecordRequest is the request for getting a repository GC record.
-type GetGcRepositoryRecordRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-	RecordID    string `json:"record_id" param:"record_id" validate:"required"`
-}
-
 // UpdateGcTagRuleRequest is the request for updating tag GC rules.
 type UpdateGcTagRuleRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -360,28 +260,6 @@ type UpdateGcTagRuleRequest struct {
 	RetentionRuleType   enums.RetentionRuleType `json:"retention_rule_type" validate:"is_valid_retention_rule_type" example:"Day"`
 	RetentionRuleAmount int64                   `json:"retention_rule_amount" validate:"number,gte=1,lte=180" example:"30"  minimum:"1" maximum:"180"`
 	RetentionPattern    *string                 `json:"retention_pattern,omitempty" validate:"omitempty,is_valid_retention_pattern" example:"v*,1.*"`
-}
-
-// GetGcTagRuleRequest is the request for getting tag GC rules.
-type GetGcTagRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-}
-
-// GetGcTagRuleResponse is the response containing tag GC rules.
-type GetGcTagRuleResponse struct {
-	CronEnabled         bool                    `json:"cron_enabled" example:"true"`
-	CronRule            *string                 `json:"cron_rule,omitempty" example:"0 0 * * 6"`
-	CronNextTrigger     *string                 `json:"cron_next_trigger,omitempty" example:"2021-01-01 00:00:00"`
-	RetentionRuleType   enums.RetentionRuleType `json:"retention_rule_type,omitempty" example:"Day"`
-	RetentionRuleAmount int64                   `json:"retention_rule_amount,omitempty"  example:"30"`
-	RetentionPattern    *string                 `json:"retention_pattern,omitempty" example:"v*,1.*"`
-	CreatedAt           string                  `json:"created_at" example:"2006-01-02 15:04:05"`
-	UpdatedAt           string                  `json:"updated_at" example:"2006-01-02 15:04:05"`
-}
-
-// GetGcTagLatestRunnerRequest is the request for getting the latest tag GC runner.
-type GetGcTagLatestRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
 }
 
 // GcTagRunnerItem represents a tag GC runner execution.
@@ -412,10 +290,41 @@ type ListGcTagRunnersRequest struct {
 	Sortable
 }
 
-// GetGcTagRunnerRequest is the request for getting a tag GC runner.
-type GetGcTagRunnerRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
+// ListGcRulesRequest is the request for listing daemon GC rules.
+type ListGcRulesRequest struct {
+	NamespaceID string `json:"namespace_id" query:"namespace_id" validate:""`
+}
+
+// DaemonGcLatestRunner is the most recent run of a daemon GC rule.
+type DaemonGcLatestRunner struct {
+	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Status       enums.TaskCommonStatus `json:"status" example:"Success"`
+	StartedAt    *string                `json:"started_at,omitempty" example:"2006-01-02 15:04:05"`
+	EndedAt      *string                `json:"ended_at,omitempty" example:"2006-01-02 15:04:05"`
+	SuccessCount *int64                 `json:"success_count,omitempty" example:"10"`
+	FailedCount  *int64                 `json:"failed_count,omitempty" example:"1"`
+	CreatedAt    string                 `json:"created_at" example:"2006-01-02 15:04:05"`
+}
+
+// DaemonGcRuleItem is one configured daemon GC rule.
+type DaemonGcRuleItem struct {
+	Type                enums.Daemon            `json:"type" example:"GcRepository"`
+	IsRunning           bool                    `json:"is_running" example:"false"`
+	RetentionDay        int                     `json:"retention_day" example:"7"`
+	CronEnabled         bool                    `json:"cron_enabled" example:"true"`
+	CronRule            *string                 `json:"cron_rule,omitempty" example:"0 0 * * 6"`
+	CronNextTrigger     *string                 `json:"cron_next_trigger,omitempty" example:"2021-01-01 00:00:00"`
+	RetentionRuleType   enums.RetentionRuleType `json:"retention_rule_type,omitempty" example:"Day"`
+	RetentionRuleAmount int64                   `json:"retention_rule_amount,omitempty" example:"30"`
+	RetentionPattern    *string                 `json:"retention_pattern,omitempty" example:"v*,1.*"`
+	LatestRunner        *DaemonGcLatestRunner   `json:"latest_runner,omitempty"`
+	CreatedAt           string                  `json:"created_at" example:"2006-01-02 15:04:05"`
+	UpdatedAt           string                  `json:"updated_at" example:"2006-01-02 15:04:05"`
+}
+
+// ListGcRulesResponse is the response containing daemon GC rules.
+type ListGcRulesResponse struct {
+	Items []DaemonGcRuleItem `json:"items"`
 }
 
 // ListGcTagRecordsRequest is the request for listing tag GC records.
@@ -435,11 +344,4 @@ type GcTagRecordItem struct {
 	Message   string               `json:"message" example:"log"`
 	CreatedAt string               `json:"created_at" example:"2006-01-02 15:04:05"`
 	UpdatedAt string               `json:"updated_at" example:"2006-01-02 15:04:05"`
-}
-
-// GetGcTagRecordRequest is the request for getting a tag GC record.
-type GetGcTagRecordRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:""`
-	RunnerID    string `json:"runner_id" param:"runner_id" validate:"required"`
-	RecordID    string `json:"record_id" param:"record_id" validate:"required"`
 }

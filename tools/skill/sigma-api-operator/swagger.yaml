@@ -220,6 +220,24 @@ definitions:
           type: string
         type: array
     type: object
+  api.BuildSummary:
+    properties:
+      failed:
+        example: 11
+        type: integer
+      fastest:
+        example: 120
+        type: integer
+      slowest:
+        example: 389
+        type: integer
+      success:
+        example: 112
+        type: integer
+      success_rate:
+        example: 91.1
+        type: number
+    type: object
   api.BuilderItem:
     properties:
       buildkit_build_args:
@@ -590,6 +608,92 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
     type: object
+  api.DaemonGcLatestRunner:
+    properties:
+      created_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      ended_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      failed_count:
+        example: 1
+        type: integer
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      started_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/enums.TaskCommonStatus'
+        example: Success
+      success_count:
+        example: 10
+        type: integer
+    type: object
+  api.DaemonGcRuleItem:
+    properties:
+      created_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      cron_enabled:
+        example: true
+        type: boolean
+      cron_next_trigger:
+        example: "2021-01-01 00:00:00"
+        type: string
+      cron_rule:
+        example: 0 0 * * 6
+        type: string
+      is_running:
+        example: false
+        type: boolean
+      latest_runner:
+        $ref: '#/definitions/api.DaemonGcLatestRunner'
+      retention_day:
+        example: 7
+        type: integer
+      retention_pattern:
+        example: v*,1.*
+        type: string
+      retention_rule_amount:
+        example: 30
+        type: integer
+      retention_rule_type:
+        allOf:
+        - $ref: '#/definitions/enums.RetentionRuleType'
+        example: Day
+      type:
+        allOf:
+        - $ref: '#/definitions/enums.Daemon'
+        example: GcRepository
+      updated_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+    type: object
+  api.DailyActivity:
+    properties:
+      date:
+        type: string
+      pull_count:
+        type: integer
+      push_count:
+        type: integer
+    type: object
+  api.DailyBuildCount:
+    properties:
+      date:
+        example: "2026-11-03"
+        type: string
+      failed:
+        example: 1
+        type: integer
+      success:
+        example: 7
+        type: integer
+    type: object
   api.DailyCount:
     properties:
       date:
@@ -877,100 +981,6 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
     type: object
-  api.GetGcArtifactRuleResponse:
-    properties:
-      created_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      cron_enabled:
-        example: true
-        type: boolean
-      cron_next_trigger:
-        example: "2021-01-01 00:00:00"
-        type: string
-      cron_rule:
-        example: 0 0 * * 6
-        type: string
-      is_running:
-        example: true
-        type: boolean
-      retention_day:
-        example: 7
-        type: integer
-      updated_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-    type: object
-  api.GetGcBlobRuleResponse:
-    properties:
-      created_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      cron_enabled:
-        example: true
-        type: boolean
-      cron_next_trigger:
-        example: "2021-01-01 00:00:00"
-        type: string
-      cron_rule:
-        example: 0 0 * * 6
-        type: string
-      retention_day:
-        example: 7
-        type: integer
-      updated_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-    type: object
-  api.GetGcRepositoryRuleResponse:
-    properties:
-      created_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      cron_enabled:
-        example: true
-        type: boolean
-      cron_next_trigger:
-        example: "2021-01-01 00:00:00"
-        type: string
-      cron_rule:
-        example: 0 0 * * 6
-        type: string
-      retention_day:
-        example: 7
-        type: integer
-      updated_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-    type: object
-  api.GetGcTagRuleResponse:
-    properties:
-      created_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      cron_enabled:
-        example: true
-        type: boolean
-      cron_next_trigger:
-        example: "2021-01-01 00:00:00"
-        type: string
-      cron_rule:
-        example: 0 0 * * 6
-        type: string
-      retention_pattern:
-        example: v*,1.*
-        type: string
-      retention_rule_amount:
-        example: 30
-        type: integer
-      retention_rule_type:
-        allOf:
-        - $ref: '#/definitions/enums.RetentionRuleType'
-        example: Day
-      updated_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-    type: object
   api.GetSystemConfigDaemon:
     properties:
       builder:
@@ -1020,6 +1030,8 @@ definitions:
         type: string
       id:
         type: string
+      password_change_required:
+        type: boolean
       role:
         $ref: '#/definitions/enums.UserRole'
       username:
@@ -1056,11 +1068,34 @@ definitions:
         - $ref: '#/definitions/enums.Provider'
         example: github
     type: object
+  api.ListDailyActivityResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.DailyActivity'
+        type: array
+    type: object
+  api.ListDailyBuildResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.DailyBuildCount'
+        type: array
+      summary:
+        $ref: '#/definitions/api.BuildSummary'
+    type: object
   api.ListDailyCountResponse:
     properties:
       items:
         items:
           $ref: '#/definitions/api.DailyCount'
+        type: array
+    type: object
+  api.ListGcRulesResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.DaemonGcRuleItem'
         type: array
     type: object
   api.ListNamespaceHourlyMetricResponse:
@@ -1172,6 +1207,88 @@ definitions:
         example: "1234567890"
         type: string
     type: object
+  api.OverviewActivity:
+    properties:
+      pull:
+        example: 7874
+        type: integer
+      pull_delta:
+        example: -3.1
+        type: number
+      push:
+        example: 166
+        type: integer
+      push_delta:
+        example: 12.4
+        type: number
+    type: object
+  api.OverviewCounts:
+    properties:
+      namespaces:
+        example: 10
+        type: integer
+      repositories:
+        example: 32
+        type: integer
+      tags:
+        example: 177
+        type: integer
+    type: object
+  api.OverviewNamespace:
+    properties:
+      id:
+        type: string
+      name:
+        example: library
+        type: string
+      repositories:
+        example: 8
+        type: integer
+      size:
+        example: 5430000000
+        type: integer
+      size_limit:
+        example: 21474836480
+        type: integer
+      tags:
+        example: 96
+        type: integer
+      visibility:
+        example: public
+        type: string
+    type: object
+  api.OverviewResponse:
+    properties:
+      activity:
+        $ref: '#/definitions/api.OverviewActivity'
+      counts:
+        $ref: '#/definitions/api.OverviewCounts'
+      namespaces:
+        items:
+          $ref: '#/definitions/api.OverviewNamespace'
+        type: array
+      scope:
+        $ref: '#/definitions/api.OverviewScope'
+      storage:
+        $ref: '#/definitions/api.OverviewStorage'
+    type: object
+  api.OverviewScope:
+    enum:
+    - global
+    - self
+    type: string
+    x-enum-varnames:
+    - OverviewScopeGlobal
+    - OverviewScopeSelf
+  api.OverviewStorage:
+    properties:
+      capacity:
+        example: 109951162777600
+        type: integer
+      used:
+        example: 12884901888
+        type: integer
+    type: object
   api.PostNamespaceRequest:
     properties:
       description:
@@ -1255,6 +1372,11 @@ definitions:
         type: string
       id:
         type: string
+      password_change_required:
+        description: |-
+          PasswordChangeRequired is set when the account still uses an auto-generated password and
+          the login page should ask for a new one before entering the app.
+        type: boolean
       refresh_token:
         type: string
       token:
@@ -2073,6 +2195,34 @@ definitions:
     - BuilderSourceDockerfile
     - BuilderSourceCodeRepository
     - BuilderSourceSelfCodeRepository
+  enums.Daemon:
+    enum:
+    - Vulnerability
+    - Sbom
+    - Gc
+    - GcRepository
+    - GcArtifact
+    - GcBlob
+    - GcTag
+    - Webhook
+    - Builder
+    - CodeRepository
+    - TagPushed
+    - ArtifactPushed
+    type: string
+    x-enum-varnames:
+    - DaemonVulnerability
+    - DaemonSbom
+    - DaemonGc
+    - DaemonGcRepository
+    - DaemonGcArtifact
+    - DaemonGcBlob
+    - DaemonGcTag
+    - DaemonWebhook
+    - DaemonBuilder
+    - DaemonCodeRepository
+    - DaemonTagPushed
+    - DaemonArtifactPushed
   enums.GcRecordStatus:
     enum:
     - Success
@@ -2297,6 +2447,94 @@ info:
   title: sigma
   version: 1.3.0
 paths:
+  /activity/daily:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - default: 365
+        description: Number of days to look back
+        in: query
+        maximum: 400
+        minimum: 1
+        name: days
+        type: integer
+      - description: 'Data scope: self for the current user, global for the whole
+          instance (administrators only)'
+        enum:
+        - self
+        - global
+        in: query
+        name: scope
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ListDailyActivityResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      security:
+      - BasicAuth: []
+      summary: Get daily push and pull counts
+      tags:
+      - Overview
+  /builds/daily:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - default: 30
+        description: Number of days to look back
+        in: query
+        maximum: 90
+        minimum: 1
+        name: days
+        type: integer
+      - description: 'Data scope: self for the current user, global for the whole
+          instance (administrators only)'
+        enum:
+        - self
+        - global
+        in: query
+        name: scope
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ListDailyBuildResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      security:
+      - BasicAuth: []
+      summary: Get daily build results
+      tags:
+      - Overview
   /coderepos/{provider}:
     get:
       consumes:
@@ -2717,15 +2955,14 @@ paths:
       summary: List code repository providers
       tags:
       - CodeRepository
-  /daemons/gc-artifact/{namespace_id}/:
+  /daemons/:
     get:
       consumes:
       - application/json
       parameters:
-      - description: Namespace id
-        in: path
+      - description: Namespace id, empty for the global daemons
+        in: query
         name: namespace_id
-        required: true
         type: string
       produces:
       - application/json
@@ -2733,13 +2970,13 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/api.GetGcArtifactRuleResponse'
+            $ref: '#/definitions/api.ListGcRulesResponse'
         "400":
           description: Bad Request
           schema:
             $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
+        "401":
+          description: Unauthorized
           schema:
             $ref: '#/definitions/errcode.ErrCode'
         "500":
@@ -2748,9 +2985,10 @@ paths:
             $ref: '#/definitions/errcode.ErrCode'
       security:
       - BasicAuth: []
-      summary: Get gc artifact rule
+      summary: List daemon gc rules
       tags:
       - Daemon
+  /daemons/gc-artifact/{namespace_id}/:
     put:
       consumes:
       - application/json
@@ -2892,45 +3130,6 @@ paths:
       summary: Create gc artifact runner
       tags:
       - Daemon
-  /daemons/gc-artifact/{namespace_id}/runners/{runner_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcArtifactRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc artifact runner
-      tags:
-      - Daemon
   /daemons/gc-artifact/{namespace_id}/runners/{runner_id}/records/:
     get:
       consumes:
@@ -3003,118 +3202,7 @@ paths:
       summary: List gc artifact records
       tags:
       - Daemon
-  /daemons/gc-artifact/{namespace_id}/runners/{runner_id}/records/{record_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      - description: Record id
-        in: path
-        name: record_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcArtifactRecordItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc artifact record
-      tags:
-      - Daemon
-  /daemons/gc-artifact/{namespace_id}/runners/latest:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcArtifactRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc artifact latest runner
-      tags:
-      - Daemon
   /daemons/gc-blob/{namespace_id}/:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GetGcBlobRuleResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc blob rule
-      tags:
-      - Daemon
     put:
       consumes:
       - application/json
@@ -3256,45 +3344,6 @@ paths:
       summary: Create gc blob runner
       tags:
       - Daemon
-  /daemons/gc-blob/{namespace_id}/runners/{runner_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcBlobRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc blob runner
-      tags:
-      - Daemon
   /daemons/gc-blob/{namespace_id}/runners/{runner_id}/records/:
     get:
       consumes:
@@ -3367,118 +3416,7 @@ paths:
       summary: List gc blob records
       tags:
       - Daemon
-  /daemons/gc-blob/{namespace_id}/runners/{runner_id}/records/{record_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      - description: Record id
-        in: path
-        name: record_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcBlobRecordItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc blob record
-      tags:
-      - Daemon
-  /daemons/gc-blob/{namespace_id}/runners/latest:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcBlobRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc blob latest runner
-      tags:
-      - Daemon
   /daemons/gc-repository/{namespace_id}/:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GetGcRepositoryRuleResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc repository rule
-      tags:
-      - Daemon
     put:
       consumes:
       - application/json
@@ -3620,45 +3558,6 @@ paths:
       summary: Create gc repository runner
       tags:
       - Daemon
-  /daemons/gc-repository/{namespace_id}/runners/{runner_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcRepositoryRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc repository runner
-      tags:
-      - Daemon
   /daemons/gc-repository/{namespace_id}/runners/{runner_id}/records/:
     get:
       consumes:
@@ -3731,118 +3630,7 @@ paths:
       summary: List gc repository records
       tags:
       - Daemon
-  /daemons/gc-repository/{namespace_id}/runners/{runner_id}/records/{record_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      - description: Record id
-        in: path
-        name: record_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcRepositoryRecordItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc repository record
-      tags:
-      - Daemon
-  /daemons/gc-repository/{namespace_id}/runners/latest:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcRepositoryRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc repository latest runner
-      tags:
-      - Daemon
   /daemons/gc-tag/{namespace_id}/:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GetGcTagRuleResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc tag rule
-      tags:
-      - Daemon
     put:
       consumes:
       - application/json
@@ -3984,45 +3772,6 @@ paths:
       summary: Create gc tag runner
       tags:
       - Daemon
-  /daemons/gc-tag/{namespace_id}/runners/{runner_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcTagRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc tag runner
-      tags:
-      - Daemon
   /daemons/gc-tag/{namespace_id}/runners/{runner_id}/records/:
     get:
       consumes:
@@ -4093,84 +3842,6 @@ paths:
       security:
       - BasicAuth: []
       summary: List gc tag records
-      tags:
-      - Daemon
-  /daemons/gc-tag/{namespace_id}/runners/{runner_id}/records/{record_id}:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      - description: Runner id
-        in: path
-        name: runner_id
-        required: true
-        type: string
-      - description: Record id
-        in: path
-        name: record_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcTagRecordItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc tag record
-      tags:
-      - Daemon
-  /daemons/gc-tag/{namespace_id}/runners/latest:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Namespace id
-        in: path
-        name: namespace_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.GcTagRunnerItem'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      security:
-      - BasicAuth: []
-      summary: Get gc tag latest runner
       tags:
       - Daemon
   /namespaces/:
@@ -5737,6 +5408,30 @@ paths:
       summary: Redirect oauth2 provider callback
       tags:
       - OAuth2
+  /overview:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.OverviewResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      security:
+      - BasicAuth: []
+      summary: Get the home dashboard of the current user
+      tags:
+      - Overview
   /systems/config:
     get:
       consumes:

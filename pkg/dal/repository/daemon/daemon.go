@@ -36,6 +36,7 @@ import (
 // Daemon defines daemon repository operations
 type Daemon interface {
 	GetGcRule(context.Context, enums.Daemon, *string) (*models.DaemonGcRule, error)
+	ListGcRules(context.Context, *string) ([]*models.DaemonGcRule, error)
 	CreateGcRule(context.Context, *models.DaemonGcRule) error
 	UpdateGcRule(context.Context, string, map[string]any) error
 	GetGcLatestRunner(context.Context, string) (*models.DaemonGcRunner, error)
@@ -45,7 +46,6 @@ type Daemon interface {
 	UpdateGcRunner(context.Context, string, map[string]any) error
 	CreateGcRecords(context.Context, []*models.DaemonGcRecord) error
 	ListGcRecords(context.Context, string, api.Pagination, api.Sortable) ([]*models.DaemonGcRecord, int64, error)
-	GetGcRecord(context.Context, string) (*models.DaemonGcRecord, error)
 	UpsertGcStorageDeletionTask(context.Context, *models.GcStorageDeletionTask) error
 	UpdateGcStorageDeletionTask(context.Context, string, map[string]any) error
 	DeleteGcStorageDeletionTasksBefore(context.Context, int64, int) (int64, error)
@@ -70,7 +70,21 @@ func (s *daemonRepository) GetGcRule(ctx context.Context, daemon enums.Daemon, n
 	}
 	return q.First()
 }
+func (s *daemonRepository) ListGcRules(ctx context.Context, namespaceID *string) ([]*models.DaemonGcRule, error) {
+	q := s.tx.DaemonGcRule.WithContext(ctx)
+	if namespaceID == nil {
+		q = q.Where(s.tx.DaemonGcRule.NamespaceID.IsNull())
+	} else {
+		q = q.Where(s.tx.DaemonGcRule.NamespaceID.Eq(ptr.To(namespaceID)))
+	}
+	return q.Order(s.tx.DaemonGcRule.CreatedAt.Asc(), s.tx.DaemonGcRule.ID.Asc()).Find()
+}
 func (s *daemonRepository) CreateGcRule(ctx context.Context, rule *models.DaemonGcRule) error {
+	// retention_rule_type is a shared column for every gc rule type; the day based tasks do not
+	// set it, so store a valid enum value instead of an empty string that cannot be scanned back.
+	if rule.RetentionRuleType == "" {
+		rule.RetentionRuleType = enums.RetentionRuleTypeDay
+	}
 	return s.tx.DaemonGcRule.WithContext(ctx).Create(rule)
 }
 func (s *daemonRepository) UpdateGcRule(ctx context.Context, id string, updates map[string]any) error {
@@ -132,9 +146,6 @@ func (s *daemonRepository) ListGcRecords(ctx context.Context, runnerID string, p
 		q = q.Order(s.tx.DaemonGcRecord.UpdatedAt.Desc())
 	}
 	return q.FindByPage(ptr.To(pagination.Limit)*(ptr.To(pagination.Page)-1), ptr.To(pagination.Limit))
-}
-func (s *daemonRepository) GetGcRecord(ctx context.Context, id string) (*models.DaemonGcRecord, error) {
-	return s.tx.DaemonGcRecord.WithContext(ctx).Where(s.tx.DaemonGcRecord.ID.Eq(id)).Preload(s.tx.DaemonGcRecord.Runner).Preload(s.tx.DaemonGcRecord.Runner.Rule).First()
 }
 func (s *daemonRepository) UpsertGcStorageDeletionTask(ctx context.Context, task *models.GcStorageDeletionTask) error {
 	task.StoragePathHash = storagePathHash(task.StoragePath)

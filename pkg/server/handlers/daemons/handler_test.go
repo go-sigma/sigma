@@ -33,11 +33,11 @@ func TestInitialize(t *testing.T) {
 	require.NoError(t, digCon.Invoke(Initialize))
 	require.NoError(t, digCon.Invoke(func(engine *gin.Engine) {
 		routes := engine.Routes()
-		require.Len(t, routes, 32)
+		require.Len(t, routes, 17)
+		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/daemons/"))
 		require.True(t, hasRoute(routes, http.MethodPut, "/api/v1/daemons/gc-repository/:namespace_id/"))
-		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/daemons/gc-tag/:namespace_id/runners/:runner_id/records/:record_id"))
+		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/daemons/gc-tag/:namespace_id/runners/:runner_id/records/"))
 		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/daemons/gc-artifact/:namespace_id/runners/"))
-		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/daemons/gc-blob/:namespace_id/runners/latest"))
 	}))
 }
 
