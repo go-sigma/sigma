@@ -20,8 +20,8 @@ import { INotification } from "@/interfaces";
 import { sessionExpiredBurst } from "@/utils/session";
 
 export default function (noti: INotification) {
-  // Expiring the access token fails every in flight request; the session helper already showed
-  // one message for the whole burst, so the per request reports are dropped.
+  // Expiring the access token can fail every in-flight request. Drop duplicate reports while
+  // the expiry burst is being handled.
   if (sessionExpiredBurst()) {
     return;
   }
