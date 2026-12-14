@@ -280,7 +280,7 @@ export default function ({ localServer }: { localServer: string }) {
                   active="builder"
                 />
               } />
-            <div className="pt-2 pb-2 flex flex-row-reverse justify-between">
+            <div className="py-2 flex flex-row-reverse justify-between">
               <div className="px-4">
                 {
                   builderObj === undefined ? (
@@ -310,12 +310,12 @@ export default function ({ localServer }: { localServer: string }) {
             <div className="border-t w-full">
               {
                 builderObj === undefined ? (
-                  <div className="my-2 mx-2 text-gray-500 text-md">
+                  <div className="m-2 text-gray-500 text-md">
                     Please <Link to={`/namespaces/${namespace}/repository/builder?namespace=${namespace}&namespace_id=${repositoryObj?.namespace_id}&repository=${repositoryObj?.name}&repository_id=${repositoryObj?.id}&namespace_stick=true&repository_stick=true`} className="hover:underline-offset-1">configure</Link> the builder first.
                   </div>
                 ) : (
                   <>
-                    <div className="px-4 pt-4 pb-4">
+                    <div className="p-4">
                       <BuildDurationChart
                         localServer={localServer}
                         namespaceId={repositoryObj?.namespace_id || namespaceId}

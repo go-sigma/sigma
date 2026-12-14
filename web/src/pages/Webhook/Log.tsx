@@ -254,7 +254,7 @@ export default function ({ localServer }: { localServer: string }) {
         <div className="flex flex-col flex-1 h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
             <Header title="Webhook" />
-            <div className="pt-1 pb-1 flex justify-between items-center min-h-15">
+            <div className="py-1 flex justify-between items-center min-h-15">
               <div className="px-4">
                 <div className="flex gap-4">
                   <div className="relative mt-2 flex items-center"></div>

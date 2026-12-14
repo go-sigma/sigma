@@ -348,7 +348,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                 )
               }
             />
-            <div className="pt-4 pb-4 flex">
+            <div className="py-4 flex">
               <div className="px-4">
                 <div className="flex gap-4">
                   <div className="relative flex items-center">
@@ -450,7 +450,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                       </div>
                       <div>
                         <code
-                          className="relative block text-xs bg-gray-700 p-2 text-gray-50 cursor-pointer rounded-md w-70 text-ellipsis whitespace-nowrap overflow-hidden"
+                          className="relative block text-xs bg-gray-700 p-2 text-gray-50 cursor-pointer rounded-md w-70 truncate"
                           onClick={() => {
                             copyToClipboard(pullText(tag));
                             flashCopied(`pull-${tag.id}`);
@@ -678,7 +678,7 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
             <img
               src={"/distros/" + distros(sbomObj.distro.name)}
               alt={sbomObj.distro.name}
-              className="w-4 h-4 inline relative"
+              className="size-4 inline relative"
             />
           )}
           <div className="">

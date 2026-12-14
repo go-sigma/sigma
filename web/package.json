@@ -59,6 +59,7 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
     "oxlint": "^1.97.0",
     "postcss": "^8.5.35",
     "postcss-import": "^17.0.1",

@@ -264,7 +264,7 @@ export default function Member({ localServer }: { localServer: string }) {
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none">
             <Header title="Namespace - Member" />
-            <div className="pt-4 pb-4 flex justify-between items-center">
+            <div className="py-4 flex justify-between items-center">
               <div className="px-4">
                 <div className="relative flex items-center">
                   <Label
@@ -348,11 +348,11 @@ export default function Member({ localServer }: { localServer: string }) {
               <div className="col-span-2 flex flex-row">
                 <label
                   htmlFor="usernameText"
-                  className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                  className="block text-sm/6 font-medium text-gray-900 my-auto"
                 >
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">User</span>
+                    <span className="leading-6">User</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -416,11 +416,11 @@ export default function Member({ localServer }: { localServer: string }) {
               <div className="col-span-2 flex flex-row">
                 <label
                   htmlFor="usernameText"
-                  className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                  className="block text-sm/6 font-medium text-gray-900 my-auto"
                 >
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Role</span>
+                    <span className="leading-6">Role</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -654,11 +654,11 @@ function TableItem({
               <div className="col-span-2 flex flex-row">
                 <label
                   htmlFor="usernameText"
-                  className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                  className="block text-sm/6 font-medium text-gray-900 my-auto"
                 >
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Role</span>
+                    <span className="leading-6">Role</span>
                     <span>:</span>
                   </div>
                 </label>

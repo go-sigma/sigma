@@ -165,7 +165,7 @@ export default function ({ localServer }: { localServer: string }) {
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none">
             <Header title={t("header.settingUsers")} />
-            <div className="pt-4 pb-4 flex justify-between">
+            <div className="py-4 flex justify-between">
               <div className="px-4 flex gap-2">
                 <div className="relative flex items-center">
                   <Label htmlFor="usernameSearch" className="absolute -top-2 left-2 inline-block bg-background px-1 text-xs font-medium text-foreground z-10">Username</Label>
@@ -230,7 +230,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <Label className="flex items-center gap-1">
                   Namespace count limit
                   <Tooltip>
-                    <TooltipTrigger><Info className="h-3.5 w-3.5 text-muted-foreground" /></TooltipTrigger>
+                    <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
                     <TooltipContent>0 means no limit</TooltipContent>
                   </Tooltip>
                 </Label>

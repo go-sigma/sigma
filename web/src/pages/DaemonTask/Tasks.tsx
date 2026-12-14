@@ -848,10 +848,10 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Retention Days</span>
+                    <span className="leading-6">Retention Days</span>
                     <div className="flex flex-row cursor-pointer"
                       id="gcBlobRetentionDaysHelp"
                       onClick={() => {
@@ -860,7 +860,7 @@ export default function ({ localServer }: { localServer: string }) {
                         tooltip.show();
                       }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                       </svg>
                     </div>
@@ -882,7 +882,7 @@ export default function ({ localServer }: { localServer: string }) {
                   {
                     gcBlobRuleRetentionDaysValid ? null : (
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                       </div>
@@ -907,10 +907,10 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Cron Enabled</span>
+                    <span className="leading-6">Cron Enabled</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -921,7 +921,7 @@ export default function ({ localServer }: { localServer: string }) {
                     <input type="checkbox" checked={gcBlobRuleCronEnabled} className="sr-only peer" onChange={e => {
                       setGcBlobRuleCronEnabled(e.target.checked);
                     }} />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                   </label>
                 </div>
               </div>
@@ -931,10 +931,10 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
-                          <span className="leading-6 ">Cron Rule</span>
+                          <span className="leading-6">Cron Rule</span>
                           <div className="flex flex-row cursor-pointer"
                             id="gcBlobRuleHelp"
                             onClick={() => {
@@ -943,7 +943,7 @@ export default function ({ localServer }: { localServer: string }) {
                               tooltip.show();
                             }}
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                             </svg>
                           </div>
@@ -966,7 +966,7 @@ export default function ({ localServer }: { localServer: string }) {
                         {
                           gcBlobRuleCronRuleValid ? null : (
                             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                               </svg>
                             </div>
@@ -1016,10 +1016,10 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Retention Days</span>
+                    <span className="leading-6">Retention Days</span>
                     <div className="flex flex-row cursor-pointer"
                       id="gcRepositoryRetentionDaysHelp"
                       onClick={() => {
@@ -1028,7 +1028,7 @@ export default function ({ localServer }: { localServer: string }) {
                         tooltip.show();
                       }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                       </svg>
                     </div>
@@ -1050,7 +1050,7 @@ export default function ({ localServer }: { localServer: string }) {
                   {
                     gcRepositoryRuleRetentionDaysValid ? null : (
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                       </div>
@@ -1075,10 +1075,10 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Cron Enabled</span>
+                    <span className="leading-6">Cron Enabled</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -1089,7 +1089,7 @@ export default function ({ localServer }: { localServer: string }) {
                     <input type="checkbox" checked={gcRepositoryRuleCronEnabled} className="sr-only peer" onChange={e => {
                       setGcRepositoryRuleCronEnabled(e.target.checked);
                     }} />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                   </label>
                 </div>
               </div>
@@ -1099,10 +1099,10 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
-                          <span className="leading-6 ">Cron Rule</span>
+                          <span className="leading-6">Cron Rule</span>
                           <div className="flex flex-row cursor-pointer"
                             id="gcRepositoryRuleHelp"
                             onClick={() => {
@@ -1111,7 +1111,7 @@ export default function ({ localServer }: { localServer: string }) {
                               tooltip.show();
                             }}
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                             </svg>
                           </div>
@@ -1134,7 +1134,7 @@ export default function ({ localServer }: { localServer: string }) {
                         {
                           gcRepositoryRuleCronRuleValid ? null : (
                             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                               </svg>
                             </div>
@@ -1185,10 +1185,10 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Retention Days</span>
+                    <span className="leading-6">Retention Days</span>
                     <div className="flex flex-row cursor-pointer"
                       id="gcArtifactRetentionDaysHelp"
                       onClick={() => {
@@ -1197,7 +1197,7 @@ export default function ({ localServer }: { localServer: string }) {
                         tooltip.show();
                       }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                       </svg>
                     </div>
@@ -1219,7 +1219,7 @@ export default function ({ localServer }: { localServer: string }) {
                   {
                     gcArtifactRuleRetentionDaysValid ? null : (
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                       </div>
@@ -1244,10 +1244,10 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Cron Enabled</span>
+                    <span className="leading-6">Cron Enabled</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -1258,7 +1258,7 @@ export default function ({ localServer }: { localServer: string }) {
                     <input type="checkbox" checked={gcArtifactCronEnabled} className="sr-only peer" onChange={e => {
                       setGcArtifactCronEnabled(e.target.checked);
                     }} />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                   </label>
                 </div>
               </div>
@@ -1268,10 +1268,10 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
-                          <span className="leading-6 ">Cron Rule</span>
+                          <span className="leading-6">Cron Rule</span>
                           <div className="flex flex-row cursor-pointer"
                             id="gcArtifactRuleHelp"
                             onClick={() => {
@@ -1280,7 +1280,7 @@ export default function ({ localServer }: { localServer: string }) {
                               tooltip.show();
                             }}
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                             </svg>
                           </div>
@@ -1302,7 +1302,7 @@ export default function ({ localServer }: { localServer: string }) {
                         {
                           gcArtifactRuleCronRuleValid ? null : (
                             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                               </svg>
                             </div>
@@ -1352,10 +1352,10 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-8 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Retention Amount</span>
+                    <span className="leading-6">Retention Amount</span>
                     <div className="flex flex-row cursor-pointer"
                       id="gcTagRetentionAmountHelp"
                       onClick={() => {
@@ -1364,7 +1364,7 @@ export default function ({ localServer }: { localServer: string }) {
                         tooltip.show();
                       }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                       </svg>
                     </div>
@@ -1403,7 +1403,7 @@ export default function ({ localServer }: { localServer: string }) {
                   {
                     gcTagRuleRetentionAmountValid ? null : (
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                       </div>
@@ -1429,10 +1429,10 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     {/* <span className="text-red-600">*</span> */}
-                    <span className="leading-6 ">Retention Regex</span>
+                    <span className="leading-6">Retention Regex</span>
                     <div className="flex flex-row cursor-pointer"
                       id="gcTagRetentionPatternHelp"
                       onClick={() => {
@@ -1441,7 +1441,7 @@ export default function ({ localServer }: { localServer: string }) {
                         tooltip.show();
                       }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                       </svg>
                     </div>
@@ -1463,7 +1463,7 @@ export default function ({ localServer }: { localServer: string }) {
                   {
                     gcTagRuleRetentionPatternValid ? null : (
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                       </div>
@@ -1488,10 +1488,10 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                   <div className="flex">
                     <span className="text-red-600">*</span>
-                    <span className="leading-6 ">Cron Enabled</span>
+                    <span className="leading-6">Cron Enabled</span>
                     <span>:</span>
                   </div>
                 </label>
@@ -1502,7 +1502,7 @@ export default function ({ localServer }: { localServer: string }) {
                     <input type="checkbox" checked={gcTagRuleCronEnabled} className="sr-only peer" onChange={e => {
                       setGcTagRuleCronEnabled(e.target.checked);
                     }} />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                   </label>
                 </div>
               </div>
@@ -1512,10 +1512,10 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-8 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm font-medium leading-6 text-gray-900 my-auto">
+                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-gray-900 my-auto">
                         <div className="flex">
                           <span className="text-red-600">*</span>
-                          <span className="leading-6 ">Cron Rule</span>
+                          <span className="leading-6">Cron Rule</span>
                           <div className="flex flex-row cursor-pointer"
                             id="gcTagRuleHelp"
                             onClick={() => {
@@ -1524,7 +1524,7 @@ export default function ({ localServer }: { localServer: string }) {
                               tooltip.show();
                             }}
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
                             </svg>
                           </div>
@@ -1546,7 +1546,7 @@ export default function ({ localServer }: { localServer: string }) {
                         {
                           gcTagRuleCronRuleValid ? null : (
                             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-red-500">
+                              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 text-red-500">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                               </svg>
                             </div>
