@@ -39,7 +39,7 @@ export default function ThemeSwitcher() {
           const Icon = themeIcons[mode];
           return (
             <ToggleGroupItem key={mode} value={mode} className="flex-1 gap-1.5" size="sm">
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="size-3.5" />
               <span className="sr-only">{t(themeMessageKeys[mode])}</span>
             </ToggleGroupItem>
           );

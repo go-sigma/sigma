@@ -99,7 +99,7 @@ export default function ShikiDockerfileEditor({
     >
       <div
         ref={highlightRef}
-        className="pointer-events-none absolute inset-0 overflow-auto p-3 font-mono text-sm leading-6 [&_pre]:m-0! [&_pre]:bg-transparent! [&_pre]:p-0! [&_pre]:font-mono [&_pre]:text-sm [&_pre]:leading-6"
+        className="pointer-events-none absolute inset-0 overflow-auto p-3 font-mono text-sm/6 [&_pre]:m-0! [&_pre]:bg-transparent! [&_pre]:p-0! [&_pre]:font-mono [&_pre]:text-sm/6"
         dangerouslySetInnerHTML={{ __html: html }}
       />
       <textarea
@@ -110,7 +110,7 @@ export default function ShikiDockerfileEditor({
         onScroll={handleScroll}
         wrap="off"
         spellCheck={false}
-        className="absolute inset-0 h-full w-full resize-none overflow-auto whitespace-pre border-0 bg-transparent p-3 font-mono text-sm leading-6 text-transparent caret-white outline-none selection:bg-foreground/25 focus:ring-0"
+        className="absolute inset-0 size-full resize-none overflow-auto whitespace-pre border-0 bg-transparent p-3 font-mono text-sm/6 text-transparent caret-white outline-none selection:bg-foreground/25 focus:ring-0"
       />
     </div>
   );

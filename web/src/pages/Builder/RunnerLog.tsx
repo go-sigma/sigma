@@ -234,7 +234,7 @@ export default function ({ localServer }: { localServer: string }) {
                 />
               }
             />
-            <div className="pt-2 pb-2 flex flex-row-reverse justify-between">
+            <div className="py-2 flex flex-row-reverse justify-between">
               <div className="px-4">
                 {
                   runnerObj?.status === "Success" || runnerObj?.status === "Failed" || runnerObj?.status === "Stopped" ? (
@@ -249,14 +249,14 @@ export default function ({ localServer }: { localServer: string }) {
                 }
               </div>
               <div className='px-4 flex gap-1'>
-                <div className='text-gray-600 px-2 py-2 h-10'>
+                <div className='text-gray-600 p-2 h-10'>
                   Elapsed: {runnerElapsedSeconds(runnerObj)}s
                 </div>
               </div>
             </div>
           </main>
           <div className="flex flex-1 overflow-y-auto">
-            <div className="w-full h-full pt-2 pl-3 bg-black">
+            <div className="size-full pt-2 pl-3 bg-black">
               <div id="terminal" className="h-full"></div>
             </div>
           </div>

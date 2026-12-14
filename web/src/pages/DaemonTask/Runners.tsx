@@ -162,7 +162,7 @@ export default function ({ localServer }: { localServer: string }) {
                   </div>
                 )
               } />
-            <div className="pt-2 pb-2 flex justify-between">
+            <div className="py-2 flex justify-between">
               <div className="px-4">
               </div>
               <div className="px-4 flex flex-col">
@@ -222,7 +222,7 @@ export default function ({ localServer }: { localServer: string }) {
                                       <div id={`tooltip-message-${runner.id}`} role="tooltip" className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
                                         {runner.message}
                                       </div>
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5 mx-auto text-red-600" id={`target-tooltip-${runner.id}`}
+                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block m-auto ml-0.5 text-red-600" id={`target-tooltip-${runner.id}`}
                                         onClick={e => {
                                           let tooltip = new Tooltip(document.getElementById(`tooltip-message-${runner.id}`),
                                             document.getElementById(`target-tooltip-${runner.id}`), { triggerType: "click" });
@@ -281,7 +281,7 @@ export default function ({ localServer }: { localServer: string }) {
                                       <div id={`tooltip-message-${runner.id}`} role="tooltip" className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
                                         {runner.message}
                                       </div>
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5 mx-auto text-red-600" id={`target-tooltip-${runner.id}`}
+                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block m-auto ml-0.5 text-red-600" id={`target-tooltip-${runner.id}`}
                                         onClick={e => {
                                           let tooltip = new Tooltip(document.getElementById(`tooltip-message-${runner.id}`),
                                             document.getElementById(`target-tooltip-${runner.id}`), { triggerType: "click" });
@@ -340,7 +340,7 @@ export default function ({ localServer }: { localServer: string }) {
                                       <div id={`tooltip-message-${runner.id}`} role="tooltip" className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
                                         {runner.message}
                                       </div>
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5 mx-auto text-red-600" id={`target-tooltip-${runner.id}`}
+                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block m-auto ml-0.5 text-red-600" id={`target-tooltip-${runner.id}`}
                                         onClick={e => {
                                           let tooltip = new Tooltip(document.getElementById(`tooltip-message-${runner.id}`),
                                             document.getElementById(`target-tooltip-${runner.id}`), { triggerType: "click" });
@@ -399,7 +399,7 @@ export default function ({ localServer }: { localServer: string }) {
                                       <div id={`tooltip-message-${runner.id}`} role="tooltip" className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
                                         {runner.message}
                                       </div>
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 block my-auto ml-0.5 mx-auto text-red-600" id={`target-tooltip-${runner.id}`}
+                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block m-auto ml-0.5 text-red-600" id={`target-tooltip-${runner.id}`}
                                         onClick={e => {
                                           let tooltip = new Tooltip(document.getElementById(`tooltip-message-${runner.id}`),
                                             document.getElementById(`target-tooltip-${runner.id}`), { triggerType: "click" });

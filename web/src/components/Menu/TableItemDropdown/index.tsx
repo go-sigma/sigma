@@ -38,9 +38,9 @@ interface ITableItemDropdownItem {
 export default function ({ items }: ITableItemDropdownProps) {
   return items && items.length > 0 && !items.every(item => item.disable) ? (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-8 w-8" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
           <span className="sr-only">Open options</span>
-          <EllipsisVerticalIcon className="h-4 w-4" />
+          <EllipsisVerticalIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-20">
         {items.map((item) =>

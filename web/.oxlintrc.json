@@ -15,7 +15,21 @@
     "browser": true,
     "es2024": true
   },
+  "jsPlugins": [
+    "eslint-plugin-better-tailwindcss"
+  ],
+  "settings": {
+    "better-tailwindcss": {
+      "entryPoint": "src/index.css",
+      "rootFontSize": 16
+    }
+  },
   "rules": {
+    "better-tailwindcss/enforce-canonical-classes": "warn",
+    "better-tailwindcss/no-conflicting-classes": "warn",
+    "better-tailwindcss/no-deprecated-classes": "warn",
+    "better-tailwindcss/no-duplicate-classes": "warn",
+    "better-tailwindcss/no-unnecessary-whitespace": "warn",
     "no-unused-vars": [
       "warn",
       {

@@ -216,7 +216,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
           </div>
         ) : (
           <div className="flex flex-col gap-1">
-            <div className="grid grid-flow-col gap-[3px] [grid-auto-columns:minmax(0,1fr)]">
+            <div className="grid grid-flow-col gap-0.75 auto-cols-fr">
               {weeks.map((week, column) => {
                 const label = labelByColumn.get(column);
                 return (
@@ -233,7 +233,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
 
             <div
               ref={gridRef}
-              className="relative grid grid-flow-col grid-rows-7 gap-[3px] [grid-auto-columns:minmax(0,1fr)]"
+              className="relative grid grid-flow-col grid-rows-7 gap-0.75 auto-cols-fr"
               role="img"
               aria-label={t("home.activityHeatmap")}
               onMouseMove={trackHover}
@@ -283,7 +283,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
         <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground">
           <span>{t("home.activityHeatmapLess")}</span>
           {cellLevels.map(level => (
-            <span key={level} className={cn("size-[10px] rounded-[2px]", level)} />
+            <span key={level} className={cn("size-2.5 rounded-[2px]", level)} />
           ))}
           <span>{t("home.activityHeatmapMore")}</span>
         </div>

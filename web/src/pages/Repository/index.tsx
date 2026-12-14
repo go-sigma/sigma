@@ -291,7 +291,7 @@ export default function ({ localServer }: { localServer: string }) {
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none">
             <Header title={t("header.repository")} />
-            <div className="pt-4 pb-4 flex justify-between items-center">
+            <div className="py-4 flex justify-between items-center">
               <div className="px-4">
                 <div className="relative flex items-center">
                   <Label

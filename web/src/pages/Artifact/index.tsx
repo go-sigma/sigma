@@ -191,7 +191,7 @@ export default function Artifact({ localServer }: { localServer: string }) {
               }
             />
           </main>
-          <div className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="flex-1 overflow-y-auto p-4">
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center gap-1.5">
                 <div className="text-xs font-medium text-muted-foreground">{t("artifact.pullReference")}</div>

@@ -105,7 +105,7 @@ export default function Home({ localServer }: { localServer: string }) {
           <main className="relative z-0 flex min-h-0 flex-1 flex-col focus:outline-none" tabIndex={0}>
             <Header title={t("header.home")} />
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto w-full max-w-[1440px] space-y-4 px-[0.8rem] pb-10 pt-4 sm:px-[1.2rem] lg:px-[1.6rem]">
+              <div className="mx-auto w-full max-w-360 space-y-4 px-[0.8rem] pb-10 pt-4 sm:px-[1.2rem] lg:px-[1.6rem]">
                 <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
                   <MetricCard
                     icon={HardDrive}
@@ -173,7 +173,7 @@ export default function Home({ localServer }: { localServer: string }) {
                   <ActivityTrend items={activity} />
                 </div>
 
-                <div className="grid gap-4 lg:auto-rows-[26rem] lg:grid-cols-2">
+                <div className="grid gap-4 lg:auto-rows-104 lg:grid-cols-2">
                   <Card className="h-full gap-[1.2rem]">
                     <CardHeader>
                       <CardTitleWithHint
@@ -187,14 +187,14 @@ export default function Home({ localServer }: { localServer: string }) {
                         </Button>
                       </CardAction>
                     </CardHeader>
-                    <CardContent className="flex min-h-0 flex-1 flex-col px-2 pb-2 [&_[data-slot=table-container]]:min-h-0 [&_[data-slot=table-container]]:flex-1 [&_[data-slot=table-container]]:overflow-y-auto">
+                    <CardContent className="flex min-h-0 flex-1 flex-col px-2 pb-2 **:data-[slot=table-container]:min-h-0 **:data-[slot=table-container]:flex-1 **:data-[slot=table-container]:overflow-y-auto">
                       <Table>
                         <TableHeader className="sticky top-0 z-10 [&_th]:bg-muted">
                           <TableRow>
                             <TableHead>{t("home.topNamespacesName")}</TableHead>
                             <TableHead className="text-right">{t("home.topNamespacesRepositories")}</TableHead>
                             <TableHead className="text-right">{t("home.topNamespacesTags")}</TableHead>
-                            <TableHead className="w-[120px] text-right">{t("home.topNamespacesStorage")}</TableHead>
+                            <TableHead className="w-30 text-right">{t("home.topNamespacesStorage")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>

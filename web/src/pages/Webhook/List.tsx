@@ -338,7 +338,7 @@ export default function ({ localServer }: { localServer: string }) {
         <div className="flex flex-col flex-1 h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
             <Header title={t("header.webhook")} />
-            <div className="pt-4 pb-4 flex justify-end items-center">
+            <div className="py-4 flex justify-end items-center">
               <div className="px-4">
                 <Button onClick={() => setCreateWebhookModal(true)}>
                   {t("common.create")}
@@ -565,7 +565,7 @@ export default function ({ localServer }: { localServer: string }) {
                       type="checkbox"
                       checked={checked}
                       onChange={() => setChecked(!checked)}
-                      className="size-4 rounded border-input accent-primary"
+                      className="size-4 rounded-sm border-input accent-primary"
                     />
                     {label}
                   </label>
@@ -830,11 +830,11 @@ function TableItem({
                 <div className="col-span-2 flex flex-row">
                   <label
                     htmlFor="usernameText"
-                    className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                    className="block text-sm/6 font-medium text-gray-900 my-auto"
                   >
                     <div className="flex">
                       <span className="text-red-600">*</span>
-                      <span className="leading-6 ">URL</span>
+                      <span className="leading-6">URL</span>
                       <span>:</span>
                     </div>
                   </label>
@@ -846,8 +846,8 @@ function TableItem({
                     placeholder="128 characters"
                     className={
                       urlValid
-                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm sm:leading-6"
-                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm sm:leading-6"
+                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
+                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm/6"
                     }
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
@@ -858,10 +858,10 @@ function TableItem({
                 <div className="col-span-2 flex flex-row">
                   <label
                     htmlFor="usernameText"
-                    className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                    className="block text-sm/6 font-medium text-gray-900 my-auto"
                   >
                     <div className="flex">
-                      <span className="leading-6 ">Secret</span>
+                      <span className="leading-6">Secret</span>
                       <span>:</span>
                     </div>
                   </label>
@@ -873,8 +873,8 @@ function TableItem({
                     placeholder="max 63 characters"
                     className={
                       secretValid
-                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm sm:leading-6"
-                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm sm:leading-6"
+                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
+                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm/6"
                     }
                     value={secret}
                     onChange={(e) => setSecret(e.target.value)}
@@ -886,10 +886,10 @@ function TableItem({
                   <div className="col-span-2 flex flex-row">
                     <label
                       htmlFor="usernameText"
-                      className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                      className="block text-sm/6 font-medium text-gray-900 my-auto"
                     >
                       <div className="flex">
-                        <span className="leading-6 ">SSL Verify</span>
+                        <span className="leading-6">SSL Verify</span>
                         <span>:</span>
                       </div>
                     </label>
@@ -902,7 +902,7 @@ function TableItem({
                         onChange={() => setSslVerify(!sslVerify)}
                         className="sr-only peer"
                       />
-                      <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                      <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                     </label>
                   </div>
                 </div>
@@ -911,10 +911,10 @@ function TableItem({
                 <div className="col-span-2 flex flex-row">
                   <label
                     htmlFor="usernameText"
-                    className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                    className="block text-sm/6 font-medium text-gray-900 my-auto"
                   >
                     <div className="flex">
-                      <span className="leading-6 ">Retry Times</span>
+                      <span className="leading-6">Retry Times</span>
                       <span>:</span>
                     </div>
                   </label>
@@ -926,8 +926,8 @@ function TableItem({
                     placeholder="1 <= times <= 5"
                     className={
                       retryTimesValid
-                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm sm:leading-6"
-                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm sm:leading-6"
+                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
+                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm/6"
                     }
                     value={retryTimes}
                     onChange={(e) =>
@@ -942,10 +942,10 @@ function TableItem({
                 <div className="col-span-2 flex flex-row">
                   <label
                     htmlFor="usernameText"
-                    className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                    className="block text-sm/6 font-medium text-gray-900 my-auto"
                   >
                     <div className="flex">
-                      <span className="leading-6 ">Retry Duration</span>
+                      <span className="leading-6">Retry Duration</span>
                       <div
                         className="flex flex-row cursor-pointer"
                         id="gcRepositoryRetentionDaysHelp"
@@ -968,7 +968,7 @@ function TableItem({
                           viewBox="0 0 24 24"
                           strokeWidth={1.5}
                           stroke="currentColor"
-                          className="w-4 h-4 block my-auto ml-0.5"
+                          className="size-4 block my-auto ml-0.5"
                         >
                           <path
                             strokeLinecap="round"
@@ -988,8 +988,8 @@ function TableItem({
                     placeholder="less than 10"
                     className={
                       retryDurationValid
-                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm sm:leading-6"
-                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm sm:leading-6"
+                        ? "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
+                        : "block w-full rounded-md border-0 py-1.5 pr-10 text-red-900 ring-1 ring-inset ring-red-300 placeholder:text-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500 sm:text-sm/6"
                     }
                     value={retryDuration}
                     onChange={(e) =>
@@ -1006,10 +1006,10 @@ function TableItem({
                 <div className="col-span-2 flex flex-row">
                   <label
                     htmlFor="usernameText"
-                    className="block text-sm font-medium leading-6 text-gray-900 my-auto"
+                    className="block text-sm/6 font-medium text-gray-900 my-auto"
                   >
                     <div className="flex">
-                      <span className="leading-6 ">Enable</span>
+                      <span className="leading-6">Enable</span>
                       <span>:</span>
                     </div>
                   </label>
@@ -1022,7 +1022,7 @@ function TableItem({
                       onChange={() => setEnable(!enable)}
                       className="sr-only peer"
                     />
-                    <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
+                    <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
                   </label>
                 </div>
               </div>
@@ -1033,7 +1033,7 @@ function TableItem({
                     type="checkbox"
                     checked={eventNamespace}
                     onChange={() => setEventNamespace(!eventNamespace)}
-                    className="w-4 h-4 accent-primary bg-gray-100 border-gray-300 rounded focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="size-4 accent-primary bg-gray-100 border-gray-300 rounded-sm focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                   <label
                     htmlFor="event-namespace"
@@ -1048,7 +1048,7 @@ function TableItem({
                     type="checkbox"
                     checked={eventRepository}
                     onChange={() => setEventRepository(!eventRepository)}
-                    className="w-4 h-4 accent-primary bg-gray-100 border-gray-300 rounded focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="size-4 accent-primary bg-gray-100 border-gray-300 rounded-sm focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                   <label
                     htmlFor="event-repository"
@@ -1063,7 +1063,7 @@ function TableItem({
                     type="checkbox"
                     checked={eventTag}
                     onChange={() => setEventTag(!eventTag)}
-                    className="w-4 h-4 accent-primary bg-gray-100 border-gray-300 rounded focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="size-4 accent-primary bg-gray-100 border-gray-300 rounded-sm focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                   <label
                     htmlFor="event-tag"
@@ -1078,7 +1078,7 @@ function TableItem({
                     type="checkbox"
                     checked={eventArtifact}
                     onChange={() => setEventArtifact(!eventArtifact)}
-                    className="w-4 h-4 accent-primary bg-gray-100 border-gray-300 rounded focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="size-4 accent-primary bg-gray-100 border-gray-300 rounded-sm focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                   <label
                     htmlFor="event-artifact"
@@ -1093,7 +1093,7 @@ function TableItem({
                     checked={eventMember}
                     onChange={() => setEventMember(!eventMember)}
                     type="checkbox"
-                    className="w-4 h-4 accent-primary bg-gray-100 border-gray-300 rounded focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="size-4 accent-primary bg-gray-100 border-gray-300 rounded-sm focus:ring-ring dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                   <label
                     htmlFor="event-member"

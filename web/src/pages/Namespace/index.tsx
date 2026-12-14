@@ -250,7 +250,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
         <div className="flex flex-col flex-1 h-screen">
           <main className="relative z-0 focus:outline-none">
             <Header title={t("header.namespace")} />
-            <div className="pt-4 pb-4 flex justify-between items-center">
+            <div className="py-4 flex justify-between items-center">
               <div className="px-4">
                 <div className="relative flex items-center">
                   <Label

@@ -35,9 +35,9 @@ export default function ({ text, orderStatus, setOrder }: { text: string, orderS
     }}>
       {text}
       {orderStatus === IOrder.Asc ? (
-        <ArrowUp className="h-3 w-3 text-gray-500" />
+        <ArrowUp className="size-3 text-gray-500" />
       ) : orderStatus === IOrder.Desc ? (
-        <ArrowDown className="h-3 w-3 text-gray-500" />
+        <ArrowDown className="size-3 text-gray-500" />
       ) : null}
     </span>
   );

@@ -118,7 +118,7 @@ export default function ({ localServer }: { localServer: string }) {
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
             <Header title={t("header.codeRepository")} />
           </main>
-          <div className="px-4 py-4">
+          <div className="p-4">
             <p className="text-sm text-muted-foreground">
               {t("codeRepository.description")}
             </p>
