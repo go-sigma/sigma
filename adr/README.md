@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
-This directory records significant architecture decisions made for Sigma.
-The records use the concise format described by Michael Nygard:
+This directory records significant architecture decisions made for Sigma in
+English. The records use the concise format described by Michael Nygard:
 [architecture-decision-record](https://github.com/architecture-decision-record/architecture-decision-record).
 
 ## Conventions
@@ -41,3 +41,4 @@ New records should start from [`template.md`](./template.md).
 | [0020](./0020-reclaim-orphaned-artifact-referrers.md) | Accepted | Reclaim orphaned artifact referrers |
 | [0021](./0021-protect-repository-gc-with-parent-row-locks.md) | Accepted | Protect repository GC with parent-row locks |
 | [0022](./0022-expose-storage-and-workqueue-capacity.md) | Accepted | Expose storage and workqueue capacity |
+| [0023](./0023-measure-quotas-from-deduplicated-blob-attributions.md) | Accepted | Measure quotas from deduplicated blob attributions |

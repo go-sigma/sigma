@@ -333,7 +333,7 @@ pkg/
 conf/                    Example config files & TLS certs
 deploy/sigma/            Helm chart (web Deployment runs `sigma web`; compression is opt-in via NginxProxy)
 build/                   Dockerfile for the server/builder image targets (image CMD runs `sigma server`)
-architecture/            Cross-module design documents (index: architecture/README.md)
+adr/                     Architecture decision records (index: adr/README.md)
 docs/                    VitePress documentation site
 e2e/                     End-to-end test scripts
 tools/skill/             External AI/CLI agent skills and packaged API specs
