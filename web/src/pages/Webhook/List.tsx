@@ -347,7 +347,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
           </main>
           <div className="flex-1 flex overflow-y-auto">
-            <div className="align-middle inline-block min-w-full border-b border-gray-200">
+            <div className="align-middle inline-block min-w-full">
               <table className="min-w-full flex-1">
                 <thead>
                   <tr className="border-b">

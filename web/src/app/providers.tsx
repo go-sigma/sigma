@@ -21,6 +21,7 @@ import { Toaster } from 'sonner';
 
 import useThemeEffect from './useThemeEffect';
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useUiStore } from "@/stores";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,13 +35,14 @@ const queryClient = new QueryClient({
 
 export default function AppProviders({ children }: { children: ReactNode }) {
   useThemeEffect();
+  const resolvedTheme = useUiStore((state) => state.resolvedTheme);
 
   return (
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
         <TooltipProvider>
           {children}
-          <Toaster richColors position="top-right" />
+          <Toaster richColors position="top-right" theme={resolvedTheme} />
         </TooltipProvider>
       </HelmetProvider>
     </QueryClientProvider>

@@ -168,7 +168,7 @@ export default function ({ localServer }: { localServer: string }) {
             <div className="py-4 flex justify-between">
               <div className="px-4 flex gap-2">
                 <div className="relative flex items-center">
-                  <Label htmlFor="usernameSearch" className="absolute -top-2 left-2 inline-block bg-background px-1 text-xs font-medium text-foreground z-10">Username</Label>
+                  <Label htmlFor="usernameSearch" className="absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10">Username</Label>
                   <Input id="usernameSearch" placeholder="search username" value={searchUsername} onChange={e => setSearchUsername(e.target.value)} onKeyDown={e => { if (e.key == "Enter") setRefresh({}); }} className="h-10 pr-14" />
                   <kbd className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground" aria-hidden="true">
                     <CornerDownLeft className="size-3.5" />

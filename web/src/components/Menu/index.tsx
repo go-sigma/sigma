@@ -699,6 +699,7 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
             <Label htmlFor="passwordInput">{t("common.password")}</Label>
             <PasswordInput
               id="passwordInput"
+              autoComplete="new-password"
               value={passwordInput}
               onChange={e => setPasswordInput(e.target.value)}
               data-invalid={!passwordInputValid ? true : undefined}
@@ -709,6 +710,7 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
             <Label htmlFor="repeatPasswordInput">{t("menu.repeatPassword")}</Label>
             <PasswordInput
               id="repeatPasswordInput"
+              autoComplete="new-password"
               value={repeatPasswordInput}
               onChange={e => setRepeatPasswordInput(e.target.value)}
               data-invalid={!repeatPasswordInputValid ? true : undefined}

@@ -15,7 +15,7 @@
  */
 
 import axios from "axios";
-import { KeyRound, RefreshCw, Trash2 } from "lucide-react";
+import { Info, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
@@ -116,19 +116,29 @@ export default function ({ localServer }: { localServer: string }) {
         <Menu localServer={localServer} item="coderepos" />
         <div className="flex flex-col flex-1 max-h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
-            <Header title={t("header.codeRepository")} />
+            <Header
+              title={
+                <span className="inline-flex items-center gap-1.5">
+                  {t("header.codeRepository")}
+                  <Tooltip>
+                    <TooltipTrigger className="inline-flex shrink-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none">
+                      <Info className="size-3.5" aria-hidden="true" />
+                      <span className="sr-only">{t("codeRepository.description")}</span>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      {t("codeRepository.description")}
+                    </TooltipContent>
+                  </Tooltip>
+                </span>
+              }
+            />
           </main>
-          <div className="p-4">
-            <p className="text-sm text-muted-foreground">
-              {t("codeRepository.description")}
-            </p>
-          </div>
           {providers?.length === 0 && (
             <div className="px-4 py-8 text-sm text-muted-foreground">
               {t("codeRepository.emptyProviders")}
             </div>
           )}
-          <div className="px-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {providers?.map((provider) => (
               <div
                 key={provider.provider}
