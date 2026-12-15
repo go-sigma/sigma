@@ -151,6 +151,19 @@
   }
 }
 
+/* Floating input labels sit on the input border. Mask the upper half with the page
+   background so the border does not run through the label, while keeping the lower half
+   transparent so themed input backgrounds (for example in dark mode) still show through. */
+@layer components {
+  .floating-label {
+    background: linear-gradient(
+      to bottom,
+      var(--color-background) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+  }
+}
+
 /* bytemd ships a 1px border on the editor; the page already gives it a card outline.
    The doubled selector outranks the stylesheet bundled by bytemd regardless of order. */
 .bytemd.bytemd {

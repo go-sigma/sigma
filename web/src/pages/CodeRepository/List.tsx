@@ -203,7 +203,7 @@ export default function ({ localServer }: { localServer: string }) {
                   <div className="relative flex items-center w-40">
                     <Label
                       htmlFor="codeRepositorySearch"
-                      className="absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                      className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
                     >
                       Organization
                     </Label>
@@ -228,7 +228,7 @@ export default function ({ localServer }: { localServer: string }) {
                   <div className="relative flex items-center flex-1 max-w-xs">
                     <Label
                       htmlFor="codeRepoSearchInput"
-                      className="absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                      className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
                     >
                       {t("common.codeRepository")}
                     </Label>
