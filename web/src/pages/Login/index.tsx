@@ -291,6 +291,7 @@ function PasswordInput({ className, ...props }: ComponentProps<typeof Input>) {
       />
       <button
         type="button"
+        tabIndex={-1}
         aria-label={visible ? t("login.hidePassword") : t("login.showPassword")}
         className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
         onClick={() => setVisible(!visible)}
