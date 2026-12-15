@@ -37,7 +37,7 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import Toast from "@/components/Notification";
@@ -94,7 +94,7 @@ import { Locale, ThemeMode, useUiStore } from "@/stores";
 import { isEmail, Regex } from "@/utils";
 import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request";
 
-export const AppLayoutMenuContext = createContext(false);
+import { AppLayoutMenuContext } from "./context";
 
 type MenuSection = "summary" | "repositories" | "members" | "daemon-tasks" | "webhooks";
 
