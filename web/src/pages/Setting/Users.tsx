@@ -24,6 +24,7 @@ import Menu from "@/components/Menu";
 import Toast from "@/components/Notification";
 import OrderHeader from "@/components/OrderHeader";
 import Pagination from "@/components/Pagination";
+import PasswordInput from "@/components/PasswordInput";
 import QuotaSimple from "@/components/QuotaSimple";
 import RelativeTime from "@/components/RelativeTime";
 import { Badge } from "@/components/ui/badge";
@@ -261,7 +262,11 @@ export default function ({ localServer }: { localServer: string }) {
 function TableItemRow({ localServer, user, setRefresh, selfUsername }: { localServer: string, user: IUserItem, setRefresh: (param: any) => void, selfUsername: string }) {
   const { t } = useTranslation();
   const isSelf = user.username === selfUsername;
-  const [role, setRole] = useState(user.role === "" ? "User" : user.role);
+  // Root is the bootstrap superuser; expose it as Admin in the role selector
+  // because Root cannot be assigned to other users.
+  const [role, setRole] = useState(
+    user.role === "Root" ? "Admin" : user.role === "" ? "User" : user.role
+  );
   const [usernameText, setUsernameText] = useState(user.username);
   const usernameTextValid = usernameText.length === 0 || Regex.Username.test(usernameText);
   const [passwordText, setPasswordText] = useState("");
@@ -362,7 +367,7 @@ function TableItemRow({ localServer, user, setRefresh, selfUsername }: { localSe
             </div>
             <div className="grid gap-2">
               <Label>Password</Label>
-              <Input type="password" placeholder="Leave empty to keep current" value={passwordText} onChange={e => setPasswordText(e.target.value)} data-invalid={passwordText.length > 0 && !passwordTextValid ? true : undefined} />
+              <PasswordInput placeholder="Leave empty to keep current" value={passwordText} onChange={e => setPasswordText(e.target.value)} data-invalid={passwordText.length > 0 && !passwordTextValid ? true : undefined} />
             </div>
             <div className="grid gap-2">
               <Label><span className="text-destructive">*</span>Email</Label>
