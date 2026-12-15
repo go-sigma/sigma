@@ -15,12 +15,12 @@
  */
 
 import axios from "axios";
-import { Eye, EyeOff } from "lucide-react";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 
 import Notification from "@/components/Notification";
+import PasswordInput from "@/components/PasswordInput";
 import SigmaSvg from "@/components/svg/sigma";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -276,30 +276,6 @@ export default function Login({ localServer }: { localServer: string }) {
       </div>
     </>
   )
-}
-
-function PasswordInput({ className, ...props }: ComponentProps<typeof Input>) {
-  const { t } = useTranslation();
-  const [visible, setVisible] = useState(false);
-
-  return (
-    <div className="relative">
-      <Input
-        {...props}
-        type={visible ? "text" : "password"}
-        className={cn("pr-10", className)}
-      />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={visible ? t("login.hidePassword") : t("login.showPassword")}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
-        onClick={() => setVisible(!visible)}
-      >
-        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
 }
 
 function GitHubButton({ localServer, endpoint }: { localServer: string, endpoint: string }) {
