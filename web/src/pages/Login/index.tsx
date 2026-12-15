@@ -62,7 +62,7 @@ export default function Login({ localServer }: { localServer: string }) {
             setMustChangePassword(true);
             return;
           }
-          navigate("/namespaces");
+          navigate("/home");
         } else {
           if (response?.status === 401) {
             setLoginError(t("login.invalidCredentials"));
@@ -101,7 +101,7 @@ export default function Login({ localServer }: { localServer: string }) {
           return;
         }
         Notification({ level: "success", title: t("login.passwordChanged"), message: "" });
-        navigate("/namespaces");
+        navigate("/home");
       }).catch(err => {
         const errorcode = err.response?.data as IHTTPError;
         Notification({ level: "warning", title: errorcode?.title, message: errorcode?.description });
@@ -125,7 +125,7 @@ export default function Login({ localServer }: { localServer: string }) {
   useEffect(() => {
     axios.get(localServer + "/api/v1/users/self").then(response => {
       if (response !== undefined && response.status === 200) {
-        navigate("/");
+        navigate("/home");
       }
     }).catch(() => {});
   }, [localServer, navigate]);

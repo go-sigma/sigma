@@ -47,14 +47,14 @@ export default function ({ localServer }: { localServer: string }) {
         localStorage.setItem("username", resp.username);
         localStorage.setItem("email", resp.email);
         setSuccess(true);
-        setTimeout(() => { setRequestDone(true); window.location.assign("/"); }, 500)
+        setTimeout(() => { setRequestDone(true); window.location.assign("/#/home"); }, 500)
       } else {
         const token = localStorage.getItem("token");
         if (token !== "") {
           axios.get(localServer + "/api/v1/users/self").then(resp => {
             if (resp.status === 200) {
               setSuccess(true);
-              setTimeout(() => { setRequestDone(true); window.location.assign("/"); }, 500)
+              setTimeout(() => { setRequestDone(true); window.location.assign("/#/home"); }, 500)
             } else {
               const errorcode = resp.data as IHTTPError;
               Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
@@ -80,7 +80,7 @@ export default function ({ localServer }: { localServer: string }) {
         axios.get(localServer + "/api/v1/users/self").then(response => {
           if (response.status === 200) {
             setSuccess(true);
-            setTimeout(() => { setRequestDone(true); window.location.assign("/"); }, 500)
+            setTimeout(() => { setRequestDone(true); window.location.assign("/#/home"); }, 500)
           } else {
             const errorcode = response.data as IHTTPError;
             Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
