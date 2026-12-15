@@ -181,7 +181,7 @@ export default function Home({ localServer }: { localServer: string }) {
                         hint={t("home.topNamespacesDescription")}
                       />
                       <CardAction>
-                        <Button variant="ghost" size="xs" render={<Link to="/namespaces" />}>
+                        <Button variant="ghost" size="xs" nativeButton={false} render={<Link to="/namespaces" />}>
                           {t("home.viewAll")}
                           <ChevronRight />
                         </Button>
