@@ -41,6 +41,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import Toast from "@/components/Notification";
+import PasswordInput from "@/components/PasswordInput";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -696,9 +697,8 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
             <Label htmlFor="passwordInput">{t("common.password")}</Label>
-            <Input
+            <PasswordInput
               id="passwordInput"
-              type="password"
               value={passwordInput}
               onChange={e => setPasswordInput(e.target.value)}
               data-invalid={!passwordInputValid ? true : undefined}
@@ -707,9 +707,8 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="repeatPasswordInput">{t("menu.repeatPassword")}</Label>
-            <Input
+            <PasswordInput
               id="repeatPasswordInput"
-              type="password"
               value={repeatPasswordInput}
               onChange={e => setRepeatPasswordInput(e.target.value)}
               data-invalid={!repeatPasswordInputValid ? true : undefined}
