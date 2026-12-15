@@ -128,7 +128,7 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
 
   return (
     <Card className="h-full gap-[1.2rem]">
-      <CardHeader>
+      <CardHeader className="cursor-grab select-none active:cursor-grabbing">
         <CardTitleWithHint title={t("home.activityTrend")} hint={t("home.activityTrendDescription")} />
         <CardAction>
           <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">

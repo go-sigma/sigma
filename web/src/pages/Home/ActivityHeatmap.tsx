@@ -198,7 +198,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
 
   return (
     <Card className="h-full gap-[1.2rem]">
-      <CardHeader>
+      <CardHeader className="cursor-grab select-none active:cursor-grabbing">
         <CardTitleWithHint
           title={t("home.activityHeatmap")}
           hint={t("home.activityHeatmapDescription", { days })}

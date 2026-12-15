@@ -55,9 +55,39 @@ const quotaWarning = 0.8;
 // The heatmap and the trend chart share one activity window.
 const activityDays = 371;
 
+const cardOrderStorageKey = "home.dashboard.cardOrder";
+const defaultCardOrder = ["pushActivity", "namespaceUsage", "activityTrend", "builds"] as const;
+type DashboardCardKey = (typeof defaultCardOrder)[number];
+
+function loadCardOrder(): DashboardCardKey[] {
+  try {
+    const raw = localStorage.getItem(cardOrderStorageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        Array.isArray(parsed) &&
+        parsed.length === defaultCardOrder.length &&
+        defaultCardOrder.every(key => parsed.includes(key))
+      ) {
+        return parsed as DashboardCardKey[];
+      }
+    }
+  } catch {
+    // Ignore malformed or unavailable storage and use the default order.
+  }
+  return [...defaultCardOrder];
+}
+
+function saveCardOrder(order: DashboardCardKey[]) {
+  try {
+    localStorage.setItem(cardOrderStorageKey, JSON.stringify(order));
+  } catch {
+    // Ignore storage failures; the order still applies for the current session.
+  }
+}
+
 export default function Home({ localServer }: { localServer: string }) {
   const { locale, t } = useTranslation();
-  const navigate = useNavigate();
   const [overview, setOverview] = useState<IOverview>();
   const [activity, setActivity] = useState<IDailyActivity[]>();
 
@@ -91,6 +121,35 @@ export default function Home({ localServer }: { localServer: string }) {
   const storagePercent = overview !== undefined && overview.storage.capacity > 0
     ? Math.min((overview.storage.used / overview.storage.capacity) * 100, 100)
     : undefined;
+
+  const [cardOrder, setCardOrder] = useState<DashboardCardKey[]>(loadCardOrder);
+  const [armedCard, setArmedCard] = useState<DashboardCardKey | null>(null);
+  const [draggingCard, setDraggingCard] = useState<DashboardCardKey | null>(null);
+  const [dragOverCard, setDragOverCard] = useState<DashboardCardKey | null>(null);
+
+  const moveCard = (source: DashboardCardKey, target: DashboardCardKey) => {
+    setCardOrder(current => {
+      const from = current.indexOf(source);
+      const to = current.indexOf(target);
+      if (from === -1 || to === -1 || from === to) {
+        return current;
+      }
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      saveCardOrder(next);
+      return next;
+    });
+  };
+
+  const cardContents: Record<DashboardCardKey, ReactNode> = {
+    pushActivity: <ActivityHeatmap items={activity} days={activityDays} />,
+    namespaceUsage: (
+      <NamespaceUsageCard overview={overview} loading={loading} numberFormatter={numberFormatter} />
+    ),
+    activityTrend: <ActivityTrend items={activity} />,
+    builds: <BuildTrend localServer={localServer} />,
+  };
 
   return (
     <Fragment>
@@ -169,100 +228,91 @@ export default function Home({ localServer }: { localServer: string }) {
                 <QuickStart localServer={localServer} />
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <ActivityHeatmap items={activity} days={activityDays} />
-                  <ActivityTrend items={activity} />
-                </div>
-
-                <div className="grid gap-4 lg:auto-rows-104 lg:grid-cols-2">
-                  <Card className="h-full gap-[1.2rem]">
-                    <CardHeader>
-                      <CardTitleWithHint
-                        title={t("home.topNamespaces")}
-                        hint={t("home.topNamespacesDescription")}
-                      />
-                      <CardAction>
-                        <Button variant="ghost" size="xs" nativeButton={false} render={<Link to="/namespaces" />}>
-                          {t("home.viewAll")}
-                          <ChevronRight />
-                        </Button>
-                      </CardAction>
-                    </CardHeader>
-                    <CardContent className="flex min-h-0 flex-1 flex-col px-2 pb-2 **:data-[slot=table-container]:min-h-0 **:data-[slot=table-container]:flex-1 **:data-[slot=table-container]:overflow-y-auto">
-                      <Table>
-                        <TableHeader className="sticky top-0 z-10 [&_th]:bg-muted">
-                          <TableRow>
-                            <TableHead>{t("home.topNamespacesName")}</TableHead>
-                            <TableHead className="text-right">{t("home.topNamespacesRepositories")}</TableHead>
-                            <TableHead className="text-right">{t("home.topNamespacesTags")}</TableHead>
-                            <TableHead className="w-30 text-right">{t("home.topNamespacesStorage")}</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {(overview?.namespaces ?? []).map(namespace => {
-                            const percent = namespace.size_limit > 0
-                              ? Math.min((namespace.size / namespace.size_limit) * 100, 100)
-                              : 0;
-                            const nearLimit = namespace.size_limit > 0 && percent >= quotaWarning * 100;
-                            return (
-                              <TableRow
-                                key={namespace.id}
-                                className="cursor-pointer"
-                                onClick={() => navigate(`/namespaces/${namespace.name}/repositories`)}
-                              >
-                                <TableCell>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium text-foreground">{namespace.name}</span>
-                                    <Badge variant="outline" className="capitalize text-muted-foreground">
-                                      {namespace.visibility}
-                                    </Badge>
-                                  </div>
-                                </TableCell>
-                                <TableCell className="text-right tabular-nums text-muted-foreground">
-                                  {numberFormatter.format(namespace.repositories)}
-                                </TableCell>
-                                <TableCell className="text-right tabular-nums text-muted-foreground">
-                                  {numberFormatter.format(namespace.tags)}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                  {namespace.size_limit > 0 ? (
-                                    <div className="flex items-center justify-end gap-2">
-                                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                                        <div
-                                          className={cn("h-full rounded-full", nearLimit ? "bg-destructive" : "bg-primary")}
-                                          style={{ width: `${percent}%` }}
-                                        />
-                                      </div>
-                                      <span
-                                        className={cn(
-                                          "shrink-0 text-xs tabular-nums",
-                                          nearLimit ? "text-destructive" : "text-muted-foreground",
-                                        )}
-                                      >
-                                        {percent.toFixed(0)}%
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <span className="text-xs tabular-nums text-muted-foreground">
-                                      {formatBytes(namespace.size)}
-                                    </span>
-                                  )}
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                          {!loading && (overview?.namespaces ?? []).length === 0 && (
-                            <TableRow>
-                              <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                                {t("home.emptyNamespaces")}
-                              </TableCell>
-                            </TableRow>
-                          )}
-                        </TableBody>
-                      </Table>
-                    </CardContent>
-                  </Card>
-
-                  <BuildTrend localServer={localServer} />
+                  {cardOrder.map((cardKey, index) => {
+                    const isDragging = draggingCard === cardKey;
+                    const isDragOver = draggingCard !== null && draggingCard !== cardKey && dragOverCard === cardKey;
+                    return (
+                      <div
+                        key={cardKey}
+                        data-dashboard-card={cardKey}
+                        draggable={armedCard === cardKey}
+                        onPointerDown={e => {
+                          const target = e.target as HTMLElement;
+                          const header = target.closest('[data-slot="card-header"]');
+                          const isInteractive = target.closest(
+                            'button, a, input, textarea, select, [role="button"], [contenteditable="true"]',
+                          );
+                          if (
+                            e.button !== 0 ||
+                            !header ||
+                            !e.currentTarget.contains(header) ||
+                            isInteractive
+                          ) {
+                            setArmedCard(null);
+                            return;
+                          }
+                          setArmedCard(cardKey);
+                        }}
+                        onPointerUp={() => {
+                          if (!draggingCard) {
+                            setArmedCard(null);
+                          }
+                        }}
+                        onDragStart={e => {
+                          if (armedCard !== cardKey) {
+                            return;
+                          }
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", cardKey);
+                          setDraggingCard(cardKey);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingCard(null);
+                          setDragOverCard(null);
+                          setArmedCard(null);
+                        }}
+                        onDragOver={e => {
+                          if (!draggingCard) {
+                            return;
+                          }
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverCard !== cardKey) {
+                            setDragOverCard(cardKey);
+                          }
+                        }}
+                        onDragLeave={e => {
+                          if (e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                            return;
+                          }
+                          if (dragOverCard === cardKey) {
+                            setDragOverCard(null);
+                          }
+                        }}
+                        onDrop={e => {
+                          if (!draggingCard) {
+                            return;
+                          }
+                          e.preventDefault();
+                          const source = draggingCard;
+                          setDraggingCard(null);
+                          setDragOverCard(null);
+                          setArmedCard(null);
+                          if (source !== cardKey) {
+                            moveCard(source, cardKey);
+                          }
+                        }}
+                        className={cn(
+                          "min-w-0 h-full rounded-xl transition-shadow",
+                          index < 2 ? "lg:col-span-2" : "lg:col-span-1",
+                          isDragging && "opacity-60",
+                          isDragOver && "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
+                        )}
+                      >
+                        {cardContents[cardKey]}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -270,6 +320,107 @@ export default function Home({ localServer }: { localServer: string }) {
         </div>
       </div>
     </Fragment>
+  );
+}
+
+type NamespaceUsageCardProps = {
+  overview?: IOverview;
+  loading: boolean;
+  numberFormatter: Intl.NumberFormat;
+};
+
+function NamespaceUsageCard({ overview, loading, numberFormatter }: NamespaceUsageCardProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  return (
+    <Card className="h-full gap-[1.2rem]">
+      <CardHeader className="cursor-grab select-none active:cursor-grabbing">
+        <CardTitleWithHint
+          title={t("home.topNamespaces")}
+          hint={t("home.topNamespacesDescription")}
+        />
+        <CardAction>
+          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to="/namespaces" />}>
+            {t("home.viewAll")}
+            <ChevronRight />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex min-h-0 flex-1 flex-col px-2 pb-2 **:data-[slot=table-container]:min-h-0 **:data-[slot=table-container]:flex-1 **:data-[slot=table-container]:overflow-y-auto">
+        <Table>
+          <TableHeader className="sticky top-0 z-10 [&_th]:bg-muted">
+            <TableRow>
+              <TableHead>{t("home.topNamespacesName")}</TableHead>
+              <TableHead className="text-right">{t("home.topNamespacesRepositories")}</TableHead>
+              <TableHead className="text-right">{t("home.topNamespacesTags")}</TableHead>
+              <TableHead className="w-30 text-right">{t("home.topNamespacesStorage")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(overview?.namespaces ?? []).map(namespace => {
+              const percent = namespace.size_limit > 0
+                ? Math.min((namespace.size / namespace.size_limit) * 100, 100)
+                : 0;
+              const nearLimit = namespace.size_limit > 0 && percent >= quotaWarning * 100;
+              return (
+                <TableRow
+                  key={namespace.id}
+                  className="cursor-pointer"
+                  onClick={() => navigate(`/namespaces/${namespace.name}/repositories`)}
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-foreground">{namespace.name}</span>
+                      <Badge variant="outline" className="capitalize text-muted-foreground">
+                        {namespace.visibility}
+                      </Badge>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {numberFormatter.format(namespace.repositories)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {numberFormatter.format(namespace.tags)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {namespace.size_limit > 0 ? (
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={cn("h-full rounded-full", nearLimit ? "bg-destructive" : "bg-primary")}
+                            style={{ width: `${percent}%` }}
+                          />
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 text-xs tabular-nums",
+                            nearLimit ? "text-destructive" : "text-muted-foreground",
+                          )}
+                        >
+                          {percent.toFixed(0)}%
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {formatBytes(namespace.size)}
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {!loading && (overview?.namespaces ?? []).length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                  {t("home.emptyNamespaces")}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
 

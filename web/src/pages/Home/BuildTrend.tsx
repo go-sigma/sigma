@@ -149,7 +149,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
 
   return (
     <Card className="h-full gap-[1.2rem]">
-      <CardHeader>
+      <CardHeader className="cursor-grab select-none active:cursor-grabbing">
         <CardTitleWithHint
           title={t("home.buildTrend")}
           hint={t("home.buildTrendDescription", { days: range })}
