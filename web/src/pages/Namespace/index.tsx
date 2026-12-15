@@ -255,7 +255,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                 <div className="relative flex items-center">
                   <Label
                     htmlFor="namespaceSearch"
-                    className="absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                    className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
                   >
                     {t("common.namespace")}
                   </Label>
