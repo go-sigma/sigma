@@ -325,7 +325,7 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "home.topNamespacesName": "命名空间",
   "home.topNamespacesRepositories": "仓库",
   "home.topNamespacesTags": "标签",
-  "home.topNamespacesStorage": "大小（去重后）",
+  "home.topNamespacesStorage": "大小",
   "home.buildTrend": "构建",
   "home.buildTrendDescription": "最近 {days} 天的构建结果。",
   "home.buildTrendSuccess": "成功",

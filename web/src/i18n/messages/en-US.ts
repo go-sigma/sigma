@@ -323,7 +323,7 @@ const enUS = {
   "home.topNamespacesName": "Namespace",
   "home.topNamespacesRepositories": "Repositories",
   "home.topNamespacesTags": "Tags",
-  "home.topNamespacesStorage": "Size (deduplicated)",
+  "home.topNamespacesStorage": "Size",
   "home.buildTrend": "Builds",
   "home.buildTrendDescription": "Daily build results over the last {days} days.",
   "home.buildTrendSuccess": "Succeeded",
