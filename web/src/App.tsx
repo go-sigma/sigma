@@ -18,7 +18,8 @@ import { lazy, Suspense, useLayoutEffect, type ComponentProps } from 'react';
 import { Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { apiBaseURL } from './app/config';
-import Menu, { AppLayoutMenuContext } from './components/Menu';
+import Menu from './components/Menu';
+import { AppLayoutMenuContext } from './components/Menu/context';
 import Artifact from './pages/Artifact';
 import RepositoryBuilder from './pages/Builder';
 import CodeRepositoryHome from './pages/CodeRepository';
