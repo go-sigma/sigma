@@ -62,27 +62,22 @@ func (f factory) Initialize(digCon *dig.Container) error {
 		backend = counterBackendInmemory
 	}
 
-	switch backend {
-	case counterBackendRedis:
-		interval, err := time.ParseDuration(p.Config.Analytics.FlushInterval)
-		if err != nil || interval <= 0 {
-			interval = time.Minute
-		}
-		ctx, cancel := context.WithCancel(context.Background())
-		go flushLoop(ctx, p.AnalyticsSvc, interval)
-		graceful.RunAtShutdown("analytics", 50, func() {
-			cancel()
-			if err := p.AnalyticsSvc.Flush(context.Background()); err != nil {
-				slog.Error("flush analytics failed", "err", err)
-			}
-		})
-	case counterBackendInmemory:
-		graceful.RunAtShutdown("analytics", 50, func() {
-			if err := p.AnalyticsSvc.Flush(context.Background()); err != nil {
-				slog.Error("flush analytics failed", "err", err)
-			}
-		})
+	if backend != counterBackendRedis && backend != counterBackendInmemory {
+		return nil
 	}
+
+	interval, err := time.ParseDuration(p.Config.Analytics.FlushInterval)
+	if err != nil || interval <= 0 {
+		interval = time.Minute
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	go flushLoop(ctx, p.AnalyticsSvc, interval)
+	graceful.RunAtShutdown("analytics", 50, func() {
+		cancel()
+		if err := p.AnalyticsSvc.Flush(context.Background()); err != nil {
+			slog.Error("flush analytics failed", "err", err)
+		}
+	})
 	return nil
 }
 
