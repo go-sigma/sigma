@@ -22,7 +22,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 export type RepositoryTab = "summary" | "builder" | "tags";
 
 const activeTabClass = "z-10 inline-flex items-center border-b border-primary px-1 pt-1 text-sm font-medium text-foreground capitalize cursor-pointer";
-const idleTabClass = "inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 capitalize";
+const idleTabClass = "inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground capitalize";
 
 type RepositoryTabsProps = {
   namespace: string;

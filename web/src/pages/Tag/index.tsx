@@ -422,18 +422,18 @@ export default function Tag({ localServer }: { localServer: string }) {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <div className="flex flex-col border-b border-gray-200">
+            <div className="flex flex-col border-b border-border">
               {tagList.items?.map((tag) => {
                 return tag.artifact.type === "cosign" ? null : (
                   <div
                     key={tag.id}
-                    className="p-4 border-t border-gray-200"
+                    className="p-4 border-t border-border"
                   >
                     {/* first row begin */}
                     <div className="flex">
                       <div className="flex-1 flex items-center gap-2">
                         <span
-                          className="font-semibold text-gray-600 cursor-pointer"
+                          className="font-semibold text-gray-600 dark:text-gray-300 cursor-pointer"
                           onClick={() => {
                             copyToClipboard(`${tag.name}`);
                             flashCopied(`tag-${tag.id}`);
@@ -499,7 +499,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                     {/* first row end */}
 
                     {/* second row begin */}
-                    <div className="text-xs text-gray-600">
+                    <div className="text-xs text-gray-600 dark:text-gray-400">
                       Last pushed{" "}
                       <span className="font-semibold">
                         {dayjs().to(
@@ -507,7 +507,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                         )}
                       </span>
                     </div>
-                    <div className="mt-2 text-xs text-gray-600">
+                    <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
                       Pull times{" "}
                       <span className="font-semibold">
                         {tag.pull_times === undefined ? 0 : tag.pull_times}
@@ -519,31 +519,31 @@ export default function Tag({ localServer }: { localServer: string }) {
                     <table className="mt-2 min-w-full">
                       <thead>
                         <tr className="">
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Digest
                           </th>
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Type
                           </th>
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Distro
                           </th>
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Os/Arch
                           </th>
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Signing
                           </th>
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Last pull
                           </th>
-                          {/* <th className="pb-1 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          {/* <th className="pb-1 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                               Pull Times
                             </th> */}
-                          <th className="pb-1 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Vulnerabilities
                           </th>
-                          <th className="pb-1 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                          <th className="pb-1 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Size
                           </th>
                         </tr>
@@ -663,7 +663,7 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
     {} as IImageConfig,
   );
   return (
-    <tr className="hover:bg-gray-50 cursor-pointer" onClick={onOpen}>
+    <tr className="hover:bg-gray-50 dark:hover:bg-gray-800/60 cursor-pointer" onClick={onOpen}>
       <td className="text-left w-45">
         <code className="text-xs underline underline-offset-1 text-primary hover:text-primary/80">
           {cutDigest(artifact.digest)}
@@ -710,16 +710,16 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
         {artifact.pull_times}
       </td> */}
       <td className="text-left text-xs w-55">
-        <span className="bg-red-800 text-white text-xs font-medium mr-1 px-2 py-0.5 dark:bg-red-900 dark:text-red-300">
+        <span className="bg-red-800 text-white text-xs font-medium mr-1 px-2 py-0.5 dark:bg-red-900 dark:text-red-200">
           <span>{vulnerabilityObj.critical || 0}</span> C
         </span>
         <span className="bg-red-300 text-gray-800 text-xs font-medium mr-1 px-2 py-0.5 dark:bg-red-900 dark:text-red-300">
           {vulnerabilityObj.high || 0} H
         </span>
-        <span className="bg-amber-400 text-gray-800 text-xs font-medium mr-1 px-2 py-0.5 dark:bg-red-900 dark:text-red-300">
+        <span className="bg-amber-400 text-gray-800 text-xs font-medium mr-1 px-2 py-0.5 dark:bg-amber-900 dark:text-amber-300">
           {vulnerabilityObj.medium || 0} M
         </span>
-        <span className="bg-amber-200 text-gray-800 text-xs font-medium px-2 py-0.5 dark:bg-red-900 dark:text-red-300">
+        <span className="bg-amber-200 text-gray-800 text-xs font-medium px-2 py-0.5 dark:bg-amber-900/70 dark:text-amber-200">
           {vulnerabilityObj.low || 0} L
         </span>
       </td>
