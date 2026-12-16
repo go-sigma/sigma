@@ -206,7 +206,7 @@ const enUS = {
   "builder.tagTemplateHint": "Builds render the tag as a Go template. Available variable: {{ .ScmBranch }} (the branch being built), plus sprig functions such as {{ now | date \"20060102\" }} and {{ now | unixEpoch }}. For example nightly-{{ .ScmBranch }}.",
   "builder.webhookDescription": "Webhook event trigger image build",
   "builder.configureFirst": "Please configure the builder first",
-  "builder.tagTemplate": "tag template",
+  "builder.tagTemplate": "Tag template",
   "builder.buildDuration": "Build duration",
   "builder.buildDurationDescription": "Duration of the last {count} builds",
   "builder.buildDurationLatest": "Latest {duration}",

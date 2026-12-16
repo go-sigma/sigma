@@ -61,6 +61,15 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
   }
 
   if (section === "builders") {
+    const builderNamespace = params.get("namespace");
+    if (builderNamespace) {
+      return {
+        item: "namespaces",
+        namespace: builderNamespace,
+        namespace_id: params.get("namespace_id") || "",
+        section: "repositories",
+      };
+    }
     return { item: "coderepos" };
   }
 
