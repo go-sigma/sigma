@@ -58,7 +58,7 @@ type Service interface {
 	// GetRunner gets a runner by ID.
 	GetRunner(ctx context.Context, runnerID string) (*models.BuilderRunner, error)
 	// ListRunners lists builder runners with pagination.
-	ListRunners(ctx context.Context, builderID string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error)
+	ListRunners(ctx context.Context, builderID string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error)
 	// RunRunner creates a new runner and produces a build start event.
 	RunRunner(ctx context.Context, userID string, req api.PostRunnerRun) (string, error)
 	// RerunRunner creates a new runner from an existing one and produces a build start event.
@@ -404,8 +404,8 @@ func triggeredBy(userID string) *string {
 	return &userID
 }
 
-func (s *service) ListRunners(ctx context.Context, builderID string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
-	return s.RepoBuilder.ListRunners(ctx, builderID, pagination, sort)
+func (s *service) ListRunners(ctx context.Context, builderID string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
+	return s.RepoBuilder.ListRunners(ctx, builderID, tag, pagination, sort)
 }
 
 func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunnerRun) (string, error) {

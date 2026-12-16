@@ -4878,6 +4878,10 @@ paths:
         name: builder_id
         required: true
         type: string
+      - description: Search runners with tag
+        in: query
+        name: tag
+        type: string
       produces:
       - application/json
       responses:

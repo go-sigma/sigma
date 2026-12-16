@@ -107,9 +107,10 @@ func TestListRunners(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
 	serviceObj.EXPECT().
-		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, builderID string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
+		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, builderID string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
 			require.Equal(t, "1", builderID)
+			require.Equal(t, "v1", *tag)
 			require.NotNil(t, pagination.Page)
 			require.NotNil(t, pagination.Limit)
 			return []*models.BuilderRunner{{
@@ -130,7 +131,7 @@ func TestListRunners(t *testing.T) {
 		})
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1"})
+	(&handler{BuilderSvc: serviceObj}).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1", Tag: new("v1")})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -146,7 +147,7 @@ func TestListRunnersReturnsInternalError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
 	serviceObj.EXPECT().
-		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any()).
+		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, int64(0), errors.New("list failed"))
 
 	recorder, c := newBuildersContext(t)

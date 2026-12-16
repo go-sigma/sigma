@@ -152,7 +152,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	page := 1
 	limit := 10
 	sortBy := "raw_tag"
-	runners, total, err := repoBuilder.ListRunners(ctx, builderObj.ID, api.Pagination{
+	runners, total, err := repoBuilder.ListRunners(ctx, builderObj.ID, nil, api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -160,6 +160,24 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.Equal(t, int64(2), total)
 	require.Len(t, runners, 2)
 	require.Equal(t, []string{"v1", "v2"}, []string{runners[0].RawTag, runners[1].RawTag})
+
+	runners, total, err = repoBuilder.ListRunners(ctx, builderObj.ID, new("v2"), api.Pagination{
+		Page:  &page,
+		Limit: &limit,
+	}, api.Sortable{Sort: &sortBy, Method: &method})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, runners, 1)
+	require.Equal(t, "v2", runners[0].RawTag)
+
+	// Tag search is a prefix match so the database can use an index.
+	runners, total, err = repoBuilder.ListRunners(ctx, builderObj.ID, new("2"), api.Pagination{
+		Page:  &page,
+		Limit: &limit,
+	}, api.Sortable{Sort: &sortBy, Method: &method})
+	require.NoError(t, err)
+	require.Equal(t, int64(0), total)
+	require.Empty(t, runners)
 
 	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerOne.ID, map[string]any{
 		query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusSuccess,

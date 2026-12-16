@@ -166,9 +166,10 @@ type ListBuilderRunnersRequest struct {
 	Pagination
 	Sortable
 
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string  `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RepositoryID string  `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	BuilderID    string  `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Tag          *string `json:"tag" query:"tag"`
 }
 
 // BuilderRunnerItem represents a single build runner execution.
