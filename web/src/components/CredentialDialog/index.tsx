@@ -15,6 +15,7 @@
  */
 
 import axios from "axios";
+import { Info } from "lucide-react";
 import { useState } from "react";
 
 import Notification from "@/components/Notification";
@@ -28,11 +29,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   ICodeRepositoryProviderItem,
   IHTTPError,
-  IOauth2ClientID,
 } from "@/interfaces";
 
 function notifyError(error: any) {
@@ -44,39 +45,14 @@ function notifyError(error: any) {
   });
 }
 
-// oauthAuthorize returns the provider-specific OAuth authorize URL and scope.
-// Gitea uses /login/oauth/authorize and colon-separated scopes, unlike GitHub
-// and GitLab.
-function oauthAuthorize(provider: ICodeRepositoryProviderItem) {
-  switch (provider.provider) {
-    case "github":
-      return {
-        url: "https://github.com/login/oauth/authorize",
-        scope: "repo",
-      };
-    case "gitea":
-      return {
-        url: `${provider.base_url}/login/oauth/authorize`,
-        scope: "read:user",
-      };
-    default:
-      return {
-        url: `${provider.base_url}/oauth/authorize`,
-        scope: "repo",
-      };
-  }
-}
-
 export default function ({
   localServer,
   provider,
-  endpoint,
   onClose,
   onSaved,
 }: {
   localServer: string;
   provider: ICodeRepositoryProviderItem;
-  endpoint: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -84,8 +60,14 @@ export default function ({
 
   const [token, setToken] = useState("");
   const [saving, setSaving] = useState(false);
-  const [clientID, setClientID] = useState("");
-  const oauth = oauthAuthorize(provider);
+  const tokenHintKey =
+    provider.provider === "github"
+      ? "codeRepository.tokenHintGithub"
+      : provider.provider === "gitlab"
+        ? "codeRepository.tokenHintGitlab"
+        : provider.provider === "gitea"
+          ? "codeRepository.tokenHintGitea"
+          : "codeRepository.tokenHint";
 
   const submit = () => {
     setSaving(true);
@@ -110,19 +92,6 @@ export default function ({
       .finally(() => setSaving(false));
   };
 
-  // OAuth binding is an alternative to a personal access token: it links the account, but
-  // the issued token is not kept, so a token credential is still required for syncing.
-  const loadClientID = () => {
-    if (clientID !== "") return;
-    axios
-      .get(`${localServer}/api/v1/oauth2/${provider.provider}/client_id`)
-      .then((response) => {
-        if (response.status === 200)
-          setClientID((response.data as IOauth2ClientID).client_id);
-      })
-      .catch(notifyError);
-  };
-
   return (
     <ShadDialog
       open
@@ -138,9 +107,16 @@ export default function ({
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
-            <Label>
+            <Label className="flex items-center gap-1">
               <span className="text-destructive">*</span>
               {t("codeRepository.credentialToken")}
+              <Tooltip>
+                <TooltipTrigger className="inline-flex shrink-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none">
+                  <Info className="size-3.5" aria-hidden="true" />
+                  <span className="sr-only">{t(tokenHintKey)}</span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-sm">{t(tokenHintKey)}</TooltipContent>
+              </Tooltip>
             </Label>
             <Input
               type="password"
@@ -148,28 +124,8 @@ export default function ({
               value={token}
               onChange={(e) => setToken(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
-              {t("codeRepository.tokenHint")}
-            </p>
           </div>
 
-          {provider.oauth_enabled && !provider.linked && (
-            <div className="rounded-md border p-3 text-xs flex flex-col gap-2">
-              <span>{t("codeRepository.oauthLinkHint")}</span>
-              <a
-                className="underline"
-                href={`${oauth.url}?client_id=${clientID}&redirect_uri=${encodeURIComponent(
-                  `${endpoint}/api/v1/oauth2/${provider.provider}/redirect_callback?endpoint=${encodeURIComponent(
-                    location.protocol + "//" + location.host,
-                  )}`,
-                )}&scope=${encodeURIComponent(oauth.scope)}`}
-                onMouseEnter={loadClientID}
-                onClick={loadClientID}
-              >
-                {t("codeRepository.oauthLink")}
-              </a>
-            </div>
-          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

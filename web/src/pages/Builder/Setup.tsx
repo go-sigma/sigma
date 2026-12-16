@@ -59,7 +59,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTranslation } from "@/i18n/useTranslation";
-import { IBuilderItem, ICodeRepositoryBranchItem, ICodeRepositoryBranchList, ICodeRepositoryItem, ICodeRepositoryList, ICodeRepositoryOwnerItem, ICodeRepositoryOwnerList, ICodeRepositoryProviderItem, ICodeRepositoryProviderList, IEndpoint, IHTTPError, INamespaceItem, INamespaceList, IOrder, IRepositoryItem, IRepositoryList } from '@/interfaces';
+import { IBuilderItem, ICodeRepositoryBranchItem, ICodeRepositoryBranchList, ICodeRepositoryItem, ICodeRepositoryList, ICodeRepositoryOwnerItem, ICodeRepositoryOwnerList, ICodeRepositoryProviderItem, ICodeRepositoryProviderList, IHTTPError, INamespaceItem, INamespaceList, IOrder, IRepositoryItem, IRepositoryList } from '@/interfaces';
 
 const supportPlatforms = [
   { id: 1, name: 'linux/amd64' },
@@ -208,7 +208,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
 
   // Opened from the "add access token" hint next to the provider picker.
   const [credentialDialogOpen, setCredentialDialogOpen] = useState(false);
-  const [endpoint, setEndpoint] = useState("");
 
   const loadCodeRepositoryProviders = useCallback(() => {
     axios.get(`${localServer}/api/v1/coderepos/providers`).then(response => {
@@ -227,12 +226,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
   useEffect(() => {
     loadCodeRepositoryProviders();
   }, [loadCodeRepositoryProviders]);
-
-  useEffect(() => {
-    axios.get(`${localServer}/api/v1/systems/endpoint`).then(response => {
-      if (response.status === 200) setEndpoint((response.data as IEndpoint).endpoint);
-    }).catch(() => {});
-  }, [localServer]);
 
   // A provider without a stored credential cannot list organizations or repositories, so the
   // dependent pickers stay disabled until it is configured in settings.
@@ -1736,7 +1729,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
             codeRepositoryProviderList?.find(item => item.provider === codeRepositoryProviderSelected.provider) ??
             codeRepositoryProviderSelected
           }
-          endpoint={endpoint}
           onClose={() => setCredentialDialogOpen(false)}
           onSaved={() => {
             setCredentialDialogOpen(false);
