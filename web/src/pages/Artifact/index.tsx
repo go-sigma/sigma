@@ -39,6 +39,7 @@ import {
 } from "@/interfaces";
 import Settings from "@/Settings";
 import { trimHTTP } from "@/utils";
+import distros, { distroName } from "@/utils/distros";
 import Vulnerabilities, { sortVulnerabilities } from "./Vulnerabilities";
 
 // pullReference builds the digest reference of the artifact. The page is opened from a tag row, but
@@ -56,6 +57,17 @@ function layerIndexByDigest(layers?: IArtifactLayers) {
     indexes.set(layer.digest, layer.index);
   }
   return indexes;
+}
+
+// splitDistro separates the "name version" string returned by the artifact API so the page can
+// resolve the distro display name and icon the same way the tag list does.
+function splitDistro(distro: string | undefined) {
+  const value = (distro ?? "").trim();
+  const match = value.match(/^(.*\S)\s+(\d\S*)$/);
+  if (!match) {
+    return { name: value, version: "" };
+  }
+  return { name: match[1], version: match[2] };
 }
 
 export default function Artifact({ localServer }: { localServer: string }) {
@@ -148,6 +160,9 @@ export default function Artifact({ localServer }: { localServer: string }) {
     () => sortVulnerabilities(vulnerabilities?.items ?? []),
     [vulnerabilities],
   );
+  const distroInfo = useMemo(() => splitDistro(layers?.distro), [layers?.distro]);
+  const distroDisplay = distroName(distroInfo.name);
+  const distroIcon = distros(distroInfo.name);
   const vulnerabilityPageCount = Math.max(1, Math.ceil(vulnerabilityRows.length / Settings.PageSize));
   // The rows can shrink when the report is reloaded, so the page is clamped instead of trusted.
   const vulnerabilityCurrentPage = Math.min(vulnerabilityPage, vulnerabilityPageCount);
@@ -230,21 +245,34 @@ export default function Artifact({ localServer }: { localServer: string }) {
                   <dt className="text-xs text-muted-foreground">{t("artifact.size")}</dt>
                   <dd>{layers === undefined ? "-" : humanFormat(layers.blob_size || 0)}</dd>
                 </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("artifact.osArch")}</dt>
-                  <dd>{layers === undefined || !layers.os ? "-" : `${layers.os}/${layers.architecture}`}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("artifact.distro")}</dt>
-                  <dd>{layers?.distro === "" || layers === undefined ? "-" : layers.distro}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("artifact.pushedAt")}</dt>
-                  <dd>{layers === undefined || layers.pushed_at === "" ? "-" : layers.pushed_at}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("artifact.pullTimes")}</dt>
-                  <dd>{layers?.pull_times ?? 0}</dd>
+                <div className="col-span-2 flex flex-wrap gap-x-8 gap-y-2">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{t("artifact.osArch")}</dt>
+                    <dd>{layers === undefined || !layers.os ? "-" : `${layers.os}/${layers.architecture}`}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{t("artifact.distro")}</dt>
+                    <dd className="flex items-center gap-1">
+                      {distroDisplay === "" ? (
+                        "-"
+                      ) : (
+                        <>
+                          {distroIcon !== "" && (
+                            <img
+                              src={"/distros/" + distroIcon}
+                              alt={distroInfo.name}
+                              className="size-4 inline relative"
+                            />
+                          )}
+                          <span>
+                            {distroInfo.version === ""
+                              ? distroDisplay
+                              : `${distroDisplay} ${distroInfo.version}`}
+                          </span>
+                        </>
+                      )}
+                    </dd>
+                  </div>
                 </div>
               </dl>
             </div>
