@@ -427,7 +427,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                 return tag.artifact.type === "cosign" ? null : (
                   <div
                     key={tag.id}
-                    className="p-4 border-t border-gray-200 hover:shadow-md last:hover:shadow-none"
+                    className="p-4 border-t border-gray-200"
                   >
                     {/* first row begin */}
                     <div className="flex">
