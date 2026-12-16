@@ -37,7 +37,8 @@ import (
 //	@Produce	json
 //	@Router		/users/{user_id}/activity/heatmap [get]
 //	@Param		user_id	path		string	true	"User ID"
-//	@Param		days	query		int		false	"Number of days to look back"	minimum(1)	maximum(400)	default(365)
+//	@Param		days	query		int		false	"Number of days to look back"			minimum(1)	maximum(400)	default(365)
+//	@Param		tz		query		string	false	"IANA timezone name, defaults to UTC"	example:"Asia/Shanghai"
 //	@Success	200		{object}	api.ListDailyCountResponse
 //	@Failure	400		{object}	errcode.ErrCode
 //	@Failure	401		{object}	errcode.ErrCode
@@ -63,7 +64,12 @@ func (h *handler) GetUserPushHeatmap(c *gin.Context) {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, err.Error())
 		return
 	}
-	items, err := h.AnalyticsSvc.GetUserPushHeatmap(ctx, userID, days)
+	tz, err := utils.ParseTimezone(c.Query("tz"))
+	if err != nil {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, err.Error())
+		return
+	}
+	items, err := h.AnalyticsSvc.GetUserPushHeatmap(ctx, userID, days, tz)
 	if err != nil {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, err.Error())
 		return

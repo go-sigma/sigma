@@ -30,6 +30,7 @@ import (
 	repooverview "github.com/go-sigma/sigma/pkg/dal/repository/overview"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	svcanalytics "github.com/go-sigma/sigma/pkg/service/analytics"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 const (
@@ -51,11 +52,11 @@ var ErrScopeForbidden = errors.New("global scope requires an administrator")
 // Service builds the home dashboard of a user.
 type Service interface {
 	// GetOverview returns the cards and the namespace table of the dashboard.
-	GetOverview(ctx context.Context, user *models.User) (*api.OverviewResponse, error)
+	GetOverview(ctx context.Context, user *models.User, tz *time.Location) (*api.OverviewResponse, error)
 	// GetDailyActivity returns the daily pushes and pulls of the requested scope.
-	GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyActivity, error)
+	GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyActivity, error)
 	// GetDailyBuilds returns the daily build results and their summary of the requested scope.
-	GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyBuildCount, api.BuildSummary, error)
+	GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyBuildCount, api.BuildSummary, error)
 	// ScopeOf returns the dashboard scope of a user.
 	ScopeOf(user *models.User) api.OverviewScope
 }
@@ -82,7 +83,7 @@ func (s *service) ScopeOf(user *models.User) api.OverviewScope {
 }
 
 // GetOverview returns the cards and the namespace table of the dashboard.
-func (s *service) GetOverview(ctx context.Context, user *models.User) (*api.OverviewResponse, error) {
+func (s *service) GetOverview(ctx context.Context, user *models.User, tz *time.Location) (*api.OverviewResponse, error) {
 	scope := s.ScopeOf(user)
 
 	var namespaceIDs []string
@@ -108,7 +109,7 @@ func (s *service) GetOverview(ctx context.Context, user *models.User) (*api.Over
 	if err != nil {
 		return nil, err
 	}
-	activity, err := s.activitySummary(ctx, user, scope)
+	activity, err := s.activitySummary(ctx, user, scope, tz)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +143,7 @@ func (s *service) GetOverview(ctx context.Context, user *models.User) (*api.Over
 }
 
 // GetDailyActivity returns the daily pushes and pulls of the requested scope.
-func (s *service) GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyActivity, error) {
+func (s *service) GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyActivity, error) {
 	scope, err := s.normalizeScope(user, scope)
 	if err != nil {
 		return nil, err
@@ -151,13 +152,13 @@ func (s *service) GetDailyActivity(ctx context.Context, user *models.User, days 
 		days = min(max(days, 1), maxActivityDays)
 	}
 	if scope == api.OverviewScopeGlobal {
-		return s.AnalyticsSvc.GetGlobalActivity(ctx, days)
+		return s.AnalyticsSvc.GetGlobalActivity(ctx, days, tz)
 	}
-	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days)
+	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days, tz)
 }
 
 // GetDailyBuilds returns the daily build results and their summary of the requested scope.
-func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyBuildCount, api.BuildSummary, error) {
+func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyBuildCount, api.BuildSummary, error) {
 	scope, err := s.normalizeScope(user, scope)
 	if err != nil {
 		return nil, api.BuildSummary{}, err
@@ -170,8 +171,9 @@ func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days in
 	if scope == api.OverviewScopeSelf {
 		userID = user.ID
 	}
-	now := time.Now().UTC()
-	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -days+1)
+	loc := utils.TimezoneOrDefault(tz)
+	now := time.Now().In(loc)
+	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -days+1)
 	records, err := s.RepoOverview.ListBuildRecords(ctx, startDay, userID)
 	if err != nil {
 		return nil, api.BuildSummary{}, err
@@ -181,7 +183,7 @@ func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days in
 	failed := make(map[string]int64, days)
 	summary := api.BuildSummary{Fastest: math.MaxInt64}
 	for _, record := range records {
-		date := time.UnixMilli(record.StartedAt).UTC().Format(time.DateOnly)
+		date := time.UnixMilli(record.StartedAt).In(loc).Format(time.DateOnly)
 		switch record.Status {
 		case enums.BuildStatusSuccess:
 			success[date]++
@@ -218,9 +220,9 @@ func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days in
 }
 
 // activitySummary sums the last 30 days and compares them with the previous 30 days.
-func (s *service) activitySummary(ctx context.Context, user *models.User, scope api.OverviewScope) (api.OverviewActivity, error) {
+func (s *service) activitySummary(ctx context.Context, user *models.User, scope api.OverviewScope, tz *time.Location) (api.OverviewActivity, error) {
 	windowDays := activitySummaryDays * 2
-	items, err := s.daily(ctx, user, scope, windowDays)
+	items, err := s.daily(ctx, user, scope, windowDays, tz)
 	if err != nil {
 		return api.OverviewActivity{}, err
 	}
@@ -235,11 +237,11 @@ func (s *service) activitySummary(ctx context.Context, user *models.User, scope 
 	}, nil
 }
 
-func (s *service) daily(ctx context.Context, user *models.User, scope api.OverviewScope, days int) ([]api.DailyActivity, error) {
+func (s *service) daily(ctx context.Context, user *models.User, scope api.OverviewScope, days int, tz *time.Location) ([]api.DailyActivity, error) {
 	if scope == api.OverviewScopeGlobal {
-		return s.AnalyticsSvc.GetGlobalActivity(ctx, days)
+		return s.AnalyticsSvc.GetGlobalActivity(ctx, days, tz)
 	}
-	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days)
+	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days, tz)
 }
 
 // normalizeScope validates the requested scope against the role of the user.

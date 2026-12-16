@@ -31,6 +31,7 @@ import (
 	repoanalytics "github.com/go-sigma/sigma/pkg/dal/repository/analytics"
 	"github.com/go-sigma/sigma/pkg/infra/counter"
 	"github.com/go-sigma/sigma/pkg/infra/lock"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 const (
@@ -74,13 +75,13 @@ type Service interface {
 	// Flush persists pending analytics counters into the repository.
 	Flush(ctx context.Context) error
 	// GetUserPushHeatmap returns daily push counts for a user.
-	GetUserPushHeatmap(ctx context.Context, userID string, days int) ([]api.DailyCount, error)
+	GetUserPushHeatmap(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyCount, error)
 	// GetUserActivity returns daily push and pull counts performed by a user.
-	GetUserActivity(ctx context.Context, userID string, days int) ([]api.DailyActivity, error)
+	GetUserActivity(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyActivity, error)
 	// GetGlobalActivity returns daily push and pull counts of every namespace.
-	GetGlobalActivity(ctx context.Context, days int) ([]api.DailyActivity, error)
+	GetGlobalActivity(ctx context.Context, days int, tz *time.Location) ([]api.DailyActivity, error)
 	// GetNamespaceTrends returns hourly namespace activity metrics.
-	GetNamespaceTrends(ctx context.Context, namespaceID string, days int) ([]api.NamespaceHourlyMetric, error)
+	GetNamespaceTrends(ctx context.Context, namespaceID string, days int, tz *time.Location) ([]api.NamespaceHourlyMetric, error)
 }
 
 type service struct {
@@ -206,14 +207,9 @@ func (s *service) flushDirtyHour(ctx context.Context, hour int64) error {
 	return s.flushHour(lockCtx, hour)
 }
 
-func (s *service) GetUserPushHeatmap(ctx context.Context, userID string, days int) ([]api.DailyCount, error) {
-	if days <= 0 || days > s.Config.Analytics.RetentionDays {
-		days = min(max(days, 1), s.Config.Analytics.RetentionDays)
-	}
-	now := time.Now().UTC()
-	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -days+1)
-	startHour := hourValue(startDay)
-	endHour := hourValue(now)
+func (s *service) GetUserPushHeatmap(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyCount, error) {
+	loc := utils.TimezoneOrDefault(tz)
+	startDay, startHour, endHour, days := s.activityWindow(days, loc)
 	rows, err := s.RepoAnalytics.ListUserPush(ctx, userID, startHour, endHour)
 	if err != nil {
 		return nil, err
@@ -224,7 +220,7 @@ func (s *service) GetUserPushHeatmap(ctx context.Context, userID string, days in
 		if err != nil {
 			return nil, err
 		}
-		counts[rowTime.Format(time.DateOnly)] += row.PushCount
+		counts[rowTime.In(loc).Format(time.DateOnly)] += row.PushCount
 	}
 	items := make([]api.DailyCount, 0, days)
 	for dayOffset := range days {
@@ -235,8 +231,9 @@ func (s *service) GetUserPushHeatmap(ctx context.Context, userID string, days in
 }
 
 // GetUserActivity returns daily push and pull counts performed by a user.
-func (s *service) GetUserActivity(ctx context.Context, userID string, days int) ([]api.DailyActivity, error) {
-	startDay, startHour, endHour, days := s.activityWindow(days)
+func (s *service) GetUserActivity(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyActivity, error) {
+	loc := utils.TimezoneOrDefault(tz)
+	startDay, startHour, endHour, days := s.activityWindow(days, loc)
 	rows, err := s.RepoAnalytics.ListUserPush(ctx, userID, startHour, endHour)
 	if err != nil {
 		return nil, err
@@ -248,7 +245,7 @@ func (s *service) GetUserActivity(ctx context.Context, userID string, days int) 
 		if err != nil {
 			return nil, err
 		}
-		date := rowTime.Format(time.DateOnly)
+		date := rowTime.In(loc).Format(time.DateOnly)
 		push[date] += row.PushCount
 		pull[date] += row.PullCount
 	}
@@ -256,8 +253,9 @@ func (s *service) GetUserActivity(ctx context.Context, userID string, days int) 
 }
 
 // GetGlobalActivity returns daily push and pull counts of every namespace.
-func (s *service) GetGlobalActivity(ctx context.Context, days int) ([]api.DailyActivity, error) {
-	startDay, startHour, endHour, days := s.activityWindow(days)
+func (s *service) GetGlobalActivity(ctx context.Context, days int, tz *time.Location) ([]api.DailyActivity, error) {
+	loc := utils.TimezoneOrDefault(tz)
+	startDay, startHour, endHour, days := s.activityWindow(days, loc)
 	rows, err := s.RepoAnalytics.ListAllNamespaceActivity(ctx, startHour, endHour)
 	if err != nil {
 		return nil, err
@@ -269,7 +267,7 @@ func (s *service) GetGlobalActivity(ctx context.Context, days int) ([]api.DailyA
 		if err != nil {
 			return nil, err
 		}
-		date := rowTime.Format(time.DateOnly)
+		date := rowTime.In(loc).Format(time.DateOnly)
 		push[date] += row.PushCount
 		pull[date] += row.PullCount
 	}
@@ -278,12 +276,13 @@ func (s *service) GetGlobalActivity(ctx context.Context, days int) ([]api.DailyA
 
 // activityWindow normalizes the requested number of days and returns the first day of the window
 // together with the hour range the rollup tables are keyed by.
-func (s *service) activityWindow(days int) (time.Time, int64, int64, int) {
+func (s *service) activityWindow(days int, tz *time.Location) (time.Time, int64, int64, int) {
 	if days <= 0 || days > s.Config.Analytics.RetentionDays {
 		days = min(max(days, 1), s.Config.Analytics.RetentionDays)
 	}
-	now := time.Now().UTC()
-	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -days+1)
+	loc := utils.TimezoneOrDefault(tz)
+	now := time.Now().In(loc)
+	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -days+1)
 	return startDay, hourValue(startDay), hourValue(now), days
 }
 
@@ -301,12 +300,14 @@ func (s *service) GetNamespaceTrends(
 	ctx context.Context,
 	namespaceID string,
 	days int,
+	tz *time.Location,
 ) ([]api.NamespaceHourlyMetric, error) {
 
 	if days <= 0 || days > 30 {
 		days = min(max(days, 1), 30)
 	}
-	now := time.Now().UTC().Truncate(time.Hour)
+	loc := utils.TimezoneOrDefault(tz)
+	now := time.Now().In(loc).Truncate(time.Hour)
 	start := now.Add(-time.Duration(days*24-1) * time.Hour)
 	startHour := hourValue(start)
 	endHour := hourValue(now)
@@ -321,7 +322,7 @@ func (s *service) GetNamespaceTrends(
 			return nil, err
 		}
 		byHour[row.Hour] = api.NamespaceHourlyMetric{
-			Hour:      rowTime.Format(time.RFC3339),
+			Hour:      rowTime.In(loc).Format(time.RFC3339),
 			PushCount: row.PushCount,
 			PullCount: row.PullCount,
 			SizeDelta: row.SizeDelta,
@@ -334,7 +335,7 @@ func (s *service) GetNamespaceTrends(
 		hour := hourValue(pointTime)
 		item, ok := byHour[hour]
 		if !ok {
-			item.Hour = pointTime.Format(time.RFC3339)
+			item.Hour = pointTime.In(loc).Format(time.RFC3339)
 		}
 		items = append(items, item)
 	}
