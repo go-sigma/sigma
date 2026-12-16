@@ -215,10 +215,9 @@ import { useTranslation } from "@/i18n/useTranslation";
 - `http.static` controls the built UI (`enabled`, `dir`, `spa`, `cacheControl`,
   `immutablePrefixes`, `immutableCacheControl`). Keep `index.html` revalidated
   (`no-cache`) and keep fingerprinted `/assets/` files immutable.
-- `conf/config.yaml`, `conf/config-full.yaml` and `docs/configuration.md` +
-  `docs/zh/configuration.md` mirror the schema; the docs also carry a
-  hand-maintained env-var table with defaults. Update all of them when adding or
-  renaming a config leaf.
+- `conf/config.yaml` and `docs/configuration.md` + `docs/zh/configuration.md`
+  mirror the schema; the docs also carry a hand-maintained env-var table with
+  defaults. Update all of them when adding or renaming a config leaf.
 
 ### Logging
 
