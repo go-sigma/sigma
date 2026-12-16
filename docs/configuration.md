@@ -30,10 +30,6 @@ database:
     database: sigma
     sslMode: disable
 
-# deploy available: single, replica
-# replica should use external redis
-deploy: single
-
 redis:
   # redis type available: none, external. Following all of redis config just use reference here.
   # none: means never use redis
@@ -444,12 +440,6 @@ listed here.
 | `database.sqlite3.path` | `SIGMA_DATABASE_SQLITE3_PATH` | `""` |
 | `database.turso.dsn` | `SIGMA_DATABASE_TURSO_DSN` | `""` |
 | `database.type` | `SIGMA_DATABASE_TYPE` | `""` |
-
-#### deploy
-
-| config path | environment variable | default |
-| --- | --- | --- |
-| `deploy` | `SIGMA_DEPLOY` | `""` |
 
 #### http
 

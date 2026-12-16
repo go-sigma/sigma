@@ -55,7 +55,6 @@ func GetConfig() *Configuration {
 type Configuration struct {
 	Log       ConfigurationLog       `yaml:"log"`
 	Database  ConfigurationDatabase  `yaml:"database" mapstructure:"DATABASE"`
-	Deploy    enums.Deploy           `yaml:"deploy"`
 	Redis     ConfigurationRedis     `yaml:"redis"`
 	Cache     ConfigurationCache     `yaml:"cache"`
 	WorkQueue ConfigurationWorkQueue `yaml:"workqueue"`
