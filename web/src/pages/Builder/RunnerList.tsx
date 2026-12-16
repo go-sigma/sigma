@@ -53,7 +53,7 @@ import {
 } from "@/interfaces";
 import { formatDuration, runnerDurationMs } from "@/lib/duration";
 import Settings from "@/Settings";
-import { Tooltip } from '@/utils';
+import { defaultTagTemplate, Tooltip } from '@/utils';
 
 export default function ({ localServer }: { localServer: string }) {
   const navigate = useNavigate();
@@ -101,7 +101,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [runnerObjs, setRunnerObjs] = useState<IBuilderRunnerItem[]>()
 
   const [createRunnerModal, setCreateRunnerModal] = useState(false);
-  const [tagTemplateText, setTagTemplateText] = useState("");
+  const [tagTemplateText, setTagTemplateText] = useState(defaultTagTemplate);
   const [tagTemplateTextValid, setTagTemplateTextValid] = useState(true);
   useEffect(() => {
     if (tagTemplateText == "") {
@@ -130,9 +130,7 @@ export default function ({ localServer }: { localServer: string }) {
   useEffect(() => {
     if (repositoryObj != undefined) {
       let tag = localStorage.getItem(`${repositoryObj?.name}-tag`);
-      if (tag != null) {
-        setTagTemplateText(tag);
-      }
+      setTagTemplateText(tag !== null && tag !== "" ? tag : defaultTagTemplate);
     }
   }, [repositoryObj]);
 

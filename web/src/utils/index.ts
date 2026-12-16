@@ -18,6 +18,9 @@ import { z } from "zod";
 
 import { ISizeWithUnit } from "@/interfaces";
 
+/** Default OCI tag template used by builder setup and run dialogs. */
+export const defaultTagTemplate = "nightly-{{ .ScmBranch }}-{{ now | unixEpoch }}";
+
 /** Remove the http(s) scheme from an endpoint. */
 export function trimHTTP(str: string) {
   if (str.startsWith("http://")) {

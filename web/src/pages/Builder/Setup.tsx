@@ -60,6 +60,7 @@ import {
 } from "@/components/ui/select";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IBuilderItem, ICodeRepositoryBranchItem, ICodeRepositoryBranchList, ICodeRepositoryItem, ICodeRepositoryList, ICodeRepositoryOwnerItem, ICodeRepositoryOwnerList, ICodeRepositoryProviderItem, ICodeRepositoryProviderList, IHTTPError, INamespaceItem, INamespaceList, IOrder, IRepositoryItem, IRepositoryList } from '@/interfaces';
+import { defaultTagTemplate } from '@/utils';
 
 const supportPlatforms = [
   { id: 1, name: 'linux/amd64' },
@@ -395,18 +396,18 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
   const [cacheEnabled, setCacheEnabled] = useState(false);
 
   const [tagEvent, SetTagEvent] = useState(false);
-  const [tagEventTagTemplate, setTagEventTagTemplate] = useState('');
+  const [tagEventTagTemplate, setTagEventTagTemplate] = useState(defaultTagTemplate);
 
   const [mergeEvent, setMergeEvent] = useState(false);
   const [mergeEventBranch, setMergeEventBranch] = useState('');
-  const [mergeEventTagTemplate, setMergeEventTagTemplate] = useState('');
+  const [mergeEventTagTemplate, setMergeEventTagTemplate] = useState(defaultTagTemplate);
   const [mergeEventBranchSelected, setMergeEventBranchSelected] = useState<ICodeRepositoryBranchItem>({
     name: searchParams.get('merge_event_branch_name') || '',
   } as ICodeRepositoryBranchItem);
   const [cronBuild, setCronBuild] = useState(false);
   const [cronExpr, setCronExpr] = useState('');
   const [cronBranch, setCronBranch] = useState('');
-  const [cronTagTemplate, setCronTagTemplate] = useState('');
+  const [cronTagTemplate, setCronTagTemplate] = useState(defaultTagTemplate);
   const [cronBranchSelected, setCronBranchSelected] = useState<ICodeRepositoryBranchItem>({
     name: searchParams.get('cron_branch_name') || '',
   } as ICodeRepositoryBranchItem);
@@ -602,7 +603,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
         setCronBuild(builderItem.cron_rule !== null);
         if (builderItem.cron_rule !== null) {
           setCronExpr(builderItem.cron_rule || '');
-          setCronTagTemplate(builderItem.cron_tag_template || '');
+          setCronTagTemplate(builderItem.cron_tag_template || defaultTagTemplate);
           if (builderItem.source === 'SelfCodeRepository') {
             setCronBranch(builderItem.cron_branch || '');
             setQueryParams({
