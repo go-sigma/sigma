@@ -342,23 +342,23 @@ function LayersTable({ layers }: { layers?: IArtifactLayers }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="min-w-full">
+    <div className="overflow-hidden rounded-lg border border-border">
+      <table className="w-full table-fixed">
         <thead>
           <tr className="bg-muted/40">
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <th className="w-14 p-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t("artifact.layer")}
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <th className="w-[26%] p-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t("artifact.digest")}
             </th>
-            <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <th className="w-20 p-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t("artifact.size")}
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <th className="w-[24%] p-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t("artifact.mediaType")}
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <th className="p-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t("artifact.layerCommand")}
             </th>
           </tr>
@@ -366,14 +366,14 @@ function LayersTable({ layers }: { layers?: IArtifactLayers }) {
         <tbody className="divide-y divide-border">
           {layers.layers.map(layer => (
             <tr key={layer.digest} className="align-top">
-              <td className="px-4 py-3 text-sm text-muted-foreground">{layer.index}</td>
-              <td className="px-4 py-3">
-                <code className="block max-w-88 truncate font-mono text-xs" title={layer.digest}>{layer.digest}</code>
+              <td className="p-3 text-sm text-muted-foreground">{layer.index}</td>
+              <td className="p-3">
+                <code className="block break-all font-mono text-xs" title={layer.digest}>{layer.digest}</code>
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-right text-sm">{humanFormat(layer.size || 0)}</td>
-              <td className="px-4 py-3 text-xs text-muted-foreground">{layer.media_type}</td>
-              <td className="px-4 py-3">
-                <code className="block max-w-xl whitespace-pre-wrap wrap-break-word font-mono text-xs">
+              <td className="whitespace-nowrap p-3 text-right text-sm">{humanFormat(layer.size || 0)}</td>
+              <td className="break-all p-3 text-xs text-muted-foreground">{layer.media_type}</td>
+              <td className="p-3">
+                <code className="block whitespace-pre-wrap wrap-break-word font-mono text-xs">
                   {layer.command === "" ? "-" : layer.command}
                 </code>
                 {layer.created_at === "" ? null : (
