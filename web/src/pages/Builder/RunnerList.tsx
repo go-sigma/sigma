@@ -419,7 +419,8 @@ export default function ({ localServer }: { localServer: string }) {
             <div className="grid gap-2">
               <div className="flex items-center gap-1.5">
                 <Label htmlFor="tagTemplate">
-                  <span className="text-destructive">*</span>Tag
+                  <span className="text-destructive">*</span>
+                  {t("builder.tagTemplate")}
                 </Label>
                 <UITooltip>
                   <TooltipTrigger>

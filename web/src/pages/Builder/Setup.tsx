@@ -395,15 +395,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
   const [dockerfilePath, setDockerfilePath] = useState('Dockerfile');
   const [cacheEnabled, setCacheEnabled] = useState(false);
 
-  const [tagEvent, SetTagEvent] = useState(false);
-  const [tagEventTagTemplate, setTagEventTagTemplate] = useState(defaultTagTemplate);
-
-  const [mergeEvent, setMergeEvent] = useState(false);
-  const [mergeEventBranch, setMergeEventBranch] = useState('');
-  const [mergeEventTagTemplate, setMergeEventTagTemplate] = useState(defaultTagTemplate);
-  const [mergeEventBranchSelected, setMergeEventBranchSelected] = useState<ICodeRepositoryBranchItem>({
-    name: searchParams.get('merge_event_branch_name') || '',
-  } as ICodeRepositoryBranchItem);
   const [cronBuild, setCronBuild] = useState(false);
   const [cronExpr, setCronExpr] = useState('');
   const [cronBranch, setCronBranch] = useState('');
@@ -464,13 +455,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
         data['cron_branch'] = cronBranch;
       }
       data['cron_tag_template'] = cronTagTemplate;
-    }
-    if (mergeEvent) {
-      data['webhook_branch_name'] = mergeEventBranch;
-      data['webhook_branch_tag_template'] = mergeEventBranch;
-    }
-    if (tagEvent) {
-      data['webhook_tag_tag_template'] = tagEventTagTemplate;
     }
     if (builderSource === 'CodeRepository' || builderSource === 'SelfCodeRepository') {
       data['buildkit_context'] = dockerfileContext;
@@ -630,11 +614,15 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
-        {embedded ? (
-          <HeaderMenu localServer={localServer} item="repositories" namespace={routeNamespace} repository={embeddedRepository} />
-        ) : (
-          <HeaderMenu localServer={localServer} item="coderepos" />
-        )}
+        <HeaderMenu
+          localServer={localServer}
+          item="repositories"
+          namespace={routeNamespace || searchParams.get('namespace') || ''}
+          namespace_id={embeddedNamespaceId}
+          repository={embeddedRepository}
+          repository_id={embeddedRepositoryId}
+          section="repositories"
+        />
         <div className="flex flex-col flex-1 max-h-screen">
           {/* part 1 begin */}
           <main className="relative focus:outline-none" tabIndex={0}>
@@ -823,7 +811,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                                 setCodeRepositoryOwnerSelected({} as ICodeRepositoryOwnerItem); // clear the selected
                                 setCodeRepositorySelected({} as ICodeRepositoryItem);
                                 setCodeRepositoryBranchSelected({} as ICodeRepositoryBranchItem);
-                                setMergeEventBranchSelected({} as ICodeRepositoryBranchItem);
                                 setCronBranchSelected({} as ICodeRepositoryBranchItem);
                                 setCodeRepositorySearch('');
                                 setCodeRepositoryProviderSelected(provider);
@@ -895,7 +882,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                                 });
                                 setCodeRepositorySelected({} as ICodeRepositoryItem);
                                 setCodeRepositoryBranchSelected({} as ICodeRepositoryBranchItem);
-                                setMergeEventBranchSelected({} as ICodeRepositoryBranchItem);
                                 setCronBranchSelected({} as ICodeRepositoryBranchItem);
                                 setCodeRepositorySearch('');
                                 setCodeRepositoryOwnerSelected(owner);
@@ -969,8 +955,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                                               code_repository_id: item.id.toString(),
                                             });
                                             setCodeRepositoryBranchSelected({} as ICodeRepositoryBranchItem);
-                                            setMergeEventBranchSelected({} as ICodeRepositoryBranchItem);
-                                            setCronBranchSelected({} as ICodeRepositoryBranchItem);
+                                                        setCronBranchSelected({} as ICodeRepositoryBranchItem);
                                             setCodeRepositorySelected(item);
                                             closeCodeRepositoryPicker();
                                           }}
@@ -1400,7 +1385,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 </div>
               </div>
             </div>
-            <div className="py-6 px-8 border-border border-b w-full">
+            <div className="py-6 px-8 w-full">
               <div className="flex items-center gap-1.5">
                 <h2 className="text-base/7 font-semibold text-foreground">{t("builder.cronBuild")}</h2>
                 <Tooltip>
@@ -1525,7 +1510,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     <div className="sm:col-span-2">
                       <div className="flex items-center gap-1.5">
                         <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
-                          OCI tag template
+                          {t("builder.tagTemplate")}
                         </label>
                         <Tooltip>
                           <TooltipTrigger>
@@ -1548,143 +1533,6 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 }
               </div>
             </div>
-            {
-              builderSource === 'CodeRepository11' ? ( // TODO: show this section in code repository
-                <div className="py-6 px-8 border-border border-b w-full">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-base/7 font-semibold text-foreground">{t("common.webhook")}</h2>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Info className="size-4 text-muted-foreground" aria-hidden="true" />
-                      </TooltipTrigger>
-                      <TooltipContent>{t("builder.webhookDescription")}</TooltipContent>
-                    </Tooltip>
-                  </div>
-                  <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                    <div className="sm:col-span-1">
-                      <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
-                        Merge Event
-                      </label>
-                      <div className="mt-2 flex flex-row items-center h-9">
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input type="checkbox" checked={mergeEvent} className="sr-only peer" onChange={e => { setMergeEvent(e.target.checked); }} />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
-                        </label>
-                      </div>
-                    </div>
-                    {
-                      mergeEvent ? (builderSource === 'CodeRepository11' ? (// TODO: show this section in code repository
-                        <div className="sm:col-span-1">
-                          <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
-                            Branch
-                          </label>
-                          <div className="mt-2">
-                            <Select
-                              value={mergeEventBranchSelected?.name || ""}
-                              onValueChange={(value) => {
-                                if (!value) {
-                                  return;
-                                }
-                                setSearchParams({
-                                  ...Object.fromEntries(searchParams.entries()),
-                                  merge_event_branch_name: value,
-                                });
-                                setMergeEventBranchSelected({ name: value } as ICodeRepositoryBranchItem);
-                              }}
-                              open={openPicker === "mergeEventBranch"}
-                              onOpenChange={(open) => {
-                                setOpenPicker(open ? "mergeEventBranch" : null);
-                                if (open) refreshCodeRepositoryBranches();
-                              }}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select" />
-                              </SelectTrigger>
-                              {codeRepositoryBranchList?.length ? (
-                                <SelectContent align="start">
-                                  {codeRepositoryBranchList.map(item => (
-                                    <SelectItem key={item.name} value={item.name}>
-                                      {item.name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              ) : null}
-                            </Select>
-                          </div>
-                        </div>
-                      ) : (
-                        builderSource === 'SelfCodeRepository' ? (
-                          <div className="sm:col-span-1">
-                            <label htmlFor="mergeEventBranch" className="block text-sm/6 font-medium text-foreground">
-                              Branch
-                            </label>
-                            <div className="mt-2">
-                              <Input
-                                type="text"
-                                name="mergeEventBranch"
-                                id="mergeEventBranch"
-                                placeholder="main"
-                                value={mergeEventBranch}
-                                onChange={e => setMergeEventBranch(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                        ) : null)
-                      ) : null
-                    }
-                    {
-                      mergeEvent ? (
-                        <div className="sm:col-span-2">
-                          <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
-                            OCI tag template
-                          </label>
-                          <div className="mt-2 flex flex-row items-center h-9">
-                            <Input
-                              type="text"
-                              name="mergeEventTagTemplate"
-                              id="mergeEventTagTemplate"
-                              value={mergeEventTagTemplate}
-                              onChange={e => setMergeEventTagTemplate(e.target.value)}
-                            />
-                          </div>
-                        </div>
-                      ) : null
-                    }
-                  </div>
-                  <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                    <div className="sm:col-span-1">
-                      <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
-                        Tag Event
-                      </label>
-                      <div className="mt-2 flex flex-row items-center h-9">
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input type="checkbox" checked={tagEvent} className="sr-only peer" onChange={e => { SetTagEvent(e.target.checked); }} />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:size-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary peer-checked:after:bg-primary-foreground"></div>
-                        </label>
-                      </div>
-                    </div>
-                    {
-                      tagEvent ? (
-                        <div className="sm:col-span-2">
-                          <label htmlFor="tagEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
-                            OCI tag template
-                          </label>
-                          <div className="mt-2 flex flex-row items-center h-9">
-                            <Input
-                              type="text"
-                              name="tagEventTagTemplate"
-                              id="tagEventTagTemplate"
-                              value={tagEventTagTemplate}
-                              onChange={e => setTagEventTagTemplate(e.target.value)}
-                            />
-                          </div>
-                        </div>
-                      ) : null
-                    }
-                  </div>
-                </div>
-              ) : null
-            }
           </div>
           {/* part 2 end */}
           {/* part 3 begin */}
