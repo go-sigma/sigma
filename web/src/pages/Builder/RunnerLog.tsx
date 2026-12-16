@@ -28,6 +28,7 @@ import Header from "@/components/Header";
 import Menu from "@/components/Menu";
 import Toast from "@/components/Notification";
 import RepositoryTabs from "@/components/RepositoryTabs";
+import { Button } from "@/components/ui/button";
 import { IBuilderItem, IBuilderRunnerItem, IEndpoint, IHTTPError, IRepositoryItem, IRunOrRerunRunnerResponse } from "@/interfaces";
 
 let term = new Terminal({
@@ -234,22 +235,18 @@ export default function ({ localServer }: { localServer: string }) {
                 />
               }
             />
-            <div className="py-2 flex flex-row-reverse justify-between">
-              <div className="px-4">
+            <div className="flex flex-row-reverse justify-between py-4">
+              <div className="flex items-center gap-2 px-4">
                 {
                   runnerObj?.status === "Success" || runnerObj?.status === "Failed" || runnerObj?.status === "Stopped" ? (
-                    <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
-                      onClick={() => { rerunAction() }}
-                    >Rerun</button>
+                    <Button onClick={() => { rerunAction() }}>Rerun</Button>
                   ) : (
-                    <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
-                      onClick={() => { stopAction() }}
-                    >Stop</button>
+                    <Button onClick={() => { stopAction() }}>Stop</Button>
                   )
                 }
               </div>
               <div className='px-4 flex gap-1'>
-                <div className='text-gray-600 p-2 h-10'>
+                <div className='p-2 h-10 text-muted-foreground'>
                   Elapsed: {runnerElapsedSeconds(runnerObj)}s
                 </div>
               </div>

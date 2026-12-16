@@ -657,9 +657,9 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
           {/* part 1 end */}
           {/* part 2 begin */}
           <div className="flex-1 flex flex-col overflow-y-auto w-full">
-            <div className="py-6 px-8 border-gray-200 border-b w-full">
+            <div className="py-6 px-8 border-border border-b w-full">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-base/7 font-semibold text-gray-900 dark:text-gray-100">{t("builder.ociRepository")}</h2>
+                <h2 className="text-base/7 font-semibold text-foreground">{t("builder.ociRepository")}</h2>
                 <Tooltip>
                   <TooltipTrigger>
                     <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -669,7 +669,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
               </div>
               <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                 <div className="sm:col-span-1">
-                  <label htmlFor="namespace" className="block text-sm/6 font-medium text-gray-900">
+                  <label htmlFor="namespace" className="block text-sm/6 font-medium text-foreground">
                     Namespace
                   </label>
                   <div className="mt-2">
@@ -710,7 +710,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   </div>
                 </div>
                 <div className="sm:col-span-1">
-                  <label htmlFor="repository" className="block text-sm/6 font-medium text-gray-900">
+                  <label htmlFor="repository" className="block text-sm/6 font-medium text-foreground">
                     Repository
                   </label>
                   <div className="mt-2">
@@ -751,9 +751,9 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 </div>
               </div>
             </div>
-            <div className="py-6 px-8 border-gray-200 border-b w-full">
+            <div className="py-6 px-8 border-border border-b w-full">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-base/7 font-semibold text-gray-900 dark:text-gray-100">{t("builder.codeRepository")}</h2>
+                <h2 className="text-base/7 font-semibold text-foreground">{t("builder.codeRepository")}</h2>
                 <Tooltip>
                   <TooltipTrigger>
                     <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -763,7 +763,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
               </div>
               <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                 <div className="sm:col-span-1">
-                  <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                  <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                     Builder Source
                   </label>
                   <div className="mt-2 flex flex-row items-center h-9">
@@ -801,7 +801,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'CodeRepository' ? (
                         <div className="sm:col-span-3">
-                          <label htmlFor="codeProviders" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="codeProviders" className="block text-sm/6 font-medium text-foreground">
                             Provider
                           </label>
                           <div className="mt-2">
@@ -873,7 +873,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'CodeRepository' ? (
                         <div className="sm:col-span-3">
-                          <label htmlFor="codeOwners" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="codeOwners" className="block text-sm/6 font-medium text-foreground">
                             Organization
                           </label>
                           <div className="mt-2">
@@ -920,7 +920,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'CodeRepository' ? (
                         <div className="sm:col-span-3">
-                          <label htmlFor="coderepos" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="coderepos" className="block text-sm/6 font-medium text-foreground">
                             Repository
                           </label>
                           <div className="mt-2">
@@ -989,7 +989,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'CodeRepository' ? (
                         <div className="sm:col-span-3">
-                          <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                             Branch
                           </label>
                           <div className="mt-2">
@@ -1032,7 +1032,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'SelfCodeRepository' ? (
                         <div className="sm:col-span-4">
-                          <label htmlFor="customRepositoryCloneUrl" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="customRepositoryCloneUrl" className="block text-sm/6 font-medium text-foreground">
                             Repository
                           </label>
                           <div className="mt-2">
@@ -1057,7 +1057,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       builderSource === 'SelfCodeRepository' ? (
                         <div className="sm:col-span-2">
-                          <label htmlFor="customRepositoryBranch" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="customRepositoryBranch" className="block text-sm/6 font-medium text-foreground">
                             Branch
                           </label>
                           <div className="mt-2">
@@ -1086,7 +1086,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 builderSource === 'SelfCodeRepository' ? (
                   <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-2">
-                      <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                         Credential
                       </label>
                       <div className="mt-2">
@@ -1121,7 +1121,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       customRepositoryCredential == 'username' ? (
                         <div className='sm:col-span-2'>
-                          <label htmlFor='customRepositoryUsername' className='block text-sm/6 font-medium text-gray-900'>
+                          <label htmlFor='customRepositoryUsername' className='block text-sm/6 font-medium text-foreground'>
                             Username
                           </label>
                           <div className='mt-2'>
@@ -1145,7 +1145,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       customRepositoryCredential == 'username' ? (
                         <div className='sm:col-span-2'>
-                          <label htmlFor="customRepositoryPassword" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="customRepositoryPassword" className="block text-sm/6 font-medium text-foreground">
                             Password
                           </label>
                           <div className='mt-2'>
@@ -1165,7 +1165,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       customRepositoryCredential == 'token' ? (
                         <div className='sm:col-span-2'>
-                          <label htmlFor='customRepositoryToken' className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor='customRepositoryToken' className="block text-sm/6 font-medium text-foreground">
                             Token
                           </label>
                           <div className='mt-2'>
@@ -1185,7 +1185,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       customRepositoryCredential == 'ssh' ? (
                         <div className="sm:col-span-2">
-                          <label htmlFor="customRepositorySshKey" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="customRepositorySshKey" className="block text-sm/6 font-medium text-foreground">
                             SSH Key
                           </label>
                           <div className='mt-2'>
@@ -1207,7 +1207,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 builderSource !== 'Dockerfile' ? (
                   <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-1">
-                      <label className="block text-sm/6 font-medium text-gray-900">
+                      <label className="block text-sm/6 font-medium text-foreground">
                         Clone Submodule
                       </label>
                       <div className="mt-2 flex flex-row items-center h-9">
@@ -1224,7 +1224,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                       </div>
                     </div>
                     <div className="sm:col-span-1">
-                      <label htmlFor="depth" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="depth" className="block text-sm/6 font-medium text-foreground">
                         Clone Depth
                       </label>
                       <div className="mt-2">
@@ -1258,7 +1258,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 builderSource === 'Dockerfile' ? (
                   <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-4">
-                      <label className="block text-sm/6 font-medium text-gray-900">
+                      <label className="block text-sm/6 font-medium text-foreground">
                         Dockerfile
                       </label>
                       <div className="mt-2 flex flex-row items-center">
@@ -1273,9 +1273,9 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 ) : null
               }
             </div>
-            <div className="py-6 px-8 border-gray-200 border-b w-full">
+            <div className="py-6 px-8 border-border border-b w-full">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-base/7 font-semibold text-gray-900 dark:text-gray-100">{t("builder.buildOptions")}</h2>
+                <h2 className="text-base/7 font-semibold text-foreground">{t("builder.buildOptions")}</h2>
                 <Tooltip>
                   <TooltipTrigger>
                     <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -1287,7 +1287,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 {
                   builderSource !== 'Dockerfile' ? (
                     <div className="sm:col-span-2">
-                      <label htmlFor="dockerfileContext" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="dockerfileContext" className="block text-sm/6 font-medium text-foreground">
                         Context
                       </label>
                       <div className="mt-2">
@@ -1312,7 +1312,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 {
                   builderSource !== 'Dockerfile' ? (
                     <div className="sm:col-span-2">
-                      <label htmlFor="dockerfilePath" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="dockerfilePath" className="block text-sm/6 font-medium text-foreground">
                         Dockerfile Path
                       </label>
                       <div className="mt-2">
@@ -1335,7 +1335,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   ) : null
                 }
                 <div className="sm:col-span-2">
-                  <label htmlFor="platforms" className="block text-sm/6 font-medium text-gray-900">
+                  <label htmlFor="platforms" className="block text-sm/6 font-medium text-foreground">
                     Platforms
                   </label>
                   <div className="mt-2">
@@ -1374,7 +1374,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 </div>
                 <div className="sm:col-span-2">
                   <div className="flex items-center gap-1.5">
-                    <label htmlFor="cacheEnabled" className="block text-sm/6 font-medium text-gray-900">
+                    <label htmlFor="cacheEnabled" className="block text-sm/6 font-medium text-foreground">
                       {t("builder.buildCache")}
                     </label>
                     <Tooltip>
@@ -1399,9 +1399,9 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 </div>
               </div>
             </div>
-            <div className="py-6 px-8 border-gray-200 border-b w-full">
+            <div className="py-6 px-8 border-border border-b w-full">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-base/7 font-semibold text-gray-900 dark:text-gray-100">{t("builder.cronBuild")}</h2>
+                <h2 className="text-base/7 font-semibold text-foreground">{t("builder.cronBuild")}</h2>
                 <Tooltip>
                   <TooltipTrigger>
                     <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -1411,7 +1411,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
               </div>
               <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                 <div className="sm:col-span-1">
-                  <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                  <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                     Enabled
                   </label>
                   <div className="mt-2 flex flex-row items-center h-9">
@@ -1431,7 +1431,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   cronBuild ? (
                     <div className="sm:col-span-1">
                       <div className="flex items-center gap-1.5">
-                        <label htmlFor="mergeEventBranch" className="block text-sm/6 font-medium text-gray-900">
+                        <label htmlFor="mergeEventBranch" className="block text-sm/6 font-medium text-foreground">
                           Expression
                         </label>
                         <Tooltip>
@@ -1462,7 +1462,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                 {
                   cronBuild ? (builderSource === 'CodeRepository' ? (
                     <div className="sm:col-span-1">
-                      <label htmlFor="cronBranch" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="cronBranch" className="block text-sm/6 font-medium text-foreground">
                         Branch
                       </label>
                       <div className="mt-2">
@@ -1502,7 +1502,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   ) : (
                     builderSource === 'SelfCodeRepository' ? (
                       <div className="sm:col-span-1">
-                        <label htmlFor="cronBranch" className="block text-sm/6 font-medium text-gray-900">
+                        <label htmlFor="cronBranch" className="block text-sm/6 font-medium text-foreground">
                           Branch
                         </label>
                         <div className="mt-2">
@@ -1523,7 +1523,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   cronBuild ? (
                     <div className="sm:col-span-2">
                       <div className="flex items-center gap-1.5">
-                        <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-gray-900">
+                        <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
                           OCI tag template
                         </label>
                         <Tooltip>
@@ -1549,9 +1549,9 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
             </div>
             {
               builderSource === 'CodeRepository11' ? ( // TODO: show this section in code repository
-                <div className="py-6 px-8 border-gray-200 border-b w-full">
+                <div className="py-6 px-8 border-border border-b w-full">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="text-base/7 font-semibold text-gray-900 dark:text-gray-100">{t("common.webhook")}</h2>
+                    <h2 className="text-base/7 font-semibold text-foreground">{t("common.webhook")}</h2>
                     <Tooltip>
                       <TooltipTrigger>
                         <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -1561,7 +1561,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   </div>
                   <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-1">
-                      <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                         Merge Event
                       </label>
                       <div className="mt-2 flex flex-row items-center h-9">
@@ -1574,7 +1574,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       mergeEvent ? (builderSource === 'CodeRepository11' ? (// TODO: show this section in code repository
                         <div className="sm:col-span-1">
-                          <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                             Branch
                           </label>
                           <div className="mt-2">
@@ -1614,7 +1614,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                       ) : (
                         builderSource === 'SelfCodeRepository' ? (
                           <div className="sm:col-span-1">
-                            <label htmlFor="mergeEventBranch" className="block text-sm/6 font-medium text-gray-900">
+                            <label htmlFor="mergeEventBranch" className="block text-sm/6 font-medium text-foreground">
                               Branch
                             </label>
                             <div className="mt-2">
@@ -1634,15 +1634,14 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       mergeEvent ? (
                         <div className="sm:col-span-2">
-                          <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="mergeEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
                             OCI tag template
                           </label>
                           <div className="mt-2 flex flex-row items-center h-9">
-                            <input
+                            <Input
                               type="text"
                               name="mergeEventTagTemplate"
                               id="mergeEventTagTemplate"
-                              className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
                               value={mergeEventTagTemplate}
                               onChange={e => setMergeEventTagTemplate(e.target.value)}
                             />
@@ -1653,7 +1652,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   </div>
                   <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-1">
-                      <label htmlFor="branch" className="block text-sm/6 font-medium text-gray-900">
+                      <label htmlFor="branch" className="block text-sm/6 font-medium text-foreground">
                         Tag Event
                       </label>
                       <div className="mt-2 flex flex-row items-center h-9">
@@ -1666,15 +1665,14 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                     {
                       tagEvent ? (
                         <div className="sm:col-span-2">
-                          <label htmlFor="tagEventTagTemplate" className="block text-sm/6 font-medium text-gray-900">
+                          <label htmlFor="tagEventTagTemplate" className="block text-sm/6 font-medium text-foreground">
                             OCI tag template
                           </label>
                           <div className="mt-2 flex flex-row items-center h-9">
-                            <input
+                            <Input
                               type="text"
                               name="tagEventTagTemplate"
                               id="tagEventTagTemplate"
-                              className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-ring sm:text-sm/6"
                               value={tagEventTagTemplate}
                               onChange={e => setTagEventTagTemplate(e.target.value)}
                             />
@@ -1691,14 +1689,14 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
           {/* part 3 begin */}
           <div style={{ marginTop: "auto" }}>
             <div
-              className="flex flex-2 items-center justify-between border-gray-200 px-4 py-3 sm:px-6 border-t-0 bg-slate-100"
+              className="flex flex-2 items-center justify-between border-t border-border bg-muted/50 px-4 py-3 sm:px-6"
               aria-label="Pagination"
             >
               <div>
               </div>
               <div className="flex flex-1 justify-between sm:justify-end">
-                <button
-                  className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                <Button
+                  variant="outline"
                   onClick={() => {
                     if (backTo !== "") {
                       navigate(backTo);
@@ -1709,13 +1707,10 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                   }}
                 >
                   Cancel
-                </button>
-                <button
-                  className="relative ml-3 inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
-                  onClick={setupBuilder}
-                >
+                </Button>
+                <Button className="ml-3" onClick={setupBuilder}>
                   Setup
-                </button>
+                </Button>
               </div>
             </div>
           </div>

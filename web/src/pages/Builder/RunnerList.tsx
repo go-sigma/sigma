@@ -280,37 +280,35 @@ export default function ({ localServer }: { localServer: string }) {
                   active="builder"
                 />
               } />
-            <div className="py-2 flex flex-row-reverse justify-between">
-              <div className="px-4">
+            <div className="flex flex-row-reverse justify-between py-4">
+              <div className="flex items-center gap-2 px-4">
                 {
                   builderObj === undefined ? (
-                    <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
+                    <Button
                       onClick={() => { navigate(`/namespaces/${namespace}/repository/builder?namespace=${namespace}&namespace_id=${repositoryObj?.namespace_id}&repository_name=${repositoryObj?.name}&repository_id=${repositoryObj?.id}&namespace_stick=true&repository_stick=true`); }}
-                    >Configure</button>
+                    >Configure</Button>
                   ) : null
                 }
                 {
                   builderObj === undefined ? null : (
-                    <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
+                    <Button
                       onClick={() => { navigate(`/builders/setup/${repositoryObj?.builder?.id}?namespace=${namespace}&namespace_id=${repositoryObj?.namespace_id}&repository_name=${repositoryObj?.name}&repository_id=${repositoryObj?.id}&namespace_stick=true&repository_stick=true&back_to=/namespaces/${namespace}/repository/builder?repository_name=${repositoryObj?.name}%26repository_id=${repositoryObj?.id}%26namespace_id=${namespaceId}`); }}
-                    >Update</button>
+                    >Update</Button>
                   )
                 }
                 {
                   builderObj === undefined ? null : (
-                    <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
-                      onClick={() => { setCreateRunnerModal(true) }}
-                    >Build</button>
+                    <Button onClick={() => { setCreateRunnerModal(true) }}>Build</Button>
                   )
                 }
               </div>
             </div>
           </main>
           <div className="flex flex-1 overflow-y-auto">
-            <div className="border-t w-full">
+            <div className="border-t border-border w-full">
               {
                 builderObj === undefined ? (
-                  <div className="m-2 text-gray-500 text-md">
+                  <div className="m-2 text-base text-muted-foreground">
                     Please <Link to={`/namespaces/${namespace}/repository/builder?namespace=${namespace}&namespace_id=${repositoryObj?.namespace_id}&repository_name=${repositoryObj?.name}&repository_id=${repositoryObj?.id}&namespace_stick=true&repository_stick=true`} className="hover:underline-offset-1">configure</Link> the builder first.
                   </div>
                 ) : (
@@ -327,16 +325,16 @@ export default function ({ localServer }: { localServer: string }) {
                     <table className="min-w-full flex-1">
                     <thead>
                       <tr>
-                        <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-left text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                        <th className="sticky top-0 z-10 border-b border-border bg-muted px-6 py-3 text-left text-xs font-medium tracking-wider whitespace-nowrap text-muted-foreground">
                           <span className="lg:pl-2">Tag</span>
                         </th>
-                        <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-left text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                        <th className="sticky top-0 z-10 border-b border-border bg-muted px-6 py-3 text-left text-xs font-medium tracking-wider whitespace-nowrap text-muted-foreground">
                           <span>Status</span>
                         </th>
-                        <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                        <th className="sticky top-0 z-10 border-b border-border bg-muted px-6 py-3 text-right text-xs font-medium tracking-wider whitespace-nowrap text-muted-foreground">
                           <span>Elapsed</span>
                         </th>
-                        <th className="sticky top-0 z-10 px-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                        <th className="sticky top-0 z-10 border-b border-border bg-muted px-6 py-3 text-right text-xs font-medium tracking-wider whitespace-nowrap text-muted-foreground">
                           <OrderHeader text={"Created at"}
                             orderStatus={createdAtOrder} setOrder={e => {
                               resetOrder();
@@ -345,12 +343,12 @@ export default function ({ localServer }: { localServer: string }) {
                               setSortName("created_at");
                             }} />
                         </th>
-                        <th className="sticky top-0 z-10 pr-6 py-3 border-gray-200 bg-gray-100 text-right text-xs font-medium text-gray-500 tracking-wider whitespace-nowrap">
+                        <th className="sticky top-0 z-10 border-b border-border bg-muted pr-6 py-3 text-right text-xs font-medium tracking-wider whitespace-nowrap text-muted-foreground">
                           Action
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-100 max-h-max">
+                    <tbody className="max-h-max divide-y divide-border bg-card">
                       {
                         runnerObjs?.map(runnerObj => {
                           return (
@@ -503,9 +501,9 @@ function runnerDuration(runner: IBuilderRunnerItem) {
 function statusTextClass(status: string) {
   switch (status) {
     case "Success":
-      return "text-green-600 dark:text-green-500";
+      return "text-green-600 dark:text-green-400";
     case "Failed":
-      return "text-red-600";
+      return "text-red-600 dark:text-red-400";
     default:
       return "";
   }
@@ -519,19 +517,19 @@ function TableItem({ runnerObj, onViewLog, onRerun, onStop }: {
 }) {
   return (
     <tr className="align-middle">
-      <td className="px-6 py-4 w-5/6 whitespace-nowrap text-sm font-medium text-gray-900 cursor-pointer"
+      <td className="w-5/6 cursor-pointer whitespace-nowrap px-6 py-4 text-sm font-medium text-foreground"
         onClick={() => onViewLog(runnerObj)}
       >
         <div className="items-center space-x-3 lg:pl-2">
-          <div className="truncate hover:text-gray-600">
+          <div className="truncate hover:text-muted-foreground">
             <span>
               {runnerObj.tag !== null ? runnerObj.tag : runnerObj.raw_tag}
-              <span className="text-gray-500 font-normal ml-2">{runnerObj.description}</span>
+              <span className="ml-2 font-normal text-muted-foreground">{runnerObj.description}</span>
             </span>
           </div>
         </div>
       </td>
-      <td className={`px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-left${runnerObj.status_message ? " cursor-pointer" : ""}`}>
+      <td className={`whitespace-nowrap px-6 py-4 text-left text-sm text-muted-foreground${runnerObj.status_message ? " cursor-pointer" : ""}`}>
         {runnerObj.status_message ? (
           <div id={`tooltip-message-${runnerObj.id}`} role="tooltip" className="fixed z-10 invisible inline-block max-w-md px-3 py-2 text-left text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip whitespace-pre-wrap wrap-break-word dark:bg-gray-700">
             {runnerObj.status_message}
@@ -551,10 +549,10 @@ function TableItem({ runnerObj, onViewLog, onRerun, onStop }: {
           {runnerObj.status}
         </div>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
+      <td className="cursor-pointer whitespace-nowrap px-6 py-4 text-right text-sm text-muted-foreground">
         {runnerDuration(runnerObj)}
       </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
+      <td className="cursor-pointer whitespace-nowrap px-6 py-4 text-right text-sm text-muted-foreground">
         {dayjs.utc(runnerObj.created_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-right">
