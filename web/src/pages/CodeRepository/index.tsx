@@ -31,7 +31,6 @@ import { useTranslation } from "@/i18n/useTranslation";
 import {
   ICodeRepositoryProviderItem,
   ICodeRepositoryProviderList,
-  IEndpoint,
   IHTTPError,
 } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -76,20 +75,10 @@ export default function ({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const [endpoint, setEndpoint] = useState("");
   const [providers, setProviders] = useState<ICodeRepositoryProviderItem[]>();
   const [refresh, setRefresh] = useState({});
   const [credentialProvider, setCredentialProvider] =
     useState<ICodeRepositoryProviderItem>();
-
-  useEffect(() => {
-    axios
-      .get(`${localServer}/api/v1/systems/endpoint`)
-      .then((response) => {
-        if (response.status === 200) setEndpoint((response.data as IEndpoint).endpoint);
-      })
-      .catch(() => {});
-  }, [localServer]);
 
   useEffect(() => {
     axios
@@ -170,7 +159,21 @@ export default function ({ localServer }: { localServer: string }) {
             {providers?.map((provider) => (
               <div
                 key={provider.provider}
-                className="relative isolate overflow-hidden rounded-lg border bg-card p-4 flex flex-col gap-3"
+                className="relative isolate overflow-hidden rounded-lg border bg-card p-4 flex flex-col gap-3 cursor-pointer"
+                onClick={(e) => {
+                  if (
+                    (e.target as HTMLElement).closest(
+                      'button, a, input, select, textarea, [role="button"]',
+                    )
+                  ) {
+                    return;
+                  }
+                  if (provider.has_credential) {
+                    navigate(`/coderepos/${provider.provider}`);
+                  } else {
+                    setCredentialProvider(provider);
+                  }
+                }}
               >
                 <div
                   aria-hidden="true"
@@ -247,15 +250,6 @@ export default function ({ localServer }: { localServer: string }) {
                       {t("codeRepository.deleteCredential")}
                     </Button>
                   )}
-                  {provider.linked && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => navigate(`/coderepos/${provider.provider}`)}
-                    >
-                      {t("codeRepository.viewRepositories")}
-                    </Button>
-                  )}
                 </div>
               </div>
             ))}
@@ -266,7 +260,6 @@ export default function ({ localServer }: { localServer: string }) {
         <CredentialDialog
           localServer={localServer}
           provider={credentialProvider}
-          endpoint={endpoint}
           onClose={() => setCredentialProvider(undefined)}
           onSaved={() => {
             setCredentialProvider(undefined);
