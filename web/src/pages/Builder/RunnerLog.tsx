@@ -144,7 +144,12 @@ export default function ({ localServer }: { localServer: string }) {
       // const fitAddon = new FitAddon();
       // term.loadAddon(fitAddon);
       // fitAddon.fit();
-      let ws = new WebSocket(`${protocol}://${server}/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/log`);
+      let wsUrl = `${protocol}://${server}/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/log`;
+      const token = localStorage.getItem("token");
+      if (token !== null && token !== "") {
+        wsUrl += `?token=${encodeURIComponent(token)}`;
+      }
+      let ws = new WebSocket(wsUrl);
       const attachAddon = new AttachAddon(ws);
       term.loadAddon(attachAddon);
     }

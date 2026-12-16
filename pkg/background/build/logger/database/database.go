@@ -75,8 +75,7 @@ func (w *writer) Write(p []byte) (n int, err error) {
 
 // Close closes the writer and flushes the data to the underlying storage
 func (w *writer) Close() error {
-	err := w.gw.Flush()
-	if err != nil {
+	if err := w.gw.Close(); err != nil {
 		return err
 	}
 	data := w.data.Bytes()

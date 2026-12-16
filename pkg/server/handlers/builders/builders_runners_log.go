@@ -133,18 +133,19 @@ func (h *handler) sendLogWithoutGzip(ws *websocket.Conn, reader io.Reader) error
 
 func (h *handler) sendLog(ws *websocket.Conn, reader io.Reader) error {
 	for {
-		var data = make([]byte, 512)
-		_, err := reader.Read(data)
+		data := make([]byte, 512)
+		n, err := reader.Read(data)
+		if n > 0 {
+			if sendErr := websocket.Message.Send(ws, data[:n]); sendErr != nil {
+				slog.Error("send builder runner log failed", "err", sendErr)
+				return sendErr
+			}
+		}
 		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 			return nil
 		}
 		if err != nil {
 			slog.Error("read builder runner log failed", "err", err)
-			return err
-		}
-		err = websocket.Message.Send(ws, data)
-		if err != nil {
-			slog.Error("send builder runner log failed", "err", err)
 			return err
 		}
 	}
