@@ -500,15 +500,17 @@ export default function ({ localServer }: { localServer: string }) {
             <DialogTitle>Build log</DialogTitle>
           </DialogHeader>
           {logRunner === undefined ? null : (
-            <RunnerLogView
-              localServer={localServer}
-              namespaceId={repositoryObj?.namespace_id || namespaceId}
-              repositoryId={repository_id}
-              builderId={logRunner.builder_id}
-              runnerId={logRunner.id}
-              status={logRunner.status}
-              className="h-[60vh] w-full rounded-none bg-black p-1"
-            />
+            <div className="h-[60vh] w-full overflow-hidden rounded-none bg-black p-1">
+              <RunnerLogView
+                localServer={localServer}
+                namespaceId={repositoryObj?.namespace_id || namespaceId}
+                repositoryId={repository_id}
+                builderId={logRunner.builder_id}
+                runnerId={logRunner.id}
+                status={logRunner.status}
+                className="size-full"
+              />
+            </div>
           )}
           <DialogFooter>
             <Button
