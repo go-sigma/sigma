@@ -32,6 +32,7 @@ import (
 //	@Tags		Overview
 //	@Accept		json
 //	@Produce	json
+//	@Param		tz	query		string	false	"IANA timezone name, defaults to UTC"	example:"Asia/Shanghai"
 //	@Success	200	{object}	api.OverviewResponse
 //	@Failure	401	{object}	errcode.ErrCode
 //	@Failure	500	{object}	errcode.ErrCode
@@ -45,7 +46,12 @@ func (h *handler) GetOverview(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.OverviewSvc.GetOverview(ctx, user)
+	tz, err := utils.ParseTimezone(c.Query("tz"))
+	if err != nil {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, err.Error())
+		return
+	}
+	resp, err := h.OverviewSvc.GetOverview(ctx, user, tz)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

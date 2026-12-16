@@ -25,6 +25,7 @@ import {
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyActivity } from "@/interfaces";
 import { cn } from "@/lib/utils";
+import { parseLocalDate } from "@/utils";
 
 import CardTitleWithHint from "./CardTitleWithHint";
 import { useElementWidth } from "./chart";
@@ -272,7 +273,7 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                     textAnchor="middle"
                     className="fill-muted-foreground text-[10px] tabular-nums"
                   >
-                    {tickFormatter.format(new Date(point.date))}
+                    {tickFormatter.format(parseLocalDate(point.date))}
                   </text>
                 ))}
               </svg>
@@ -289,7 +290,7 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                   }}
                 >
                   <div className="font-medium text-popover-foreground">
-                    {dateFormatter.format(new Date(hoveredPoint.date))}
+                    {dateFormatter.format(parseLocalDate(hoveredPoint.date))}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
                     <span className="size-1.5 rounded-full bg-primary" />

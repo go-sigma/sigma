@@ -12,6 +12,7 @@ package mocks
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	api "github.com/go-sigma/sigma/pkg/api"
 	analytics "github.com/go-sigma/sigma/pkg/service/analytics"
@@ -57,63 +58,63 @@ func (mr *MockServiceMockRecorder) Flush(ctx any) *gomock.Call {
 }
 
 // GetGlobalActivity mocks base method.
-func (m *MockService) GetGlobalActivity(ctx context.Context, days int) ([]api.DailyActivity, error) {
+func (m *MockService) GetGlobalActivity(ctx context.Context, days int, tz *time.Location) ([]api.DailyActivity, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGlobalActivity", ctx, days)
+	ret := m.ctrl.Call(m, "GetGlobalActivity", ctx, days, tz)
 	ret0, _ := ret[0].([]api.DailyActivity)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetGlobalActivity indicates an expected call of GetGlobalActivity.
-func (mr *MockServiceMockRecorder) GetGlobalActivity(ctx, days any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetGlobalActivity(ctx, days, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGlobalActivity", reflect.TypeOf((*MockService)(nil).GetGlobalActivity), ctx, days)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGlobalActivity", reflect.TypeOf((*MockService)(nil).GetGlobalActivity), ctx, days, tz)
 }
 
 // GetNamespaceTrends mocks base method.
-func (m *MockService) GetNamespaceTrends(ctx context.Context, namespaceID string, days int) ([]api.NamespaceHourlyMetric, error) {
+func (m *MockService) GetNamespaceTrends(ctx context.Context, namespaceID string, days int, tz *time.Location) ([]api.NamespaceHourlyMetric, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetNamespaceTrends", ctx, namespaceID, days)
+	ret := m.ctrl.Call(m, "GetNamespaceTrends", ctx, namespaceID, days, tz)
 	ret0, _ := ret[0].([]api.NamespaceHourlyMetric)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetNamespaceTrends indicates an expected call of GetNamespaceTrends.
-func (mr *MockServiceMockRecorder) GetNamespaceTrends(ctx, namespaceID, days any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetNamespaceTrends(ctx, namespaceID, days, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNamespaceTrends", reflect.TypeOf((*MockService)(nil).GetNamespaceTrends), ctx, namespaceID, days)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNamespaceTrends", reflect.TypeOf((*MockService)(nil).GetNamespaceTrends), ctx, namespaceID, days, tz)
 }
 
 // GetUserActivity mocks base method.
-func (m *MockService) GetUserActivity(ctx context.Context, userID string, days int) ([]api.DailyActivity, error) {
+func (m *MockService) GetUserActivity(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyActivity, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserActivity", ctx, userID, days)
+	ret := m.ctrl.Call(m, "GetUserActivity", ctx, userID, days, tz)
 	ret0, _ := ret[0].([]api.DailyActivity)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetUserActivity indicates an expected call of GetUserActivity.
-func (mr *MockServiceMockRecorder) GetUserActivity(ctx, userID, days any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetUserActivity(ctx, userID, days, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserActivity", reflect.TypeOf((*MockService)(nil).GetUserActivity), ctx, userID, days)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserActivity", reflect.TypeOf((*MockService)(nil).GetUserActivity), ctx, userID, days, tz)
 }
 
 // GetUserPushHeatmap mocks base method.
-func (m *MockService) GetUserPushHeatmap(ctx context.Context, userID string, days int) ([]api.DailyCount, error) {
+func (m *MockService) GetUserPushHeatmap(ctx context.Context, userID string, days int, tz *time.Location) ([]api.DailyCount, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUserPushHeatmap", ctx, userID, days)
+	ret := m.ctrl.Call(m, "GetUserPushHeatmap", ctx, userID, days, tz)
 	ret0, _ := ret[0].([]api.DailyCount)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetUserPushHeatmap indicates an expected call of GetUserPushHeatmap.
-func (mr *MockServiceMockRecorder) GetUserPushHeatmap(ctx, userID, days any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetUserPushHeatmap(ctx, userID, days, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserPushHeatmap", reflect.TypeOf((*MockService)(nil).GetUserPushHeatmap), ctx, userID, days)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserPushHeatmap", reflect.TypeOf((*MockService)(nil).GetUserPushHeatmap), ctx, userID, days, tz)
 }
 
 // RecordNamespaceSizeDelta mocks base method.

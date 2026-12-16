@@ -116,7 +116,7 @@ func TestGetUserPushHeatmapFillsMissingDays(t *testing.T) {
 	repo.userRows[hourValue(startDay)] = &models.UserActivityHourly{Hour: hourValue(startDay), UserID: "1", PushCount: 3}
 	repo.userRows[hourValue(startDay.AddDate(0, 0, 2))] = &models.UserActivityHourly{Hour: hourValue(startDay.AddDate(0, 0, 2)), UserID: "1", PushCount: 5}
 
-	items, err := svc.GetUserPushHeatmap(t.Context(), "1", 3)
+	items, err := svc.GetUserPushHeatmap(t.Context(), "1", 3, time.UTC)
 	require.NoError(t, err)
 	require.Len(t, items, 3)
 	require.Equal(t, int64(3), items[0].PushCount)
@@ -137,13 +137,46 @@ func TestGetNamespaceTrendsFillsMissingHours(t *testing.T) {
 		TagDelta:    1,
 	}
 
-	items, err := svc.GetNamespaceTrends(t.Context(), "10", 1)
+	items, err := svc.GetNamespaceTrends(t.Context(), "10", 1, time.UTC)
 	require.NoError(t, err)
 	require.Len(t, items, 24)
 	require.Equal(t, int64(2), items[23].PushCount)
 	require.Equal(t, int64(4), items[23].PullCount)
 	require.Equal(t, int64(8), items[23].SizeDelta)
 	require.Equal(t, int64(1), items[23].TagDelta)
+}
+
+func TestGetUserActivityUsesTimezone(t *testing.T) {
+	repo := newFakeAnalyticsRepository()
+	svc := newTestService(t, repo, "", &fakeLocker{})
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	require.NoError(t, err)
+	now := time.Now().In(loc)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	repo.userRows[hourValue(today)] = &models.UserActivityHourly{Hour: hourValue(today), UserID: "1", PushCount: 4, PullCount: 2}
+
+	items, err := svc.GetUserActivity(t.Context(), "1", 1, loc)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, today.Format(time.DateOnly), items[0].Date)
+	require.Equal(t, int64(4), items[0].PushCount)
+	require.Equal(t, int64(2), items[0].PullCount)
+}
+
+func TestGetUserPushHeatmapUsesTimezone(t *testing.T) {
+	repo := newFakeAnalyticsRepository()
+	svc := newTestService(t, repo, "", &fakeLocker{})
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	require.NoError(t, err)
+	now := time.Now().In(loc)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	repo.userRows[hourValue(today)] = &models.UserActivityHourly{Hour: hourValue(today), UserID: "1", PushCount: 7}
+
+	items, err := svc.GetUserPushHeatmap(t.Context(), "1", 1, loc)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, today.Format(time.DateOnly), items[0].Date)
+	require.Equal(t, int64(7), items[0].PushCount)
 }
 
 func newTestService(t *testing.T, repo *fakeAnalyticsRepository, backend string, locker lock.Locker) *service {

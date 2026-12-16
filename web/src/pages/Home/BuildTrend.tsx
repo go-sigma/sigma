@@ -26,6 +26,7 @@ import {
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyBuildList } from "@/interfaces";
 import { cn } from "@/lib/utils";
+import { browserTimezone, parseLocalDate } from "@/utils";
 
 import CardTitleWithHint from "./CardTitleWithHint";
 import { useElementWidth } from "./chart";
@@ -72,7 +73,8 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
 
   useEffect(() => {
     let cancelled = false;
-    axios.get(`${localServer}/api/v1/builds/daily?days=${range}`).then(response => {
+    const tz = encodeURIComponent(browserTimezone());
+    axios.get(`${localServer}/api/v1/builds/daily?days=${range}&tz=${tz}`).then(response => {
       if (!cancelled && response.status === 200) {
         setData(response.data as IDailyBuildList);
       }
@@ -288,7 +290,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                       textAnchor="middle"
                       className="fill-muted-foreground text-[10px] tabular-nums"
                     >
-                      {tickFormatter.format(new Date(point.date))}
+                      {tickFormatter.format(parseLocalDate(point.date))}
                     </text>
                   ))}
                 </svg>
@@ -305,7 +307,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                     }}
                   >
                     <div className="font-medium text-popover-foreground">
-                      {dateFormatter.format(new Date(hoveredPoint.date))}
+                      {dateFormatter.format(parseLocalDate(hoveredPoint.date))}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
                       <span className="size-1.5 rounded-full bg-primary" />

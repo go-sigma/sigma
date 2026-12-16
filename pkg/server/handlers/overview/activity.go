@@ -34,8 +34,9 @@ import (
 //	@Tags		Overview
 //	@Accept		json
 //	@Produce	json
-//	@Param		days	query		int		false	"Number of days to look back"	minimum(1)	maximum(400)	default(365)
+//	@Param		days	query		int		false	"Number of days to look back"																	minimum(1)	maximum(400)	default(365)
 //	@Param		scope	query		string	false	"Data scope: self for the current user, global for the whole instance (administrators only)"	Enums(self, global)
+//	@Param		tz		query		string	false	"IANA timezone name, defaults to UTC"															example:"Asia/Shanghai"
 //	@Success	200		{object}	api.ListDailyActivityResponse
 //	@Failure	400		{object}	errcode.ErrCode
 //	@Failure	401		{object}	errcode.ErrCode
@@ -55,7 +56,12 @@ func (h *handler) GetDailyActivity(c *gin.Context) {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, err.Error())
 		return
 	}
-	items, err := h.OverviewSvc.GetDailyActivity(ctx, user, days, api.OverviewScope(c.Query("scope")))
+	tz, err := utils.ParseTimezone(c.Query("tz"))
+	if err != nil {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, err.Error())
+		return
+	}
+	items, err := h.OverviewSvc.GetDailyActivity(ctx, user, days, api.OverviewScope(c.Query("scope")), tz)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

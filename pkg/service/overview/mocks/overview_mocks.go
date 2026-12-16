@@ -12,6 +12,7 @@ package mocks
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	api "github.com/go-sigma/sigma/pkg/api"
 	models "github.com/go-sigma/sigma/pkg/dal/models"
@@ -43,24 +44,24 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 }
 
 // GetDailyActivity mocks base method.
-func (m *MockService) GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyActivity, error) {
+func (m *MockService) GetDailyActivity(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyActivity, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetDailyActivity", ctx, user, days, scope)
+	ret := m.ctrl.Call(m, "GetDailyActivity", ctx, user, days, scope, tz)
 	ret0, _ := ret[0].([]api.DailyActivity)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetDailyActivity indicates an expected call of GetDailyActivity.
-func (mr *MockServiceMockRecorder) GetDailyActivity(ctx, user, days, scope any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetDailyActivity(ctx, user, days, scope, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDailyActivity", reflect.TypeOf((*MockService)(nil).GetDailyActivity), ctx, user, days, scope)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDailyActivity", reflect.TypeOf((*MockService)(nil).GetDailyActivity), ctx, user, days, scope, tz)
 }
 
 // GetDailyBuilds mocks base method.
-func (m *MockService) GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope) ([]api.DailyBuildCount, api.BuildSummary, error) {
+func (m *MockService) GetDailyBuilds(ctx context.Context, user *models.User, days int, scope api.OverviewScope, tz *time.Location) ([]api.DailyBuildCount, api.BuildSummary, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetDailyBuilds", ctx, user, days, scope)
+	ret := m.ctrl.Call(m, "GetDailyBuilds", ctx, user, days, scope, tz)
 	ret0, _ := ret[0].([]api.DailyBuildCount)
 	ret1, _ := ret[1].(api.BuildSummary)
 	ret2, _ := ret[2].(error)
@@ -68,24 +69,24 @@ func (m *MockService) GetDailyBuilds(ctx context.Context, user *models.User, day
 }
 
 // GetDailyBuilds indicates an expected call of GetDailyBuilds.
-func (mr *MockServiceMockRecorder) GetDailyBuilds(ctx, user, days, scope any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetDailyBuilds(ctx, user, days, scope, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDailyBuilds", reflect.TypeOf((*MockService)(nil).GetDailyBuilds), ctx, user, days, scope)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDailyBuilds", reflect.TypeOf((*MockService)(nil).GetDailyBuilds), ctx, user, days, scope, tz)
 }
 
 // GetOverview mocks base method.
-func (m *MockService) GetOverview(ctx context.Context, user *models.User) (*api.OverviewResponse, error) {
+func (m *MockService) GetOverview(ctx context.Context, user *models.User, tz *time.Location) (*api.OverviewResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOverview", ctx, user)
+	ret := m.ctrl.Call(m, "GetOverview", ctx, user, tz)
 	ret0, _ := ret[0].(*api.OverviewResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetOverview indicates an expected call of GetOverview.
-func (mr *MockServiceMockRecorder) GetOverview(ctx, user any) *gomock.Call {
+func (mr *MockServiceMockRecorder) GetOverview(ctx, user, tz any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOverview", reflect.TypeOf((*MockService)(nil).GetOverview), ctx, user)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOverview", reflect.TypeOf((*MockService)(nil).GetOverview), ctx, user, tz)
 }
 
 // ScopeOf mocks base method.

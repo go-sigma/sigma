@@ -120,3 +120,32 @@ export class Tooltip {
     this.target.classList.add("invisible", "opacity-0");
   }
 }
+
+// formatBytes renders a byte count with binary units, e.g. "5.1 GiB".
+export function formatBytes(bytes: number) {
+  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+  let value = bytes;
+  let unit = 0;
+
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+
+  const digits = unit === 0 || value >= 100 ? 0 : 1;
+  return `${value.toFixed(digits)} ${units[unit]}`;
+}
+
+// browserTimezone returns the browser IANA timezone name, falling back to UTC.
+export function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+// parseLocalDate parses a YYYY-MM-DD date string as a local date instead of UTC midnight.
+export function parseLocalDate(date: string) {
+  return new Date(`${date}T00:00:00`);
+}

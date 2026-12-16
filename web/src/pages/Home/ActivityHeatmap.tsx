@@ -26,6 +26,7 @@ import {
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyActivity } from "@/interfaces";
 import { cn } from "@/lib/utils";
+import { parseLocalDate } from "@/utils";
 
 import CardTitleWithHint from "./CardTitleWithHint";
 
@@ -126,7 +127,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
           labels.push({
             date: firstInRange.date,
             column: columns.length,
-            label: monthFormatter.format(new Date(firstInRange.date)),
+            label: monthFormatter.format(parseLocalDate(firstInRange.date)),
           });
           lastLabeledMonth = month;
         }
@@ -269,7 +270,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
                   }}
                 >
                   <div className="font-medium text-popover-foreground">
-                    {dateFormatter.format(new Date(hoveredDay.date))}
+                    {dateFormatter.format(parseLocalDate(hoveredDay.date))}
                   </div>
                   <div className="text-muted-foreground">
                     {t("home.activityHeatmapCount", { count: hoveredDay.count })}
@@ -309,7 +310,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
               </span>
               {busiest !== undefined && (
                 <span className="text-xs text-muted-foreground">
-                  {shortDateFormatter.format(new Date(busiest.date))}
+                  {shortDateFormatter.format(parseLocalDate(busiest.date))}
                 </span>
               )}
             </dd>

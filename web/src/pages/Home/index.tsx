@@ -42,13 +42,13 @@ import {
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyActivity, IDailyActivityList, IHTTPError, IOverview } from "@/interfaces";
 import { cn } from "@/lib/utils";
+import { browserTimezone, formatBytes } from "@/utils";
 
 import ActivityHeatmap from "./ActivityHeatmap";
 import ActivityTrend from "./ActivityTrend";
 import BuildTrend from "./BuildTrend";
 import CardTitleWithHint from "./CardTitleWithHint";
 import QuickStart from "./QuickStart";
-import { formatBytes } from "./format";
 
 // The shares of a namespace quota that deserve a warning color.
 const quotaWarning = 0.8;
@@ -93,7 +93,8 @@ export default function Home({ localServer }: { localServer: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    axios.get(`${localServer}/api/v1/overview`).then(response => {
+    const tz = encodeURIComponent(browserTimezone());
+    axios.get(`${localServer}/api/v1/overview?tz=${tz}`).then(response => {
       if (!cancelled && response.status === 200) {
         setOverview(response.data as IOverview);
       }
@@ -101,7 +102,7 @@ export default function Home({ localServer }: { localServer: string }) {
       const errorcode = error.response?.data as IHTTPError;
       Notification({ level: "warning", title: t("home.loadFailed"), message: errorcode?.description });
     });
-    axios.get(`${localServer}/api/v1/activity/daily?days=${activityDays}`).then(response => {
+    axios.get(`${localServer}/api/v1/activity/daily?days=${activityDays}&tz=${tz}`).then(response => {
       if (!cancelled && response.status === 200) {
         setActivity((response.data as IDailyActivityList).items ?? []);
       }

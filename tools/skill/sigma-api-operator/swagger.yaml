@@ -2467,6 +2467,10 @@ paths:
         in: query
         name: scope
         type: string
+      - description: IANA timezone name, defaults to UTC
+        in: query
+        name: tz
+        type: string
       produces:
       - application/json
       responses:
@@ -2510,6 +2514,10 @@ paths:
         - global
         in: query
         name: scope
+        type: string
+      - description: IANA timezone name, defaults to UTC
+        in: query
+        name: tz
         type: string
       produces:
       - application/json
@@ -4059,6 +4067,10 @@ paths:
         minimum: 1
         name: days
         type: integer
+      - description: IANA timezone name, defaults to UTC
+        in: query
+        name: tz
+        type: string
       produces:
       - application/json
       responses:
@@ -5412,6 +5424,11 @@ paths:
     get:
       consumes:
       - application/json
+      parameters:
+      - description: IANA timezone name, defaults to UTC
+        in: query
+        name: tz
+        type: string
       produces:
       - application/json
       responses:
@@ -5625,6 +5642,10 @@ paths:
         minimum: 1
         name: days
         type: integer
+      - description: IANA timezone name, defaults to UTC
+        in: query
+        name: tz
+        type: string
       produces:
       - application/json
       responses:

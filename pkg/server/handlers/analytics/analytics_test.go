@@ -18,6 +18,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -38,11 +39,13 @@ func TestGetUserPushHeatmap(t *testing.T) {
 		user       *models.User
 		userID     string
 		days       string
+		tz         string
 		expectMock bool
 		wantStatus int
 	}{
 		{name: "success", user: &models.User{ID: "user-1"}, userID: "user-1", days: "30", expectMock: true, wantStatus: http.StatusOK},
 		{name: "invalid days", user: &models.User{ID: "user-1"}, userID: "user-1", days: "401", wantStatus: http.StatusBadRequest},
+		{name: "invalid timezone", user: &models.User{ID: "user-1"}, userID: "user-1", days: "30", tz: "Invalid/Zone", wantStatus: http.StatusBadRequest},
 		{name: "unauthorized user", user: &models.User{ID: "user-2"}, userID: "user-1", days: "30", wantStatus: http.StatusUnauthorized},
 		{name: "missing user", userID: "user-1", days: "30", wantStatus: http.StatusUnauthorized},
 	}
@@ -52,11 +55,15 @@ func TestGetUserPushHeatmap(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			service := analyticsmocks.NewMockService(ctrl)
 			if tt.expectMock {
-				service.EXPECT().GetUserPushHeatmap(gomock.Any(), tt.userID, 30).Return([]api.DailyCount{}, nil)
+				service.EXPECT().GetUserPushHeatmap(gomock.Any(), tt.userID, 30, gomock.Any()).Return([]api.DailyCount{}, nil)
 			}
 			recorder := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(recorder)
-			c.Request = httptest.NewRequest(http.MethodGet, "/?days="+tt.days, nil)
+			query := "/?days=" + tt.days
+			if tt.tz != "" {
+				query += "&tz=" + url.QueryEscape(tt.tz)
+			}
+			c.Request = httptest.NewRequest(http.MethodGet, query, nil)
 			c.Params = gin.Params{{Key: "user_id", Value: tt.userID}}
 			if tt.user != nil {
 				c.Set(consts.ContextUser, tt.user)
@@ -86,7 +93,7 @@ func TestGetNamespaceTrends(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			service := analyticsmocks.NewMockService(ctrl)
 			if tt.expectMock {
-				service.EXPECT().GetNamespaceTrends(gomock.Any(), "namespace-1", 7).Return([]api.NamespaceHourlyMetric{}, nil)
+				service.EXPECT().GetNamespaceTrends(gomock.Any(), "namespace-1", 7, gomock.Any()).Return([]api.NamespaceHourlyMetric{}, nil)
 			}
 			recorder := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(recorder)
