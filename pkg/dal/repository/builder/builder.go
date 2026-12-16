@@ -16,8 +16,10 @@ package builder
 
 import (
 	"context"
+	"fmt"
 	"time"
 
+	"gorm.io/gen/field"
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api"
@@ -48,7 +50,7 @@ type Builder interface {
 	// GetRunner gets a builder runner by ID
 	GetRunner(ctx context.Context, id string) (*models.BuilderRunner, error)
 	// ListRunners lists builder runners with pagination and sorting
-	ListRunners(ctx context.Context, id string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error)
+	ListRunners(ctx context.Context, id string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error)
 	// UpdateRunner updates a builder runner
 	UpdateRunner(ctx context.Context, builderID, runnerID string, updates map[string]any) error
 	// GetByNextTrigger gets builders whose next trigger is before the given time
@@ -135,10 +137,14 @@ func (s builderRepository) GetRunner(ctx context.Context, id string) (*models.Bu
 // ListRunners lists builder runners with pagination and sorting.
 // It is polled by the web UI, so the database trace log is downgraded to the
 // trace level.
-func (s builderRepository) ListRunners(ctx context.Context, id string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
+func (s builderRepository) ListRunners(ctx context.Context, id string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
 	ctx = logger.WithQuietDatabaseTrace(ctx)
 	pagination = utils.NormalizePagination(pagination)
 	query := s.tx.BuilderRunner.WithContext(ctx).Where(s.tx.BuilderRunner.BuilderID.Eq(id))
+	if tag != nil && *tag != "" {
+		pattern := fmt.Sprintf("%s%%", *tag)
+		query = query.Where(field.Or(s.tx.BuilderRunner.Tag.Like(pattern), s.tx.BuilderRunner.RawTag.Like(pattern)))
+	}
 	field, ok := s.tx.BuilderRunner.GetFieldByName(ptr.To(sort.Sort))
 	if ok {
 		switch ptr.To(sort.Method) {

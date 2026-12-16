@@ -16,7 +16,7 @@
 
 import axios from "axios";
 import dayjs from "dayjs";
-import { EllipsisVertical, FileText, Info, RotateCw, Square } from "lucide-react";
+import { CornerDownLeft, EllipsisVertical, FileText, Info, RotateCw, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -69,6 +69,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [searchTag, setSearchTag] = useState("");
 
   const [branchText, setBranchText] = useState("");
   const [branchTextValid, setBranchTextValid] = useState(true);
@@ -244,6 +245,9 @@ export default function ({ localServer }: { localServer: string }) {
     if (sortName !== "" && sortOrder !== IOrder.None) {
       url += `&sort=${sortName}&method=${sortOrder.toString()}`
     }
+    if (searchTag !== "") {
+      url += `&tag=${encodeURIComponent(searchTag)}`
+    }
     axios.get(url).then(response => {
       if (response?.status === 200) {
         const r = response.data as IBuilderRunnerList;
@@ -257,7 +261,7 @@ export default function ({ localServer }: { localServer: string }) {
       const errorcode = error.response.data as IHTTPError;
       Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
     });
-  }, [namespace, repository_id, builderObj, refreshState, sortOrder, sortName, localServer, page, repositoryObj?.namespace_id]);
+  }, [namespace, repository_id, builderObj, refreshState, sortOrder, sortName, localServer, page, searchTag, repositoryObj?.namespace_id]);
 
   return (
     <>
@@ -301,6 +305,41 @@ export default function ({ localServer }: { localServer: string }) {
                     <button className="my-auto px-4 py-2 h-10 border border-transparent shadow-sm text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring sm:order-1 sm:ml-3"
                       onClick={() => { setCreateRunnerModal(true) }}
                     >Build</button>
+                  )
+                }
+              </div>
+              <div className="px-4">
+                {
+                  builderObj === undefined ? null : (
+                    <div className="relative flex items-center">
+                      <Label
+                        htmlFor="runnerTagSearch"
+                        className="floating-label absolute -top-2 left-2 z-10 inline-block px-1 text-xs font-medium text-foreground"
+                      >
+                        {t("common.tag")}
+                      </Label>
+                      <Input
+                        id="runnerTagSearch"
+                        placeholder={t("tag.searchPlaceholder")}
+                        value={searchTag}
+                        onChange={(e) => {
+                          setSearchTag(e.target.value);
+                          setPage(1);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            setRefreshState({});
+                          }
+                        }}
+                        className="h-10 pr-14"
+                      />
+                      <kbd
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        <CornerDownLeft className="size-3.5" />
+                      </kbd>
+                    </div>
                   )
                 }
               </div>

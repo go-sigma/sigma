@@ -89,9 +89,9 @@ func (mr *MockBuilderServiceMockRecorder) GetRunner(ctx, runnerID any) *gomock.C
 }
 
 // ListRunners mocks base method.
-func (m *MockBuilderService) ListRunners(ctx context.Context, builderID string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
+func (m *MockBuilderService) ListRunners(ctx context.Context, builderID string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListRunners", ctx, builderID, pagination, sort)
+	ret := m.ctrl.Call(m, "ListRunners", ctx, builderID, tag, pagination, sort)
 	ret0, _ := ret[0].([]*models.BuilderRunner)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -99,9 +99,9 @@ func (m *MockBuilderService) ListRunners(ctx context.Context, builderID string, 
 }
 
 // ListRunners indicates an expected call of ListRunners.
-func (mr *MockBuilderServiceMockRecorder) ListRunners(ctx, builderID, pagination, sort any) *gomock.Call {
+func (mr *MockBuilderServiceMockRecorder) ListRunners(ctx, builderID, tag, pagination, sort any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRunners", reflect.TypeOf((*MockBuilderService)(nil).ListRunners), ctx, builderID, pagination, sort)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRunners", reflect.TypeOf((*MockBuilderService)(nil).ListRunners), ctx, builderID, tag, pagination, sort)
 }
 
 // RerunRunner mocks base method.
