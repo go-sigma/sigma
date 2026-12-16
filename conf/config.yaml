@@ -197,8 +197,11 @@ daemon:
     lockExpire: 30s
     lockWaitTimeout: 5s
     cleanup:
+      # how often terminal storage deletion tasks are purged
       interval: 6h
+      # keep terminal tasks for this long before deleting them
       retention: 168h
+      # maximum task rows deleted per cleanup iteration
       batchSize: 1000
   builder:
     enabled: false
@@ -245,13 +248,20 @@ auth:
       enabled: false
       clientId: "e5f9fa9e372dfac66aed"
       clientSecret: "49ab83f4d0665f8579516f7a3f2f753a6a57189b"
-  # limit the number of failed login attempts before rejecting further requests
+    gitlab:
+      # gitlab login will disable if auth.oauth.gitlab.enabled set false
+      enabled: false
+      clientId: "4df6efcf8c319efb73e8116c72d881c559ccaf822096220a13cee3047b05ed70"
+      clientSecret: "94ceddf22fc1560f33caec6be32c9c61a91719bd2df3b5127ccd43187192f95b"
+  # throttle failed logins by username: once maxFailures is reached, each
+  # authentication attempt is delayed by delay instead of being rejected
   loginRateLimit:
-    enabled: false
+    enabled: true
     maxFailures: 5
-    lockDuration: 60s
-    # inmemory | redis
-    backend: inmemory
+    # failure counter window; it resets after this with no failures
+    window: 5m
+    # fixed delay applied to every authentication attempt after maxFailures
+    delay: 1s
   # master key used to encrypt source code credentials at rest.
   # when empty, sigma generates one on first start and stores it in the settings table.
   # generate the key with: openssl rand -base64 32

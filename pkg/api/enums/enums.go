@@ -27,12 +27,6 @@ package enums
 // )
 type LogLevel string
 
-// Deploy x ENUM(
-// single,
-// replica,
-// )
-type Deploy string
-
 // TaskCommonStatus x ENUM(
 // Pending,
 // Doing,

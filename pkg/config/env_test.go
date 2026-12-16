@@ -83,7 +83,6 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 	err := cfg.applyEnvOverrides([]string{
 		"SIGMA_LOG_LEVEL=trace",
 		"SIGMA_LOG_PROXYLEVEL=warn",
-		"SIGMA_DEPLOY=replica",
 		"SIGMA_DATABASE_TYPE=postgresql",
 		"SIGMA_DATABASE_MAXOPENCONNS=42",
 		"SIGMA_DATABASE_CONNMAXLIFETIME=3m",
@@ -129,7 +128,6 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 
 	require.Equal(t, enums.LogLevelTrace, cfg.Log.Level)
 	require.Equal(t, enums.LogLevelWarn, cfg.Log.ProxyLevel)
-	require.Equal(t, enums.DeployReplica, cfg.Deploy)
 	require.Equal(t, enums.DatabasePostgresql, cfg.Database.Type)
 	require.Equal(t, 42, cfg.Database.MaxOpenConns)
 	require.Equal(t, 3*time.Minute, cfg.Database.ConnMaxLifetime)
