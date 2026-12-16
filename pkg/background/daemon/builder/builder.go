@@ -142,13 +142,20 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 		platforms = append(platforms, enums.OciPlatform(p))
 	}
 
+	tag := ptr.To(runnerObj.Tag)
+	if tag == "" {
+		// Runners created before tags were resolved on creation only have the raw template;
+		// keep resolving it inside the build for those rows.
+		tag = runnerObj.RawTag
+	}
+
 	buildConfig := runtime.Config{
 		Builder: api.Builder{
 			BuilderID: payload.BuilderID,
 			RunnerID:  runnerObj.ID,
 
 			Repository: base64.StdEncoding.EncodeToString([]byte(repositoryObj.Name)),
-			Tag:        base64.StdEncoding.EncodeToString([]byte(runnerObj.RawTag)),
+			Tag:        base64.StdEncoding.EncodeToString([]byte(tag)),
 
 			Source: runnerObj.Builder.Source,
 

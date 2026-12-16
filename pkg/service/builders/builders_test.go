@@ -188,3 +188,59 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 	require.Contains(t, ptr.To(runnerObj.StatusMessage), "Enqueue build failed")
 	require.NotNil(t, runnerObj.EndedAt)
 }
+
+func TestRunRunnerResolvesTagAtCreation(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+
+	ctx := t.Context()
+	builderObj := &models.Builder{
+		ID:           uuid.NewV7String(),
+		RepositoryID: uuid.NewV7String(),
+		Source:       enums.BuilderSourceDockerfile,
+	}
+	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
+
+	producer := &visibleRunnerProducer{t: t}
+	rawTag := "nightly-{{ .ScmBranch }}-{{ now | unixEpoch }}"
+	branch := "main"
+	runnerID, err := (&service{
+		RepoBuilder: repobuilder.NewBuilder(),
+		Producer:    producer,
+	}).RunRunner(ctx, "", api.PostRunnerRun{
+		RepositoryID: builderObj.RepositoryID,
+		BuilderID:    builderObj.ID,
+		RawTag:       rawTag,
+		ScmBranch:    &branch,
+	})
+	require.NoError(t, err)
+
+	runnerObj, err := repobuilder.NewBuilder().GetRunner(ctx, runnerID)
+	require.NoError(t, err)
+	require.Equal(t, rawTag, runnerObj.RawTag)
+	require.NotNil(t, runnerObj.Tag)
+	require.Regexp(t, `^nightly-main-\d+$`, *runnerObj.Tag)
+}
+
+func TestRunRunnerRejectsInvalidTag(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+
+	ctx := t.Context()
+	builderObj := &models.Builder{
+		ID:           uuid.NewV7String(),
+		RepositoryID: uuid.NewV7String(),
+		Source:       enums.BuilderSourceDockerfile,
+	}
+	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
+
+	producer := &visibleRunnerProducer{t: t}
+	_, err := (&service{
+		RepoBuilder: repobuilder.NewBuilder(),
+		Producer:    producer,
+	}).RunRunner(ctx, "", api.PostRunnerRun{
+		RepositoryID: builderObj.RepositoryID,
+		BuilderID:    builderObj.ID,
+		RawTag:       "bad/tag",
+	})
+	require.Error(t, err)
+	require.Empty(t, producer.runnerIDs)
+}
