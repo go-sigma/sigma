@@ -67,7 +67,7 @@ func TestRunBuilderClaimsScheduleOnce(t *testing.T) {
 
 	scanTime := time.Now().Truncate(time.Second)
 	cronRule := "* * * * *"
-	tagTemplate := "latest"
+	tagTemplate := "nightly-{{ .ScmBranch }}"
 	branch := "main"
 	builderObj := &models.Builder{
 		ID:              uuid.NewV7String(),
@@ -91,7 +91,9 @@ func TestRunBuilderClaimsScheduleOnce(t *testing.T) {
 		Find()
 	require.NoError(t, err)
 	require.Len(t, runners, 1)
-	require.Equal(t, "latest", runners[0].RawTag)
+	require.Equal(t, tagTemplate, runners[0].RawTag)
+	require.NotNil(t, runners[0].Tag)
+	require.Equal(t, "nightly-main", *runners[0].Tag)
 	require.Len(t, producer.payloads, 1)
 }
 

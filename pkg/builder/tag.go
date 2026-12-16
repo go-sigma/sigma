@@ -15,27 +15,18 @@
 package builder
 
 import (
-	"bytes"
 	"encoding/base64"
 	"fmt"
 	"strings"
-	"text/template"
 	"time"
 
-	"github.com/Masterminds/sprig/v3"
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 
+	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/utils"
 )
-
-// buildTagOption tag 模板渲染参数
-type buildTagOption struct {
-	ScmBranch string
-	ScmTag    string
-	ScmRef    string
-}
 
 const workspace = "/code"
 
@@ -43,23 +34,9 @@ const workspace = "/code"
 // next build of the same repository.
 const cacheTag = "buildcache"
 
-// buildTag 使用 Go template 渲染镜像 tag
-func buildTag(tmpl string, option buildTagOption) (string, error) {
-	t, err := template.New("tag").Funcs(sprig.FuncMap()).Parse(tmpl)
-	if err != nil {
-		return "", fmt.Errorf("template parse failed: %v", err)
-	}
-	var buffer bytes.Buffer
-	err = t.Execute(&buffer, option)
-	if err != nil {
-		return "", fmt.Errorf("execute template failed: %v", err)
-	}
-	return buffer.String(), nil
-}
-
 // genTag 生成完整的镜像名称（含 tag）
 func (f *BuildFlow) genTag() (string, error) {
-	var tagOption = buildTagOption{}
+	var tagOption = api.BuildTagOption{}
 	if f.Source != enums.BuilderSourceDockerfile {
 		r, err := git.PlainOpen(workspace)
 		if err != nil {
@@ -95,7 +72,7 @@ func (f *BuildFlow) genTag() (string, error) {
 
 		branchName := ref.Name().Short()
 
-		tagOption = buildTagOption{
+		tagOption = api.BuildTagOption{
 			ScmBranch: branchName,
 			ScmRef:    ref.Hash().String(),
 		}
@@ -108,7 +85,7 @@ func (f *BuildFlow) genTag() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	tag, err := buildTag(string(tagBytes), tagOption)
+	tag, err := utils.RenderTagTemplate(string(tagBytes), tagOption)
 	if err != nil {
 		return "", err
 	}

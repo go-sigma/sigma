@@ -15,15 +15,12 @@
 package cronjob
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"html/template"
 	"log/slog"
 	"time"
 
-	"github.com/Masterminds/sprig/v3"
 	"github.com/robfig/cron/v3"
 	"go.uber.org/dig"
 
@@ -37,6 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/infra/lock"
 	"github.com/go-sigma/sigma/pkg/infra/timewheel"
 	"github.com/go-sigma/sigma/pkg/infra/workq"
+	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 	"github.com/go-sigma/sigma/pkg/utils/uuid"
 )
@@ -137,12 +135,14 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 		if !claimed {
 			return nil
 		}
-		tag, err := buildTag(ptr.To(builderObj.CronTagTemplate), buildTagOption{ScmBranch: ptr.To(builderObj.CronBranch)})
+		rawTag := ptr.To(builderObj.CronTagTemplate)
+		tag, err := utils.RenderTagTemplate(rawTag, api.BuildTagOption{ScmBranch: ptr.To(builderObj.CronBranch)})
 		if err != nil {
 			return err
 		}
 		runner, err := buildRunner(builderObj, buildRunnerOption{
 			Tag:       tag,
+			RawTag:    rawTag,
 			ScmBranch: builderObj.CronBranch,
 		})
 		if err != nil {
@@ -171,43 +171,29 @@ func builderLockKey(builderID string) string {
 	return fmt.Sprintf("%s:%s", consts.LockerCronjobBuilder, builderID)
 }
 
-// buildRunnerOption carries the tag and source branch to apply to the runner.
+// buildRunnerOption carries the resolved tag, raw template, and source branch to apply to the runner.
 type buildRunnerOption struct {
 	Tag       string
+	RawTag    string
 	ScmBranch *string
 }
 
 // buildRunner creates a pending BuilderRunner for builder with a fresh UUID and the tag/branch from option.
 // nolint: unparam
 func buildRunner(builder *models.Builder, option buildRunnerOption) (*models.BuilderRunner, error) {
+	tag := option.Tag
+	rawTag := option.RawTag
+	if rawTag == "" {
+		rawTag = option.Tag
+	}
 	runner := &models.BuilderRunner{
 		ID:        uuid.NewV7String(),
 		BuilderID: builder.ID,
 		Status:    enums.BuildStatusPending,
 
-		RawTag:    option.Tag,
+		Tag:       &tag,
+		RawTag:    rawTag,
 		ScmBranch: option.ScmBranch,
 	}
 	return runner, nil
-}
-
-// buildTagOption supplies the template variables (branch, tag, ref) used to render a build tag.
-type buildTagOption struct {
-	ScmBranch string
-	ScmTag    string
-	ScmRef    string
-}
-
-// buildTag renders tmpl as a sprig-augmented text/template over option and returns the resulting tag, wrapping parse or execute failures.
-func buildTag(tmpl string, option buildTagOption) (string, error) {
-	t, err := template.New("tag").Funcs(sprig.FuncMap()).Parse(tmpl)
-	if err != nil {
-		return "", fmt.Errorf("template parse failed: %v", err)
-	}
-	var buffer bytes.Buffer
-	err = t.Execute(&buffer, option)
-	if err != nil {
-		return "", fmt.Errorf("execute template failed: %v", err)
-	}
-	return buffer.String(), nil
 }

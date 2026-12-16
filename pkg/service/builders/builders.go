@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	buildlogger "github.com/go-sigma/sigma/pkg/background/build/logger"
 	"github.com/go-sigma/sigma/pkg/background/build/runtime"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
@@ -408,6 +409,19 @@ func (s *service) ListRunners(ctx context.Context, builderID string, tag *string
 	return s.RepoBuilder.ListRunners(ctx, builderID, tag, pagination, sort)
 }
 
+// renderRunnerTag evaluates the tag template when the runner is created so the run record has its
+// final tag immediately and the build pushes exactly that tag.
+func renderRunnerTag(rawTag string, branch *string) (string, error) {
+	tag, err := utils.RenderTagTemplate(rawTag, api.BuildTagOption{ScmBranch: ptr.To(branch)})
+	if err != nil {
+		return "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Render tag template failed: %v", err))
+	}
+	if !consts.TagRegexp.MatchString(tag) {
+		return "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Tag %q is invalid", tag))
+	}
+	return tag, nil
+}
+
 func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunnerRun) (string, error) {
 	builderObj, err := s.RepoBuilder.GetByRepositoryID(ctx, req.RepositoryID)
 	if err != nil {
@@ -423,6 +437,11 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 		return "", errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
 	}
 
+	tag, err := renderRunnerTag(req.RawTag, req.ScmBranch)
+	if err != nil {
+		return "", err
+	}
+
 	var runnerObj *models.BuilderRunner
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
@@ -430,6 +449,7 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 			ID:          uuid.NewV7String(),
 			BuilderID:   req.BuilderID,
 			TriggeredBy: triggeredBy(userID),
+			Tag:         &tag,
 			RawTag:      req.RawTag,
 			ScmBranch:   req.ScmBranch,
 		}
@@ -480,6 +500,15 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 		return "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Builder runner status %s not support rerun", runnerObj.Status.String()))
 	}
 
+	rawTag := runnerObj.RawTag
+	if runnerObj.Tag != nil && rawTag == "" {
+		rawTag = ptr.To(runnerObj.Tag)
+	}
+	tag, err := renderRunnerTag(rawTag, runnerObj.ScmBranch)
+	if err != nil {
+		return "", err
+	}
+
 	var newRunnerObj *models.BuilderRunner
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
@@ -487,7 +516,8 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 			ID:          uuid.NewV7String(),
 			BuilderID:   req.BuilderID,
 			TriggeredBy: triggeredBy(userID),
-			RawTag:      runnerObj.RawTag,
+			Tag:         &tag,
+			RawTag:      rawTag,
 			ScmBranch:   runnerObj.ScmBranch,
 		}
 		err = repoBuilder.CreateRunner(ctx, newRunnerObj)
