@@ -40,7 +40,7 @@ export default function RepositoryTabs({ namespace, namespaceId, repository, rep
   const { t } = useTranslation();
 
   const base = `/namespaces/${namespace}/repository`;
-  const query = `repository=${repository}&repository_id=${repositoryId}&namespace_id=${namespaceId}`;
+  const query = `repository_name=${repository}&repository_id=${repositoryId}&namespace_id=${namespaceId}`;
 
   const tabs: { key: RepositoryTab; label: string; to: string }[] = [
     { key: "summary", label: t("common.summary"), to: `${base}/summary?${query}` },
@@ -48,7 +48,7 @@ export default function RepositoryTabs({ namespace, namespaceId, repository, rep
     ...(showBuilder ? [{
       key: "builder" as RepositoryTab,
       label: t("common.builder"),
-      to: `${base}/builder?namespace=${namespace}&namespace_id=${namespaceId}&repository=${repository}&repository_id=${repositoryId}&namespace_stick=true&repository_stick=true`,
+      to: `${base}/builder?namespace=${namespace}&namespace_id=${namespaceId}&repository_name=${repository}&repository_id=${repositoryId}&namespace_stick=true&repository_stick=true`,
     }] : []),
   ];
 
