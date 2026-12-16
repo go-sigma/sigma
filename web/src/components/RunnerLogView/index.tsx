@@ -79,6 +79,10 @@ export default function RunnerLogView({
         `/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/${runnerId}/log`,
         base,
       );
+      const token = localStorage.getItem("token");
+      if (token !== null && token !== "") {
+        url.searchParams.set("token", token);
+      }
       ws = new WebSocket(url.toString().replace(/^http/, "ws"));
       term.loadAddon(new AttachAddon(ws));
     }

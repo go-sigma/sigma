@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -74,6 +75,18 @@ func scheme(c *gin.Context) string {
 	return "http"
 }
 
+// requestAuthorization returns the request's Authorization header. Browsers cannot set headers
+// on WebSocket connections, so websocket upgrades may also pass the bearer token as ?token=.
+func requestAuthorization(req *http.Request) string {
+	authorization := req.Header.Get(consts.HeaderAuthorization)
+	if authorization == "" && strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
+		if token := strings.TrimSpace(req.URL.Query().Get("token")); token != "" {
+			return "Bearer " + token
+		}
+	}
+	return authorization
+}
+
 // AuthnWithConfig returns a middleware which authenticates requests.
 func AuthnWithConfig(config Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -92,7 +105,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 
 		req := c.Request
 		ctx := req.Context()
-		authorization := req.Header.Get(consts.HeaderAuthorization)
+		authorization := requestAuthorization(req)
 
 		var uid string
 		var jti = uuid.NewV7String()
