@@ -63,7 +63,7 @@ export default function Artifact({ localServer }: { localServer: string }) {
   const { namespace } = useParams<{ namespace: string }>();
   const [searchParams] = useSearchParams();
 
-  const repository = searchParams.get("repository") ?? "";
+  const repository = searchParams.get("repository_name") ?? "";
   const repositoryId = searchParams.get("repository_id") ?? "";
   const namespaceId = searchParams.get("namespace_id") ?? "";
   const digest = searchParams.get("digest") ?? "";

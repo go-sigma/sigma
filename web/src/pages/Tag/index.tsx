@@ -78,7 +78,7 @@ export default function Tag({ localServer }: { localServer: string }) {
 
   const { namespace } = useParams<{ namespace: string }>();
   const [searchParams] = useSearchParams();
-  const repository = searchParams.get("repository");
+  const repository = searchParams.get("repository_name");
   const repositoryId = searchParams.get("repository_id");
   const namespaceId = searchParams.get("namespace_id");
 
@@ -102,7 +102,7 @@ export default function Tag({ localServer }: { localServer: string }) {
     const params = new URLSearchParams({
       namespace_id: namespaceId || "",
       repository_id: repositoryId || "",
-      repository: repository || "",
+      repository_name: repository || "",
       digest: artifact.digest,
     });
     navigate(`/namespaces/${namespace}/repository/artifact?${params.toString()}`);

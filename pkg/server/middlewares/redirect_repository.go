@@ -50,7 +50,7 @@ func RedirectRepository(config *config.Configuration) gin.HandlerFunc {
 				return
 			}
 			c.Redirect(http.StatusTemporaryRedirect,
-				fmt.Sprintf("%s/#/namespaces/%s/repository/tags?repository=%s&repository_id=%s", config.HTTP.Endpoint, namespace, repoName, repositoryObj.ID))
+				fmt.Sprintf("%s/#/namespaces/%s/repository/tags?repository_name=%s&repository_id=%s", config.HTTP.Endpoint, namespace, repoName, repositoryObj.ID))
 			c.Abort()
 			return
 		}

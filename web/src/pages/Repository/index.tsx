@@ -643,7 +643,7 @@ function TableItem({
           className="cursor-pointer"
           onClick={() =>
             navigate(
-              `/namespaces/${ns.name}/repository/tags?namespace_id=${repository.namespace_id}&repository=${repository.name}&repository_id=${repository.id}`,
+              `/namespaces/${ns.name}/repository/tags?namespace_id=${repository.namespace_id}&repository_name=${repository.name}&repository_id=${repository.id}`,
             )
           }
         >

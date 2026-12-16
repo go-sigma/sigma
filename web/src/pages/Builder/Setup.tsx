@@ -149,7 +149,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
 
   // The repository of the embedded page is fixed by the route; the standalone page picks it in the
   // form below.
-  const embeddedRepository = searchParams.get('repository') || "";
+  const embeddedRepository = searchParams.get('repository_name') || "";
   const embeddedRepositoryId = searchParams.get('repository_id') || "";
   const embeddedNamespaceId = searchParams.get('namespace_id') || "";
 
@@ -178,7 +178,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
 
   const [repositoryList, setRepositoryList] = useState<IRepositoryItem[]>();
   const [repositorySelected, setRepositorySelected] = useState<IRepositoryItem>({
-    name: searchParams.get('repository') || "",
+    name: searchParams.get('repository_name') || "",
     id: searchParams.get('repository_id') || "",
   } as IRepositoryItem);
 
@@ -498,7 +498,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
             onConfigured?.();
             return;
           }
-          navigate(`/namespaces/${namespaceSelected.name}/repository/builder?repository_id=${repositorySelected.id}&repository=${repositorySelected.name}&namespace_id=${namespaceSelected.id}`, { replace: true });
+          navigate(`/namespaces/${namespaceSelected.name}/repository/builder?repository_id=${repositorySelected.id}&repository_name=${repositorySelected.name}&namespace_id=${namespaceSelected.id}`, { replace: true });
         } else {
           const errorcode = response.data as IHTTPError;
           Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
@@ -511,7 +511,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
       let url = `${localServer}/api/v1/namespaces/${namespaceSelected.id}/repositories/${searchParams.get('repository_id')}/builders/${id}`;
       axios.put(url, data as IBuilderItem).then(response => {
         if (response?.status === 204) {
-          navigate(`/namespaces/${namespaceSelected.name}/repository/builder?repository_id=${repositorySelected.id}&repository=${repositorySelected.name}&namespace_id=${namespaceSelected.id}`, { replace: true });
+          navigate(`/namespaces/${namespaceSelected.name}/repository/builder?repository_id=${repositorySelected.id}&repository_name=${repositorySelected.name}&namespace_id=${namespaceSelected.id}`, { replace: true });
         } else {
           const errorcode = response.data as IHTTPError;
           Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
@@ -694,7 +694,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                           ...Object.fromEntries(searchParams.entries()),
                           namespace: namespace.name,
                           namespace_id: namespace.id.toString(),
-                          repository: '',
+                          repository_name: '',
                           repository_id: '',
                         });
                         setRepositorySelected({} as IRepositoryItem); // clear the repo selected
@@ -733,7 +733,7 @@ export default function ({ localServer, embedded = false, onConfigured }: { loca
                         }
                         setSearchParams({
                           ...Object.fromEntries(searchParams.entries()),
-                          repository: repo.name,
+                          repository_name: repo.name,
                           repository_id: repo.id.toString(),
                         });
                         setRepositorySelected(repo);
