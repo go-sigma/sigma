@@ -665,7 +665,7 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
 
   useEffect(() => {
     if (passwordInput.length > 0) {
-      axios.get(`${localServer}/api/v1/validators/password?password=${passwordInput}`).then(response => {
+      axios.post(`${localServer}/api/v1/validators/password`, { password: passwordInput }).then(response => {
         setPasswordInputValid(response?.status === 204);
       }).catch(() => setPasswordInputValid(false));
     }
