@@ -183,6 +183,27 @@ config:
   redis:
     url: ""
     #ex: redis://:sigma@localhost:6789/0
+  cache:
+    type: redis
+    prefix: sigma-cache
+    ttl: 72h
+    negativeTtl: 5m
+    redis:
+      ttl: 72h
+    inmemory:
+      size: 10240
+    prewarm:
+      enabled: true
+      limit: 1000
+      timeout: 10s
+  workqueue:
+    type: redis
+    redis:
+      concurrency: 10
+      maxBacklog: 0
+  locker:
+    type: redis
+    prefix: sigma-locker
   namespace:
     # namespaces created at startup; each entry is created when missing,
     # and each entry may set its own visibility (public or private)
@@ -281,7 +302,7 @@ config:
     loginRateLimit:
       # throttle failed logins per username; when enabled, once maxFailures is
       # reached each authentication attempt is delayed by delay instead of rejected
-      enabled: false
+      enabled: true
       maxFailures: 5
       window: 5m
       delay: 1s
