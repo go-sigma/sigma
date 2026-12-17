@@ -19,6 +19,14 @@ docker run --name sigma -p 3000:3000 --rm tosone/sigma:nightly-alpine
 
 The default username is `sigma`. The password is generated randomly on first start and printed in the server logs, so check the logs after the first startup. If you want to use a fixed password, set `auth.admin.password` by following the [configuration instructions](https://docs.sigma.tosone.cn/docs/configuration).
 
+Or start the bundled Docker Compose stack from the repository root:
+
+```bash
+docker compose -f docker/single.compose.yml up -d
+```
+
+For a split server/worker/distribution deployment behind an Nginx gateway, use `docker compose -f docker/replica.compose.yml up -d`.
+
 ## Demo Server
 
 It is deployed on an AWS EC2 instance (2C4G, 40G disk) running Debian 12.1 as the Linux distribution. The Docker version used is 25.0.3. The demo server was set up following these [instructions](tools/demo-server).

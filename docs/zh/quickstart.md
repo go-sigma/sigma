@@ -30,6 +30,18 @@ docker run --name sigma -v /home/admin/config:/etc/sigma \
 
 启动完成后，你会得到一个类似 Docker Hub 或 Harbor 的私有 registry 服务。
 
+## 使用 Docker Compose 启动
+
+在仓库根目录下，可以使用内置的 compose 文件同时启动 Sigma 以及 PostgreSQL、Redis、rs3 依赖：
+
+```bash
+# 单容器 all-in-one 模式
+docker compose -f docker/single.compose.yml up -d
+
+# 拆分 server、worker、distribution，并通过 Nginx 网关统一入口
+docker compose -f docker/replica.compose.yml up -d
+```
+
 ## 推送镜像
 
 ```bash

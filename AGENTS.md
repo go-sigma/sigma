@@ -331,7 +331,7 @@ pkg/
   web/                   `sigma web` static front end + shared static handler
 conf/                    Example config files & TLS certs
 deploy/sigma/            Helm chart (web Deployment runs `sigma web`; compression is opt-in via NginxProxy)
-build/                   Dockerfile for the server/builder image targets (image CMD runs `sigma server`)
+docker/                  Dockerfile for the server/builder image targets (image CMD runs `sigma server`), `single.compose.yml` all-in-one stack, and `replica.compose.yml` split service stack
 adr/                     Architecture decision records (index: adr/README.md)
 docs/                    VitePress documentation site
 e2e/                     End-to-end test scripts
@@ -349,7 +349,7 @@ Directory rules:
 
 ## CI Workflows (`.github/workflows/`)
 
-- **lint.yml**: Go 1.27 + Bun web build + golangci-lint v2.15.0 + hadolint on `build/Dockerfile`. Triggers on `dev` PRs.
+- **lint.yml**: Go 1.27 + Bun web build + golangci-lint v2.15.0 + hadolint on `docker/Dockerfile`. Triggers on `dev` PRs.
 - **test.yml**: Go 1.27 + Bun web build; runs application tests on PostgreSQL and database tests on `sqlite3`, `turso`, `postgresql`, and `mysql`. Uses MySQL 9, Postgres 18, Redis 7 and rs3 services. Uploads coverage to Coveralls.
 - **govulncheck.yml**: runs the pinned `go tool govulncheck` (with the project build tags) to scan for known reachable vulnerabilities, writing the report to the job summary. Non-blocking (`continue-on-error`): findings are reported but do not fail the workflow. Triggers on `dev` push/PR.
 - **e2e.yml** builds the image and runs `e2e/push.sh` with k6; **image-build.yml** builds both architectures; **gh-pages.yml** deploys docs.

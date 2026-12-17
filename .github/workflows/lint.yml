@@ -73,5 +73,5 @@ jobs:
       - name: Lint Dockerfile
         uses: hadolint/hadolint-action@v3.3.0
         with:
-          dockerfile: ./build/Dockerfile
+          dockerfile: ./docker/Dockerfile
           ignore: DL3006
