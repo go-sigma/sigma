@@ -84,7 +84,7 @@ func (s *service) globalCapacity() int64 {
 	if s.Config == nil {
 		return 0
 	}
-	return s.Config.Storage.Capacity
+	return s.Config.Storage.Capacity.Bytes()
 }
 
 // createBlobAndReserve creates the blob row and reserves its global capacity in

@@ -117,7 +117,7 @@ func (s *service) GetOverview(ctx context.Context, user *models.User, tz *time.L
 	storage := api.OverviewStorage{Used: blobSize}
 	if scope == api.OverviewScopeGlobal {
 		// Only administrators have a meaningful total to compare the usage against.
-		storage.Capacity = s.Config.Storage.Capacity
+		storage.Capacity = s.Config.Storage.Capacity.Bytes()
 	}
 
 	items := make([]api.OverviewNamespace, 0, len(namespaces))

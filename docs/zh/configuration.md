@@ -137,7 +137,7 @@ http:
 storage:
   rootdirectory: ./storage
   redirect: false
-  # sigma 可使用的存储总量（字节），管理员首页用它展示存储使用率；0 表示不限制。
+  # sigma 可使用的存储总量（字节或 4GiB 这类可读大小），管理员首页用它展示存储使用率；0 表示不限制。
   capacity: 0
   type: filesystem
   filesystem:

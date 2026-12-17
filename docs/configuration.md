@@ -134,7 +134,7 @@ http:
 storage:
   rootdirectory: ./storage
   redirect: false
-  # total storage sigma may use, in bytes; used by the admin home dashboard to show
+  # total storage sigma may use, as bytes or a human-readable size (for example 4GiB); used by the admin home dashboard to show
   # the usage ratio. 0 means unlimited.
   capacity: 0
   type: filesystem

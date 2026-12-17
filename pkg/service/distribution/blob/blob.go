@@ -79,7 +79,7 @@ func (s *service) checkGlobalAdmission(ctx context.Context, delta int64) error {
 	if delta <= 0 || s.QuotaUsage == nil || s.Config == nil {
 		return nil
 	}
-	capacity := s.Config.Storage.Capacity
+	capacity := s.Config.Storage.Capacity.Bytes()
 	if capacity <= 0 {
 		return nil
 	}
@@ -230,7 +230,7 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 				}
 				capacity := int64(0)
 				if s.Config != nil {
-					capacity = s.Config.Storage.Capacity
+					capacity = s.Config.Storage.Capacity.Bytes()
 				}
 				createErr := query.Q.Transaction(func(tx *query.Query) error {
 					if err := reporegistry.NewQuotaUsage(tx).ReserveGlobal(uploadCtx, blobSize, capacity); err != nil {

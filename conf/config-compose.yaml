@@ -128,8 +128,8 @@ http:
 
 storage:
   rootDirectory: ./storage
-  # Total storage sigma may use, in bytes; only used by the admin home dashboard
-  # to render the storage usage ratio. 0 means unlimited.
+  # Total storage sigma may use, as bytes or a human-readable size (for example 4GiB);
+  # only used by the admin home dashboard to render the storage usage ratio. 0 means unlimited.
   capacity: 0
   type: s3
   filesystem:
