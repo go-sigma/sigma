@@ -64,14 +64,35 @@ const (
 	pgerrDatabaseStartingUp = "57P03"
 )
 
-// Initialize initializes the database connection
+// errMigrationNotReady is returned internally while the database schema has not
+// yet been migrated to the latest version by the initialization job.
+var errMigrationNotReady = errors.New("database migrations are not ready")
+
+// Initialize initializes the database connection, runs migrations and
+// registers the repositories in digCon.
 func Initialize(digCon *dig.Container) error {
+	return initialize(digCon, true)
+}
+
+// InitializeRuntime connects to an already initialized database without running
+// migrations. It waits for the schema to be migrated by the initialization job.
+func InitializeRuntime(digCon *dig.Container) error {
+	return initialize(digCon, false)
+}
+
+func initialize(digCon *dig.Container, migrate bool) error {
 	var cfg *config.Configuration
 	if err := digCon.Invoke(func(c *config.Configuration) { cfg = c }); err != nil {
 		return err
 	}
 
-	db, err := connectDatabaseWithRetry(cfg)
+	var db *gorm.DB
+	var err error
+	if migrate {
+		db, err = connectDatabaseWithRetry(cfg)
+	} else {
+		db, err = connectDatabaseWhenMigrated(cfg)
+	}
 	if err != nil {
 		return err
 	}
@@ -93,27 +114,29 @@ func Initialize(digCon *dig.Container) error {
 		query.SetDefault(db)
 	}
 
-	ctx, ctxCancel := context.WithCancel(context.Background())
-	defer ctxCancel()
+	if migrate {
+		ctx, ctxCancel := context.WithCancel(context.Background())
+		defer ctxCancel()
 
-	var lockerInst lock.Locker
-	err = digCon.Invoke(func(l lock.Locker) { lockerInst = l })
-	if err != nil {
-		return err
-	}
-	err = lockerInst.AcquireWithRenew(ctx, consts.LockerMigration, time.Second*3, time.Second*5)
-	if err != nil {
-		return err
-	}
+		var lockerInst lock.Locker
+		err = digCon.Invoke(func(l lock.Locker) { lockerInst = l })
+		if err != nil {
+			return err
+		}
+		err = lockerInst.AcquireWithRenew(ctx, consts.LockerMigration, time.Second*3, time.Second*5)
+		if err != nil {
+			return err
+		}
 
-	rawDB, err := db.DB()
-	if err != nil {
-		return fmt.Errorf("get raw db instance failed: %v", err)
-	}
+		rawDB, err := db.DB()
+		if err != nil {
+			return fmt.Errorf("get raw db instance failed: %v", err)
+		}
 
-	err = MigrateDatabase(cfg, rawDB)
-	if err != nil {
-		return err
+		err = MigrateDatabase(cfg, rawDB)
+		if err != nil {
+			return err
+		}
 	}
 
 	err = initDigContainer(digCon)
@@ -157,6 +180,79 @@ func connectDatabaseWithRetry(cfg *config.Configuration) (*gorm.DB, error) {
 		return nil, lastErr
 	}
 	return db, nil
+}
+
+// connectDatabaseWhenMigrated connects to the database and waits for the schema
+// to be migrated by the initialization job.
+func connectDatabaseWhenMigrated(cfg *config.Configuration) (*gorm.DB, error) {
+	latest, err := latestMigrationVersion(cfg.Database.Type)
+	if err != nil {
+		return nil, err
+	}
+
+	db, err := connectDatabaseWithRetry(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := waitForMigrations(db, latest); err != nil {
+		_ = closeDatabase(db)
+		return nil, err
+	}
+	return db, nil
+}
+
+func waitForMigrations(db *gorm.DB, latest int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), connectRetryBudget)
+	defer cancel()
+
+	var lastErr error
+	err := retry.Do(func() error {
+		ready, err := migrationsApplied(db, latest)
+		if err != nil {
+			lastErr = err
+			return fmt.Errorf("%w: %v", errMigrationNotReady, err)
+		}
+		if !ready {
+			lastErr = fmt.Errorf("%w: latest migration version is %d", errMigrationNotReady, latest)
+			return lastErr
+		}
+		return nil
+	},
+		retry.Context(ctx),
+		retry.Attempts(0),
+		retry.Delay(connectRetryDelay),
+		retry.MaxDelay(connectRetryMaxDelay),
+		retry.LastErrorOnly(true),
+	)
+	if err != nil {
+		if lastErr == nil {
+			return err
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return fmt.Errorf("database not initialized after %s: %w", connectRetryBudget, lastErr)
+		}
+		return lastErr
+	}
+	return nil
+}
+
+// migrationsApplied reports whether the goose migration version has reached latest.
+func migrationsApplied(db *gorm.DB, latest int64) (bool, error) {
+	rawDB, err := db.DB()
+	if err != nil {
+		return false, err
+	}
+	var version int64
+	err = rawDB.QueryRowContext(context.Background(),
+		"SELECT version_id FROM goose_db_version WHERE is_applied ORDER BY id DESC LIMIT 1").Scan(&version)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return version >= latest, nil
 }
 
 // retryConnect runs fn until it succeeds, returns a non-retryable error, or

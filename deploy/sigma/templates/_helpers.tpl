@@ -98,3 +98,28 @@ envFrom:
   - secretRef:
       name: {{ include "sigma.secret" . | quote }}
 {{- end -}}
+
+{{- /*
+Return the administrator password. It uses config.auth.admin.password when
+configured, otherwise it reuses the value stored in the release Secret or
+generates a new one. The generated value is cached in .Values for the current
+render so the Secret and NOTES.txt show the same password.
+*/ -}}
+{{- define "sigma.adminPassword" -}}
+{{- if .Values.config.auth.admin.password -}}
+{{- /* An explicit value always wins, including over a password stored by a previous release. */ -}}
+{{- .Values.config.auth.admin.password -}}
+{{- else -}}
+{{- $password := get .Values "sigmaAdminPassword" | default "" -}}
+{{- if not $password -}}
+  {{- $existing := lookup "v1" "Secret" .Release.Namespace (include "sigma.secret" .) -}}
+  {{- if and $existing $existing.data (index $existing.data "SIGMA_AUTH_ADMIN_PASSWORD") -}}
+    {{- $password = index $existing.data "SIGMA_AUTH_ADMIN_PASSWORD" | b64dec -}}
+  {{- else -}}
+    {{- $password = randAlphaNum 16 -}}
+  {{- end -}}
+  {{- $_ := set .Values "sigmaAdminPassword" $password -}}
+{{- end -}}
+{{- $password -}}
+{{- end -}}
+{{- end -}}

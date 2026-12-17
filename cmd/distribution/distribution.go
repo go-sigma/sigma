@@ -30,7 +30,8 @@ import (
 
 // distributionCmd represents the distribution command
 func NewCmdDistribution() *cobra.Command {
-	return &cobra.Command{
+	var skipDatabaseInit bool
+	cmd := &cobra.Command{
 		Use:     "distribution",
 		Aliases: []string{"ds"},
 		Short:   "Start the sigma distribution server",
@@ -55,7 +56,11 @@ func NewCmdDistribution() *cobra.Command {
 				}
 			}()
 
-			err = dal.Initialize(digCon)
+			if skipDatabaseInit {
+				err = dal.InitializeRuntime(digCon)
+			} else {
+				err = dal.Initialize(digCon)
+			}
 			if err != nil {
 				logger.Fatal("initialize database with error", "err", err)
 			}
@@ -71,4 +76,6 @@ func NewCmdDistribution() *cobra.Command {
 			}
 		},
 	}
+	cmd.PersistentFlags().BoolVar(&skipDatabaseInit, "skip-database-init", false, "skip database migration; wait for an external database initialization job")
+	return cmd
 }

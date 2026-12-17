@@ -30,6 +30,7 @@ import (
 
 // workerCmd represents the worker command
 func NewCmdWorker() *cobra.Command {
+	var skipDatabaseInit bool
 	cmd := &cobra.Command{
 		Use:   "worker",
 		Short: "start the sigma worker",
@@ -54,7 +55,11 @@ func NewCmdWorker() *cobra.Command {
 				}
 			}()
 
-			err = dal.Initialize(digCon)
+			if skipDatabaseInit {
+				err = dal.InitializeRuntime(digCon)
+			} else {
+				err = dal.Initialize(digCon)
+			}
 			if err != nil {
 				logger.Fatal("initialize database failed", "err", err)
 			}
@@ -70,5 +75,6 @@ func NewCmdWorker() *cobra.Command {
 			}
 		},
 	}
+	cmd.PersistentFlags().BoolVar(&skipDatabaseInit, "skip-database-init", false, "skip database migration; wait for an external database initialization job")
 	return cmd
 }

@@ -33,6 +33,7 @@ func NewCmdServer() *cobra.Command {
 	var withoutDistribution bool
 	var withoutWorker bool
 	var withoutWeb bool
+	var skipDatabaseInit bool
 	cmd := &cobra.Command{
 		Use:   "server",
 		Short: "start the sigma server",
@@ -68,7 +69,11 @@ func NewCmdServer() *cobra.Command {
 				logger.Fatal("dig container provide server config failed", "err", err)
 			}
 
-			err = dal.Initialize(digCon)
+			if skipDatabaseInit {
+				err = dal.InitializeRuntime(digCon)
+			} else {
+				err = dal.Initialize(digCon)
+			}
 			if err != nil {
 				logger.Fatal("initialize database failed", "err", err)
 			}
@@ -87,5 +92,6 @@ func NewCmdServer() *cobra.Command {
 	cmd.PersistentFlags().BoolVar(&withoutDistribution, "without-distribution", false, "server without distribution service")
 	cmd.PersistentFlags().BoolVar(&withoutWorker, "without-worker", false, "server without worker service")
 	cmd.PersistentFlags().BoolVar(&withoutWeb, "without-web", false, "server without web service")
+	cmd.PersistentFlags().BoolVar(&skipDatabaseInit, "skip-database-init", false, "skip database migration; wait for an external database initialization job")
 	return cmd
 }
