@@ -22,9 +22,9 @@ import (
 	"path"
 	"reflect"
 	"strings"
+	"sync"
 	"time"
 
-	mapset "github.com/deckarep/golang-set/v2"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
@@ -59,8 +59,9 @@ func (f factory) New(config *config.Configuration, coordinator build.Coordinator
 	i := &instance{
 		config:      config,
 		client:      cli,
-		controlled:  mapset.NewSet[string](),
 		coordinator: coordinator,
+		logTasks:    make(map[string]chan struct{}),
+		completed:   make(map[string]struct{}),
 	}
 	err = i.cacheList(context.Background())
 	if err != nil {
@@ -75,11 +76,14 @@ func (f factory) New(config *config.Configuration, coordinator build.Coordinator
 type instance struct {
 	config      *config.Configuration
 	client      *client.Client
-	controlled  mapset.Set[string] // the controlled containers in docker
 	coordinator build.Coordinator
+
+	logMu     sync.Mutex
+	logTasks  map[string]chan struct{} // done channel of the log store task per container
+	completed map[string]struct{}      // containers whose completion has been recorded
 }
 
-var _ runtime.Builder = instance{}
+var _ runtime.Builder = &instance{}
 
 // dockerHost turns the configured socket into a docker host URL. A bare path is treated as a
 // unix socket, so both /var/run/docker.sock and unix:///var/run/docker.sock work.
@@ -91,7 +95,7 @@ func dockerHost(sock string) string {
 }
 
 // Start start a container to build oci image and push to registry
-func (i instance) Start(ctx context.Context, builderConfig runtime.Config) error {
+func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) error {
 	envs, err := runtime.BuildEnv(builderConfig)
 	if err != nil {
 		return err
@@ -144,7 +148,7 @@ const (
 )
 
 // Stop stop the container
-func (i instance) Stop(ctx context.Context, builderID, runnerID string) error {
+func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 	var err error
 	defer func() {
 		if e := i.coordinator.MarkStopped(ctx, builderID, runnerID, err, isExpectedStopError); e != nil {
@@ -205,7 +209,7 @@ func isExpectedStopError(err error) bool {
 }
 
 // Restart wrap stop and start
-func (i instance) Restart(ctx context.Context, builderConfig runtime.Config) error {
+func (i *instance) Restart(ctx context.Context, builderConfig runtime.Config) error {
 	err := i.Stop(ctx, builderConfig.BuilderID, builderConfig.RunnerID)
 	if err != nil {
 		return err
@@ -214,7 +218,7 @@ func (i instance) Restart(ctx context.Context, builderConfig runtime.Config) err
 }
 
 // LogStream get the real time log stream
-func (i instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
+func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
 	reader, err := i.client.ContainerLogs(ctx, runtime.GenContainerID(builderID, runnerID),
 		client.ContainerLogsOptions{
 			ShowStdout: true,

@@ -22,7 +22,6 @@ import (
 	"strings"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
-	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
 
@@ -30,7 +29,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 )
 
-func (i instance) informer(ctx context.Context) {
+func (i *instance) informer(ctx context.Context) {
 	go func(ctx context.Context) {
 		eventsResult := i.client.Events(ctx, client.EventsListOptions{
 			Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
@@ -64,7 +63,6 @@ func (i instance) informer(ctx context.Context) {
 						if container.State != nil &&
 							(container.State.Running ||
 								container.State.Status == "running" ||
-								// TODO: we should test all case
 								container.State.Status == "exited") {
 							slog.Info("builder container started", "id", evt.Actor.ID, "name", container.Name)
 							builderID, runnerID, err := runtime.ParseContainerID(container.Name)
@@ -72,12 +70,7 @@ func (i instance) informer(ctx context.Context) {
 								slog.Error("parse builder task id failed", "err", err, "container", container.Name)
 								continue
 							}
-							go func(id string) {
-								err := i.logStore(ctx, id, builderID, runnerID)
-								if err != nil {
-									slog.Error("get container log failed", "err", err, "id", id)
-								}
-							}(evt.Actor.ID)
+							i.startLogTask(ctx, evt.Actor.ID, builderID, runnerID)
 						}
 					case events.ActionDie:
 						inspectResult, err := i.client.ContainerInspect(ctx, evt.Actor.ID, client.ContainerInspectOptions{})
@@ -105,36 +98,11 @@ func (i instance) informer(ctx context.Context) {
 							continue
 						}
 
-						if !i.controlled.Contains(evt.Actor.ID) {
-							err := i.logStore(ctx, evt.Actor.ID, builderID, runnerID)
-							if err != nil {
-								slog.Error("get container log failed", "err", err, "id", evt.Actor.ID)
-							}
-						}
-
-						i.controlled.Remove(evt.Actor.ID)
-
-						if container.State != nil {
-							var message string
-							if container.State.ExitCode == 0 {
-								slog.Info("builder container succeed", "id", evt.Actor.ID, "name", container.Name)
-							} else {
-								message = exitCodeStatusMessage(container.State.ExitCode)
-								slog.Error("builder container exited",
-									"ExitCode", container.State.ExitCode,
-									"Error", container.State.Error,
-									"OOMKilled", container.State.OOMKilled,
-									"message", message)
-							}
-							err = i.coordinator.MarkCompleted(ctx, builderID, runnerID, container.State.ExitCode, message)
-						} else {
-							err = i.coordinator.MarkFailed(ctx, builderID, runnerID)
-						}
-						if err != nil {
-							slog.Error("update runner failed", "err", err)
-						}
+						// Completion waits for the log store task so the stored log is ready
+						// before the runner is reported as finished.
+						go i.completeContainer(ctx, evt.Actor.ID, builderID, runnerID)
 					case events.ActionDestroy:
-						i.controlled.Remove(evt.Actor.ID)
+						i.forgetContainer(evt.Actor.ID)
 					}
 				}
 			case err := <-errs:
@@ -144,13 +112,84 @@ func (i instance) informer(ctx context.Context) {
 	}(ctx)
 }
 
-func (i instance) logStore(ctx context.Context, containerID, builderID, runnerID string) error {
-	ok := i.controlled.Add(containerID)
-	if !ok {
-		slog.Error("add container id to controlled array failed", "container", containerID, "builder", builderID, "runner", runnerID)
-		return fmt.Errorf("add container id to controlled array failed")
+func (i *instance) startLogTask(ctx context.Context, containerID, builderID, runnerID string) <-chan struct{} {
+	i.logMu.Lock()
+	if done, ok := i.logTasks[containerID]; ok {
+		i.logMu.Unlock()
+		return done
 	}
-	err := i.coordinator.StoreLogs(builderID, runnerID, func(stdout, stderr io.Writer) error {
+	done := make(chan struct{})
+	i.logTasks[containerID] = done
+	i.logMu.Unlock()
+
+	go func() {
+		defer close(done)
+		if err := i.logStore(ctx, containerID, builderID, runnerID); err != nil {
+			slog.Error("get container log failed", "err", err, "id", containerID)
+		}
+	}()
+	return done
+}
+
+func (i *instance) forgetContainer(containerID string) {
+	i.logMu.Lock()
+	delete(i.logTasks, containerID)
+	delete(i.completed, containerID)
+	i.logMu.Unlock()
+}
+
+// completeContainer waits until the container logs are stored, then records the final runner
+// status and removes the container. The log-before-status order guarantees that clients reading
+// the stored log after the status flips to a terminal state see the complete log.
+func (i *instance) completeContainer(ctx context.Context, containerID, builderID, runnerID string) {
+	done := i.startLogTask(ctx, containerID, builderID, runnerID)
+	<-done
+
+	i.logMu.Lock()
+	if _, ok := i.completed[containerID]; ok {
+		i.logMu.Unlock()
+		return
+	}
+	i.completed[containerID] = struct{}{}
+	i.logMu.Unlock()
+
+	inspectResult, err := i.client.ContainerInspect(ctx, containerID, client.ContainerInspectOptions{})
+	if err != nil {
+		slog.Error("inspect container failed", "err", err, "id", containerID)
+		return
+	}
+	container := inspectResult.Container
+
+	if container.State != nil {
+		var message string
+		if container.State.ExitCode == 0 {
+			slog.Info("builder container succeed", "id", containerID, "name", container.Name)
+		} else {
+			message = exitCodeStatusMessage(container.State.ExitCode)
+			slog.Error("builder container exited",
+				"ExitCode", container.State.ExitCode,
+				"Error", container.State.Error,
+				"OOMKilled", container.State.OOMKilled,
+				"message", message)
+		}
+		err = i.coordinator.MarkCompleted(ctx, builderID, runnerID, container.State.ExitCode, message)
+	} else {
+		err = i.coordinator.MarkFailed(ctx, builderID, runnerID)
+	}
+	if err != nil {
+		slog.Error("update runner failed", "err", err)
+	}
+
+	_, err = i.client.ContainerRemove(ctx, containerID, client.ContainerRemoveOptions{})
+	if err != nil {
+		slog.Error("remove container failed", "err", err, "container", containerID, "builder", builderID, "runner", runnerID)
+		return
+	}
+	i.forgetContainer(containerID)
+}
+
+func (i *instance) logStore(ctx context.Context, containerID, builderID, runnerID string) error {
+	return i.coordinator.StoreLogs(builderID, runnerID, func(stdout, stderr io.Writer) error {
 		reader, err := i.client.ContainerLogs(ctx, containerID, client.ContainerLogsOptions{
 			ShowStdout: true,
 			ShowStderr: true,
@@ -159,23 +198,17 @@ func (i instance) logStore(ctx context.Context, containerID, builderID, runnerID
 		if err != nil {
 			return fmt.Errorf("get container logs failed: %v", err)
 		}
+		defer func() {
+			if closeErr := reader.Close(); closeErr != nil {
+				slog.Error("close container logs failed", "err", closeErr, "container", containerID)
+			}
+		}()
 		_, err = stdcopy.StdCopy(stdout, stderr, reader)
 		if err != nil {
 			return fmt.Errorf("copy container logs failed: %v", err)
 		}
 		return nil
 	})
-	if err != nil {
-		return err
-	}
-
-	_, err = i.client.ContainerRemove(ctx, containerID, client.ContainerRemoveOptions{})
-	if err != nil {
-		slog.Error("remove container failed", "err", err, "container", containerID, "builder", builderID, "runner", runnerID)
-		return fmt.Errorf("remove container failed: %v", err)
-	}
-
-	return nil
 }
 
 // exitCodeStatusMessage is the reason stored on a failed runner: the runs list shows it instead
@@ -184,7 +217,7 @@ func exitCodeStatusMessage(exitCode int) string {
 	return fmt.Sprintf("builder container exited with code %d", exitCode)
 }
 
-func (i instance) cacheList(ctx context.Context) error {
+func (i *instance) cacheList(ctx context.Context) error {
 	listResult, err := i.client.ContainerList(ctx, client.ContainerListOptions{
 		All:     true,
 		Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
@@ -205,37 +238,7 @@ func (i instance) cacheList(ctx context.Context) error {
 			slog.Error("parse builder task id failed", "err", err)
 			continue
 		}
-		inspectResult, err := i.client.ContainerInspect(ctx, ctr.ID, client.ContainerInspectOptions{})
-		if err != nil {
-			slog.Error("inspect container failed", "err", err, "id", ctr.ID)
-			continue
-		}
-		con := inspectResult.Container
-		go func(id, bID, rID string, con container.InspectResponse) {
-			err := i.logStore(ctx, id, bID, rID)
-			if err != nil {
-				slog.Error("get container log failed", "err", err, "id", id)
-			}
-			if con.State != nil {
-				var message string
-				if con.State.ExitCode == 0 {
-					slog.Info("builder container succeed", "id", id, "name", con.Name)
-				} else {
-					message = exitCodeStatusMessage(con.State.ExitCode)
-					slog.Error("builder container exited",
-						"ExitCode", con.State.ExitCode,
-						"Error", con.State.Error,
-						"OOMKilled", con.State.OOMKilled,
-						"message", message)
-				}
-				err = i.coordinator.MarkCompleted(ctx, bID, rID, con.State.ExitCode, message)
-			} else {
-				err = i.coordinator.MarkFailed(ctx, bID, rID)
-			}
-			if err != nil {
-				slog.Error("update runner failed", "err", err)
-			}
-		}(ctr.ID, builderID, runnerID, con)
+		go i.completeContainer(ctx, ctr.ID, builderID, runnerID)
 	}
 	return nil
 }
