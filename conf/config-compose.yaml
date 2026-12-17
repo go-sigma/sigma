@@ -210,6 +210,18 @@ auth:
     window: 5m
     delay: 1s
 
+scm:
+  # source code management providers available for code repository sync and image builds.
+  # this section is independent of auth.oauth2, which only decides whether a provider can be
+  # used to sign in. when empty, the providers are derived from the enabled oauth2 providers.
+  providers:
+    - provider: github
+      baseUrl: https://github.com
+    - provider: gitlab
+      baseUrl: https://gitlab.com
+    - provider: gitea
+      baseUrl: https://gitea.com
+
 audit:
   enabled: true
   cleanup:

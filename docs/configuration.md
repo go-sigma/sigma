@@ -244,16 +244,13 @@ scm:
   # this section is independent of auth.oauth2, which only decides whether a provider can be
   # used to sign in. when empty, the providers are derived from the enabled oauth2 providers,
   # so an existing configuration keeps working.
-  providers: []
-  # providers:
-  #   - provider: github
-  #     baseUrl: https://github.com
-  #   - provider: gitlab
-  #     # self-hosted gitlab
-  #     baseUrl: https://gitlab.example.com
-  #   - provider: gitea
-  #     # gitea has no default base url and is skipped when it is empty
-  #     baseUrl: https://gitea.example.com
+  providers:
+    - provider: github
+      baseUrl: https://github.com
+    - provider: gitlab
+      baseUrl: https://gitlab.com
+    - provider: gitea
+      baseUrl: https://gitea.com
 
 audit:
   # record completed authenticated business HTTP requests
