@@ -16,11 +16,13 @@ package source
 
 import (
 	"fmt"
+	"io"
 	"log/slog"
 	"net/url"
 	"os"
 	"os/exec"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -90,15 +92,81 @@ func (s GitSource) Prepare() error {
 		repository = endpoint.String()
 	}
 	cmd.Args = append(cmd.Args, repository, workspace)
-	cmd.Stdout = os.Stdout
+
+	replacements := []string{repository, redactRepositoryURL(repository)}
+	if ptr.To(s.ScmCredentialType) == enums.ScmCredentialTypeToken && ptr.To(s.ScmToken) != "" {
+		replacements = append(replacements, ptr.To(s.ScmToken), redactedSecret)
+	}
+	if ptr.To(s.ScmCredentialType) == enums.ScmCredentialTypeUsername && ptr.To(s.ScmPassword) != "" {
+		replacements = append(replacements, ptr.To(s.ScmPassword), redactedSecret)
+	}
+	cmd.Stdout = newRedactingWriter(os.Stdout, replacements...)
 	cmd.Stdin = os.Stdin
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = newRedactingWriter(os.Stderr, replacements...)
 	cmd.Dir = workspace
-	slog.Info("running git clone", "command", cmd.String(), "dir", workspace, "env", cmd.Env)
+	slog.Info("running git clone", "command", redactedCommand(cmd, repository), "dir", workspace, "env", utils.RedactEnv(cmd.Env))
 	err = cmd.Run()
 	if err != nil {
 		return fmt.Errorf("clone repository failed: %v", err)
 	}
 	slog.Info("finished clone repository")
 	return nil
+}
+
+const (
+	redactedSecret  = "***"
+	redactedURLUser = "redacted"
+)
+
+// redactRepositoryURL hides credentials embedded in a repository URL before logging.
+func redactRepositoryURL(repository string) string {
+	u, err := url.Parse(repository)
+	if err != nil || u.User == nil {
+		return repository
+	}
+	if _, ok := u.User.Password(); ok {
+		u.User = url.UserPassword(redactedURLUser, redactedURLUser)
+	} else {
+		u.User = url.User(redactedURLUser)
+	}
+	return u.String()
+}
+
+// redactedCommand formats cmd with the repository credentials replaced so secrets never reach logs.
+func redactedCommand(cmd *exec.Cmd, repository string) string {
+	args := slices.Clone(cmd.Args)
+	safeRepository := redactRepositoryURL(repository)
+	for idx, arg := range args {
+		if arg == repository {
+			args[idx] = safeRepository
+		}
+	}
+	return strings.Join(append([]string{cmd.Path}, args[1:]...), " ")
+}
+
+type redactingWriter struct {
+	writer   io.Writer
+	replacer *strings.Replacer
+}
+
+// newRedactingWriter builds a writer that replaces the given secret/replacement pairs in output.
+func newRedactingWriter(writer io.Writer, replacements ...string) io.Writer {
+	pairs := make([]string, 0, len(replacements))
+	for idx := 0; idx+1 < len(replacements); idx += 2 {
+		if replacements[idx] == "" || replacements[idx] == replacements[idx+1] {
+			continue
+		}
+		pairs = append(pairs, replacements[idx], replacements[idx+1])
+	}
+	if len(pairs) == 0 {
+		return writer
+	}
+	return &redactingWriter{writer: writer, replacer: strings.NewReplacer(pairs...)}
+}
+
+func (w *redactingWriter) Write(p []byte) (int, error) {
+	if _, err := io.WriteString(w.writer, w.replacer.Replace(string(p))); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }

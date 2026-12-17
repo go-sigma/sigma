@@ -141,7 +141,7 @@ func (f *BuildFlow) build(imageName string) error {
 	cmd.Env = append(os.Environ(), fmt.Sprintf("BUILDKITD_FLAGS=%s", buildkitdFlags))
 	cmd.Env = append(cmd.Env, fmt.Sprintf("DOCKER_CONFIG=%s", homeSigma))
 
-	slog.Info("building image", "command", cmd.String(), "env", cmd.Env)
+	slog.Info("building image", "command", cmd.String(), "env", utils.RedactEnv(cmd.Env))
 	cmd.Stdout = os.Stdout
 	cmd.Stdin = os.Stdin
 	cmd.Stderr = os.Stderr

@@ -78,7 +78,7 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 		cmd.Env = append(cmd.Env, "SYFT_REGISTRY_INSECURE_SKIP_TLS_VERIFY=true")
 	}
 
-	slog.Info("start sbom artifact", "artifactDigest", artifact.Digest, "env", cmd.Env, "cmd", cmd.String())
+	slog.Info("start sbom artifact", "artifactDigest", artifact.Digest, "env", utils.RedactEnv(cmd.Env), "cmd", cmd.String())
 
 	defer func() {
 		if utils.IsFile(filename) {

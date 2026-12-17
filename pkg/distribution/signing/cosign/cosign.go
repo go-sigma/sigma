@@ -20,6 +20,8 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"slices"
+	"strings"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
@@ -118,9 +120,23 @@ func (s *client) Sign(ctx context.Context, token, priKey, ref string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stdin = os.Stdin
 	cmd.Stderr = os.Stderr
-	slog.Info("signing image", "command", cmd.String(), "env", cmd.Env)
+	slog.Info("signing image", "command", redactedCommand(cmd, token), "env", utils.RedactEnv(cmd.Env))
 
 	return cmd.Run()
+}
+
+// redactedCommand formats cmd with the registry token replaced so the temporary token never
+// reaches the logs.
+func redactedCommand(cmd *exec.Cmd, token string) string {
+	args := slices.Clone(cmd.Args)
+	if token != "" {
+		for idx, arg := range args {
+			if arg == token {
+				args[idx] = "***"
+			}
+		}
+	}
+	return strings.Join(append([]string{cmd.Path}, args[1:]...), " ")
 }
 
 // GetImageRef resolves ref against its registry and returns a digest-pinned reference of the form <domain>/<repository>@sha256:<digest>, where the digest is computed over the raw manifest payload. It honors the client's Http flag by contacting the registry over http instead of https.
