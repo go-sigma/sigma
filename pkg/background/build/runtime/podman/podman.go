@@ -134,7 +134,7 @@ func (i instance) LogStream(ctx context.Context, builderID, runnerID string, wri
 	var wg = &sync.WaitGroup{}
 	wg.Go(func() {
 		follow := true
-		stderr := false
+		stderr := true
 		stdout := true
 		err = containers.Logs(i.conn, name, &containers.LogOptions{
 			Follow: &follow,
@@ -161,7 +161,9 @@ func (i instance) LogStream(ctx context.Context, builderID, runnerID string, wri
 	go func() {
 		defer wgStd.Done()
 		for s := range stderrChan {
-			slog.Debug("container stderr output", "Name", name, "Msg", s)
+			if _, writeErr := writer.Write([]byte(s)); writeErr != nil {
+				slog.Error("write stderr to writer failed", "err", writeErr, "Name", name, "Msg", s)
+			}
 		}
 	}()
 

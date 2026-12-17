@@ -127,17 +127,25 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 		return fmt.Errorf("create container failed: %v", err)
 	}
 
+	// Record the build start before launching the container so a failure to persist it can never
+	// leave a successful run without started_at.
+	err = i.coordinator.MarkBuilding(ctx, builderConfig.BuilderID, builderConfig.RunnerID)
+	if err != nil {
+		if _, removeErr := i.client.ContainerRemove(ctx, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID), client.ContainerRemoveOptions{}); removeErr != nil {
+			slog.Error("remove container failed", "err", removeErr, "id", runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID))
+		}
+		return fmt.Errorf("update runner status failed: %v", err)
+	}
 	_, err = i.client.ContainerStart(
 		ctx,
 		runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID),
 		client.ContainerStartOptions{},
 	)
 	if err != nil {
+		if _, removeErr := i.client.ContainerRemove(ctx, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID), client.ContainerRemoveOptions{}); removeErr != nil {
+			slog.Error("remove container failed", "err", removeErr, "id", runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID))
+		}
 		return fmt.Errorf("start container failed: %v", err)
-	}
-	err = i.coordinator.MarkBuilding(ctx, builderConfig.BuilderID, builderConfig.RunnerID)
-	if err != nil {
-		return fmt.Errorf("update runner status failed: %v", err)
 	}
 	return nil
 }
@@ -222,12 +230,19 @@ func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, wr
 	reader, err := i.client.ContainerLogs(ctx, runtime.GenContainerID(builderID, runnerID),
 		client.ContainerLogsOptions{
 			ShowStdout: true,
-			ShowStderr: false,
+			ShowStderr: true,
 			Follow:     true,
 		})
 	if err != nil {
 		return fmt.Errorf("get container logs failed: %v", err)
 	}
-	_, err = stdcopy.StdCopy(writer, nil, reader)
+	defer func() {
+		if closeErr := reader.Close(); closeErr != nil {
+			slog.Error("close container logs failed", "err", closeErr)
+		}
+	}()
+	// Build tools such as cosign write progress to stderr; merge both streams just like the
+	// persisted log so the live stream does not end early at the last stdout line.
+	_, err = stdcopy.StdCopy(writer, writer, reader)
 	return err
 }

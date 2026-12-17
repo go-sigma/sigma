@@ -71,7 +71,7 @@ func (h *handler) GetRunner(c *gin.Context, req *api.GetRunner) {
 		Description:   runnerObj.Description,
 		ScmBranch:     runnerObj.ScmBranch,
 
-		StartedAt: runnerObj.StartedAt,
+		StartedAt: runnerStartedAt(runnerObj),
 		EndedAt:   runnerObj.EndedAt,
 		CreatedAt: time.Unix(0, int64(time.Millisecond)*runnerObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 		UpdatedAt: time.Unix(0, int64(time.Millisecond)*runnerObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),

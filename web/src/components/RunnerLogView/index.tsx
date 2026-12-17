@@ -20,11 +20,12 @@ import { AttachAddon } from "xterm-addon-attach";
 import { FitAddon } from "xterm-addon-fit";
 import "xterm/css/xterm.css";
 
-const logStatuses = new Set(["Building", "Stopping", "Success", "Failed", "Stopped"]);
+const liveStatuses = new Set(["Building", "Stopping"]);
+const terminalStatuses = new Set(["Success", "Failed", "Stopped"]);
 
-// RunnerLogView renders the log of one builder runner in a terminal. A finished runner reads the
-// stored log, a running one streams the container output over the log websocket. The terminal is
-// kept alive across status changes so the logs already shown do not disappear when a build ends.
+// RunnerLogView renders the log of one builder runner in a terminal. A running runner streams the
+// live container output, then reloads the persisted log once it stops so the final lines are
+// always shown. The terminal stays alive across status changes to avoid an empty flash.
 export default function RunnerLogView({
   localServer,
   namespaceId,
@@ -45,7 +46,7 @@ export default function RunnerLogView({
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const connectedRef = useRef(false);
+  const phaseRef = useRef<"idle" | "live" | "stored">("idle");
   const pendingWrittenRef = useRef(false);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function RunnerLogView({
 
     terminalRef.current = term;
     wsRef.current = null;
-    connectedRef.current = false;
+    phaseRef.current = "idle";
     pendingWrittenRef.current = false;
 
     return () => {
@@ -103,23 +104,78 @@ export default function RunnerLogView({
       }
       return;
     }
-    if (!logStatuses.has(status) || connectedRef.current) {
+    const openLogSocket = () => {
+      const base = localServer === "" ? window.location.origin : localServer;
+      const url = new URL(
+        `/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/${runnerId}/log`,
+        base,
+      );
+      const token = localStorage.getItem("token");
+      if (token !== null && token !== "") {
+        url.searchParams.set("token", token);
+      }
+      const ws = new WebSocket(url.toString().replace(/^http/, "ws"));
+      ws.binaryType = "arraybuffer";
+      wsRef.current?.close();
+      return ws;
+    };
+    if (liveStatuses.has(status)) {
+      if (phaseRef.current !== "idle") {
+        return;
+      }
+      phaseRef.current = "live";
+      const ws = openLogSocket();
+      wsRef.current = ws;
+      term.loadAddon(new AttachAddon(ws));
       return;
     }
-    connectedRef.current = true;
-
-    const base = localServer === "" ? window.location.origin : localServer;
-    const url = new URL(
-      `/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/${runnerId}/log`,
-      base,
-    );
-    const token = localStorage.getItem("token");
-    if (token !== null && token !== "") {
-      url.searchParams.set("token", token);
+    if (!terminalStatuses.has(status)) {
+      return;
     }
-    const ws = new WebSocket(url.toString().replace(/^http/, "ws"));
+    if (phaseRef.current === "stored") {
+      return;
+    }
+    const wasLive = phaseRef.current === "live";
+    phaseRef.current = "stored";
+
+    const ws = openLogSocket();
     wsRef.current = ws;
-    term.loadAddon(new AttachAddon(ws));
+    if (!wasLive) {
+      term.loadAddon(new AttachAddon(ws));
+      return;
+    }
+
+    // Once the container stops, replace the terminal contents with the persisted log. The
+    // stored log is complete and includes stderr output that the live stream may end before.
+    const chunks: Uint8Array[] = [];
+    ws.addEventListener("message", (event: MessageEvent) => {
+      if (typeof event.data === "string") {
+        chunks.push(new TextEncoder().encode(event.data));
+      } else if (event.data instanceof ArrayBuffer) {
+        chunks.push(new Uint8Array(event.data));
+      }
+    });
+    ws.addEventListener("close", () => {
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+      if (chunks.length === 0 || terminalRef.current !== term) {
+        return;
+      }
+      const total = chunks.reduce((size, chunk) => size + chunk.length, 0);
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.length;
+      }
+      const text = new TextDecoder().decode(merged);
+      if (text === "") {
+        return;
+      }
+      term.reset();
+      term.write(text);
+    });
   }, [localServer, namespaceId, repositoryId, builderId, runnerId, status]);
 
   return <div ref={containerRef} className={className} />;
