@@ -19,26 +19,14 @@ import { useEffect, useState } from 'react';
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useNavigate } from 'react-router-dom';
-import { Terminal } from "xterm";
-import { AttachAddon } from 'xterm-addon-attach';
-import { FitAddon } from "xterm-addon-fit";
-import 'xterm/css/xterm.css';
 
 import Header from "@/components/Header";
 import Menu from "@/components/Menu";
 import Toast from "@/components/Notification";
 import RepositoryTabs from "@/components/RepositoryTabs";
+import RunnerLogView from "@/components/RunnerLogView";
 import { Button } from "@/components/ui/button";
-import { IBuilderItem, IBuilderRunnerItem, IEndpoint, IHTTPError, IRepositoryItem, IRunOrRerunRunnerResponse } from "@/interfaces";
-
-let term = new Terminal({
-  fontFamily: 'Menlo, Monaco, "Courier New", monospace',
-  fontSize: 14,
-  disableStdin: true,
-  cursorInactiveStyle: 'none',
-  cursorStyle: 'bar',
-  convertEol: true,
-});
+import { IBuilderItem, IBuilderRunnerItem, IHTTPError, IRepositoryItem, IRunOrRerunRunnerResponse } from "@/interfaces";
 
 
 // runnerElapsedSeconds returns the elapsed time of a run in seconds: a run that is still in flight
@@ -73,31 +61,6 @@ export default function ({ localServer }: { localServer: string }) {
   }, [runner_id]);
 
   useEffect(() => {
-    const fitAddon = new FitAddon();
-    term.loadAddon(fitAddon);
-    term.open(document.getElementById("terminal") || new HTMLElement);
-    fitAddon.fit();
-  }, [])
-
-  const [endpoint, setEndpoint] = useState("");
-
-  useEffect(() => {
-    let url = localServer + `/api/v1/systems/endpoint`;
-    axios.get(url).then(response => {
-      if (response.status === 200) {
-        let e = response.data as IEndpoint;
-        setEndpoint(e.endpoint);
-      } else {
-        const errorcode = response.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
-  }, [localServer]);
-
-  useEffect(() => {
     axios.get(localServer + `/api/v1/namespaces/${namespaceId}/repositories/${repository_id}`).then(response => {
       if (response?.status === 200) {
         const r = response.data as IRepositoryItem;
@@ -114,46 +77,6 @@ export default function ({ localServer }: { localServer: string }) {
       Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
     });
   }, [namespace, repository_id, localServer, namespaceId]);
-
-  useEffect(() => {
-    if (runnerStatus === '') {
-      return;
-    }
-    if (repositoryObj === undefined || repositoryObj === null) {
-      return;
-    }
-    let protocol = 'wss';
-    if (endpoint.startsWith("https")) {
-      protocol = 'wss';
-    } else {
-      protocol = 'ws';
-    }
-    let server = '';
-    if (protocol.length === 3) {
-      server = endpoint.substring(8);
-    } else {
-      server = endpoint.substring(7);
-    }
-    console.log(runnerStatus);
-    if (runnerStatus === 'Pending') {
-      term.clear();
-
-      term.writeln('Pending...');
-    } else if (runnerStatus === 'Building' || runnerStatus === 'Success' || runnerStatus === 'Failed') {
-      term.clear();
-      // const fitAddon = new FitAddon();
-      // term.loadAddon(fitAddon);
-      // fitAddon.fit();
-      let wsUrl = `${protocol}://${server}/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/log`;
-      const token = localStorage.getItem("token");
-      if (token !== null && token !== "") {
-        wsUrl += `?token=${encodeURIComponent(token)}`;
-      }
-      let ws = new WebSocket(wsUrl);
-      const attachAddon = new AttachAddon(ws);
-      term.loadAddon(attachAddon);
-    }
-  }, [runnerStatus, repositoryObj, repository_id, builderObj?.id, endpoint, runnerId]);
 
   const [refreshState, setRefreshState] = useState({});
 
@@ -259,7 +182,15 @@ export default function ({ localServer }: { localServer: string }) {
           </main>
           <div className="flex flex-1 overflow-y-auto">
             <div className="size-full pt-2 pl-3 bg-black">
-              <div id="terminal" className="h-full"></div>
+              <RunnerLogView
+                localServer={localServer}
+                namespaceId={repositoryObj?.namespace_id || namespaceId}
+                repositoryId={repository_id}
+                builderId={builderObj?.id || ""}
+                runnerId={runnerId}
+                status={runnerStatus}
+                className="size-full"
+              />
             </div>
           </div>
         </div>
