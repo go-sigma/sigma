@@ -33,6 +33,8 @@ import (
 
 //go:generate go tool mockgen -destination=mocks/builder_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/builder Builder
 
+const maxRunnerStatusMessageLength = 255
+
 // Builder defines builder repository operations
 type Builder interface {
 	// Create creates a new builder
@@ -171,10 +173,16 @@ func (s builderRepository) UpdateRunner(ctx context.Context, builderID, runnerID
 	// Never forward the primary key in the update map: GORM adds it as an extra WHERE
 	// condition on the shared generated query, which makes later updates target the old runner.
 	idColumn := s.tx.BuilderRunner.ID.ColumnName().String()
+	statusMessageColumn := s.tx.BuilderRunner.StatusMessage.ColumnName().String()
 	filtered := make(map[string]any, len(updates))
 	for key, value := range updates {
 		if key == idColumn {
 			continue
+		}
+		if key == statusMessageColumn {
+			if message, ok := value.(string); ok {
+				value = truncateStatusMessage(message)
+			}
 		}
 		filtered[key] = value
 	}
@@ -191,6 +199,14 @@ func (s builderRepository) UpdateRunner(ctx context.Context, builderID, runnerID
 		return gorm.ErrRecordNotFound
 	}
 	return nil
+}
+
+func truncateStatusMessage(message string) string {
+	runes := []rune(message)
+	if len(runes) <= maxRunnerStatusMessageLength {
+		return message
+	}
+	return string(runes[:maxRunnerStatusMessageLength])
 }
 
 // GetByNextTrigger gets builders whose next trigger is before the given time.

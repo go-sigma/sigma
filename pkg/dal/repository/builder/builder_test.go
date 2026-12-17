@@ -15,6 +15,7 @@
 package builder_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -222,6 +223,31 @@ func TestUpdateRunnerIgnoresPrimaryKeyInUpdates(t *testing.T) {
 	got, err := repoBuilder.GetRunner(ctx, runnerTwo.ID)
 	require.NoError(t, err)
 	require.Equal(t, enums.BuildStatusBuilding, got.Status)
+}
+
+func TestUpdateRunnerTruncatesStatusMessage(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+
+	ctx := t.Context()
+	repoBuilder := repobuilder.NewBuilder()
+	builderObj := &models.Builder{
+		ID:           uuid.NewV7String(),
+		RepositoryID: uuid.NewV7String(),
+		Source:       enums.BuilderSourceDockerfile,
+	}
+	require.NoError(t, repoBuilder.Create(ctx, builderObj))
+	runner := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v1"}
+	require.NoError(t, repoBuilder.CreateRunner(ctx, runner))
+
+	message := strings.Repeat("x", 400)
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runner.ID, map[string]any{
+		query.BuilderRunner.StatusMessage.ColumnName().String(): message,
+	}))
+
+	got, err := repoBuilder.GetRunner(ctx, runner.ID)
+	require.NoError(t, err)
+	require.NotNil(t, got.StatusMessage)
+	require.Len(t, []rune(*got.StatusMessage), 255)
 }
 
 func TestBuilderRepositoryNextTrigger(t *testing.T) {
