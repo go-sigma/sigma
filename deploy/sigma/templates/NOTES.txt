@@ -1,5 +1,6 @@
 {{- $secretName := include "sigma.secret" . }}
 {{- $adminUser := .Values.config.auth.admin.username | default "sigma" }}
+{{- $adminPassword := include "sigma.adminPassword" . }}
 {{- $webPortForward := printf "kubectl -n %s port-forward svc/%s 8080:80" .Release.Namespace (include "sigma.web" .) }}
 {{- $serverPortForward := printf "kubectl -n %s port-forward svc/%s 3000:3000" .Release.Namespace (include "sigma.server" .) }}
 {{- $passwordCmd := printf "kubectl -n %s get secret %s -o jsonpath='{.data.SIGMA_AUTH_ADMIN_PASSWORD}' | base64 -d" .Release.Namespace $secretName }}
@@ -7,11 +8,10 @@ Thank you for installing {{ .Chart.Name }}.
 
 1. Administrator account
    Username: {{ $adminUser }}
-{{- if .Values.config.auth.admin.password }}
-   Password: the value configured in config.auth.admin.password
-{{- else }}
+   Password: {{ $adminPassword }}
+{{- if not .Values.config.auth.admin.password }}
    The password is generated during the install and stored in the release Secret
-   (it no longer depends on the container logs). Read it with:
+   (it no longer depends on the container logs). Read it again with:
 
      {{ $passwordCmd }}
 {{- end }}

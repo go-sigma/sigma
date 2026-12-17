@@ -40,6 +40,9 @@ spec:
             - sigma
           args:
             - distribution
+            {{- if .Values.middlewareInit.enabled }}
+            - --skip-database-init
+            {{- end }}
             - --config=/etc/sigma/config.yaml
           ports:
             - name: http
@@ -57,8 +60,8 @@ spec:
             httpGet:
               path: /readyz
               port: {{ .Values.service.distribution.port }}
-            # Must cover dal's 2m database connect retry, the first migration
-            # and the bootstrap tasks, plus app.StartupTimeout (60s). A shorter
+            # Must cover the quiet wait for the database initialization job and
+            # the bootstrap tasks, plus app.StartupTimeout (60s). A shorter
             # budget lets the kubelet kill a process that is still waiting for
             # its database, turning the wait into restarts.
             failureThreshold: 120

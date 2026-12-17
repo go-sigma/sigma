@@ -1,13 +1,4 @@
-{{- $adminPassword := .Values.config.auth.admin.password | default "" }}
-{{- if not $adminPassword }}
-{{- /* Reuse the password stored by a previous release so upgrades keep it stable. */}}
-{{- $existing := lookup "v1" "Secret" .Release.Namespace (include "sigma.secret" .) }}
-{{- if and $existing $existing.data (index $existing.data "SIGMA_AUTH_ADMIN_PASSWORD") }}
-{{- $adminPassword = index $existing.data "SIGMA_AUTH_ADMIN_PASSWORD" | b64dec }}
-{{- else }}
-{{- $adminPassword = randAlphaNum 16 }}
-{{- end }}
-{{- end }}
+{{- $adminPassword := include "sigma.adminPassword" . }}
 apiVersion: v1
 kind: Secret
 metadata:

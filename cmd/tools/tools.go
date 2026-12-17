@@ -25,7 +25,7 @@ func NewCmdTools() *cobra.Command {
 		Short: "Tools for sigma",
 	}
 	cmd.AddCommand(
-		toolsMiddlewareCheckerCmd(),
+		toolsMiddlewareInitCmd(),
 	)
 	return cmd
 }

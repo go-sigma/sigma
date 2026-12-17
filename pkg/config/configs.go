@@ -21,7 +21,7 @@ type checker func(cfg Configuration) error
 var checkers []checker
 
 // CheckMiddleware runs every registered configuration checker against the singleton configuration and returns the first error.
-// It is invoked during startup by the server and worker bootstrap (cmd/tools/middleware_checker.go).
+// It is invoked by the middleware init command (cmd/tools/middleware_init.go).
 func CheckMiddleware() error {
 	for _, checker := range checkers {
 		err := checker(ptr.To(configuration))

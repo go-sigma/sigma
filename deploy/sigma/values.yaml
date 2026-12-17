@@ -100,14 +100,14 @@ resources:
   server:
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
     requests:
       cpu: 100m
       memory: 256Mi
   worker:
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
     requests:
       cpu: 100m
       memory: 256Mi
@@ -121,19 +121,19 @@ resources:
   web:
     limits:
       cpu: 200m
-      memory: 128Mi
+      memory: 512Mi
     requests:
       cpu: 50m
-      memory: 64Mi
+      memory: 128Mi
 
 podDisruptionBudget:
   enabled: true
   maxUnavailable: 1
 
-middlewareCheck:
-  ## @param middlewareCheck.enabled Run one hook job that waits for the middlewares instead of one init container per pod
+middlewareInit:
+  ## @param middlewareInit.enabled Run one job that waits for the middlewares, initializes the database and lets the server, worker and distribution pods wait for it
   enabled: true
-  ## @param middlewareCheck.waitTimeout Maximum time the hook job waits for the middlewares to become ready
+  ## @param middlewareInit.waitTimeout Maximum time the init job waits for the middlewares to become ready
   waitTimeout: 120s
 
 terminationGracePeriods:
@@ -264,8 +264,8 @@ config:
       password: internal-sigma
     admin:
       username: sigma
-      # Leave empty to generate a random password and store it in the release
-      # Secret; read it with:
+      # Leave empty to generate a random password once, store it in the release
+      # Secret and print it in the Helm NOTES output. Read it again with:
       #   kubectl -n <namespace> get secret sigma-secret -o jsonpath='{.data.SIGMA_AUTH_ADMIN_PASSWORD}' | base64 -d
       password: ""
       email: sigma@sigma.io

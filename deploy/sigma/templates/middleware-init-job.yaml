@@ -1,26 +1,23 @@
-{{- if .Values.middlewareCheck.enabled }}
+{{- if .Values.middlewareInit.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ printf "%s-middleware-check" (include "sigma.fullname" .) | quote }}
+  # A normal resource instead of a post-install hook: helm --wait waits for
+  # normal resources before running post-install hooks, while the application
+  # pods wait for this job to finish, which would deadlock the install. The
+  # revision suffix keeps the Job immutable across upgrades.
+  name: {{ printf "%s-middleware-init-%d" (include "sigma.fullname" .) .Release.Revision | quote }}
   namespace: {{ .Release.Namespace | quote }}
   labels:
     {{- include "sigma.labels" . | nindent 4 }}
-    app.kubernetes.io/component: middleware-check
-  annotations:
-    # post-install covers the first install because the in-chart middlewares do
-    # not exist yet when pre-install hooks run. Upgrades check the dependencies
-    # before the deployments roll.
-    helm.sh/hook: post-install,pre-upgrade
-    helm.sh/hook-weight: "-5"
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    app.kubernetes.io/component: middleware-init
 spec:
   backoffLimit: 1
   template:
     metadata:
       labels:
         {{- include "sigma.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/component: middleware-check
+        app.kubernetes.io/component: middleware-init
     spec:
       restartPolicy: Never
       {{- with .Values.imagePullSecrets }}
@@ -30,7 +27,7 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: middleware-check
+        - name: middleware-init
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: {{ printf "%s/%s:%s" .Values.image.registry .Values.image.repository .Values.image.tag | quote }}
@@ -40,17 +37,21 @@ spec:
             - sigma
           args:
             - tools
-            - middleware-checker
-            - --wait-timeout={{ .Values.middlewareCheck.waitTimeout }}
+            - middleware-init
+            - --wait-timeout={{ .Values.middlewareInit.waitTimeout }}
+            - --config=/etc/sigma/config.yaml
           volumeMounts:
             - name: config
               mountPath: /etc/sigma/config.yaml
               subPath: config.yaml
               readOnly: true
           resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
             requests:
-              cpu: 10m
-              memory: 32Mi
+              cpu: 50m
+              memory: 128Mi
       volumes:
         - name: config
           configMap:
