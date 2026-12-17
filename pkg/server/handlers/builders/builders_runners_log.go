@@ -30,7 +30,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
-// GetRunnerLog handles GET .../builders/:builder_id/runners/:runner_id/log; it upgrades the request to a websocket and streams the runner's log (gzip-decoding it when stored compressed), looping while the runner is still building and replying 204 once the websocket handler returns.
+// GetRunnerLog handles GET .../builders/:builder_id/runners/:runner_id/log; it upgrades the request to a websocket and streams the runner's log (gzip-decoding it when stored compressed), streaming the live container output for an active runner and replying 204 once the websocket handler returns.
 //
 //	@Summary	Stream a builder runner log
 //	@security	BasicAuth
@@ -92,17 +92,15 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 				slog.Error("send log failed", "err", err)
 				return
 			}
-		case enums.BuildStatusBuilding: // still building
-			for {
-				reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, req.RunnerID, runnerObj.Status)
-				if err != nil {
-					slog.Error("read log failed", "err", err)
-					return
-				}
-				if err = h.sendRunnerLog(ws, reader, compressed); err != nil {
-					slog.Error("send log failed", "err", err)
-					return
-				}
+		case enums.BuildStatusBuilding, enums.BuildStatusStopping: // still building
+			reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, runnerObj.ID, runnerObj.Status)
+			if err != nil {
+				slog.Error("read log failed", "err", err)
+				return
+			}
+			if err = h.sendRunnerLog(ws, reader, compressed); err != nil {
+				slog.Error("send log failed", "err", err)
+				return
 			}
 		}
 	}).ServeHTTP(c.Writer, c.Request)

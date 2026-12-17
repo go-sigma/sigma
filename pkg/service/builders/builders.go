@@ -139,7 +139,7 @@ func (s *service) RunnerLogReader(ctx context.Context, builderID string, runnerI
 		return reader, true, err
 	}
 
-	if status == enums.BuildStatusBuilding {
+	if status == enums.BuildStatusBuilding || status == enums.BuildStatusStopping {
 		reader, writer := io.Pipe()
 		go func() {
 			defer func() {
@@ -148,7 +148,9 @@ func (s *service) RunnerLogReader(ctx context.Context, builderID string, runnerI
 				}
 			}()
 			if err := runtime.Driver.LogStream(ctx, builderID, runnerID, writer); err != nil {
-				slog.Error("read log failed", "err", err)
+				if !errors.Is(err, context.Canceled) {
+					slog.Error("read log failed", "err", err)
+				}
 				if _, writeErr := writer.Write([]byte{10}); writeErr != nil {
 					slog.Error("write log failed", "err", writeErr)
 				}

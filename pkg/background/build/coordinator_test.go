@@ -115,6 +115,23 @@ func TestCoordinatorStoreLogs(t *testing.T) {
 	require.True(t, logStore.writer.closed)
 }
 
+func TestCoordinatorStoreLogsClosesTheWriterOnCopyError(t *testing.T) {
+	logStore := &testLogStore{}
+	coordinator := NewCoordinator(&testRunnerRepository{}, logStore)
+	copyErr := errors.New("stream failed")
+
+	err := coordinator.StoreLogs("builder", "runner", func(stdout, _ io.Writer) error {
+		_, writeErr := stdout.Write([]byte("partial"))
+		require.NoError(t, writeErr)
+		return copyErr
+	})
+
+	require.ErrorIs(t, err, copyErr)
+	require.NotNil(t, logStore.writer)
+	require.True(t, logStore.writer.closed)
+	require.Equal(t, "partial", logStore.writer.String())
+}
+
 type testRunnerRepository struct {
 	updates []map[string]any
 	// notFoundTimes makes the next UpdateRunner calls fail as if the runner row was not there yet.

@@ -132,13 +132,13 @@ func (c Coordinator) StoreLogs(builderID, runnerID string, copyLogs func(stdout,
 		return fmt.Errorf("builder log store is not initialized")
 	}
 	writer := c.logStore.Write(builderID, runnerID)
-	err := copyLogs(writer, writer)
-	if err != nil {
-		return err
+	copyErr := copyLogs(writer, writer)
+	closeErr := writer.Close()
+	if copyErr != nil {
+		return copyErr
 	}
-	err = writer.Close()
-	if err != nil {
-		return fmt.Errorf("close container logs failed: %v", err)
+	if closeErr != nil {
+		return fmt.Errorf("close container logs failed: %v", closeErr)
 	}
 	return nil
 }
