@@ -19,6 +19,14 @@ docker run --name sigma -p 3000:3000 --rm tosone/sigma:nightly-alpine
 
 默认的用户名是 `sigma`，密码会在首次启动时随机生成并打印在服务日志中，所以首次启动后请查看日志获取初始密码。如果想使用固定的初始密码，可以按照[这里](https://docs.sigma.tosone.cn/docs/configuration)的配置说明设置 `auth.admin.password`。
 
+也可以在仓库根目录使用内置的 Docker Compose 启动：
+
+```bash
+docker compose -f docker/single.compose.yml up -d
+```
+
+如果需要拆分 server、worker、distribution 并通过 Nginx 网关统一入口，可以使用 `docker compose -f docker/replica.compose.yml up -d`。
+
 ## Demo Server
 
 演示服务器部署在一个运行 Debian 12.1 Linux 发行版的 AWS EC2 实例上(2核4G内存, 40G磁盘)，使用的 Docker 版本是 25.0.3，演示服务器是参照[这里](tools/demo-server)说明搭建的。

@@ -56,7 +56,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./build/Dockerfile
+          file: ./docker/Dockerfile
           target: sigma-server
           platforms: linux/amd64
           load: true

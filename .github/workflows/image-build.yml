@@ -54,7 +54,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./build/Dockerfile
+          file: ./docker/Dockerfile
           target: sigma-server
           platforms: ${{ matrix.platform }}
           push: ${{ github.event_name == 'push' }}
@@ -74,7 +74,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./build/Dockerfile
+          file: ./docker/Dockerfile
           target: sigma-builder
           platforms: ${{ matrix.platform }}
           push: ${{ github.event_name == 'push' }}

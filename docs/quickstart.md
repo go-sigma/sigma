@@ -35,6 +35,18 @@ docker run --name sigma -v /home/admin/config:/etc/sigma \
 
 That's enough, now you got a service like docker hub or harbor.
 
+## Start with Docker Compose
+
+From the repository root, the bundled compose files can start Sigma and its PostgreSQL, Redis, and rs3 dependencies:
+
+```bash
+# all-in-one server
+docker compose -f docker/single.compose.yml up -d
+
+# split server, worker, and distribution services behind an Nginx gateway
+docker compose -f docker/replica.compose.yml up -d
+```
+
 ## Push image to sigma
 
 ```bash

@@ -60,7 +60,7 @@ lint: lint-go lint-dockerfile ## Run all available linters
 
 .PHONY: lint-dockerfile
 lint-dockerfile: ## Lint Dockerfiles
-	@hadolint --ignore DL3006 $(shell find build -name "Dockerfile*")
+	@hadolint --ignore DL3006 $(shell find docker -name "Dockerfile*")
 
 .PHONY: lint-go
 lint-go: ## Run golangci-lint
@@ -69,11 +69,11 @@ lint-go: ## Run golangci-lint
 ## Image:
 .PHONY: image-build
 image-build: ## Build sigma Docker images
-	docker buildx build --file ./build/Dockerfile --target sigma-server \
+	docker buildx build --file ./docker/Dockerfile --target sigma-server \
 		--platform $(DOCKER_PLATFORMS) \
 		--build-arg USE_MIRROR=$(USE_MIRROR) \
 		--progress plain --provenance false --sbom false --load -t $(REPOSITORY):$(TAG) .
-	docker buildx build --file ./build/Dockerfile --target sigma-builder \
+	docker buildx build --file ./docker/Dockerfile --target sigma-builder \
 		--platform $(DOCKER_PLATFORMS) \
 		--build-arg USE_MIRROR=$(USE_MIRROR) \
 		--progress plain --provenance false --sbom false --load -t $(REPOSITORY)-builder:$(TAG) .

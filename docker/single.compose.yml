@@ -8,7 +8,7 @@ services:
     command: ["sigma", "server", "-c", "/etc/sigma/config-compose.yaml"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${PWD}/conf:/etc/sigma
+      - ../conf:/etc/sigma
     healthcheck:
       test: ["CMD", "curl", "--fail", "-s", "http://localhost:3000/healthz"]
       interval: 10s
@@ -34,7 +34,7 @@ services:
       POSTGRES_USER: sigma
       POSTGRES_DB: sigma
     volumes:
-      - ${PWD}/storage/postgresql:/var/lib/postgresql/data
+      - ../storage/postgresql:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sigma -d sigma || exit 1"]
       interval: 10s
@@ -49,7 +49,7 @@ services:
       - "6379:6379"
     command: redis-server --requirepass sigma
     volumes:
-      - ${PWD}/storage/redis:/data
+      - ../storage/redis:/data
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "sigma", "ping"]
       interval: 10s
@@ -73,7 +73,7 @@ services:
       - -c
       - mkdir -p /var/lib/rs3/data/sigma && exec rs3
     volumes:
-      - ${PWD}/storage/rs3:/var/lib/rs3/data
+      - ../storage/rs3:/var/lib/rs3/data
     healthcheck:
       test: ["CMD-SHELL", "curl --fail http://127.0.0.1:$$RS3_PORT/readyz || exit 1"]
       interval: 30s
