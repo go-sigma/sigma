@@ -77,7 +77,7 @@ data:
           visibility: {{ .visibility | quote }}
         {{- end }}
     http:
-      internalEndpoint: http://{{ include "sigma.distribution" . }}:{{ .Values.service.distribution.port }}
+      internalEndpoint: http://{{ include "sigma.distribution" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.distribution.port }}
       server: 0.0.0.0:{{.Values.service.server.port}}
       worker: 0.0.0.0:{{.Values.service.worker.port}}
       timeout:
