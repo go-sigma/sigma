@@ -230,3 +230,11 @@ audit:
     interval: 168h
     batchSize: 1000
   recordListGet: false
+
+analytics:
+  enabled: true
+  backend: database
+  counterBackend: redis
+  retentionDays: 400
+  flushInterval: 1m
+  reconcileCron: "0 10 0 * * *"
