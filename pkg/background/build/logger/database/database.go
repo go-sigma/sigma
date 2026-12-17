@@ -82,7 +82,6 @@ func (w *writer) Close() error {
 	slog.Info("create builder log success", "len", len(data))
 	updates := map[string]any{
 		query.BuilderRunner.Log.ColumnName().String(): data,
-		query.BuilderRunner.ID.ColumnName().String():  w.runnerID,
 	}
 	return w.db.UpdateRunner(context.Background(), w.builderID, w.runnerID, updates)
 }

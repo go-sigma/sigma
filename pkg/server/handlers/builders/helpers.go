@@ -22,6 +22,16 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils"
 )
 
+// runnerStartedAt returns the run start time. Rows written before started_at became reliable can
+// still show an elapsed time by falling back to their creation time once the run has ended.
+func runnerStartedAt(runner *models.BuilderRunner) *int64 {
+	if runner.StartedAt != nil || runner.EndedAt == nil {
+		return runner.StartedAt
+	}
+	createdAt := runner.CreatedAt
+	return &createdAt
+}
+
 // actingUserID returns the id of the authenticated user, or an empty string when the request has
 // no session user. Builds triggered without a user fall back to the builder creator.
 func actingUserID(c *gin.Context) string {

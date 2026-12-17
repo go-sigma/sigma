@@ -168,9 +168,22 @@ func (s builderRepository) UpdateRunner(ctx context.Context, builderID, runnerID
 	if len(updates) == 0 {
 		return nil
 	}
+	// Never forward the primary key in the update map: GORM adds it as an extra WHERE
+	// condition on the shared generated query, which makes later updates target the old runner.
+	idColumn := s.tx.BuilderRunner.ID.ColumnName().String()
+	filtered := make(map[string]any, len(updates))
+	for key, value := range updates {
+		if key == idColumn {
+			continue
+		}
+		filtered[key] = value
+	}
+	if len(filtered) == 0 {
+		return nil
+	}
 	matched, err := s.tx.BuilderRunner.WithContext(ctx).Where(
 		s.tx.BuilderRunner.BuilderID.Eq(builderID),
-		s.tx.BuilderRunner.ID.Eq(runnerID)).Updates(updates)
+		s.tx.BuilderRunner.ID.Eq(runnerID)).Updates(filtered)
 	if err != nil {
 		return err
 	}
