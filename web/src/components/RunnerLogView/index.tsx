@@ -20,8 +20,11 @@ import { AttachAddon } from "xterm-addon-attach";
 import { FitAddon } from "xterm-addon-fit";
 import "xterm/css/xterm.css";
 
+const logStatuses = new Set(["Building", "Stopping", "Success", "Failed", "Stopped"]);
+
 // RunnerLogView renders the log of one builder runner in a terminal. A finished runner reads the
-// stored log, a running one streams the container output over the log websocket.
+// stored log, a running one streams the container output over the log websocket. The terminal is
+// kept alive across status changes so the logs already shown do not disappear when a build ends.
 export default function RunnerLogView({
   localServer,
   namespaceId,
@@ -40,6 +43,10 @@ export default function RunnerLogView({
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<Terminal | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const connectedRef = useRef(false);
+  const pendingWrittenRef = useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -70,28 +77,49 @@ export default function RunnerLogView({
     const observer = new ResizeObserver(refit);
     observer.observe(container);
 
-    let ws: WebSocket | undefined;
-    if (status === "Pending") {
-      term.writeln("Pending...");
-    } else if (status === "Building" || status === "Success" || status === "Failed" || status === "Stopped") {
-      const base = localServer === "" ? window.location.origin : localServer;
-      const url = new URL(
-        `/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/${runnerId}/log`,
-        base,
-      );
-      const token = localStorage.getItem("token");
-      if (token !== null && token !== "") {
-        url.searchParams.set("token", token);
-      }
-      ws = new WebSocket(url.toString().replace(/^http/, "ws"));
-      term.loadAddon(new AttachAddon(ws));
-    }
+    terminalRef.current = term;
+    wsRef.current = null;
+    connectedRef.current = false;
+    pendingWrittenRef.current = false;
 
     return () => {
       observer.disconnect();
-      ws?.close();
+      wsRef.current?.close();
+      wsRef.current = null;
+      terminalRef.current = null;
       term.dispose();
     };
+  }, [builderId, runnerId]);
+
+  useEffect(() => {
+    const term = terminalRef.current;
+    if (term === null || builderId === "" || runnerId === "") {
+      return;
+    }
+    if (status === "Pending") {
+      if (!pendingWrittenRef.current) {
+        term.writeln("Pending...");
+        pendingWrittenRef.current = true;
+      }
+      return;
+    }
+    if (!logStatuses.has(status) || connectedRef.current) {
+      return;
+    }
+    connectedRef.current = true;
+
+    const base = localServer === "" ? window.location.origin : localServer;
+    const url = new URL(
+      `/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/${runnerId}/log`,
+      base,
+    );
+    const token = localStorage.getItem("token");
+    if (token !== null && token !== "") {
+      url.searchParams.set("token", token);
+    }
+    const ws = new WebSocket(url.toString().replace(/^http/, "ws"));
+    wsRef.current = ws;
+    term.loadAddon(new AttachAddon(ws));
   }, [localServer, namespaceId, repositoryId, builderId, runnerId, status]);
 
   return <div ref={containerRef} className={className} />;
