@@ -49,6 +49,27 @@ data:
       minIdleConns: {{ .Values.external.redis.minIdleConns | default 0 }}
       maxRetries: {{ .Values.external.redis.maxRetries | default 0 }}
       {{- end }}
+    cache:
+      type: {{ .Values.config.cache.type | quote }}
+      prefix: {{ .Values.config.cache.prefix | quote }}
+      ttl: {{ .Values.config.cache.ttl | quote }}
+      negativeTtl: {{ .Values.config.cache.negativeTtl | quote }}
+      redis:
+        ttl: {{ .Values.config.cache.redis.ttl | quote }}
+      inmemory:
+        size: {{ .Values.config.cache.inmemory.size }}
+      prewarm:
+        enabled: {{ .Values.config.cache.prewarm.enabled }}
+        limit: {{ .Values.config.cache.prewarm.limit }}
+        timeout: {{ .Values.config.cache.prewarm.timeout | quote }}
+    workqueue:
+      type: {{ .Values.config.workqueue.type | quote }}
+      redis:
+        concurrency: {{ .Values.config.workqueue.redis.concurrency }}
+        maxBacklog: {{ .Values.config.workqueue.redis.maxBacklog }}
+    locker:
+      type: {{ .Values.config.locker.type | quote }}
+      prefix: {{ .Values.config.locker.prefix | quote }}
     namespace:
       initialize:
         {{- range .Values.config.namespace.initialize }}
@@ -128,15 +149,11 @@ data:
         forcePathStyle: {{ .Values.external.s3.pathStyle | default false }}
         {{- end }}
     proxy:
-      enabled: false
-      endpoint: https://registry-1.docker.io
-      tlsVerify: true
-      username: ""
-      password: ""
-    workqueue:
-      type: redis
-    locker:
-      type: redis
+      enabled: {{ .Values.config.proxy.enabled }}
+      endpoint: {{ .Values.config.proxy.endpoint | quote }}
+      tlsVerify: {{ .Values.config.proxy.tlsVerify }}
+      username: {{ .Values.config.proxy.username | quote }}
+      password: {{ .Values.config.proxy.password | quote }}
     audit:
       enabled: {{ .Values.config.audit.enabled }}
       recordListGet: {{ .Values.config.audit.recordListGet }}
