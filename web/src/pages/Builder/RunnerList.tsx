@@ -16,7 +16,7 @@
 
 import axios from "axios";
 import dayjs from "dayjs";
-import { CornerDownLeft, EllipsisVertical, FileText, Info, RotateCw, Square } from "lucide-react";
+import { CornerDownLeft, EllipsisVertical, Info, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -395,7 +395,7 @@ export default function ({ localServer }: { localServer: string }) {
                       {
                         runnerObjs?.map(runnerObj => {
                           return (
-                            <TableItem key={runnerObj.id} runnerObj={runnerObj} onViewLog={setLogRunner} onRerun={rerunRunner} onStop={stopRunner} />
+                            <TableItem key={runnerObj.id} runnerObj={runnerObj} onViewLog={setLogRunner} onRerun={rerunRunner} />
                           );
                         })
                       }
@@ -555,11 +555,10 @@ function statusTextClass(status: string) {
   }
 }
 
-function TableItem({ runnerObj, onViewLog, onRerun, onStop }: {
+function TableItem({ runnerObj, onViewLog, onRerun }: {
   runnerObj: IBuilderRunnerItem;
   onViewLog: (runner: IBuilderRunnerItem) => void;
   onRerun: (runner: IBuilderRunnerItem) => void;
-  onStop: (runner: IBuilderRunnerItem) => void;
 }) {
   return (
     <tr className="align-middle">
@@ -611,23 +610,17 @@ function TableItem({ runnerObj, onViewLog, onRerun, onStop }: {
             }
           />
           <DropdownMenuContent align="end" className="w-40!">
-            <DropdownMenuItem onClick={() => onViewLog(runnerObj)}>
-              <FileText />
-              <span>View log</span>
+            <DropdownMenuItem
+              disabled={runnerObj.status !== "Failed"}
+              onClick={() => {
+                if (runnerObj.status === "Failed") {
+                  onRerun(runnerObj);
+                }
+              }}
+            >
+              <RotateCw />
+              <span>Rerun</span>
             </DropdownMenuItem>
-            {
-              runnerObj?.status === "Success" || runnerObj?.status === "Failed" || runnerObj?.status === "Stopped" ? (
-                <DropdownMenuItem onClick={() => onRerun(runnerObj)}>
-                  <RotateCw />
-                  <span>Rerun</span>
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem disabled={runnerObj?.status === "Stopping"} onClick={() => onStop(runnerObj)}>
-                  <Square />
-                  <span>Stop</span>
-                </DropdownMenuItem>
-              )
-            }
           </DropdownMenuContent>
         </DropdownMenu>
       </td>
