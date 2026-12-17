@@ -266,6 +266,15 @@ audit:
     interval: 168h
     # maximum audit records changed per cleanup iteration
     batchSize: 1000
+
+analytics:
+  # aggregate successful manifest pushes and pulls into hourly and daily activity
+  enabled: true
+  backend: database
+  counterBackend: inmemory
+  retentionDays: 400
+  flushInterval: 1m
+  reconcileCron: "0 10 0 * * *"
 ```
 
 ## Environment variable overrides

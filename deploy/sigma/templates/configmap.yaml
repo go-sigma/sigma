@@ -145,6 +145,13 @@ data:
         hardDeleteAfterMonths: {{ .Values.config.audit.cleanup.hardDeleteAfterMonths }}
         interval: {{ .Values.config.audit.cleanup.interval }}
         batchSize: {{ .Values.config.audit.cleanup.batchSize }}
+    analytics:
+      enabled: {{ .Values.config.analytics.enabled }}
+      backend: {{ .Values.config.analytics.backend | quote }}
+      counterBackend: {{ .Values.config.analytics.counterBackend | quote }}
+      retentionDays: {{ .Values.config.analytics.retentionDays }}
+      flushInterval: {{ .Values.config.analytics.flushInterval | quote }}
+      reconcileCron: {{ .Values.config.analytics.reconcileCron | quote }}
     auth:
       anonymous:
         enabled: true
