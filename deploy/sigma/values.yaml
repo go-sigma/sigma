@@ -7,11 +7,11 @@ image:
   registry: ghcr.io
   ## main image contain all of the sigma logic
   repository: go-sigma/sigma
-  tag: latest
+  tag: nightly-alpine
   ## the web image reuses the server image and runs the standalone web front end
   web:
     repository: go-sigma/sigma
-    tag: latest
+    tag: nightly-alpine
     command:
       - sigma
       - web
@@ -231,8 +231,8 @@ config:
     builder:
       enabled: true
       image:
-        repository: tosone/sigma-builder
-        tag: latest
+        repository: go-sigma/sigma-builder
+        tag: nightly-alpine
       type: kubernetes
       tlsVerify: true
       kubernetes:
@@ -340,7 +340,7 @@ postgresql:
   enabled: true
   image:
     repository: postgres
-    tag: "18-alpine"
+    tag: "19-alpine"
     pullPolicy: IfNotPresent
   auth:
     username: sigma
@@ -365,7 +365,7 @@ rs3:
   enabled: true
   image:
     repository: ghcr.io/go-sigma/rs3
-    tag: nightly
+    tag: latest
     pullPolicy: IfNotPresent
   service:
     port: 9000
