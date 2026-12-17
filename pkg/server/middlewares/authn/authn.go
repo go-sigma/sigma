@@ -117,7 +117,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 		case strings.HasPrefix(authorization, "Basic"):
 			username, pwd, ok := req.BasicAuth()
 			if !ok {
-				slog.Error("basic auth failed", "Authorization", req.Header.Get(consts.HeaderAuthorization))
+				slog.Error("basic auth failed")
 				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
 				if isDistribution {
 					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)

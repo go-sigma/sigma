@@ -113,7 +113,7 @@ func (s *service) Logout(ctx context.Context, tokens []string, jti string) error
 			if errors.Is(err, token.ErrRevoked) || errors.Is(err, jwt.ErrTokenExpired) {
 				continue
 			}
-			slog.Error("revoke token failed", "err", err, "token", t)
+			slog.Error("revoke token failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 		}
 		ids.Insert(id)
