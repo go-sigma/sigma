@@ -162,7 +162,7 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 	}))
 	e.Use(metrics.Middleware(consts.AppName))
 	e.Use(bodylimit.BodyLimit(params.Config.HTTP.BodyLimit))
-	metrics.ConfigureBlobStorage(params.QuotaUsageRepository, params.Config.Storage.Type.String(), params.Config.Storage.Capacity)
+	metrics.ConfigureBlobStorage(params.QuotaUsageRepository, params.Config.Storage.Type.String(), params.Config.Storage.Capacity.Bytes())
 	e.GET("/metrics", gin.WrapH(promhttp.Handler()))
 	e.Use(healthz.Healthz(NewReadinessResources(params)...))
 	if params.Config.Log.Level == enums.LogLevelDebug || params.Config.Log.Level == enums.LogLevelTrace {

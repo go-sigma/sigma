@@ -622,7 +622,7 @@ type ConfigurationStorage struct {
 	Redirect      bool   `yaml:"redirect"`
 	// Capacity is the total storage this sigma instance may use, in bytes. It is only used to
 	// render the storage usage ratio of the home dashboard for administrators; 0 means unlimited.
-	Capacity   int64                          `yaml:"capacity"`
+	Capacity   ByteSize                       `yaml:"capacity"`
 	Type       enums.StorageType              `yaml:"type"`
 	Filesystem ConfigurationStorageFilesystem `yaml:"filesystem"`
 	S3         ConfigurationStorageS3         `yaml:"s3"`

@@ -40,7 +40,7 @@ func newTestService(t *testing.T, repo repooverview.Overview, analytics svcanaly
 
 	digCon := dig.New()
 	require.NoError(t, digCon.Provide(func() *config.Configuration {
-		return &config.Configuration{Storage: config.ConfigurationStorage{Capacity: testCapacity}}
+		return &config.Configuration{Storage: config.ConfigurationStorage{Capacity: config.ByteSize(testCapacity)}}
 	}))
 	require.NoError(t, digCon.Provide(func() repooverview.Overview { return repo }))
 	require.NoError(t, digCon.Provide(func() svcanalytics.Service { return analytics }))
