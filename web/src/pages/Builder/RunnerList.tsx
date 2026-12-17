@@ -250,6 +250,12 @@ export default function ({ localServer }: { localServer: string }) {
       if (response?.status === 200) {
         const r = response.data as IBuilderRunnerList;
         setRunnerObjs(r.items);
+        setLogRunner(previous => {
+          if (previous === undefined) {
+            return previous;
+          }
+          return r.items.find(item => item.id === previous.id) ?? previous;
+        });
         setTotal(r.total);
       } else {
         const errorcode = response.data as IHTTPError;
