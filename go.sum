@@ -189,8 +189,8 @@ github.com/anchore/go-sync v0.1.2 h1:RDD5RCanrWqhbtBulqPSZpERadUlgcYjpybYzYd3Uk8
 github.com/anchore/go-sync v0.1.2/go.mod h1:grjZH059bCHM6f6jh+Y7VYvX/q8YcjkDJqG6nplHGkE=
 github.com/anchore/go-version v1.2.2-0.20210903204242-51efa5b487c4 h1:rmZG77uXgE+o2gozGEBoUMpX27lsku+xrMwlmBZJtbg=
 github.com/anchore/go-version v1.2.2-0.20210903204242-51efa5b487c4/go.mod h1:Bkc+JYWjMCF8OyZ340IMSIi2Ebf3uwByOk6ho4wne1E=
-github.com/anchore/grype v0.123.0 h1:cddGuY94y7LQQt+ptTKF1mVw2sQaQvn0Jenefq9EsI8=
-github.com/anchore/grype v0.123.0/go.mod h1:hxfBVus2kf8uCUkWFRMM8bokxRyWdGOWwRvbziELWPY=
+github.com/anchore/grype v0.122.1 h1:AcrdD0rqdq4RhUEs0O83lngzbWRcKapo9D0RGvwkseM=
+github.com/anchore/grype v0.122.1/go.mod h1:dGQHXVKqRFjNUD+MSM7VORt/ZlACVX+A46jXJcbJvAE=
 github.com/anchore/packageurl-go v0.2.0 h1:CkrM4RMUwrEGAiE1OVlxaZNzWj0TuHRey7o4T/EAErk=
 github.com/anchore/packageurl-go v0.2.0/go.mod h1:2JCgOQMIsqZ7TmliXG4PnUthPJAKE3mWQbsW2XHjAOE=
 github.com/anchore/stereoscope v0.4.3 h1:c7Ka2i97plCDfVN6E9tnO4v+JqknuCCwsZG04D4ffyA=
