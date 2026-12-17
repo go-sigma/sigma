@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
@@ -135,7 +136,7 @@ func redactedCommand(cmd *exec.Cmd, token string) string {
 			}
 		}
 	}
-	return exec.Command(cmd.Path, args[1:]...).String()
+	return strings.Join(append([]string{cmd.Path}, args[1:]...), " ")
 }
 
 // GetImageRef resolves ref against its registry and returns a digest-pinned reference of the form <domain>/<repository>@sha256:<digest>, where the digest is computed over the raw manifest payload. It honors the client's Http flag by contacting the registry over http instead of https.

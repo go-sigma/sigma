@@ -141,7 +141,7 @@ func redactedCommand(cmd *exec.Cmd, repository string) string {
 			args[idx] = safeRepository
 		}
 	}
-	return exec.Command(cmd.Path, args[1:]...).String()
+	return strings.Join(append([]string{cmd.Path}, args[1:]...), " ")
 }
 
 type redactingWriter struct {
