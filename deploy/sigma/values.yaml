@@ -292,12 +292,13 @@ config:
     # source code management providers available for code repository sync and builds,
     # independent of the oauth2 login providers. When empty, they are derived from the
     # enabled oauth2 providers.
-    # providers:
-    #   - provider: github
-    #     baseUrl: https://github.com
-    #   - provider: gitea
-    #     baseUrl: https://gitea.example.com
-    providers: []
+    providers:
+      - provider: github
+        baseUrl: https://github.com
+      - provider: gitlab
+        baseUrl: https://gitlab.com
+      - provider: gitea
+        baseUrl: https://gitea.com
 
 external:
   postgresql:
