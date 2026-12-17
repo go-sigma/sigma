@@ -194,6 +194,36 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
+func TestUpdateRunnerIgnoresPrimaryKeyInUpdates(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+
+	ctx := t.Context()
+	repoBuilder := repobuilder.NewBuilder()
+	builderObj := &models.Builder{
+		ID:           uuid.NewV7String(),
+		RepositoryID: uuid.NewV7String(),
+		Source:       enums.BuilderSourceDockerfile,
+	}
+	require.NoError(t, repoBuilder.Create(ctx, builderObj))
+
+	runnerOne := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v1"}
+	runnerTwo := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v2"}
+	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerOne))
+	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerTwo))
+
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerOne.ID, map[string]any{
+		query.BuilderRunner.ID.ColumnName().String():  runnerOne.ID,
+		query.BuilderRunner.Log.ColumnName().String(): []byte("log"),
+	}))
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerTwo.ID, map[string]any{
+		query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusBuilding,
+	}))
+
+	got, err := repoBuilder.GetRunner(ctx, runnerTwo.ID)
+	require.NoError(t, err)
+	require.Equal(t, enums.BuildStatusBuilding, got.Status)
+}
+
 func TestBuilderRepositoryNextTrigger(t *testing.T) {
 	require.NotNil(t, testkit.InitRepository(t))
 

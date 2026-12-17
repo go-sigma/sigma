@@ -69,7 +69,7 @@ func (h *handler) ListRunners(c *gin.Context, req *api.ListBuilderRunnersRequest
 			Description:   runnerObj.Description,
 			ScmBranch:     runnerObj.ScmBranch,
 
-			StartedAt: runnerObj.StartedAt,
+			StartedAt: runnerStartedAt(runnerObj),
 			EndedAt:   runnerObj.EndedAt,
 			CreatedAt: time.Unix(0, int64(time.Millisecond)*runnerObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 			UpdatedAt: time.Unix(0, int64(time.Millisecond)*runnerObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),

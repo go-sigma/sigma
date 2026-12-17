@@ -187,6 +187,30 @@ func TestGetRunner(t *testing.T) {
 	require.Contains(t, recorder.Body.String(), `"status":"Success"`)
 }
 
+func TestGetRunnerFallsBackToCreatedAtForOldFinishedRuns(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().
+		GetRunner(gomock.Any(), "2").
+		Return(&models.BuilderRunner{
+			ID:        "2",
+			BuilderID: "1",
+			Status:    enums.BuildStatusSuccess,
+			RawTag:    "v1.0",
+			EndedAt:   new(int64(20)),
+			CreatedAt: 10,
+			UpdatedAt: 20,
+		}, nil)
+
+	recorder, c := newBuildersContext(t)
+	(&handler{BuilderSvc: serviceObj}).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.Contains(t, recorder.Body.String(), `"started_at":10`)
+	require.Contains(t, recorder.Body.String(), `"ended_at":20`)
+}
+
 func TestGetRunnerReturnsForbiddenOnBuilderMismatch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
