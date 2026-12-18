@@ -18,10 +18,23 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	buildlogger "github.com/go-sigma/sigma/pkg/background/build/logger"
+	"github.com/go-sigma/sigma/pkg/config"
 )
 
 func TestGenContainerID(t *testing.T) {
 	assert.Equal(t, ContainerPrefix+"builder-1_runner-1", GenContainerID("builder-1", "runner-1"))
+}
+
+func TestInitializeLogStoreDisabled(t *testing.T) {
+	previous := buildlogger.LogStoreDriver
+	buildlogger.LogStoreDriver = nil
+	t.Cleanup(func() { buildlogger.LogStoreDriver = previous })
+
+	require.NoError(t, InitializeLogStore(&config.Configuration{}))
+	require.Nil(t, buildlogger.LogStoreDriver)
 }
 
 func TestParseContainerID(t *testing.T) {

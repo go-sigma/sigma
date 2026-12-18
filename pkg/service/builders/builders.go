@@ -140,6 +140,9 @@ func (s *service) RunnerLogReader(ctx context.Context, builderID string, runnerI
 	}
 
 	if status == enums.BuildStatusBuilding || status == enums.BuildStatusStopping {
+		if runtime.Driver == nil {
+			return strings.NewReader("live build log is unavailable on this server; refresh after the build finishes\n"), false, nil
+		}
 		reader, writer := io.Pipe()
 		go func() {
 			defer func() {
