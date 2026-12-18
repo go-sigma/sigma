@@ -106,21 +106,21 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 		Entrypoint: []string{},
 		Cmd:        runtime.BuilderCommand(),
 		Env:        envs,
-		Labels: map[string]string{
-			"oci-image-builder": consts.AppName,
-			"builder-id":        builderConfig.BuilderID,
-			"runner-id":         builderConfig.RunnerID,
-		},
+		Labels:     runtime.BuilderLabels(builderConfig.BuilderID, builderConfig.RunnerID),
 	}
 	hostConfig := &container.HostConfig{
 		SecurityOpt: []string{"seccomp=unconfined", "apparmor=unconfined"},
 		NetworkMode: container.NetworkMode(i.config.Daemon.Builder.Docker.Network),
 		ExtraHosts:  builderConfig.ExtraHosts,
 	}
+	name, err := runtime.GenContainerName(containerConfig)
+	if err != nil {
+		return fmt.Errorf("generate container name failed: %v", err)
+	}
 	_, err = i.client.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Config:     containerConfig,
 		HostConfig: hostConfig,
-		Name:       runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID),
+		Name:       name,
 	})
 
 	if err != nil {
@@ -131,23 +131,41 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 	// leave a successful run without started_at.
 	err = i.coordinator.MarkBuilding(ctx, builderConfig.BuilderID, builderConfig.RunnerID)
 	if err != nil {
-		if _, removeErr := i.client.ContainerRemove(ctx, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID), client.ContainerRemoveOptions{}); removeErr != nil {
-			slog.Error("remove container failed", "err", removeErr, "id", runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID))
+		if _, removeErr := i.client.ContainerRemove(ctx, name, client.ContainerRemoveOptions{}); removeErr != nil {
+			slog.Error("remove container failed", "err", removeErr, "name", name)
 		}
 		return fmt.Errorf("update runner status failed: %v", err)
 	}
 	_, err = i.client.ContainerStart(
 		ctx,
-		runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID),
+		name,
 		client.ContainerStartOptions{},
 	)
 	if err != nil {
-		if _, removeErr := i.client.ContainerRemove(ctx, runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID), client.ContainerRemoveOptions{}); removeErr != nil {
-			slog.Error("remove container failed", "err", removeErr, "id", runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID))
+		if _, removeErr := i.client.ContainerRemove(ctx, name, client.ContainerRemoveOptions{}); removeErr != nil {
+			slog.Error("remove container failed", "err", removeErr, "name", name)
 		}
 		return fmt.Errorf("start container failed: %v", err)
 	}
 	return nil
+}
+
+func (i *instance) findContainer(ctx context.Context, builderID, runnerID string) (string, error) {
+	filters := make(client.Filters).
+		Add("label", fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)).
+		Add("label", fmt.Sprintf("%s=%s", runtime.LabelBuilderID, builderID)).
+		Add("label", fmt.Sprintf("%s=%s", runtime.LabelRunnerID, runnerID))
+	listResult, err := i.client.ContainerList(ctx, client.ContainerListOptions{
+		All:     true,
+		Filters: filters,
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(listResult.Items) == 0 {
+		return "", fmt.Errorf("no such container for builder %s runner %s", builderID, runnerID)
+	}
+	return listResult.Items[0].ID, nil
 }
 
 const (
@@ -164,40 +182,49 @@ func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		}
 	}()
 
+	containerID, err := i.findContainer(ctx, builderID, runnerID)
+	if err != nil {
+		if isExpectedStopError(err) {
+			slog.Info("container is not running or container does not exist", "builder", builderID, "runner", runnerID)
+			return nil
+		}
+		return fmt.Errorf("find container failed: %v", err)
+	}
+
 	_, err = i.client.ContainerKill(
 		ctx,
-		runtime.GenContainerID(builderID, runnerID),
+		containerID,
 		client.ContainerKillOptions{Signal: "SIGKILL"},
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "No such container") || strings.Contains(err.Error(), "is not running") {
-			slog.Info("container is not running or container is not exist", "id", runtime.GenContainerID(builderID, runnerID))
+		if isExpectedStopError(err) {
+			slog.Info("container is not running or container is not exist", "id", containerID)
 			return nil
 		}
 
-		slog.Error("kill container failed", "err", err, "id", runtime.GenContainerID(builderID, runnerID))
+		slog.Error("kill container failed", "err", err, "id", containerID)
 
 		return fmt.Errorf("kill container failed: %v", err)
 	}
 
 	_, err = i.client.ContainerRemove(
 		ctx,
-		runtime.GenContainerID(builderID, runnerID),
+		containerID,
 		client.ContainerRemoveOptions{},
 	)
 	if err != nil {
-		slog.Error("remove container failed", "err", err, "id", runtime.GenContainerID(builderID, runnerID))
+		slog.Error("remove container failed", "err", err, "id", containerID)
 		return fmt.Errorf("remove container failed: %v", err)
 	}
 
 	for range retryMax {
 		_, err = i.client.ContainerInspect(
 			ctx,
-			runtime.GenContainerID(builderID, runnerID),
+			containerID,
 			client.ContainerInspectOptions{},
 		)
 		if err != nil {
-			if strings.Contains(err.Error(), fmt.Sprintf("No such container: %s", runtime.GenContainerID(builderID, runnerID))) {
+			if strings.Contains(err.Error(), fmt.Sprintf("No such container: %s", containerID)) {
 				return nil
 			}
 			return fmt.Errorf("inspect container with error: %v", err)
@@ -206,14 +233,15 @@ func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		<-time.After(retryDuration)
 	}
 
-	return fmt.Errorf("container %s still exists after %d retries", runtime.GenContainerID(builderID, runnerID), retryMax)
+	return fmt.Errorf("container %s still exists after %d retries", containerID, retryMax)
 }
 
 func isExpectedStopError(err error) bool {
 	if err == nil {
 		return false
 	}
-	return strings.Contains(err.Error(), "No such container") || strings.Contains(err.Error(), "is not running")
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "no such container") || strings.Contains(msg, "is not running")
 }
 
 // Restart wrap stop and start
@@ -227,7 +255,11 @@ func (i *instance) Restart(ctx context.Context, builderConfig runtime.Config) er
 
 // LogStream get the real time log stream
 func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
-	reader, err := i.client.ContainerLogs(ctx, runtime.GenContainerID(builderID, runnerID),
+	containerID, err := i.findContainer(ctx, builderID, runnerID)
+	if err != nil {
+		return fmt.Errorf("find container failed: %v", err)
+	}
+	reader, err := i.client.ContainerLogs(ctx, containerID,
 		client.ContainerLogsOptions{
 			ShowStdout: true,
 			ShowStderr: true,

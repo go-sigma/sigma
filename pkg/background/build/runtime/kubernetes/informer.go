@@ -27,6 +27,7 @@ import (
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/tools/cache"
 
+	"github.com/go-sigma/sigma/pkg/background/build/runtime"
 	"github.com/go-sigma/sigma/pkg/consts"
 )
 
@@ -34,7 +35,7 @@ func (i *instance) informer(ctx context.Context) {
 	informerFactory := informers.NewSharedInformerFactoryWithOptions(i.client, time.Second*30,
 		informers.WithNamespace(i.config.Daemon.Builder.Kubernetes.Namespace),
 		informers.WithTweakListOptions(func(opts *metav1.ListOptions) {
-			opts.LabelSelector = fmt.Sprintf("oci-image-builder=%s", consts.AppName)
+			opts.LabelSelector = fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)
 		}))
 	podInformer := informerFactory.Core().V1().Pods().Informer()
 	podEventHandler := cache.ResourceEventHandlerFuncs{
@@ -70,12 +71,11 @@ func (i *instance) informer(ctx context.Context) {
 }
 
 func (i *instance) handlePod(ctx context.Context, pod *corev1.Pod) {
-	if pod.Labels["oci-image-builder"] != consts.AppName || pod.DeletionTimestamp != nil {
+	if pod.DeletionTimestamp != nil {
 		return
 	}
-	builderID := pod.Labels["builder-id"]
-	runnerID := pod.Labels["runner-id"]
-	if builderID == "" || runnerID == "" {
+	builderID, runnerID, ok := runtime.BuilderLabelsFrom(pod.Labels)
+	if !ok {
 		return
 	}
 	switch pod.Status.Phase {
