@@ -38,6 +38,7 @@ type RepositoryTabsProps = {
 // run list are one page: it shows the setup form until a builder exists and the runs afterwards.
 export default function RepositoryTabs({ namespace, namespaceId, repository, repositoryId, active, showBuilder = true }: RepositoryTabsProps) {
   const { t } = useTranslation();
+  const isAnonymous = localStorage.getItem("username") === "sigma-anonymous";
 
   const base = `/namespaces/${namespace}/repository`;
   const query = `repository_name=${repository}&repository_id=${repositoryId}&namespace_id=${namespaceId}`;
@@ -45,7 +46,7 @@ export default function RepositoryTabs({ namespace, namespaceId, repository, rep
   const tabs: { key: RepositoryTab; label: string; to: string }[] = [
     { key: "summary", label: t("common.summary"), to: `${base}/summary?${query}` },
     { key: "tags", label: t("common.tagList"), to: `${base}/tags?${query}` },
-    ...(showBuilder ? [{
+    ...(showBuilder && !isAnonymous ? [{
       key: "builder" as RepositoryTab,
       label: t("common.builder"),
       to: `${base}/builder?namespace=${namespace}&namespace_id=${namespaceId}&repository_name=${repository}&repository_id=${repositoryId}&namespace_stick=true&repository_stick=true`,
