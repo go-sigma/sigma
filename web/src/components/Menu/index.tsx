@@ -175,7 +175,8 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const homeActive = item === "home";
   const navigate = useNavigate();
 
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isAnonymous, setIsAnonymous] = useState(() => localStorage.getItem("username") === "sigma-anonymous");
+  const [userResolved, setUserResolved] = useState(false);
   const [loggedIn, setLoggedIn] = useState(() => !!localStorage.getItem("username"));
   const [, setUserID] = useState(0);
   const [username, setUsername] = useState(() => localStorage.getItem("username") || "");
@@ -216,6 +217,8 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
     }).catch(error => {
       const errorcode = error.response?.data as IHTTPError;
       Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+    }).finally(() => {
+      setUserResolved(true);
     });
     setupAutoRefreshToken(localServer, logout);
     const visibilitychangeHandler = () => {
@@ -252,20 +255,21 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [hotNamespaceList, setHotNamespaceList] = useState<INamespaceItem[]>([]);
 
   useEffect(() => {
-    if (!isAnonymous) {
-      axios.get(localServer + "/api/v1/namespaces/hot").then(response => {
-        if (response.status === 200) {
-          setHotNamespaceList((response.data as INamespaceList).items);
-        } else {
-          const errorcode = response.data as IHTTPError;
-          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-        }
-      }).catch(error => {
-        const errorcode = error.response?.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-      });
+    if (!userResolved || isAnonymous) {
+      return;
     }
-  }, [isAnonymous, localServer]);
+    axios.get(localServer + "/api/v1/namespaces/hot").then(response => {
+      if (response.status === 200) {
+        setHotNamespaceList((response.data as INamespaceList).items);
+      } else {
+        const errorcode = response.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+      }
+    }).catch(error => {
+      const errorcode = error.response?.data as IHTTPError;
+      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+    });
+  }, [isAnonymous, userResolved, localServer]);
 
   const [endpoint, setEndpoint] = useState("");
 
@@ -300,6 +304,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       }
     }).catch(() => {});
   }, [localServer]);
+
+  if (isAnonymous) {
+    return null;
+  }
 
   return (
     <>
