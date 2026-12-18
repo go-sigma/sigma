@@ -138,7 +138,7 @@ LABEL org.opencontainers.image.title="sigma" \
   org.opencontainers.image.url="https://hub.docker.com/r/sigmago/sigma" \
   org.opencontainers.image.source="https://github.com/go-sigma/sigma" \
   org.opencontainers.image.licenses="Apache-2.0" \
-  org.opencontainers.image.version="v1.0.0"
+  org.opencontainers.image.version="v1.4.0"
 
 ARG USE_MIRROR=false
 
@@ -177,7 +177,7 @@ LABEL org.opencontainers.image.title="sigma" \
   org.opencontainers.image.url="https://hub.docker.com/r/sigmago/sigma" \
   org.opencontainers.image.source="https://github.com/go-sigma/sigma" \
   org.opencontainers.image.licenses="Apache-2.0" \
-  org.opencontainers.image.version="v1.0.0"
+  org.opencontainers.image.version="v1.4.0"
 
 ARG USE_MIRROR=false
 
