@@ -114,8 +114,7 @@ func (s GitSource) Prepare() error {
 }
 
 const (
-	redactedSecret  = "***"
-	redactedURLUser = "redacted"
+	redactedSecret = "***"
 )
 
 // redactRepositoryURL hides credentials embedded in a repository URL before logging.
@@ -124,12 +123,16 @@ func redactRepositoryURL(repository string) string {
 	if err != nil || u.User == nil {
 		return repository
 	}
+	userinfo := redactedSecret
 	if _, ok := u.User.Password(); ok {
-		u.User = url.UserPassword(redactedURLUser, redactedURLUser)
-	} else {
-		u.User = url.User(redactedURLUser)
+		userinfo = redactedSecret + ":" + redactedSecret
 	}
-	return u.String()
+	u.User = nil
+	base := u.String()
+	if idx := strings.Index(base, "://"); idx >= 0 {
+		return base[:idx+3] + userinfo + "@" + base[idx+3:]
+	}
+	return base
 }
 
 // redactedCommand formats cmd with the repository credentials replaced so secrets never reach logs.
