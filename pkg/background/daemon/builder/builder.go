@@ -141,6 +141,12 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 	for p := range strings.SplitSeq(builderObj.BuildkitPlatforms, ",") {
 		platforms = append(platforms, enums.OciPlatform(p))
 	}
+	buildArgs := []string{}
+	for arg := range strings.SplitSeq(ptr.To(builderObj.BuildkitBuildArgs), ",") {
+		if arg != "" {
+			buildArgs = append(buildArgs, arg)
+		}
+	}
 
 	tag := ptr.To(runnerObj.Tag)
 	if tag == "" {
@@ -178,6 +184,7 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 			// OciName: "192.168.31.198:3000/library/test:dev",
 
 			BuildkitPlatforms:          platforms,
+			BuildkitBuildArgs:          buildArgs,
 			BuildkitCacheEnabled:       builderObj.BuildkitCacheEnabled,
 			BuildkitInsecureRegistries: strings.Split(builderObj.BuildkitInsecureRegistries, ","), //  []string{"192.168.31.198:3000@http"},
 		},

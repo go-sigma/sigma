@@ -45,3 +45,12 @@ func TestCacheRefInvalidRepository(t *testing.T) {
 	_, err := flow.cacheRef()
 	require.Error(t, err)
 }
+
+func TestBuildArgOptions(t *testing.T) {
+	require.Equal(t, []string{
+		"--opt", "build-arg:a=b",
+		"--opt", "build-arg:empty=",
+		"--opt", "build-arg:url=https://example.com/?a=1",
+	}, buildArgOptions([]string{"a=b", "", "empty=", "url=https://example.com/?a=1"}))
+	require.Empty(t, buildArgOptions(nil))
+}

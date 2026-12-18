@@ -243,6 +243,7 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 		BuildkitContext:            req.BuildkitContext,
 		BuildkitDockerfile:         req.BuildkitDockerfile,
 		BuildkitPlatforms:          utils.StringsJoin(req.BuildkitPlatforms, ","),
+		BuildkitBuildArgs:          req.BuildkitBuildArgs,
 		BuildkitCacheEnabled:       req.BuildkitCacheEnabled,
 	}
 	if builderObj.Source == enums.BuilderSourceCodeRepository && req.ScmCredentialType == nil {
@@ -314,6 +315,7 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		query.Builder.BuildkitContext.ColumnName().String():            req.BuildkitContext,
 		query.Builder.BuildkitDockerfile.ColumnName().String():         req.BuildkitDockerfile,
 		query.Builder.BuildkitPlatforms.ColumnName().String():          utils.StringsJoin(req.BuildkitPlatforms, ","),
+		query.Builder.BuildkitBuildArgs.ColumnName().String():          req.BuildkitBuildArgs,
 		query.Builder.BuildkitCacheEnabled.ColumnName().String():       req.BuildkitCacheEnabled,
 	}
 	if req.Source == enums.BuilderSourceCodeRepository && req.ScmCredentialType == nil {

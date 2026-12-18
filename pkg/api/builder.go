@@ -92,11 +92,11 @@ type BuilderItem struct {
 
 	CronRule        *string `json:"cron_rule" example:"* * * * *"`
 	CronBranch      *string `json:"cron_branch" example:"main"`
-	CronTagTemplate *string `json:"cron_tag_template" example:"{.Ref}"`
+	CronTagTemplate *string `json:"cron_tag_template" example:"nightly-{{ .ScmBranch }}"`
 
 	WebhookBranchName        *string `json:"webhook_branch_name" example:"main"`
-	WebhookBranchTagTemplate *string `json:"webhook_branch_tag_template" example:"{.Ref}"`
-	WebhookTagTagTemplate    *string `json:"webhook_tag_tag_template" example:"{.Ref}"`
+	WebhookBranchTagTemplate *string `json:"webhook_branch_tag_template" example:"{{ .ScmBranch }}"`
+	WebhookTagTagTemplate    *string `json:"webhook_tag_tag_template" example:"{{ .ScmTag }}"`
 
 	BuildkitInsecureRegistries []string            `json:"buildkit_insecure_registries,omitempty" example:"test.com,xxx.com@http"`
 	BuildkitContext            *string             `json:"buildkit_context"`
@@ -128,19 +128,19 @@ type PostOrPutBuilderRequest struct {
 	ScmDepth     *int  `json:"scm_depth,omitempty" validate:"omitempty,min=0" example:"0"`
 	ScmSubmodule *bool `json:"scm_submodule,omitempty" example:"false"`
 
-	CronRule        *string `json:"cron_rule" example:"* * * * *"` // TODO: validate
+	CronRule        *string `json:"cron_rule" validate:"omitempty,is_valid_cron_rule" example:"* * * * *"`
 	CronBranch      *string `json:"cron_branch" example:"main"`
-	CronTagTemplate *string `json:"cron_tag_template" example:"{.Ref}"`
+	CronTagTemplate *string `json:"cron_tag_template" validate:"omitempty,is_valid_tag_template" example:"nightly-{{ .ScmBranch }}"`
 
 	WebhookBranchName        *string `json:"webhook_branch_name" example:"main"`
-	WebhookBranchTagTemplate *string `json:"webhook_branch_tag_template" example:"{.Ref}"`
-	WebhookTagTagTemplate    *string `json:"webhook_tag_tag_template" example:"{.Ref}"` // TODO: validate
+	WebhookBranchTagTemplate *string `json:"webhook_branch_tag_template" validate:"omitempty,is_valid_tag_template" example:"{{ .ScmBranch }}"`
+	WebhookTagTagTemplate    *string `json:"webhook_tag_tag_template" validate:"omitempty,is_valid_tag_template" example:"{{ .ScmTag }}"`
 
 	BuildkitInsecureRegistries []string            `json:"buildkit_insecure_registries,omitempty" example:"test.com,xxx.com@http" validate:"omitempty,max=3"`
 	BuildkitContext            *string             `json:"buildkit_context,omitempty" validate:"omitempty,min=1,max=255"`
 	BuildkitDockerfile         *string             `json:"buildkit_dockerfile,omitempty" validate:"omitempty,min=1,max=255"`
 	BuildkitPlatforms          []enums.OciPlatform `json:"buildkit_platforms" validate:"required,min=1,is_valid_oci_platforms" example:"linux/amd64"`
-	BuildkitBuildArgs          *string             `json:"buildkit_build_args" example:"a=b,c=d"` // TODO: validate
+	BuildkitBuildArgs          *string             `json:"buildkit_build_args" validate:"omitempty,max=256,is_valid_buildkit_build_args" example:"a=b,c=d"`
 	BuildkitCacheEnabled       bool                `json:"buildkit_cache_enabled" example:"false"`
 }
 
@@ -198,7 +198,7 @@ type PostRunnerRun struct {
 	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
 	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
 
-	RawTag      string  `json:"raw_tag" example:"test"` // TODO: validate
+	RawTag      string  `json:"raw_tag" validate:"required,is_valid_tag_template" example:"nightly-{{ .ScmBranch }}"`
 	Description *string `json:"description,omitempty" validate:"omitempty,max=50"`
 	ScmBranch   *string `json:"scm_branch,omitempty" validate:"omitempty,min=1,max=64" example:"main"`
 }

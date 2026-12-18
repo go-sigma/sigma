@@ -25,8 +25,10 @@ import (
 	"github.com/robfig/cron/v3"
 	pwdvalidate "github.com/wagslane/go-password-validator"
 
+	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 const (
@@ -34,7 +36,13 @@ const (
 )
 
 var (
-	namespaceRegex = regexp.MustCompile(`^[a-z][0-9a-z-]{0,20}$`)
+	namespaceRegex              = regexp.MustCompile(`^[a-z][0-9a-z-]{0,20}$`)
+	buildkitBuildArgKeyRegex    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
+	tagTemplateValidationSample = api.BuildTagOption{
+		ScmBranch: "main",
+		ScmTag:    "v0.1",
+		ScmRef:    "581758eb7d96ae4d113649668fa96acc74d46e7f",
+	}
 )
 
 // CustomValidator implements gin's binding.StructValidator interface.
@@ -82,6 +90,8 @@ func newValidator() (*validator.Validate, error) {
 		{"is_valid_repository", ValidateRepository},
 		{"is_valid_digest", ValidateDigest},
 		{"is_valid_tag", ValidateTag},
+		{"is_valid_tag_template", ValidateTagTemplate},
+		{"is_valid_buildkit_build_args", ValidateBuildkitBuildArgs},
 		{"is_valid_visibility", ValidateVisibility},
 		{"is_valid_provider", ValidateProvider},
 		{"is_valid_scm_credential_type", ValidateScmCredentialType},
@@ -202,6 +212,30 @@ func ValidateNamespaceRaw(namespace string) bool {
 // ValidateTag validates the tag
 func ValidateTag(field validator.FieldLevel) bool {
 	return consts.TagRegexp.MatchString(field.Field().String())
+}
+
+// ValidateTagTemplate validates that a tag template renders to a valid OCI tag.
+func ValidateTagTemplate(field validator.FieldLevel) bool {
+	tag, err := utils.RenderTagTemplate(field.Field().String(), tagTemplateValidationSample)
+	if err != nil {
+		return false
+	}
+	return consts.TagRegexp.MatchString(tag)
+}
+
+// ValidateBuildkitBuildArgs validates comma-separated KEY=VALUE build arguments.
+func ValidateBuildkitBuildArgs(field validator.FieldLevel) bool {
+	v := field.Field().String()
+	if v == "" {
+		return true
+	}
+	for arg := range strings.SplitSeq(v, ",") {
+		key, _, ok := strings.Cut(arg, "=")
+		if !ok || !buildkitBuildArgKeyRegex.MatchString(key) {
+			return false
+		}
+	}
+	return true
 }
 
 // ValidateVisibility validates the visibility

@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 )
 
@@ -244,6 +245,18 @@ func TestValidateFunctions(t *testing.T) {
 		{"tag ok", "is_valid_tag", "v1.0.0", true},
 		{"tag bad", "is_valid_tag", "bad/tag", false},
 
+		{"tag template ok", "is_valid_tag_template", "nightly-{{ .ScmBranch }}-{{ now | unixEpoch }}", true},
+		{"tag template bad syntax", "is_valid_tag_template", "{{", false},
+		{"tag template invalid rendered tag", "is_valid_tag_template", "bad/tag", false},
+
+		{"build args ok", "is_valid_buildkit_build_args", "a=b,c=d", true},
+		{"build args empty value", "is_valid_buildkit_build_args", "a=", true},
+		{"build args empty string", "is_valid_buildkit_build_args", "", true},
+		{"build args missing equals", "is_valid_buildkit_build_args", "a", false},
+		{"build args empty key", "is_valid_buildkit_build_args", "=b", false},
+		{"build args empty segment", "is_valid_buildkit_build_args", "a=b,,c=d", false},
+		{"build args invalid key", "is_valid_buildkit_build_args", "1a=b", false},
+
 		{"visibility ok", "is_valid_visibility", string(enums.VisibilityPublic), true},
 		{"visibility bad", "is_valid_visibility", "bad", false},
 
@@ -265,4 +278,57 @@ func TestValidateFunctions(t *testing.T) {
 			require.Equal(t, tt.want, v.Var(tt.value, tt.tag) == nil)
 		})
 	}
+}
+
+func TestBuilderRequestValidation(t *testing.T) {
+	require.NoError(t, Initialize())
+
+	cronRule := "0 2 * * 6"
+	template := "nightly-{{ .ScmBranch }}"
+	buildArgs := "a=b,c=d"
+	valid := &api.PostOrPutBuilderRequest{
+		Source:                   enums.BuilderSourceDockerfile,
+		CronRule:                 &cronRule,
+		CronTagTemplate:          &template,
+		WebhookBranchTagTemplate: &template,
+		WebhookTagTagTemplate:    &template,
+		BuildkitPlatforms:        []enums.OciPlatform{enums.OciPlatformLinuxAmd64},
+		BuildkitBuildArgs:        &buildArgs,
+	}
+	require.NoError(t, binding.Validator.ValidateStruct(valid))
+
+	invalidCron := "bad"
+	valid.CronRule = &invalidCron
+	require.Error(t, binding.Validator.ValidateStruct(valid))
+	valid.CronRule = &cronRule
+
+	invalidTemplate := "{{"
+	valid.CronTagTemplate = &invalidTemplate
+	require.Error(t, binding.Validator.ValidateStruct(valid))
+	valid.CronTagTemplate = &template
+
+	valid.WebhookBranchTagTemplate = &invalidTemplate
+	require.Error(t, binding.Validator.ValidateStruct(valid))
+	valid.WebhookBranchTagTemplate = &template
+
+	valid.WebhookTagTagTemplate = &invalidTemplate
+	require.Error(t, binding.Validator.ValidateStruct(valid))
+	valid.WebhookTagTagTemplate = &template
+
+	invalidBuildArgs := "a=b,,c=d"
+	valid.BuildkitBuildArgs = &invalidBuildArgs
+	require.Error(t, binding.Validator.ValidateStruct(valid))
+	valid.BuildkitBuildArgs = &buildArgs
+
+	rawRun := &api.PostRunnerRun{
+		NamespaceID:  "namespace-1",
+		RepositoryID: "repository-1",
+		BuilderID:    "builder-1",
+		RawTag:       template,
+	}
+	require.NoError(t, binding.Validator.ValidateStruct(rawRun))
+	rawRun.RawTag = "bad/tag"
+	require.Error(t, binding.Validator.ValidateStruct(rawRun))
+	rawRun.RawTag = ""
+	require.Error(t, binding.Validator.ValidateStruct(rawRun))
 }
