@@ -52,6 +52,9 @@ func TestGenContainerName(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NotEqual(t, name1[:len(name1)-ContainerNameSuffixLength], other[:len(other)-ContainerNameSuffixLength])
+
+	_, err = GenContainerName(make(chan int))
+	require.ErrorContains(t, err, "marshal container create config failed")
 }
 
 func TestBuilderLabels(t *testing.T) {
@@ -66,11 +69,31 @@ func TestBuilderLabels(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "builder-1", builderID)
 	require.Equal(t, "runner-1", runnerID)
+}
 
-	_, _, ok = BuilderLabelsFrom(map[string]string{LabelManagedBy: "sigma"})
-	require.False(t, ok)
-	_, _, ok = BuilderLabelsFrom(map[string]string{LabelManagedBy: "other", LabelBuilderID: "b", LabelRunnerID: "r"})
-	require.False(t, ok)
+func TestBuilderLabelsFromInvalid(t *testing.T) {
+	tests := []struct {
+		name   string
+		labels map[string]string
+	}{
+		{name: "nil labels", labels: nil},
+		{name: "missing managed-by", labels: map[string]string{LabelBuilderID: "b", LabelRunnerID: "r"}},
+		{name: "wrong managed-by", labels: map[string]string{LabelManagedBy: "other", LabelBuilderID: "b", LabelRunnerID: "r"}},
+		{name: "missing builder id", labels: map[string]string{LabelManagedBy: "sigma", LabelRunnerID: "r"}},
+		{name: "missing runner id", labels: map[string]string{LabelManagedBy: "sigma", LabelBuilderID: "b"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			builderID, runnerID, ok := BuilderLabelsFrom(tt.labels)
+			require.False(t, ok)
+			require.Empty(t, builderID)
+			require.Empty(t, runnerID)
+		})
+	}
+}
+
+func TestBuilderCommand(t *testing.T) {
+	require.Equal(t, []string{"sigma", "builder"}, BuilderCommand())
 }
 
 func TestInitializeLogStoreDisabled(t *testing.T) {
@@ -80,4 +103,26 @@ func TestInitializeLogStoreDisabled(t *testing.T) {
 
 	require.NoError(t, InitializeLogStore(&config.Configuration{}))
 	require.Nil(t, buildlogger.LogStoreDriver)
+}
+
+func TestInitializeDisabled(t *testing.T) {
+	previous := Driver
+	Driver = nil
+	t.Cleanup(func() { Driver = previous })
+
+	require.NoError(t, Initialize(&config.Configuration{}))
+	require.Nil(t, Driver)
+}
+
+func TestInitializeUnknownDriver(t *testing.T) {
+	previous := Driver
+	Driver = nil
+	t.Cleanup(func() { Driver = previous })
+
+	cfg := &config.Configuration{}
+	cfg.Daemon.Builder.Enabled = true
+	cfg.Daemon.Builder.Type = "unknown"
+	err := Initialize(cfg)
+	require.ErrorContains(t, err, "builder driver unknown not registered")
+	require.Nil(t, Driver)
 }
