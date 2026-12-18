@@ -72,7 +72,9 @@ func registryPagination() api.Pagination {
 	return api.Pagination{Page: &page, Limit: &limit}
 }
 
-func registrySort(column string, method enums.SortMethod) api.Sortable {
+func registrySort() api.Sortable {
+	column := "name"
+	method := enums.SortMethodAsc
 	return api.Sortable{Sort: &column, Method: &method}
 }
 

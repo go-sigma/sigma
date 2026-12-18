@@ -103,7 +103,7 @@ func TestRepositoryRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 
-	repositories, total, err := repoRepository.ListRepository(ctx, fixture.Namespace.ID, &nameFilter, registryPagination(), registrySort("name", enums.SortMethodAsc))
+	repositories, total, err := repoRepository.ListRepository(ctx, fixture.Namespace.ID, &nameFilter, registryPagination(), registrySort())
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, repositories, 1)
@@ -177,7 +177,7 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(publicRepository))
 
 	repositories, total, err := repoRepository.ListRepositoryWithAuth(
-		ctx, publicNamespace.ID, anonymous.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+		ctx, publicNamespace.ID, anonymous.ID, nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
@@ -185,14 +185,14 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.Equal(t, publicRepository.ID, repositories[0].ID)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, anonymous.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+		ctx, fixture.Namespace.ID, anonymous.ID, nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Zero(t, total)
 	require.Empty(t, repositories)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, normalUser.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+		ctx, fixture.Namespace.ID, normalUser.ID, nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
@@ -200,7 +200,7 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.Equal(t, fixture.Repository.ID, repositories[0].ID)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, adminUser.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+		ctx, fixture.Namespace.ID, adminUser.ID, nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
