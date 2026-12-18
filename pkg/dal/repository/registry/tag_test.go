@@ -99,7 +99,7 @@ func TestTagRepository(t *testing.T) {
 	require.Equal(t, int64(1), got.PullTimes)
 
 	nameFilter := "late"
-	tags, total, err := repoTag.ListTag(ctx, fixture.Repository.ID, &nameFilter, []enums.ArtifactType{enums.ArtifactTypeImage}, registryPagination(), registrySort("name", enums.SortMethodAsc))
+	tags, total, err := repoTag.ListTag(ctx, fixture.Repository.ID, &nameFilter, []enums.ArtifactType{enums.ArtifactTypeImage}, registryPagination(), registrySort())
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, tags, 1)
