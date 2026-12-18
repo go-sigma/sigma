@@ -126,6 +126,7 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 				BuildkitContext:            builderObj.BuildkitContext,
 				BuildkitDockerfile:         builderObj.BuildkitDockerfile,
 				BuildkitPlatforms:          platforms,
+				BuildkitBuildArgs:          builderObj.BuildkitBuildArgs,
 			}
 		}
 		resp = append(resp, repositoryObj)

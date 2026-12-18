@@ -117,6 +117,7 @@ func (f *BuildFlow) build(imageName string) error {
 		cmd.Args = append(cmd.Args, "--opt", fmt.Sprintf("platform=%s", strings.Join(platforms, ",")))
 	}
 	cmd.Args = append(cmd.Args, "--frontend", "gateway.v0", "--opt", "source=docker/dockerfile")
+	cmd.Args = append(cmd.Args, buildArgOptions(f.BuildkitBuildArgs)...)
 	if f.BuildkitCacheEnabled {
 		cacheRef, err := f.cacheRef()
 		if err != nil {
@@ -151,6 +152,18 @@ func (f *BuildFlow) build(imageName string) error {
 	}
 	slog.Info("finished build image")
 	return nil
+}
+
+// buildArgOptions converts KEY=VALUE build args into buildctl frontend options.
+func buildArgOptions(buildArgs []string) []string {
+	options := make([]string, 0, len(buildArgs)*2)
+	for _, buildArg := range buildArgs {
+		if buildArg == "" {
+			continue
+		}
+		options = append(options, "--opt", fmt.Sprintf("build-arg:%s", buildArg))
+	}
+	return options
 }
 
 // sign 使用 cosign 对构建产物签名
