@@ -27,7 +27,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n/useTranslation";
-import { IEndpoint, IHTTPError, IOauth2ClientID, ISystemConfig, IUserLoginResponse } from "@/interfaces";
+import { IEndpoint, IHTTPError, IOauth2ClientID, ISystemConfig, IUserLoginResponse, IUserSelf } from "@/interfaces";
+import { UserRole } from "@/interfaces/enums";
 import { cn } from "@/lib/utils";
 import { resetSessionExpired } from "@/utils/session";
 
@@ -55,14 +56,14 @@ export default function Login({ localServer }: { localServer: string }) {
           const resp = response.data as IUserLoginResponse;
           localStorage.setItem("token", resp.token);
           localStorage.setItem("refresh_token", resp.refresh_token);
-          localStorage.setItem("user", resp.username);
+          localStorage.setItem("username", resp.username);
           localStorage.setItem("email", resp.email);
           resetSessionExpired();
           if (resp.password_change_required) {
             setMustChangePassword(true);
             return;
           }
-          navigate("/home");
+          navigate(resp.username === "sigma-anonymous" ? "/namespaces" : "/home");
         } else {
           if (response?.status === 401) {
             setLoginError(t("login.invalidCredentials"));
@@ -125,7 +126,10 @@ export default function Login({ localServer }: { localServer: string }) {
   useEffect(() => {
     axios.get(localServer + "/api/v1/users/self").then(response => {
       if (response !== undefined && response.status === 200) {
-        navigate("/home");
+        const user = response.data as IUserSelf;
+        if (user.role !== UserRole.Anonymous) {
+          navigate("/home");
+        }
       }
     }).catch(() => {});
   }, [localServer, navigate]);
