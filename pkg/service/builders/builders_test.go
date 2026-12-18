@@ -25,6 +25,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/background/build/runtime"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
@@ -106,6 +107,21 @@ func TestRunnerLogReaderForInactiveRunner(t *testing.T) {
 	data, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	require.Empty(t, data)
+}
+
+func TestRunnerLogReaderForActiveRunnerWithoutRuntime(t *testing.T) {
+	previous := runtime.Driver
+	runtime.Driver = nil
+	t.Cleanup(func() { runtime.Driver = previous })
+
+	reader, compressed, err := (&service{}).RunnerLogReader(
+		t.Context(), "builder-1", "runner-1", enums.BuildStatusBuilding,
+	)
+	require.NoError(t, err)
+	require.False(t, compressed)
+	data, err := io.ReadAll(reader)
+	require.NoError(t, err)
+	require.Contains(t, string(data), "live build log is unavailable")
 }
 
 // visibleRunnerProducer asserts that the runner row is committed before its build is enqueued: the
