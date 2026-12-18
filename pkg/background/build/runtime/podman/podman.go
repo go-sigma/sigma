@@ -52,6 +52,7 @@ type instance struct {
 	logMu     sync.Mutex
 	logTasks  map[string]chan struct{} // done channel of the log store task per container
 	completed map[string]struct{}      // containers whose completion has been recorded
+	stopping  map[string]struct{}      // containers stopped by the user
 }
 
 var _ runtime.Builder = &instance{}
@@ -70,11 +71,13 @@ func (f factory) New(config *config.Configuration, coordinator build.Coordinator
 		coordinator: coordinator,
 		logTasks:    make(map[string]chan struct{}),
 		completed:   make(map[string]struct{}),
+		stopping:    make(map[string]struct{}),
 	}
 	err = i.cacheList(ctx)
 	if err != nil {
 		return nil, err
 	}
+	go i.informer(ctx)
 	return i, nil
 }
 
@@ -137,7 +140,6 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 		}
 		return fmt.Errorf("start container failed: %v", err)
 	}
-	go i.monitor(i.conn, s.Name, builderConfig.BuilderID, builderConfig.RunnerID)
 	return nil
 }
 
@@ -151,11 +153,12 @@ func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		}
 	}()
 
-	// Suppress the completion monitor so a user stop is reported as stopped instead of failed.
-	i.markCompleted(name)
-
 	reqCtx, cancel := i.withContext(ctx)
 	defer cancel()
+	// Suppress the completion monitor so a user stop is reported as stopped instead of failed.
+	if inspect, inspectErr := containers.Inspect(reqCtx, name, nil); inspectErr == nil && inspect != nil {
+		i.markStopping(inspect.ID)
+	}
 	signal := "SIGKILL"
 	err = containers.Kill(reqCtx, name, &containers.KillOptions{Signal: &signal})
 	if err != nil {
@@ -204,4 +207,32 @@ func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, wr
 	reqCtx, cancel := i.withContext(ctx)
 	defer cancel()
 	return i.streamLogs(reqCtx, name, writer)
+}
+
+// streamLogs merges stdout and stderr from the container into writer.
+func (i *instance) streamLogs(ctx context.Context, nameOrID string, writer io.Writer) error {
+	ch := make(chan string, 64)
+	var err error
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		defer close(ch)
+		follow := true
+		stderr := true
+		stdout := true
+		err = containers.Logs(ctx, nameOrID, &containers.LogOptions{
+			Follow: &follow,
+			Stderr: &stderr,
+			Stdout: &stdout,
+		}, ch, ch)
+		if err != nil {
+			err = fmt.Errorf("get container(%s) log stream failed: %v", nameOrID, err)
+		}
+	})
+	for s := range ch {
+		if _, writeErr := writer.Write([]byte(s)); writeErr != nil {
+			slog.Error("write container log failed", "err", writeErr, "name", nameOrID)
+		}
+	}
+	wg.Wait()
+	return err
 }
