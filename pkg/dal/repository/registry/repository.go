@@ -204,7 +204,8 @@ func (s *repositoryRepository) ListWithScrollable(ctx context.Context, namespace
 	}
 	if !(userObj.Role == enums.UserRoleAdmin || userObj.Role == enums.UserRoleRoot) { // nolint: staticcheck
 		q = q.LeftJoin(s.tx.NamespaceMember, s.tx.Repository.NamespaceID.EqCol(s.tx.NamespaceMember.NamespaceID), s.tx.NamespaceMember.UserID.Eq(userID)).
-			Where(s.tx.NamespaceMember.ID.IsNotNull())
+			LeftJoin(s.tx.Namespace, s.tx.Repository.NamespaceID.EqCol(s.tx.Namespace.ID), s.tx.Namespace.DeletedAt.Eq(0)).
+			Where(field.Or(s.tx.NamespaceMember.ID.IsNotNull(), s.tx.Namespace.Visibility.Eq(enums.VisibilityPublic)))
 	}
 	if name != nil {
 		q = q.Where(s.tx.Repository.Name.Like(fmt.Sprintf("%s%%", ptr.To(name))))
@@ -231,7 +232,8 @@ func (s *repositoryRepository) ListRepositoryWithAuth(ctx context.Context, names
 	}
 	if !(userObj.Role == enums.UserRoleAdmin || userObj.Role == enums.UserRoleRoot) { // nolint: staticcheck
 		q = q.LeftJoin(s.tx.NamespaceMember, s.tx.Repository.NamespaceID.EqCol(s.tx.NamespaceMember.NamespaceID), s.tx.NamespaceMember.UserID.Eq(userID)).
-			Where(s.tx.NamespaceMember.ID.IsNotNull())
+			LeftJoin(s.tx.Namespace, s.tx.Repository.NamespaceID.EqCol(s.tx.Namespace.ID), s.tx.Namespace.DeletedAt.Eq(0)).
+			Where(field.Or(s.tx.NamespaceMember.ID.IsNotNull(), s.tx.Namespace.Visibility.Eq(enums.VisibilityPublic)))
 	}
 	field, ok := s.tx.Repository.GetFieldByName(ptr.To(sort.Sort))
 	if ok {

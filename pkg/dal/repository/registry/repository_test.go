@@ -145,6 +145,69 @@ func TestRepositoryRepository(t *testing.T) {
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
+func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
+	fixture := newRegistryFixture(t)
+	ctx := t.Context()
+	repoRepository := fixture.RepositoryRepository
+
+	anonymous := &models.User{ID: uuid.NewV7String(), Username: "list-auth-anonymous", Role: enums.UserRoleAnonymous}
+	normalUser := &models.User{ID: uuid.NewV7String(), Username: "list-auth-normal", Role: enums.UserRoleUser}
+	adminUser := &models.User{ID: uuid.NewV7String(), Username: "list-auth-admin", Role: enums.UserRoleAdmin}
+	require.NoError(t, query.Q.User.WithContext(ctx).Create(anonymous))
+	require.NoError(t, query.Q.User.WithContext(ctx).Create(normalUser))
+	require.NoError(t, query.Q.User.WithContext(ctx).Create(adminUser))
+	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
+		ID:          uuid.NewV7String(),
+		UserID:      normalUser.ID,
+		NamespaceID: fixture.Namespace.ID,
+		Role:        enums.NamespaceRoleReader,
+	}))
+
+	publicNamespace := &models.Namespace{
+		ID:         uuid.NewV7String(),
+		Name:       "list-auth-public-" + uuid.NewV7String()[:8],
+		Visibility: enums.VisibilityPublic,
+	}
+	publicRepository := &models.Repository{
+		ID:          uuid.NewV7String(),
+		NamespaceID: publicNamespace.ID,
+		Name:        publicNamespace.Name + "/repo",
+	}
+	require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(publicNamespace))
+	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(publicRepository))
+
+	repositories, total, err := repoRepository.ListRepositoryWithAuth(
+		ctx, publicNamespace.ID, anonymous.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+	)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, repositories, 1)
+	require.Equal(t, publicRepository.ID, repositories[0].ID)
+
+	repositories, total, err = repoRepository.ListRepositoryWithAuth(
+		ctx, fixture.Namespace.ID, anonymous.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+	)
+	require.NoError(t, err)
+	require.Zero(t, total)
+	require.Empty(t, repositories)
+
+	repositories, total, err = repoRepository.ListRepositoryWithAuth(
+		ctx, fixture.Namespace.ID, normalUser.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+	)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, repositories, 1)
+	require.Equal(t, fixture.Repository.ID, repositories[0].ID)
+
+	repositories, total, err = repoRepository.ListRepositoryWithAuth(
+		ctx, fixture.Namespace.ID, adminUser.ID, nil, registryPagination(), registrySort("name", enums.SortMethodAsc),
+	)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, repositories, 1)
+	require.Equal(t, fixture.Repository.ID, repositories[0].ID)
+}
+
 func TestRepositoryDeleteEmptyMaintainsNamespaceCount(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
