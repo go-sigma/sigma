@@ -34,6 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/graceful"
 	"github.com/go-sigma/sigma/pkg/logger"
 	"github.com/go-sigma/sigma/pkg/server/handlers"
+	handlertokens "github.com/go-sigma/sigma/pkg/server/handlers/tokens"
 )
 
 func Serve(digCon *dig.Container) error {
@@ -63,6 +64,11 @@ func Serve(digCon *dig.Container) error {
 	err = handlers.InitializeDistribution(digCon)
 	if err != nil {
 		return fmt.Errorf("failed to initialize distribution handlers: %v", err)
+	}
+	// The builder pushes through this endpoint, so its bearer challenge points back here.
+	// Mount the token endpoint on the distribution process as well so the challenge can be answered.
+	if err = digCon.Invoke(handlertokens.Initialize); err != nil {
+		return fmt.Errorf("failed to initialize token handler: %v", err)
 	}
 
 	httpServer := &http.Server{
