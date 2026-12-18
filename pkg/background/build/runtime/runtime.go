@@ -16,11 +16,14 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	k8srand "k8s.io/apimachinery/pkg/util/rand"
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/background/build"
@@ -281,6 +284,15 @@ func BuildEnvMap(builderConfig Config) (map[string]string, error) {
 const (
 	// ContainerPrefix is the name prefix used for build runner containers.
 	ContainerPrefix = "sigma-builder-"
+	// ContainerNameSuffixLength is the random suffix length appended to builder container names.
+	ContainerNameSuffixLength = 5
+
+	// LabelManagedBy identifies containers and pods managed by sigma.
+	LabelManagedBy = "oci-image-builder"
+	// LabelBuilderID identifies the builder that owns the runtime container.
+	LabelBuilderID = "builder-id"
+	// LabelRunnerID identifies the runner that owns the runtime container.
+	LabelRunnerID = "runner-id"
 )
 
 // BuilderCommand returns the command that starts the one-shot builder inside the builder image.
@@ -290,18 +302,39 @@ func BuilderCommand() []string {
 	return []string{"sigma", "builder"}
 }
 
-// GenContainerID returns the runtime container name for a builder runtime.
-func GenContainerID(builderID, runnerID string) string {
-	return fmt.Sprintf("%s%s_%s", ContainerPrefix, builderID, runnerID)
+// BuilderLabels returns the labels identifying a builder runtime container or pod.
+func BuilderLabels(builderID, runnerID string) map[string]string {
+	return map[string]string{
+		LabelManagedBy: consts.AppName,
+		LabelBuilderID: builderID,
+		LabelRunnerID:  runnerID,
+	}
 }
 
-// ParseContainerID extracts builder and runner IDs from a runtime container name.
-func ParseContainerID(containerName string) (string, string, error) {
-	containerName = strings.TrimPrefix(containerName, "/")
-	ids := strings.TrimPrefix(containerName, ContainerPrefix)
-	builderIDStr, runnerIDStr, ok := strings.Cut(ids, "_")
-	if !ok {
-		return "", "", fmt.Errorf("parse builder task id(%s) failed", containerName)
+// BuilderLabelsFrom extracts the builder and runner IDs from container or pod labels.
+func BuilderLabelsFrom(labels map[string]string) (string, string, bool) {
+	if labels[LabelManagedBy] != consts.AppName {
+		return "", "", false
 	}
-	return builderIDStr, runnerIDStr, nil
+	builderID := labels[LabelBuilderID]
+	runnerID := labels[LabelRunnerID]
+	if builderID == "" || runnerID == "" {
+		return "", "", false
+	}
+	return builderID, runnerID, true
+}
+
+// GenContainerName generates a short name for a runtime container or pod using the hash of the
+// creation config and a random suffix, similar to Kubernetes Deployment pod names.
+func GenContainerName(createConfig any) (string, error) {
+	payload, err := json.Marshal(createConfig)
+	if err != nil {
+		return "", fmt.Errorf("marshal container create config failed: %v", err)
+	}
+	hasher := fnv.New32a()
+	if _, err := hasher.Write(payload); err != nil {
+		return "", fmt.Errorf("hash container create config failed: %v", err)
+	}
+	hash := k8srand.SafeEncodeString(fmt.Sprintf("%010d", hasher.Sum32()))
+	return fmt.Sprintf("%s%s-%s", ContainerPrefix, hash, k8srand.String(ContainerNameSuffixLength)), nil
 }

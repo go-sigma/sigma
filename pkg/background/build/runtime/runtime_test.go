@@ -17,15 +17,60 @@ package runtime
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	buildlogger "github.com/go-sigma/sigma/pkg/background/build/logger"
 	"github.com/go-sigma/sigma/pkg/config"
 )
 
-func TestGenContainerID(t *testing.T) {
-	assert.Equal(t, ContainerPrefix+"builder-1_runner-1", GenContainerID("builder-1", "runner-1"))
+func TestGenContainerName(t *testing.T) {
+	type createConfig struct {
+		Image  string
+		Env    []string
+		Labels map[string]string
+	}
+	cfg := createConfig{
+		Image:  "sigma-builder:latest",
+		Env:    []string{"RUNNER_ID=runner-1"},
+		Labels: BuilderLabels("builder-1", "runner-1"),
+	}
+
+	name1, err := GenContainerName(cfg)
+	require.NoError(t, err)
+	require.Regexp(t, `^sigma-builder-[a-z0-9]{10}-[a-z0-9]{5}$`, name1)
+
+	name2, err := GenContainerName(cfg)
+	require.NoError(t, err)
+	require.Regexp(t, `^sigma-builder-[a-z0-9]{10}-[a-z0-9]{5}$`, name2)
+	// The hash prefix is derived from the create config; only the 5-char suffix changes.
+	require.Equal(t, name1[:len(name1)-ContainerNameSuffixLength], name2[:len(name2)-ContainerNameSuffixLength])
+
+	other, err := GenContainerName(createConfig{
+		Image:  "sigma-builder:latest",
+		Env:    []string{"RUNNER_ID=runner-2"},
+		Labels: BuilderLabels("builder-1", "runner-2"),
+	})
+	require.NoError(t, err)
+	require.NotEqual(t, name1[:len(name1)-ContainerNameSuffixLength], other[:len(other)-ContainerNameSuffixLength])
+}
+
+func TestBuilderLabels(t *testing.T) {
+	labels := BuilderLabels("builder-1", "runner-1")
+	require.Equal(t, map[string]string{
+		LabelManagedBy: "sigma",
+		LabelBuilderID: "builder-1",
+		LabelRunnerID:  "runner-1",
+	}, labels)
+
+	builderID, runnerID, ok := BuilderLabelsFrom(labels)
+	require.True(t, ok)
+	require.Equal(t, "builder-1", builderID)
+	require.Equal(t, "runner-1", runnerID)
+
+	_, _, ok = BuilderLabelsFrom(map[string]string{LabelManagedBy: "sigma"})
+	require.False(t, ok)
+	_, _, ok = BuilderLabelsFrom(map[string]string{LabelManagedBy: "other", LabelBuilderID: "b", LabelRunnerID: "r"})
+	require.False(t, ok)
 }
 
 func TestInitializeLogStoreDisabled(t *testing.T) {
@@ -35,42 +80,4 @@ func TestInitializeLogStoreDisabled(t *testing.T) {
 
 	require.NoError(t, InitializeLogStore(&config.Configuration{}))
 	require.Nil(t, buildlogger.LogStoreDriver)
-}
-
-func TestParseContainerID(t *testing.T) {
-	type args struct {
-		containerName string
-	}
-	tests := []struct {
-		name    string
-		args    args
-		want    string
-		want1   string
-		wantErr bool
-	}{
-		{
-			name: "normal",
-			args: args{
-				containerName: GenContainerID("builder-1", "runner-1"),
-			},
-			want:    "builder-1",
-			want1:   "runner-1",
-			wantErr: false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, got1, err := ParseContainerID(tt.args.containerName)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("ParseContainerID() error = %v, wantErr %v", err, tt.wantErr)
-				return
-			}
-			if got != tt.want {
-				t.Errorf("ParseContainerID() got = %v, want %v", got, tt.want)
-			}
-			if got1 != tt.want1 {
-				t.Errorf("ParseContainerID() got1 = %v, want %v", got1, tt.want1)
-			}
-		})
-	}
 }

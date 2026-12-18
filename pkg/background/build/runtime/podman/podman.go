@@ -52,6 +52,7 @@ type instance struct {
 	logMu     sync.Mutex
 	logTasks  map[string]chan struct{} // done channel of the log store task per container
 	completed map[string]struct{}      // containers whose completion has been recorded
+	stopping  map[string]struct{}      // containers stopped by the user
 }
 
 var _ runtime.Builder = &instance{}
@@ -70,11 +71,13 @@ func (f factory) New(config *config.Configuration, coordinator build.Coordinator
 		coordinator: coordinator,
 		logTasks:    make(map[string]chan struct{}),
 		completed:   make(map[string]struct{}),
+		stopping:    make(map[string]struct{}),
 	}
 	err = i.cacheList(ctx)
 	if err != nil {
 		return nil, err
 	}
+	go i.informer(ctx)
 	return i, nil
 }
 
@@ -95,23 +98,23 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 		return err
 	}
 	s := specgen.NewSpecGenerator(i.config.Daemon.Builder.Image, false)
-	s.Name = runtime.GenContainerID(builderConfig.BuilderID, builderConfig.RunnerID)
 	s.Env = envs
 	// An empty slice would be omitted by JSON serialization, making podman fall back to the
 	// image entrypoint (rootlesskit buildkitd). [""] is podman's way to explicitly clear it.
 	s.Entrypoint = []string{""}
 	s.Command = runtime.BuilderCommand()
-	s.Labels = map[string]string{
-		"oci-image-builder": consts.AppName,
-		"builder-id":        builderConfig.BuilderID,
-		"runner-id":         builderConfig.RunnerID,
-	}
+	s.Labels = runtime.BuilderLabels(builderConfig.BuilderID, builderConfig.RunnerID)
 	// buildkit launches nested rootless namespaces inside this container; without privileged
 	// mode a rootless podman container cannot mount proc/sys for the nested buildkit sandbox.
 	s.Privileged = new(true)
 	if len(builderConfig.ExtraHosts) > 0 {
 		s.HostAdd = builderConfig.ExtraHosts
 	}
+	name, err := runtime.GenContainerName(s)
+	if err != nil {
+		return fmt.Errorf("generate container name failed: %v", err)
+	}
+	s.Name = name
 	reqCtx, cancel := i.withContext(ctx)
 	defer cancel()
 
@@ -137,13 +140,28 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 		}
 		return fmt.Errorf("start container failed: %v", err)
 	}
-	go i.monitor(i.conn, s.Name, builderConfig.BuilderID, builderConfig.RunnerID)
 	return nil
+}
+
+func (i *instance) findContainer(ctx context.Context, builderID, runnerID string) (string, error) {
+	list, err := containers.List(ctx, new(containers.ListOptions).
+		WithAll(true).
+		WithFilters(map[string][]string{
+			"label": {fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)},
+		}))
+	if err != nil {
+		return "", err
+	}
+	for _, ctr := range list {
+		if ctr.Labels[runtime.LabelBuilderID] == builderID && ctr.Labels[runtime.LabelRunnerID] == runnerID {
+			return ctr.ID, nil
+		}
+	}
+	return "", fmt.Errorf("no such container for builder %s runner %s", builderID, runnerID)
 }
 
 // Stop stop the container
 func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
-	name := runtime.GenContainerID(builderID, runnerID)
 	var err error
 	defer func() {
 		if e := i.coordinator.MarkStopped(ctx, builderID, runnerID, err, isExpectedStopError); e != nil {
@@ -151,22 +169,29 @@ func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		}
 	}()
 
-	// Suppress the completion monitor so a user stop is reported as stopped instead of failed.
-	i.markCompleted(name)
-
 	reqCtx, cancel := i.withContext(ctx)
 	defer cancel()
-	signal := "SIGKILL"
-	err = containers.Kill(reqCtx, name, &containers.KillOptions{Signal: &signal})
+	containerID, err := i.findContainer(reqCtx, builderID, runnerID)
 	if err != nil {
 		if isExpectedStopError(err) {
-			slog.Info("container is not running or container does not exist", "name", name)
+			slog.Info("container is not running or container does not exist", "builder", builderID, "runner", runnerID)
+			return nil
+		}
+		return fmt.Errorf("find container failed: %v", err)
+	}
+	// Suppress the completion monitor so a user stop is reported as stopped instead of failed.
+	i.markStopping(containerID)
+	signal := "SIGKILL"
+	err = containers.Kill(reqCtx, containerID, &containers.KillOptions{Signal: &signal})
+	if err != nil {
+		if isExpectedStopError(err) {
+			slog.Info("container is not running or container does not exist", "id", containerID)
 			return nil
 		}
 		return fmt.Errorf("kill container failed: %v", err)
 	}
 	ignore := true
-	rmReports, err := containers.Remove(reqCtx, name, &containers.RemoveOptions{Ignore: &ignore})
+	rmReports, err := containers.Remove(reqCtx, containerID, &containers.RemoveOptions{Ignore: &ignore})
 	if err != nil {
 		return fmt.Errorf("remove container failed: %v", err)
 	}
@@ -200,8 +225,39 @@ func (i *instance) Restart(ctx context.Context, builderConfig runtime.Config) er
 
 // LogStream get the real time log stream
 func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
-	name := runtime.GenContainerID(builderID, runnerID)
 	reqCtx, cancel := i.withContext(ctx)
 	defer cancel()
-	return i.streamLogs(reqCtx, name, writer)
+	containerID, err := i.findContainer(reqCtx, builderID, runnerID)
+	if err != nil {
+		return fmt.Errorf("find container failed: %v", err)
+	}
+	return i.streamLogs(reqCtx, containerID, writer)
+}
+
+// streamLogs merges stdout and stderr from the container into writer.
+func (i *instance) streamLogs(ctx context.Context, nameOrID string, writer io.Writer) error {
+	ch := make(chan string, 64)
+	var err error
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		defer close(ch)
+		follow := true
+		stderr := true
+		stdout := true
+		err = containers.Logs(ctx, nameOrID, &containers.LogOptions{
+			Follow: &follow,
+			Stderr: &stderr,
+			Stdout: &stdout,
+		}, ch, ch)
+		if err != nil {
+			err = fmt.Errorf("get container(%s) log stream failed: %v", nameOrID, err)
+		}
+	})
+	for s := range ch {
+		if _, writeErr := writer.Write([]byte(s)); writeErr != nil {
+			slog.Error("write container log failed", "err", writeErr, "name", nameOrID)
+		}
+	}
+	wg.Wait()
+	return err
 }

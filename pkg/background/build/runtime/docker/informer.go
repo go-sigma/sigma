@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/events"
@@ -32,7 +31,7 @@ import (
 func (i *instance) informer(ctx context.Context) {
 	go func(ctx context.Context) {
 		eventsResult := i.client.Events(ctx, client.EventsListOptions{
-			Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
+			Filters: make(client.Filters).Add("label", fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)),
 		})
 		evts := eventsResult.Messages
 		errs := eventsResult.Err
@@ -52,24 +51,20 @@ func (i *instance) informer(ctx context.Context) {
 							continue
 						}
 						container := inspectResult.Container
-						if container.Config != nil && container.Config.Labels != nil {
-							if container.Config.Labels["oci-image-builder"] != consts.AppName ||
-								container.Config.Labels["builder-id"] == "" ||
-								container.Config.Labels["runner-id"] == "" {
-								slog.Debug(fmt.Sprintf("Container not controlled by %s", consts.AppName))
-								continue
-							}
+						var labels map[string]string
+						if container.Config != nil {
+							labels = container.Config.Labels
+						}
+						builderID, runnerID, ok := runtime.BuilderLabelsFrom(labels)
+						if !ok {
+							slog.Debug(fmt.Sprintf("Container not controlled by %s", consts.AppName))
+							continue
 						}
 						if container.State != nil &&
 							(container.State.Running ||
 								container.State.Status == "running" ||
 								container.State.Status == "exited") {
 							slog.Info("builder container started", "id", evt.Actor.ID, "name", container.Name)
-							builderID, runnerID, err := runtime.ParseContainerID(container.Name)
-							if err != nil {
-								slog.Error("parse builder task id failed", "err", err, "container", container.Name)
-								continue
-							}
 							i.startLogTask(ctx, evt.Actor.ID, builderID, runnerID)
 						}
 					case events.ActionDie:
@@ -83,18 +78,13 @@ func (i *instance) informer(ctx context.Context) {
 							slog.Debug("container state is nil, skipping", "id", evt.Actor.ID)
 							continue
 						}
-						if container.Config != nil && container.Config.Labels != nil {
-							if container.Config.Labels["oci-image-builder"] != consts.AppName ||
-								container.Config.Labels["builder-id"] == "" ||
-								container.Config.Labels["runner-id"] == "" {
-								slog.Debug(fmt.Sprintf("Container not controlled by %s", consts.AppName))
-								continue
-							}
+						var labels map[string]string
+						if container.Config != nil {
+							labels = container.Config.Labels
 						}
-
-						builderID, runnerID, err := runtime.ParseContainerID(container.Name)
-						if err != nil {
-							slog.Error("parse builder task id failed", "err", err, "container", container.Name)
+						builderID, runnerID, ok := runtime.BuilderLabelsFrom(labels)
+						if !ok {
+							slog.Debug(fmt.Sprintf("Container not controlled by %s", consts.AppName))
 							continue
 						}
 
@@ -220,22 +210,16 @@ func exitCodeStatusMessage(exitCode int) string {
 func (i *instance) cacheList(ctx context.Context) error {
 	listResult, err := i.client.ContainerList(ctx, client.ContainerListOptions{
 		All:     true,
-		Filters: make(client.Filters).Add("label", fmt.Sprintf("oci-image-builder=%s", consts.AppName)),
+		Filters: make(client.Filters).Add("label", fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)),
 	})
 	if err != nil {
 		slog.Error("list containers failed", "err", err)
 		return err
 	}
 	for _, ctr := range listResult.Items {
-		var name string
-		if len(ctr.Names) > 0 {
-			name = strings.TrimPrefix(ctr.Names[0], "/")
-		} else {
-			continue
-		}
-		builderID, runnerID, err := runtime.ParseContainerID(name)
-		if err != nil {
-			slog.Error("parse builder task id failed", "err", err)
+		builderID, runnerID, ok := runtime.BuilderLabelsFrom(ctr.Labels)
+		if !ok {
+			slog.Debug("container not controlled by sigma", "id", ctr.ID)
 			continue
 		}
 		go i.completeContainer(ctx, ctr.ID, builderID, runnerID)

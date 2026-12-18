@@ -99,25 +99,14 @@ type instance struct {
 
 const builderContainerName = "builder"
 
-// genPodName builds a DNS-1123 subdomain pod name from the container-style builder/runner id.
-func genPodName(builderID, runnerID string) string {
-	return strings.ReplaceAll(runtime.GenContainerID(builderID, runnerID), "_", "-")
-}
-
 // Start start a container to build oci image and push to registry
 func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) error {
 	envs, err := runtime.BuildK8sEnv(builderConfig)
 	if err != nil {
 		return err
 	}
-	podName := genPodName(builderConfig.BuilderID, builderConfig.RunnerID)
-	_, err = i.client.CoreV1().Pods(i.config.Daemon.Builder.Kubernetes.Namespace).Create(ctx, &corev1.Pod{
-		Name: podName,
-		Labels: map[string]string{
-			"oci-image-builder": consts.AppName,
-			"builder-id":        builderConfig.BuilderID,
-			"runner-id":         builderConfig.RunnerID,
-		},
+	pod := &corev1.Pod{
+		Labels: runtime.BuilderLabels(builderConfig.BuilderID, builderConfig.RunnerID),
 		Spec: corev1.PodSpec{
 			HostAliases: buildHostAliases(builderConfig.ExtraHosts),
 			Containers: []corev1.Container{
@@ -130,7 +119,13 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 			},
 			RestartPolicy: corev1.RestartPolicyNever,
 		},
-	}, metav1.CreateOptions{})
+	}
+	podName, err := runtime.GenContainerName(pod)
+	if err != nil {
+		return fmt.Errorf("generate pod name failed: %v", err)
+	}
+	pod.Name = podName
+	_, err = i.client.CoreV1().Pods(i.config.Daemon.Builder.Kubernetes.Namespace).Create(ctx, pod, metav1.CreateOptions{})
 	if err != nil {
 		return fmt.Errorf("create pod failed: %v", err)
 	}
@@ -144,6 +139,25 @@ func (i *instance) Start(ctx context.Context, builderConfig runtime.Config) erro
 	return nil
 }
 
+func (i *instance) podLabelSelector(builderID, runnerID string) string {
+	return fmt.Sprintf("%s=%s,%s=%s,%s=%s",
+		runtime.LabelManagedBy, consts.AppName,
+		runtime.LabelBuilderID, builderID,
+		runtime.LabelRunnerID, runnerID)
+}
+
+func (i *instance) findPod(ctx context.Context, builderID, runnerID string) (*corev1.Pod, error) {
+	pods, err := i.client.CoreV1().Pods(i.config.Daemon.Builder.Kubernetes.Namespace).
+		List(ctx, metav1.ListOptions{LabelSelector: i.podLabelSelector(builderID, runnerID)})
+	if err != nil {
+		return nil, err
+	}
+	if len(pods.Items) == 0 {
+		return nil, fmt.Errorf("no such pod for builder %s runner %s", builderID, runnerID)
+	}
+	return &pods.Items[0], nil
+}
+
 // Stop stop the container
 func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 	var err error
@@ -153,16 +167,24 @@ func (i *instance) Stop(ctx context.Context, builderID, runnerID string) error {
 		}
 	}()
 
-	podName := genPodName(builderID, runnerID)
+	pod, err := i.findPod(ctx, builderID, runnerID)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "no such pod") {
+			slog.Info("builder pod is not exist", "builder", builderID, "runner", runnerID)
+			err = nil
+			return nil
+		}
+		return fmt.Errorf("find pod failed: %v", err)
+	}
 	err = i.client.CoreV1().Pods(i.config.Daemon.Builder.Kubernetes.Namespace).
-		Delete(ctx, podName, metav1.DeleteOptions{})
+		Delete(ctx, pod.Name, metav1.DeleteOptions{})
 	if apierrors.IsNotFound(err) {
-		slog.Info("builder pod is not exist", "pod", podName)
+		slog.Info("builder pod is not exist", "pod", pod.Name)
 		err = nil
 		return nil
 	}
 	if err != nil {
-		slog.Error("delete builder pod failed", "err", err, "pod", podName)
+		slog.Error("delete builder pod failed", "err", err, "pod", pod.Name)
 		return fmt.Errorf("delete pod failed: %v", err)
 	}
 	return nil
@@ -183,9 +205,12 @@ func (i *instance) Restart(ctx context.Context, builderConfig runtime.Config) er
 
 // LogStream get the real time log stream
 func (i *instance) LogStream(ctx context.Context, builderID, runnerID string, writer io.Writer) error {
-	podName := genPodName(builderID, runnerID)
+	pod, err := i.findPod(ctx, builderID, runnerID)
+	if err != nil {
+		return fmt.Errorf("find pod failed: %v", err)
+	}
 	reader, err := i.client.CoreV1().Pods(i.config.Daemon.Builder.Kubernetes.Namespace).
-		GetLogs(podName, &corev1.PodLogOptions{
+		GetLogs(pod.Name, &corev1.PodLogOptions{
 			Container: builderContainerName,
 			Follow:    true,
 		}).Stream(ctx)
