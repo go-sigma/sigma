@@ -1084,6 +1084,8 @@ const (
 	BuilderTypeDocker BuilderType = "docker"
 	// BuilderTypeKubernetes is a BuilderType of type kubernetes.
 	BuilderTypeKubernetes BuilderType = "kubernetes"
+	// BuilderTypePodman is a BuilderType of type podman.
+	BuilderTypePodman BuilderType = "podman"
 )
 
 var ErrInvalidBuilderType = errors.New("not a valid BuilderType")
@@ -1103,6 +1105,7 @@ func (x BuilderType) IsValid() bool {
 var _BuilderTypeValue = map[string]BuilderType{
 	"docker":     BuilderTypeDocker,
 	"kubernetes": BuilderTypeKubernetes,
+	"podman":     BuilderTypePodman,
 }
 
 // ParseBuilderType attempts to convert a string to a BuilderType.

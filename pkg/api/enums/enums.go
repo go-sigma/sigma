@@ -249,6 +249,7 @@ type StorageType string
 // BuilderType x ENUM(
 // docker,
 // kubernetes,
+// podman,
 // )
 type BuilderType string
 
