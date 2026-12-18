@@ -68,6 +68,15 @@ type Factory interface {
 // DriverFactories stores registered build runner runtime driver factories.
 var DriverFactories = make(map[string]Factory)
 
+// InitializeLogStore initializes the persistent build log store when the builder is enabled.
+// API-only servers use it without starting a build runtime so finished runner logs can be read.
+func InitializeLogStore(config *config.Configuration) error {
+	if !config.Daemon.Builder.Enabled {
+		return nil
+	}
+	return buildlogger.InitializeLogStore()
+}
+
 // Initialize selects and initializes the configured build runner runtime.
 func Initialize(config *config.Configuration) error {
 	if !config.Daemon.Builder.Enabled {
@@ -79,7 +88,7 @@ func Initialize(config *config.Configuration) error {
 		return fmt.Errorf("builder driver %s not registered", builderType.String())
 	}
 	var err error
-	err = buildlogger.InitializeLogStore()
+	err = InitializeLogStore(config)
 	if err != nil {
 		return err
 	}

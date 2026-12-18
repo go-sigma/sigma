@@ -85,7 +85,13 @@ func Serve(digCon *dig.Container) error {
 			return fmt.Errorf("failed to initialize distribution handlers: %v", err)
 		}
 	}
-	if !serverConfig.WithoutWorker {
+	if serverConfig.WithoutWorker {
+		// API-only servers still serve persisted builder runner logs, so initialize the
+		// log store even though the daemon runtime runs in the worker process.
+		if err = runtime.InitializeLogStore(cfg); err != nil {
+			return err
+		}
+	} else {
 		err = runtime.Initialize(cfg)
 		if err != nil {
 			return err
