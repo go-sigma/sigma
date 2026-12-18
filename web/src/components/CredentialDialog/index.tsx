@@ -19,6 +19,7 @@ import { Info } from "lucide-react";
 import { useState } from "react";
 
 import Notification from "@/components/Notification";
+import PasswordInput from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog as ShadDialog,
@@ -27,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -118,8 +118,7 @@ export default function ({
                 <TooltipContent className="max-w-sm">{t(tokenHintKey)}</TooltipContent>
               </Tooltip>
             </Label>
-            <Input
-              type="password"
+            <PasswordInput
               placeholder={t("codeRepository.tokenPlaceholder")}
               value={token}
               onChange={(e) => setToken(e.target.value)}
