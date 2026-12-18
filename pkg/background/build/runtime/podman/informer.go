@@ -1,4 +1,4 @@
-// Copyright 2023 sigma
+// Copyright 2026 sigma
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,11 +19,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 	"time"
 
 	dockerEvents "github.com/moby/moby/api/types/events"
-	"go.podman.io/podman/v6/libpod/define"
 	"go.podman.io/podman/v6/pkg/bindings/containers"
 	"go.podman.io/podman/v6/pkg/bindings/system"
 	podmantypes "go.podman.io/podman/v6/pkg/domain/entities/types"
@@ -33,10 +31,6 @@ import (
 )
 
 const actionDied dockerEvents.Action = "died"
-
-func containerKey(name string) string {
-	return strings.TrimPrefix(name, "/")
-}
 
 func (i *instance) informer(ctx context.Context) {
 	for {
@@ -65,7 +59,7 @@ func (i *instance) watchEvents(ctx context.Context) error {
 	}()
 
 	options := new(system.EventsOptions).WithFilters(map[string][]string{
-		"label": {fmt.Sprintf("oci-image-builder=%s", consts.AppName)},
+		"label": {fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)},
 	})
 	if err := system.Events(eventCtx, eventChan, cancelChan, options); err != nil {
 		return fmt.Errorf("subscribe podman events failed: %v", err)
@@ -74,17 +68,6 @@ func (i *instance) watchEvents(ctx context.Context) error {
 		i.handleEvent(ctx, evt)
 	}
 	return fmt.Errorf("podman event stream closed")
-}
-
-func isBuilderContainer(inspect *define.InspectContainerData) bool {
-	if inspect.Config != nil && inspect.Config.Labels != nil {
-		if inspect.Config.Labels["oci-image-builder"] != consts.AppName ||
-			inspect.Config.Labels["builder-id"] == "" ||
-			inspect.Config.Labels["runner-id"] == "" {
-			return false
-		}
-	}
-	return true
 }
 
 func (i *instance) handleEvent(ctx context.Context, evt podmantypes.Event) {
@@ -99,7 +82,12 @@ func (i *instance) handleEvent(ctx context.Context, evt podmantypes.Event) {
 			slog.Error("inspect container failed", "err", err, "id", evt.Actor.ID)
 			return
 		}
-		if !isBuilderContainer(inspect) {
+		var labels map[string]string
+		if inspect.Config != nil {
+			labels = inspect.Config.Labels
+		}
+		builderID, runnerID, ok := runtime.BuilderLabelsFrom(labels)
+		if !ok {
 			slog.Debug("container not controlled by sigma", "id", evt.Actor.ID, "name", inspect.Name)
 			return
 		}
@@ -113,11 +101,6 @@ func (i *instance) handleEvent(ctx context.Context, evt podmantypes.Event) {
 			return
 		}
 		slog.Info("builder container started", "id", evt.Actor.ID, "name", inspect.Name)
-		builderID, runnerID, err := runtime.ParseContainerID(containerKey(inspect.Name))
-		if err != nil {
-			slog.Error("parse builder task id failed", "err", err, "container", inspect.Name)
-			return
-		}
 		i.startLogTask(ctx, inspect.ID, builderID, runnerID)
 	case dockerEvents.ActionDie, actionDied:
 		inspect, err := containers.Inspect(ctx, evt.Actor.ID, nil)
@@ -125,13 +108,13 @@ func (i *instance) handleEvent(ctx context.Context, evt podmantypes.Event) {
 			slog.Error("inspect container failed", "err", err, "id", evt.Actor.ID)
 			return
 		}
-		if !isBuilderContainer(inspect) {
-			slog.Debug("container not controlled by sigma", "id", evt.Actor.ID, "name", inspect.Name)
-			return
+		var labels map[string]string
+		if inspect.Config != nil {
+			labels = inspect.Config.Labels
 		}
-		builderID, runnerID, err := runtime.ParseContainerID(containerKey(inspect.Name))
-		if err != nil {
-			slog.Error("parse builder task id failed", "err", err, "container", inspect.Name)
+		builderID, runnerID, ok := runtime.BuilderLabelsFrom(labels)
+		if !ok {
+			slog.Debug("container not controlled by sigma", "id", evt.Actor.ID, "name", inspect.Name)
 			return
 		}
 		// Completion waits for the log store task so the stored log is ready
@@ -246,20 +229,16 @@ func (i *instance) cacheList(ctx context.Context) error {
 	list, err := containers.List(ctx, new(containers.ListOptions).
 		WithAll(true).
 		WithFilters(map[string][]string{
-			"label": {fmt.Sprintf("oci-image-builder=%s", consts.AppName)},
+			"label": {fmt.Sprintf("%s=%s", runtime.LabelManagedBy, consts.AppName)},
 		}))
 	if err != nil {
 		slog.Error("list containers failed", "err", err)
 		return err
 	}
 	for _, ctr := range list {
-		if len(ctr.Names) == 0 {
-			continue
-		}
-		name := containerKey(ctr.Names[0])
-		builderID, runnerID, err := runtime.ParseContainerID(name)
-		if err != nil {
-			slog.Error("parse builder task id failed", "err", err, "container", name)
+		builderID, runnerID, ok := runtime.BuilderLabelsFrom(ctr.Labels)
+		if !ok {
+			slog.Debug("container not controlled by sigma", "id", ctr.ID)
 			continue
 		}
 		go i.completeContainer(ctx, ctr.ID, builderID, runnerID)

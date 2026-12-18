@@ -20,12 +20,25 @@ import (
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
+
+	"github.com/go-sigma/sigma/pkg/background/build/runtime"
 )
 
-func TestGenPodName(t *testing.T) {
-	name := genPodName("01a283bf-5d57-7bcf-9579-0cd5d0a0948e", "01a283bf-c2a9-78bb-b79d-286fcdf277da")
-	require.Equal(t, "sigma-builder-01a283bf-5d57-7bcf-9579-0cd5d0a0948e-01a283bf-c2a9-78bb-b79d-286fcdf277da", name)
-	require.Empty(t, validation.IsDNS1123Subdomain(name))
+func TestBuilderPodName(t *testing.T) {
+	pod := &corev1.Pod{
+		Labels: runtime.BuilderLabels("01a283bf-5d57-7bcf-9579-0cd5d0a0948e", "01a283bf-c2a9-78bb-b79d-286fcdf277da"),
+		Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{
+				Name:  "builder",
+				Image: "ghcr.io/go-sigma/sigma-builder:nightly-alpine",
+			}},
+		},
+	}
+	name, err := runtime.GenContainerName(pod)
+	require.NoError(t, err)
+	require.Regexp(t, `^sigma-builder-[a-z0-9]{10}-[a-z0-9]{5}$`, name)
+	require.LessOrEqual(t, len(name), 63)
+	require.Empty(t, validation.IsDNS1123Label(name))
 }
 
 func TestPodExitStatus(t *testing.T) {
