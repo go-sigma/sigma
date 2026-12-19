@@ -274,7 +274,7 @@ definitions:
         example: '* * * * *'
         type: string
       cron_tag_template:
-        example: '{.Ref}'
+        example: nightly-{{ .ScmBranch }}
         type: string
       dockerfile:
         description: source Dockerfile
@@ -327,10 +327,10 @@ definitions:
         example: main
         type: string
       webhook_branch_tag_template:
-        example: '{.Ref}'
+        example: '{{ .ScmBranch }}'
         type: string
       webhook_tag_tag_template:
-        example: '{.Ref}'
+        example: '{{ .ScmTag }}'
         type: string
     type: object
   api.BuilderRunnerItem:
@@ -458,8 +458,8 @@ definitions:
   api.CreateBuilderRequest:
     properties:
       buildkit_build_args:
-        description: 'TODO: validate'
         example: a=b,c=d
+        maxLength: 256
         type: string
       buildkit_cache_enabled:
         example: false
@@ -495,11 +495,10 @@ definitions:
         example: main
         type: string
       cron_rule:
-        description: 'TODO: validate'
         example: '* * * * *'
         type: string
       cron_tag_template:
-        example: '{.Ref}'
+        example: nightly-{{ .ScmBranch }}
         type: string
       dockerfile:
         description: source Dockerfile
@@ -547,11 +546,10 @@ definitions:
         example: main
         type: string
       webhook_branch_tag_template:
-        example: '{.Ref}'
+        example: '{{ .ScmBranch }}'
         type: string
       webhook_tag_tag_template:
-        description: 'TODO: validate'
-        example: '{.Ref}'
+        example: '{{ .ScmTag }}'
         type: string
     required:
     - buildkit_platforms
@@ -1334,8 +1332,7 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
       raw_tag:
-        description: 'TODO: validate'
-        example: test
+        example: nightly-{{ .ScmBranch }}
         type: string
       repository_id:
         example: 550e8400-e29b-41d4-a716-446655440000
@@ -1348,6 +1345,7 @@ definitions:
     required:
     - builder_id
     - namespace_id
+    - raw_tag
     - repository_id
     type: object
   api.PostUserLoginRequest:
@@ -1758,8 +1756,8 @@ definitions:
   api.UpdateBuilderRequest:
     properties:
       buildkit_build_args:
-        description: 'TODO: validate'
         example: a=b,c=d
+        maxLength: 256
         type: string
       buildkit_cache_enabled:
         example: false
@@ -1795,11 +1793,10 @@ definitions:
         example: main
         type: string
       cron_rule:
-        description: 'TODO: validate'
         example: '* * * * *'
         type: string
       cron_tag_template:
-        example: '{.Ref}'
+        example: nightly-{{ .ScmBranch }}
         type: string
       dockerfile:
         description: source Dockerfile
@@ -1847,11 +1844,10 @@ definitions:
         example: main
         type: string
       webhook_branch_tag_template:
-        example: '{.Ref}'
+        example: '{{ .ScmBranch }}'
         type: string
       webhook_tag_tag_template:
-        description: 'TODO: validate'
-        example: '{.Ref}'
+        example: '{{ .ScmTag }}'
         type: string
     required:
     - buildkit_platforms
@@ -2445,7 +2441,7 @@ info:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0
   title: sigma
-  version: 1.4.0
+  version: 1.0.0
 paths:
   /activity/daily:
     get:
