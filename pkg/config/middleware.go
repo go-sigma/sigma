@@ -94,10 +94,10 @@ func checkDatabase(config Configuration) error {
 }
 
 func checkMysql(config Configuration) error {
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&loc=UTC",
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&loc=UTC&timeout=10s",
 		config.Database.Mysql.Username, config.Database.Mysql.Password,
 		config.Database.Mysql.Host, config.Database.Mysql.Port,
-		config.Database.Mysql.Database) // TODO: query values
+		config.Database.Mysql.Database)
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		return fmt.Errorf("sql.Open error: %v", err)
