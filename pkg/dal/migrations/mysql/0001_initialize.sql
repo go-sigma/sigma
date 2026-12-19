@@ -457,7 +457,6 @@ CREATE TABLE IF NOT EXISTS `builders` (
   CONSTRAINT `builders_unique_with_repository` UNIQUE (`repository_id`, `deleted_at`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- TODO: buildx flags
 CREATE TABLE IF NOT EXISTS `builder_runners` (
   `id` varchar(36) PRIMARY KEY,
   `builder_id` varchar(36) NOT NULL,
