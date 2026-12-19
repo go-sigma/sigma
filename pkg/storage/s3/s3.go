@@ -203,7 +203,7 @@ func (a *awss3) Delete(ctx context.Context, path string) error {
 
 	var s3Objects = make([]s3types.ObjectIdentifier, 0, storage.MaxPaginationKeys)
 	for paginator.HasMorePages() {
-		output, err := paginator.NextPage(context.TODO())
+		output, err := paginator.NextPage(ctx)
 		if err != nil {
 			return err
 		}
