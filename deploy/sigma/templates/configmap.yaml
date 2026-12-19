@@ -151,6 +151,7 @@ data:
     proxy:
       enabled: {{ .Values.config.proxy.enabled }}
       endpoint: {{ .Values.config.proxy.endpoint | quote }}
+      retryCount: {{ .Values.config.proxy.retryCount }}
       tlsVerify: {{ .Values.config.proxy.tlsVerify }}
       username: {{ .Values.config.proxy.username | quote }}
       password: {{ .Values.config.proxy.password | quote }}

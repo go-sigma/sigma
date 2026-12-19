@@ -37,6 +37,8 @@ const (
 	defaultAuthLoginRateLimitMaxFailures = 5
 	defaultAuthLoginRateLimitWindow      = 5 * time.Minute
 	defaultAuthLoginRateLimitDelay       = time.Second
+
+	defaultProxyRetryCount = 3
 )
 
 var configuration = &Configuration{}
@@ -84,6 +86,7 @@ func (c *Configuration) WithDefaults() {
 	c.Locker.WithDefaults()
 	c.Database.WithDefaults()
 	c.Scm.WithDefaults()
+	c.Proxy.WithDefaults()
 }
 
 // ConfigurationAudit configures HTTP audit recording.
@@ -632,12 +635,20 @@ type ConfigurationStorage struct {
 
 // ConfigurationProxy configures the upstream registry proxy used to pull and cache images from a remote registry.
 type ConfigurationProxy struct {
-	Enabled   bool   `yaml:"enabled"`
-	Endpoint  string `yaml:"endpoint"`
-	TlsVerify bool   `yaml:"tlsVerify"`
-	Username  string `yaml:"username"`
-	Password  string `yaml:"password"`
-	Token     string `yaml:"token"`
+	Enabled    bool   `yaml:"enabled"`
+	Endpoint   string `yaml:"endpoint"`
+	RetryCount int    `yaml:"retryCount"`
+	TlsVerify  bool   `yaml:"tlsVerify"`
+	Username   string `yaml:"username"`
+	Password   string `yaml:"password"`
+	Token      string `yaml:"token"`
+}
+
+// WithDefaults applies default values for the upstream registry proxy.
+func (c *ConfigurationProxy) WithDefaults() {
+	if c.RetryCount == 0 {
+		c.RetryCount = defaultProxyRetryCount
+	}
 }
 
 // ConfigurationDaemonGc configures the garbage collection daemon, including retention, schedule, batch sizes and lock behaviour.

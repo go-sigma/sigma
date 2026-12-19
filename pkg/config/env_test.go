@@ -104,6 +104,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 		"SIGMA_STORAGE_S3_BUCKET=bucket",
 		"SIGMA_STORAGE_S3_FORCEPATHSTYLE=true",
 		"SIGMA_PROXY_TLSVERIFY=false",
+		"SIGMA_PROXY_RETRYCOUNT=5",
 		"SIGMA_DAEMON_BUILDER_ENABLED=true",
 		"SIGMA_DAEMON_BUILDER_TYPE=docker",
 		"SIGMA_DAEMON_BUILDER_IMAGE=ghcr.io/go-sigma/sigma-builder:nightly-alpine",
@@ -149,6 +150,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 	require.Equal(t, "bucket", cfg.Storage.S3.Bucket)
 	require.True(t, cfg.Storage.S3.ForcePathStyle)
 	require.False(t, cfg.Proxy.TlsVerify)
+	require.Equal(t, 5, cfg.Proxy.RetryCount)
 	require.True(t, cfg.Daemon.Builder.Enabled)
 	require.Equal(t, enums.BuilderTypeDocker, cfg.Daemon.Builder.Type)
 	require.Equal(t, "ghcr.io/go-sigma/sigma-builder:nightly-alpine", cfg.Daemon.Builder.Image)
