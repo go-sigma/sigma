@@ -55,10 +55,6 @@ const (
 	connectRetryDelay  = 500 * time.Millisecond
 	// connectRetryMaxDelay caps the exponential backoff between attempts.
 	connectRetryMaxDelay = 5 * time.Second
-	// connectDialTimeout bounds a single dial and handshake. Without it a
-	// dropped SYN (node gone behind a ClusterIP, DROP policy) blocks until the
-	// OS TCP timeout, so the retry budget would stop being an upper bound.
-	connectDialTimeout = 10 * time.Second
 	// pgerrDatabaseStartingUp is the PostgreSQL SQLSTATE returned while the
 	// server is still performing recovery; the port is already accepting TCP.
 	pgerrDatabaseStartingUp = "57P03"
@@ -328,7 +324,7 @@ func connectMysql(config *config.Configuration) (*gorm.DB, error) {
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&loc=UTC&timeout=%s",
 		config.Database.Mysql.Username, config.Database.Mysql.Password,
 		config.Database.Mysql.Host, config.Database.Mysql.Port, config.Database.Mysql.Database,
-		connectDialTimeout)
+		config.Database.ConnectTimeoutOrDefault())
 
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
 		NowFunc: func() time.Time {
@@ -357,7 +353,7 @@ func connectPostgres(config *config.Configuration) (*gorm.DB, error) {
 	dsn := fmt.Sprintf("%s:%s@%s:%d/%s?sslmode=%s&connect_timeout=%d", config.Database.Postgresql.Username,
 		config.Database.Postgresql.Password, config.Database.Postgresql.Host,
 		config.Database.Postgresql.Port, config.Database.Postgresql.Database,
-		config.Database.Postgresql.SslMode, int(connectDialTimeout.Seconds()))
+		config.Database.Postgresql.SslMode, int(config.Database.ConnectTimeoutOrDefault().Seconds()))
 	db, err := gorm.Open(postgres.Open("postgresql://"+dsn), &gorm.Config{
 		NowFunc: func() time.Time {
 			return time.Now().UTC()

@@ -94,10 +94,10 @@ func checkDatabase(config Configuration) error {
 }
 
 func checkMysql(config Configuration) error {
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&loc=UTC",
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&loc=UTC&timeout=%s",
 		config.Database.Mysql.Username, config.Database.Mysql.Password,
 		config.Database.Mysql.Host, config.Database.Mysql.Port,
-		config.Database.Mysql.Database) // TODO: query values
+		config.Database.Mysql.Database, config.Database.ConnectTimeoutOrDefault())
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		return fmt.Errorf("sql.Open error: %v", err)
@@ -116,10 +116,11 @@ func checkMysql(config Configuration) error {
 
 func checkPostgresql(config Configuration) error {
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s&connect_timeout=10",
+	conn, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s&connect_timeout=%d",
 		config.Database.Postgresql.Username, config.Database.Postgresql.Password,
 		config.Database.Postgresql.Host, config.Database.Postgresql.Port,
-		config.Database.Postgresql.Database, config.Database.Postgresql.SslMode))
+		config.Database.Postgresql.Database, config.Database.Postgresql.SslMode,
+		int(config.Database.ConnectTimeoutOrDefault().Seconds())))
 	if err != nil {
 		return fmt.Errorf("pgx.Connect error: %v", err)
 	}
