@@ -56,8 +56,7 @@ type handler struct {
 
 // Initialize registers the handler routes.
 func Initialize(e *gin.Engine, h handler) error {
-	config := config.GetConfig() // TODO: use dig
-	if config.Daemon.Builder.Enabled {
+	if h.Config.Daemon.Builder.Enabled {
 		builderGroup := e.Group(consts.APIV1 + "/namespaces/:namespace_id/repositories/:repository_id/builders")
 		builderGroup.POST("/", server.WrapRequest(h.CreateBuilder))
 		builderGroup.PUT("/:builder_id", server.WrapRequest(h.UpdateBuilder))

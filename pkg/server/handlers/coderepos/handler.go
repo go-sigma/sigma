@@ -59,12 +59,12 @@ type handler struct {
 	dig.In
 
 	CodeRepoSvc coderepos.Service
+	Config      *config.Configuration
 }
 
 // Initialize registers the handler routes.
 func Initialize(e *gin.Engine, h handler) error {
-	config := config.GetConfig()
-	if config.Daemon.Builder.Enabled { // TODO: use dig
+	if h.Config.Daemon.Builder.Enabled {
 		codereposGroup := e.Group(consts.APIV1 + "/coderepos")
 		codereposGroup.GET("/providers", h.Providers)
 		codereposGroup.GET("/:provider", server.WrapRequest(h.List))
