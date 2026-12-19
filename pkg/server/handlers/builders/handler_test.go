@@ -28,16 +28,12 @@ import (
 )
 
 func TestInitialize(t *testing.T) {
-	cfg := config.GetConfig()
-	enabled := cfg.Daemon.Builder.Enabled
+	cfg := &config.Configuration{}
 	cfg.Daemon.Builder.Enabled = true
-	t.Cleanup(func() {
-		cfg.Daemon.Builder.Enabled = enabled
-	})
 
 	digCon := dig.New()
 	require.NoError(t, digCon.Provide(func() builders.Service { return nil }))
-	require.NoError(t, digCon.Provide(func() *config.Configuration { return &config.Configuration{} }))
+	require.NoError(t, digCon.Provide(func() *config.Configuration { return cfg }))
 	require.NoError(t, digCon.Provide(testkit.NewGin))
 	require.NoError(t, digCon.Invoke(Initialize))
 	require.NoError(t, digCon.Invoke(func(engine *gin.Engine) {
