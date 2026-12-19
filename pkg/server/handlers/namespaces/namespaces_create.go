@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
@@ -47,6 +48,11 @@ func (h *handler) PostNamespace(c *gin.Context, req *api.PostNamespaceRequest) {
 	user, ok := utils.GetFromCtx[*models.User](c, consts.ContextUser)
 	if !ok {
 		slog.Error("get user from context failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized)
+		return
+	}
+	if user.Role == enums.UserRoleAnonymous {
+		slog.Warn("anonymous user cannot create namespace")
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized)
 		return
 	}
