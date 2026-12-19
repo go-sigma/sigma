@@ -63,6 +63,16 @@ func TestConfigurationDaemonBuilderTLSVerifyEnabled(t *testing.T) {
 	require.False(t, builder.TLSVerifyEnabled())
 }
 
+func TestConfigurationProxyWithDefaults(t *testing.T) {
+	var proxy ConfigurationProxy
+	proxy.WithDefaults()
+	require.Equal(t, 3, proxy.RetryCount)
+
+	proxy.RetryCount = 5
+	proxy.WithDefaults()
+	require.Equal(t, 5, proxy.RetryCount)
+}
+
 func TestConfigurationCacheWithDefaults(t *testing.T) {
 	var cache ConfigurationCache
 	cache.WithDefaults()

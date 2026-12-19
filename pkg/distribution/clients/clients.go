@@ -92,7 +92,7 @@ func (c clientsFactory) New(ctx context.Context, config *config.Configuration) (
 		client.SetDebug(true)
 	}
 	client.SetHeader(consts.HeaderUserAgent, consts.UserAgent)
-	client.SetRetryCount(3) // TODO: set in config
+	client.SetRetryCount(config.Proxy.RetryCount)
 	client.AddRetryConditions(func(r *resty.Response, err error) bool {
 		return err != nil || r.StatusCode() >= http.StatusInternalServerError || r.StatusCode() == http.StatusTooManyRequests
 	})

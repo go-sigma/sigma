@@ -266,6 +266,7 @@ config:
   proxy:
     enabled: true
     endpoint: https://registry-1.docker.io
+    retryCount: 3
     tlsVerify: true
     username: ""
     password: ""

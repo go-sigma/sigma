@@ -161,6 +161,7 @@ storage:
 proxy:
   enabled: false
   endpoint: https://registry-1.docker.io
+  retryCount: 3
   tlsVerify: true
   username: ""
   password: ""
@@ -499,6 +500,7 @@ listed here.
 | `proxy.enabled` | `SIGMA_PROXY_ENABLED` | `false` |
 | `proxy.endpoint` | `SIGMA_PROXY_ENDPOINT` | `""` |
 | `proxy.password` | `SIGMA_PROXY_PASSWORD` | `""` |
+| `proxy.retryCount` | `SIGMA_PROXY_RETRYCOUNT` | `3` |
 | `proxy.tlsVerify` | `SIGMA_PROXY_TLSVERIFY` | `false` |
 | `proxy.token` | `SIGMA_PROXY_TOKEN` | `""` |
 | `proxy.username` | `SIGMA_PROXY_USERNAME` | `""` |
