@@ -116,10 +116,10 @@ func checkMysql(config Configuration) error {
 
 func checkPostgresql(config Configuration) error {
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
+	conn, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s&connect_timeout=10",
 		config.Database.Postgresql.Username, config.Database.Postgresql.Password,
 		config.Database.Postgresql.Host, config.Database.Postgresql.Port,
-		config.Database.Postgresql.Database))
+		config.Database.Postgresql.Database, config.Database.Postgresql.SslMode))
 	if err != nil {
 		return fmt.Errorf("pgx.Connect error: %v", err)
 	}
