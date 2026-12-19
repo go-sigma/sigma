@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+name: Release CI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v1.3.0). Leave empty to build a snapshot without publishing."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    name: goreleaser
+    runs-on: ubuntu-26.04
+    steps:
+      # Android, .NET and Haskell tooling ship with the runner and nothing here
+      # uses them; dropping them keeps builds away from the disk limits of the
+      # hosted runners.
+      - name: Free disk space
+        uses: endersonmenezes/free-disk-space@v4
+        with:
+          remove_android: true
+          remove_dotnet: true
+          remove_haskell: true
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          lfs: true
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+      - name: Setup golang
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+      # sigma links against SQLite via CGO, so cross-compiling to the other
+      # OS/arch targets needs a C cross compiler. Zig ships every target's libc.
+      - name: Setup zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Run goreleaser
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: ${{ (github.ref_type == 'tag' || inputs.tag != '') && 'release --clean' || 'release --snapshot --clean --skip=publish' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,119 @@
+version: 2
+
+project_name: sigma
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: sigma
+    main: .
+    binary: sigma
+    env:
+      - CGO_ENABLED=1
+    flags:
+      - -trimpath
+      - -tags=exclude_graphdriver_btrfs,containers_image_openpgp
+    ldflags:
+      - -s -w
+      - -X github.com/go-sigma/sigma/pkg/version.Version={{ .Version }}
+      - -X github.com/go-sigma/sigma/pkg/version.BuildDate={{ .Date }}
+      - -X github.com/go-sigma/sigma/pkg/version.GitHash={{ .ShortCommit }}
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    overrides:
+      - goos: linux
+        goarch: amd64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target x86_64-linux-gnu
+          - CXX=zig c++ -target x86_64-linux-gnu
+      - goos: linux
+        goarch: arm64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target aarch64-linux-gnu
+          - CXX=zig c++ -target aarch64-linux-gnu
+      - goos: windows
+        goarch: amd64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target x86_64-windows-gnu
+          - CXX=zig c++ -target x86_64-windows-gnu
+      - goos: windows
+        goarch: arm64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target aarch64-windows-gnu
+          - CXX=zig c++ -target aarch64-windows-gnu
+      - goos: darwin
+        goarch: amd64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target x86_64-macos
+          - CXX=zig c++ -target x86_64-macos
+      - goos: darwin
+        goarch: arm64
+        env:
+          - CGO_ENABLED=1
+          - CC=zig cc -target aarch64-macos
+          - CXX=zig c++ -target aarch64-macos
+
+  - id: sigma-cli
+    main: ./cmd/cli
+    binary: sigma-cli
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+      - -tags=exclude_graphdriver_btrfs,containers_image_openpgp
+    ldflags:
+      - -s -w
+      - -X github.com/go-sigma/sigma/pkg/version.Version={{ .Version }}
+      - -X github.com/go-sigma/sigma/pkg/version.BuildDate={{ .Date }}
+      - -X github.com/go-sigma/sigma/pkg/version.GitHash={{ .ShortCommit }}
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ title .Os }}_{{ if eq .Arch "amd64" }}x86_64{{ else }}{{ .Arch }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  github:
+    owner: go-sigma
+    name: sigma
+  prerelease: auto
+  draft: false
