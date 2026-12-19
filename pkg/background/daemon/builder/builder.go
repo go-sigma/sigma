@@ -213,8 +213,8 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 			}
 		}
 
-		// nolint: staticcheck
-		buildConfig.Builder.ScmProvider = (*enums.ScmProvider)(&builderObj.CodeRepository.User3rdParty.Provider) // TODO: change type
+		scmProvider := enums.ScmProvider(builderObj.CodeRepository.User3rdParty.Provider.String())
+		buildConfig.Builder.ScmProvider = &scmProvider
 	}
 
 	if payload.Action == enums.DaemonBuilderActionStart || payload.Action == enums.DaemonBuilderActionRestart {
