@@ -46,6 +46,13 @@ func (h *handler) fallbackProxy(c *gin.Context) (int, http.Header, []byte, error
 	if err != nil {
 		return 0, nil, nil, err
 	}
-	slog.Info("", "manifest", string(bodyBytes), "method", c.Request.Method, "path", c.Request.URL.Path, "headers", headers)
+	slog.Debug("proxy manifest fallback",
+		"method", c.Request.Method,
+		"path", c.Request.URL.Path,
+		"status", statusCode,
+		"content_type", header.Get(consts.HeaderContentType),
+		"digest", header.Get(consts.ContentDigest),
+		"size", len(bodyBytes),
+	)
 	return statusCode, header, bodyBytes, nil
 }
