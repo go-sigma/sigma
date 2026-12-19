@@ -38,7 +38,8 @@ const (
 	defaultAuthLoginRateLimitWindow      = 5 * time.Minute
 	defaultAuthLoginRateLimitDelay       = time.Second
 
-	defaultProxyRetryCount = 3
+	defaultProxyRetryCount        = 3
+	defaultDatabaseConnectTimeout = 10 * time.Second
 )
 
 var configuration = &Configuration{}
@@ -194,6 +195,7 @@ type ConfigurationDatabasePostgresql struct {
 // ConfigurationDatabase selects the database backend and configures the shared connection pool and per-backend settings.
 type ConfigurationDatabase struct {
 	Type            enums.Database                  `yaml:"type" mapstructure:"TYPE"`
+	ConnectTimeout  time.Duration                   `yaml:"connectTimeout"`
 	MaxOpenConns    int                             `yaml:"maxOpenConns"`
 	MaxIdleConns    int                             `yaml:"maxIdleConns"`
 	ConnMaxLifetime time.Duration                   `yaml:"connMaxLifetime"`
@@ -204,8 +206,20 @@ type ConfigurationDatabase struct {
 	Postgresql      ConfigurationDatabasePostgresql `yaml:"postgresql"`
 }
 
+// ConnectTimeoutOrDefault returns the configured connect timeout, falling
+// back to 10s when unset.
+func (c ConfigurationDatabase) ConnectTimeoutOrDefault() time.Duration {
+	if c.ConnectTimeout <= 0 {
+		return defaultDatabaseConnectTimeout
+	}
+	return c.ConnectTimeout
+}
+
 // WithDefaults applies default values for database connection pool.
 func (c *ConfigurationDatabase) WithDefaults() {
+	if c.ConnectTimeout <= 0 {
+		c.ConnectTimeout = defaultDatabaseConnectTimeout
+	}
 	if c.MaxOpenConns == 0 {
 		c.MaxOpenConns = 50
 	}

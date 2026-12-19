@@ -73,6 +73,19 @@ func TestConfigurationProxyWithDefaults(t *testing.T) {
 	require.Equal(t, 5, proxy.RetryCount)
 }
 
+func TestConfigurationDatabaseWithDefaults(t *testing.T) {
+	var database ConfigurationDatabase
+	database.WithDefaults()
+	require.Equal(t, 10*time.Second, database.ConnectTimeout)
+	require.Equal(t, 10*time.Second, database.ConnectTimeoutOrDefault())
+
+	database.ConnectTimeout = 30 * time.Second
+	require.Equal(t, 30*time.Second, database.ConnectTimeoutOrDefault())
+
+	database.ConnectTimeout = 0
+	require.Equal(t, 10*time.Second, database.ConnectTimeoutOrDefault())
+}
+
 func TestConfigurationCacheWithDefaults(t *testing.T) {
 	var cache ConfigurationCache
 	cache.WithDefaults()

@@ -100,6 +100,7 @@ func TestCheckPostgresql(t *testing.T) {
 				Username: "sigma",
 				Password: "sigma",
 				Database: "sigma",
+				SslMode:  "disable",
 			},
 		},
 	}

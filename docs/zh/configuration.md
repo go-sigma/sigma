@@ -16,6 +16,7 @@ log:
 database:
   # The database type to use. Supported types are: sqlite3, turso, mysql, postgresql
   type: sqlite3
+  connectTimeout: 10s
   sqlite3:
     path: /var/lib/sigma/sigma.db
   turso:
@@ -422,6 +423,7 @@ analytics:
 
 | config path | environment variable | default |
 | --- | --- | --- |
+| `database.connectTimeout` | `SIGMA_DATABASE_CONNECTTIMEOUT` | `10s` |
 | `database.connMaxIdleTime` | `SIGMA_DATABASE_CONNMAXIDLETIME` | `10m` |
 | `database.connMaxLifetime` | `SIGMA_DATABASE_CONNMAXLIFETIME` | `1h` |
 | `database.maxIdleConns` | `SIGMA_DATABASE_MAXIDLECONNS` | `10` |

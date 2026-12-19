@@ -10,6 +10,7 @@ data:
       level: debug
     database:
       type: postgresql
+      connectTimeout: {{ .Values.config.database.connectTimeout | default "10s" | quote }}
       sqlite3: {}
       turso: {}
       postgresql:

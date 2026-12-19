@@ -177,6 +177,7 @@ config:
   database:
     # The database type to use. Supported types are: sqlite3, turso, mysql, postgresql
     type: ""
+    connectTimeout: 10s
     # sqlite3, turso, mysql, postgresql
     sqlite3: {}
     turso: {}

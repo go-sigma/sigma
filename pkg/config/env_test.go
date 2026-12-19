@@ -85,6 +85,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 		"SIGMA_LOG_PROXYLEVEL=warn",
 		"SIGMA_DATABASE_TYPE=postgresql",
 		"SIGMA_DATABASE_MAXOPENCONNS=42",
+		"SIGMA_DATABASE_CONNECTTIMEOUT=30s",
 		"SIGMA_DATABASE_CONNMAXLIFETIME=3m",
 		"SIGMA_DATABASE_SQLITE3_PATH=/data/sigma.db",
 		"SIGMA_REDIS_ADDRS=redis-0:6379, redis-1:6379",
@@ -131,6 +132,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 	require.Equal(t, enums.LogLevelWarn, cfg.Log.ProxyLevel)
 	require.Equal(t, enums.DatabasePostgresql, cfg.Database.Type)
 	require.Equal(t, 42, cfg.Database.MaxOpenConns)
+	require.Equal(t, 30*time.Second, cfg.Database.ConnectTimeout)
 	require.Equal(t, 3*time.Minute, cfg.Database.ConnMaxLifetime)
 	require.Equal(t, "/data/sigma.db", cfg.Database.Sqlite3.Path)
 	require.Equal(t, []string{"redis-0:6379", "redis-1:6379"}, cfg.Redis.Addrs)

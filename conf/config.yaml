@@ -7,6 +7,8 @@ log:
 database:
   # The database type to use. Supported types are: sqlite3, turso, mysql, postgresql
   type: sqlite3
+  # Timeout for establishing each database connection.
+  connectTimeout: 10s
   # Connection pool settings for mysql and postgresql. sqlite3 and turso use built-in sqlite-like limits.
   maxOpenConns: 50
   maxIdleConns: 10
