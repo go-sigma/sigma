@@ -23,8 +23,8 @@ require (
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/dustin/go-humanize v1.1.0
 	github.com/fatih/color v1.19.0
-	github.com/gin-contrib/cors v1.7.11
-	github.com/gin-contrib/pprof v1.5.8
+	github.com/gin-contrib/cors v1.7.12
+	github.com/gin-contrib/pprof v1.5.9
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-playground/validator/v10 v10.30.6

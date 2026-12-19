@@ -11,7 +11,7 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@bytemd/plugin-gfm": "^1.22.0",
     "@bytemd/react": "^1.22.0",
     "@fontsource-variable/geist": "^5.3.1",
@@ -22,7 +22,7 @@
     "@shikijs/langs": "^4.6.1",
     "@shikijs/themes": "^4.6.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-query": "^5.108.8",
+    "@tanstack/react-query": "^5.108.9",
     "@vitejs/plugin-react": "^6.3.1",
     "axios": "^1.22.0",
     "bytemd": "^1.22.0",
