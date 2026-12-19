@@ -17,6 +17,7 @@ package authz
 import (
 	"fmt"
 	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -113,7 +114,13 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 			return
 		}
 		if requester.URL.Path == fmt.Sprintf("%s/namespaces/", consts.APIV1) {
-			c.Next()
+			if requestMethod == http.MethodGet || requestMethod == http.MethodHead ||
+				(requestMethod == http.MethodPost && user.Role != enums.UserRoleAnonymous) {
+				c.Next()
+				return
+			}
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
+			c.Abort()
 			return
 		}
 

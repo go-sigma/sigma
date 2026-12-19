@@ -27,6 +27,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
@@ -66,6 +67,20 @@ func TestPostNamespaceReturnsUnauthorizedWithoutUser(t *testing.T) {
 	router := newNamespacesTestRouter(handler{}, nil)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, consts.APIV1+"/namespaces/", strings.NewReader(`{"name":"test"}`))
+	req.Header.Set("Content-Type", "application/json")
+
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+	require.Equal(t, errcode.HTTPErrCodeUnauthorized.Code, gjson.Get(rec.Body.String(), "code").String())
+}
+
+func TestPostNamespaceReturnsUnauthorizedForAnonymous(t *testing.T) {
+	require.NoError(t, validators.Initialize())
+
+	router := newNamespacesTestRouter(handler{}, &models.User{ID: "anon", Role: enums.UserRoleAnonymous})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, consts.APIV1+"/namespaces/", strings.NewReader(`{"name":"arbitrary-ns"}`))
 	req.Header.Set("Content-Type", "application/json")
 
 	router.ServeHTTP(rec, req)
