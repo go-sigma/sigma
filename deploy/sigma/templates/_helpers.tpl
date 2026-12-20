@@ -85,6 +85,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-redis" (include "sigma.fullname" .) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "sigma.validateExposure" -}}
+{{- if and .Values.gateway.enabled .Values.ingress.enabled -}}
+{{- fail "gateway.enabled and ingress.enabled are mutually exclusive; enable only one of them" -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "sigma.serviceAccountName" -}}
 {{- default (include "sigma.fullname" .) .Values.serviceAccount.name -}}
 {{- end -}}
