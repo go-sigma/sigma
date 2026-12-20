@@ -39,6 +39,7 @@ func TestNewRootCmd(t *testing.T) {
 
 	require.Equal(t, "sigma-cli", command.Use)
 	require.NotNil(t, findCommand(t, command, "login"))
+	require.NotNil(t, findCommand(t, command, "api"))
 	require.NotNil(t, findCommand(t, command, "namespace"))
 	require.NotNil(t, findCommand(t, command, "repo"))
 	require.NotNil(t, findCommand(t, command, "tag"))

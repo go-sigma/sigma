@@ -76,6 +76,7 @@ func newRootCmd() *cobra.Command {
 
 	command.AddCommand(
 		newLoginCmd(opts),
+		newAPICmd(opts),
 		newNamespaceCmd(opts),
 		newRepositoryCmd(opts),
 		newTagCmd(opts),

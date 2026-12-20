@@ -111,6 +111,41 @@ sigma-cli user create --username alice --password '...' --email alice@example.co
 sigma-cli user update <user_id> --role admin --status enabled
 ```
 
+### Generic API requests
+
+Use `sigma-cli api` to call endpoints that do not have a dedicated command. The
+endpoint is a path relative to `--server`. The default method is `GET`, or
+`POST` when fields or `--input` are provided.
+
+```bash
+# List all users
+sigma-cli api /api/v1/users/
+
+# Create a namespace with a JSON body
+sigma-cli api /api/v1/namespaces/ -f name=library -F public=true
+
+# Send fields as query parameters on a GET request
+sigma-cli api -X GET /api/v1/namespaces/ -f name=sig
+
+# Use a complex JSON body from a file
+sigma-cli api /api/v1/namespaces/ --input payload.json
+
+# Include the response status line and headers
+sigma-cli api /api/v1/users/ --include
+```
+
+Useful `api` flags:
+
+| Flag | Description |
+| --- | --- |
+| `-X, --method` | Override the HTTP method |
+| `-f, --raw-field` | Add a string field in `key=value` format |
+| `-F, --field` | Add a typed field (`true`, `false`, `null`, integers), or read from a file with `@<path>` / `@-` |
+| `-H, --header` | Add a request header in `key:value` format |
+| `--input` | Read the raw request body from a file, or `-` for stdin |
+| `-i, --include` | Print the response status line and headers |
+| `--silent` | Do not print the response body |
+
 All commands print JSON on success and a formatted error body on failure, so
 output composes with `jq`:
 
@@ -129,9 +164,9 @@ tools/skill/sigma-api-operator/swagger.yaml
 ```
 
 The skill instructs the agent to load the OpenAPI document before issuing
-requests. This is required for resources the CLI does not wrap yet — builders,
-daemons, webhooks, validators, code repositories, and tokens — which must be
-called through the REST API.
+requests. For resources the CLI does not wrap yet — builders, daemons, webhooks,
+validators, code repositories, and tokens — call the REST API directly or use
+`sigma-cli api`.
 
 Refresh the packaged specification after changing handlers:
 

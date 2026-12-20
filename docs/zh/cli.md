@@ -108,6 +108,40 @@ sigma-cli user create --username alice --password '...' --email alice@example.co
 sigma-cli user update <user_id> --role admin --status enabled
 ```
 
+### 通用 API 请求
+
+没有专用命令的接口可以通过 `sigma-cli api` 调用。endpoint 是相对于
+`--server` 的路径，默认方法为 `GET`；提供字段或 `--input` 时默认为 `POST`。
+
+```bash
+# 列出所有用户
+sigma-cli api /api/v1/users/
+
+# 使用 JSON body 创建命名空间
+sigma-cli api /api/v1/namespaces/ -f name=library -F public=true
+
+# 在 GET 请求中把字段作为查询参数发送
+sigma-cli api -X GET /api/v1/namespaces/ -f name=sig
+
+# 从文件读取复杂的 JSON body
+sigma-cli api /api/v1/namespaces/ --input payload.json
+
+# 输出中包含响应状态行和响应头
+sigma-cli api /api/v1/users/ --include
+```
+
+`api` 常用参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `-X, --method` | 覆盖 HTTP 方法 |
+| `-f, --raw-field` | 添加字符串字段，格式为 `key=value` |
+| `-F, --field` | 添加带类型的字段（`true`、`false`、`null`、整数），或通过 `@<path>` / `@-` 从文件或 stdin 读取 |
+| `-H, --header` | 添加请求头，格式为 `key:value` |
+| `--input` | 从文件读取原始请求体，使用 `-` 表示 stdin |
+| `-i, --include` | 输出响应状态行和响应头 |
+| `--silent` | 不输出响应体 |
+
 所有命令成功时输出 JSON，失败时输出格式化后的错误响应体，因此可以直接和
 `jq` 组合使用：
 
@@ -126,8 +160,8 @@ tools/skill/sigma-api-operator/swagger.yaml
 ```
 
 该 skill 要求 agent 在发起请求前先加载 OpenAPI 文档。对于 CLI 尚未覆盖的资源
-——builder、daemon、webhook、validator、代码仓库和 token——必须通过 REST API
-调用。
+——builder、daemon、webhook、validator、代码仓库和 token——可以直接调用 REST
+API，或使用 `sigma-cli api`。
 
 修改 handler 后刷新打包的接口文档：
 
