@@ -1,0 +1,61 @@
+{{- include "sigma.validateExposure" . }}
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "sigma.fullname" . | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "sigma.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- if .Values.ingress.hostname }}
+    - host: {{ .Values.ingress.hostname | quote }}
+      http:
+        paths:
+          {{- range .Values.ingress.paths }}
+          {{- $backendName := include "sigma.distribution" $ }}
+          {{- if eq .name "server" }}
+          {{- $backendName = include "sigma.server" $ }}
+          {{- else if eq .name "web" }}
+          {{- $backendName = include "sigma.web" $ }}
+          {{- end }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType | default "Prefix" | quote }}
+            backend:
+              service:
+                name: {{ $backendName | quote }}
+                port:
+                  number: {{ .port }}
+          {{- end }}
+    {{- else }}
+    - http:
+        paths:
+          {{- range .Values.ingress.paths }}
+          {{- $backendName := include "sigma.distribution" $ }}
+          {{- if eq .name "server" }}
+          {{- $backendName = include "sigma.server" $ }}
+          {{- else if eq .name "web" }}
+          {{- $backendName = include "sigma.web" $ }}
+          {{- end }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType | default "Prefix" | quote }}
+            backend:
+              service:
+                name: {{ $backendName | quote }}
+                port:
+                  number: {{ .port }}
+          {{- end }}
+    {{- end }}
+{{- end }}

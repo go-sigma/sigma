@@ -23,6 +23,10 @@ Thank you for installing {{ .Chart.Name }}.
    Make sure the Gateway is reachable (for minikube run `minikube tunnel` and map
    the hostname to the gateway address in /etc/hosts).
 {{- end }}
+{{- else if .Values.ingress.enabled }}
+   http://{{ .Values.ingress.hostname | default "sigma.local" }}/
+   Make sure the Ingress controller is reachable and map the hostname to its
+   address in DNS or /etc/hosts.
 {{- else }}
 
      {{ $webPortForward }}
@@ -51,4 +55,12 @@ Thank you for installing {{ .Chart.Name }}.
    "insecure-registries" before running:
 
      docker login {{ .Values.gateway.hostname | default "sigma.local" }} -u {{ $adminUser }}
+{{- else if .Values.ingress.enabled }}
+
+4. Registry through the ingress
+   The registry is also reachable as {{ .Values.ingress.hostname | default "sigma.local" }}. Because it is
+   served over plain HTTP and is not localhost, add that host to Docker's
+   "insecure-registries" before running:
+
+     docker login {{ .Values.ingress.hostname | default "sigma.local" }} -u {{ $adminUser }}
 {{- end }}

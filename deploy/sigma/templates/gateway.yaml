@@ -1,4 +1,34 @@
+{{- include "sigma.validateExposure" . }}
 {{- if .Values.gateway.enabled }}
+{{- if and .Values.gateway.create .Values.gateway.compression.enabled (eq .Values.gateway.className "nginx") }}
+apiVersion: gateway.nginx.org/v1alpha2
+kind: NginxProxy
+metadata:
+  name: {{ include "sigma.fullname" . | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "sigma.labels" . | nindent 4 }}
+spec:
+  compression:
+    type: gzip
+    level: {{ .Values.gateway.compression.level }}
+    minLength: {{ .Values.gateway.compression.minLength }}
+    mimeTypes:
+      {{- range .Values.gateway.compression.mimeTypes }}
+      - {{ . | quote }}
+      {{- end }}
+    gzip:
+      vary: {{ .Values.gateway.compression.vary }}
+      proxied:
+        {{- range .Values.gateway.compression.proxied }}
+        - {{ . | quote }}
+        {{- end }}
+      disable:
+        {{- range .Values.gateway.compression.disable }}
+        - {{ . | quote }}
+        {{- end }}
+---
+{{- end }}
 {{- if .Values.gateway.create }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
@@ -66,4 +96,21 @@ spec:
         - name: {{ $backendName | quote }}
           port: {{ .port }}
   {{- end }}
+{{- if and (eq .Values.gateway.className "nginx") .Values.gateway.clientMaxBodySize }}
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: {{ include "sigma.fullname" . | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "sigma.labels" . | nindent 4 }}
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: {{ include "sigma.fullname" . | quote }}
+  body:
+    maxSize: {{ .Values.gateway.clientMaxBodySize | quote }}
+{{- end }}
 {{- end }}

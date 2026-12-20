@@ -96,6 +96,38 @@ gateway:
       pathType: PathPrefix
       port: 80
 
+ingress:
+  # Enable the Kubernetes Ingress exposure. It is mutually exclusive with
+  # gateway.enabled; enable exactly one of them.
+  enabled: false
+  className: nginx
+  annotations:
+    # nginx ingress rejects blob uploads larger than 1m by default; 0 means
+    # unlimited, matching the server and builder image body limits.
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+  hostname: "test.sigma.io"
+  tls: []
+  #  - secretName: sigma-tls
+  #    hosts:
+  #      - test.sigma.io
+  paths:
+    - name: server
+      path: /api/v1/
+      pathType: Prefix
+      port: 3000
+    - name: web
+      path: /swagger/
+      pathType: Prefix
+      port: 80
+    - name: distribution
+      path: /v2/
+      pathType: Prefix
+      port: 3002
+    - name: web
+      path: /
+      pathType: Prefix
+      port: 80
+
 resources:
   server:
     limits:
