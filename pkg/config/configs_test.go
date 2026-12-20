@@ -215,6 +215,49 @@ http:
 	require.Equal(t, "max-age=31536000, immutable", cfg.HTTP.Static.CacheControlFor("/static/app.js"))
 }
 
+func TestConfigurationHTTPRobots(t *testing.T) {
+	var robots ConfigurationHTTPRobots
+	robots.WithDefaults()
+	require.True(t, robots.IsEnabled())
+	require.Equal(t, "User-agent: *\nDisallow: /\n", robots.Body())
+
+	custom := "User-agent: *\nDisallow: /api/"
+	robots = ConfigurationHTTPRobots{Content: custom}
+	robots.WithDefaults()
+	require.Equal(t, custom+"\n", robots.Body())
+
+	disabled := false
+	robots = ConfigurationHTTPRobots{Enabled: &disabled, Content: custom}
+	require.False(t, robots.IsEnabled())
+}
+
+func TestConfigurationHTTPRobotsUnmarshal(t *testing.T) {
+	var cfg Configuration
+	err := yaml.Unmarshal([]byte(`
+http:
+  robots:
+    enabled: false
+    content: |
+      User-agent: *
+      Disallow: /api/
+`), &cfg)
+	require.NoError(t, err)
+
+	cfg.WithDefaults()
+	require.False(t, cfg.HTTP.Robots.IsEnabled())
+	require.Equal(t, "User-agent: *\nDisallow: /api/\n", cfg.HTTP.Robots.Body())
+}
+
+func TestConfigurationHTTPRobotsEnvOverride(t *testing.T) {
+	t.Setenv("SIGMA_HTTP_ROBOTS_ENABLED", "false")
+	t.Setenv("SIGMA_HTTP_ROBOTS_CONTENT", "User-agent: *\nDisallow: /api/")
+
+	cfg := Configuration{}
+	require.NoError(t, cfg.ApplyEnvOverrides())
+	require.False(t, cfg.HTTP.Robots.IsEnabled())
+	require.Equal(t, "User-agent: *\nDisallow: /api/\n", cfg.HTTP.Robots.Body())
+}
+
 func TestConfigurationApplyEnvOverrides(t *testing.T) {
 	t.Setenv("SIGMA_DATABASE_MYSQL_PASSWORD", "mysql-env")
 	t.Setenv("SIGMA_DATABASE_POSTGRESQL_PASSWORD", "postgresql-env")

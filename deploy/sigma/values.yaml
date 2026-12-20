@@ -224,6 +224,14 @@ config:
       immutablePrefixes:
         - /assets/
       immutableCacheControl: public, max-age=31536000, immutable
+    # Control the /robots.txt served by sigma server and sigma web.
+    # Crawlers are disallowed by default; set enabled: false to return 404,
+    # or override content to allow selected crawlers.
+    robots:
+      enabled: true
+      content: |
+        User-agent: *
+        Disallow: /
     timeout:
       readHeader: 30s
       # read and write cover full push/pull transfers; increase them for very large images or slow links

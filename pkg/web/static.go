@@ -38,9 +38,10 @@ const (
 // files are streamed from disk, responses carry a metadata ETag so conditional
 // requests get a 304, and http.ServeContent handles Range requests.
 type Static struct {
-	root  string
-	index string
-	cfg   config.ConfigurationHTTPStatic
+	root   string
+	index  string
+	cfg    config.ConfigurationHTTPStatic
+	robots config.ConfigurationHTTPRobots
 }
 
 // NewStatic returns nil when static serving is disabled or the web root is
@@ -68,7 +69,7 @@ func NewStatic(cfg *config.Configuration) *Static {
 	}
 
 	slog.Info("static: serving web UI", "dir", root, "spa", staticCfg.SpaEnabled())
-	return &Static{root: root, index: index, cfg: staticCfg}
+	return &Static{root: root, index: index, cfg: staticCfg, robots: cfg.HTTP.Robots}
 }
 
 // Serve answers a request from the web root. Install it as a router fallback
@@ -81,6 +82,10 @@ func (s *Static) Serve(c *gin.Context) {
 	}
 
 	urlPath := c.Request.URL.Path
+	if urlPath == "/robots.txt" {
+		ServeRobots(c, s.robots)
+		return
+	}
 	if urlPath == staticSwaggerPath {
 		// Swagger UI resolves its assets relative to the page URL, so the
 		// trailing slash is required.

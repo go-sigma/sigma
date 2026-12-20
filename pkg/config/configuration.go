@@ -25,6 +25,8 @@ import (
 )
 
 const (
+	defaultRobotsTxt = "User-agent: *\nDisallow: /\n"
+
 	defaultHTTPBodyLimitDefault  int64 = 10 << 20  // 10Mi
 	defaultHTTPBodyLimitManifest int64 = 100 << 20 // 100Mi
 	defaultHTTPBodyLimitBlob     int64 = 10 << 30  // 10Gi
@@ -542,6 +544,37 @@ func (c *ConfigurationHTTPStatic) WithDefaults() {
 	}
 }
 
+// ConfigurationHTTPRobots configures the /robots.txt response. It is enabled
+// by default and disallows all crawlers unless custom content is configured.
+type ConfigurationHTTPRobots struct {
+	Enabled *bool  `yaml:"enabled"`
+	Content string `yaml:"content"`
+}
+
+// IsEnabled reports whether /robots.txt should be served. It defaults to true.
+func (c ConfigurationHTTPRobots) IsEnabled() bool {
+	return c.Enabled == nil || *c.Enabled
+}
+
+// Body returns the robots.txt content, ensuring it ends with a newline.
+func (c ConfigurationHTTPRobots) Body() string {
+	content := c.Content
+	if strings.TrimSpace(content) == "" {
+		content = defaultRobotsTxt
+	}
+	if !strings.HasSuffix(content, "\n") {
+		content += "\n"
+	}
+	return content
+}
+
+// WithDefaults applies default values for robots.txt handling.
+func (c *ConfigurationHTTPRobots) WithDefaults() {
+	if strings.TrimSpace(c.Content) == "" {
+		c.Content = defaultRobotsTxt
+	}
+}
+
 // ConfigurationHTTP configures the HTTP server endpoints, TLS, request body-size limits and timeouts.
 type ConfigurationHTTP struct {
 	Endpoint                     string                     `yaml:"endpoint"`
@@ -551,6 +584,7 @@ type ConfigurationHTTP struct {
 	BodyLimit                    ConfigurationHTTPBodyLimit `yaml:"bodyLimit"`
 	Timeout                      ConfigurationHTTPTimeout   `yaml:"timeout"`
 	Static                       ConfigurationHTTPStatic    `yaml:"static"`
+	Robots                       ConfigurationHTTPRobots    `yaml:"robots"`
 }
 
 // WithDefaults applies default values for HTTP.
@@ -564,6 +598,7 @@ func (c *ConfigurationHTTP) WithDefaults() {
 	c.BodyLimit.WithDefaults()
 	c.Timeout.WithDefaults()
 	c.Static.WithDefaults()
+	c.Robots.WithDefaults()
 }
 
 // BuilderEndpoint returns the endpoint the builder container must use to push the image and call
