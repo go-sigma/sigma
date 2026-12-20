@@ -36,10 +36,16 @@ go run . web -c conf/config-dev.yaml
 `make build-cli` builds `bin/sigma-cli` from `cmd/cli` as a separate binary
 (`CGO_ENABLED=0`), not as a subcommand of `sigma`.
 
-Build tags required for tests/lint/build:
+Build tags required for tests/lint:
 
 ```text
 exclude_graphdriver_btrfs,containers_image_openpgp
+```
+
+All `sigma` builds additionally add the `remote` Podman client build tag (`sigma-cli` does not import Podman and needs no extra tags):
+
+```text
+exclude_graphdriver_btrfs,containers_image_openpgp,remote
 ```
 
 ## Web UI
