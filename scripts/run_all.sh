@@ -8,8 +8,5 @@ echo "Starting rs3..."
 echo "Starting redis..."
 "$SCRIPT_DIR/run_redis.sh"
 
-echo "Starting mysql..."
-"$SCRIPT_DIR/run_mysql.sh"
-
 echo "Starting postgresql..."
 "$SCRIPT_DIR/run_postgres.sh"
