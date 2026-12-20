@@ -51,7 +51,6 @@ The diagram below maps Sigma's main runtime layers, from client entry points to 
 - [x] Support Image automatic garbage collection.
 - [x] Support Image sign.
 - [x] Support Image build in docker, podman and kubernetes.
-- [ ] Support Image replication.
 
 ## AI Clients and Automation
 

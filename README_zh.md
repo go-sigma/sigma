@@ -51,7 +51,6 @@ docker compose -f docker/single.compose.yml up -d
 - [x] 支持镜像的自动垃圾回收。
 - [x] 支持镜像签名。
 - [x] 支持镜像构建，构建的镜像自动签名，构建的驱动支持 Docker，Podman，Kubernetes。
-- [ ] 支持镜像复制。
 
 ## AI 客户端与自动化
 
