@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "types": ["node", "react"],
+    "types": ["node", "react", "bun"],
     "target": "ESNext",
     "useDefineForClassFields": true,
     "lib": [
@@ -10,7 +10,6 @@
     ],
     "allowJs": false,
     "skipLibCheck": true,
-    "allowSyntheticDefaultImports": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
