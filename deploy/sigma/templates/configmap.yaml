@@ -101,6 +101,9 @@ data:
           - {{ . | quote }}
           {{- end }}
         immutableCacheControl: {{ .Values.config.http.static.immutableCacheControl | quote }}
+      robots:
+        enabled: {{ .Values.config.http.robots.enabled }}
+        content: {{ .Values.config.http.robots.content | quote }}
     daemon:
       builder:
         enabled: {{ .Values.config.daemon.builder.enabled }}

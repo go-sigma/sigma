@@ -45,6 +45,7 @@ func Serve(cfg *config.Configuration) error {
 	e.GET("/healthz", func(c *gin.Context) {
 		c.String(http.StatusOK, "OK")
 	})
+	e.Match([]string{http.MethodGet, http.MethodHead}, "/robots.txt", RobotsHandler(cfg.HTTP.Robots))
 	e.NoRoute(static.Serve)
 
 	httpServer := &http.Server{

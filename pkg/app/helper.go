@@ -201,6 +201,7 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 		}))
 	}
 
+	e.Match([]string{http.MethodGet, http.MethodHead}, "/robots.txt", web.RobotsHandler(params.Config.HTTP.Robots))
 	if staticServer := web.NewStatic(params.Config); staticServer != nil {
 		e.NoRoute(staticServer.Serve)
 	}

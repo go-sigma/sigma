@@ -125,6 +125,14 @@ http:
     immutablePrefixes:
       - /assets/
     immutableCacheControl: public, max-age=31536000, immutable
+  # Control the /robots.txt served by sigma server and sigma web.
+  # Crawlers are disallowed by default; set enabled: false to return 404,
+  # or override content to allow selected crawlers.
+  robots:
+    enabled: true
+    content: |
+      User-agent: *
+      Disallow: /
   tls:
     enabled: false
     # TLS certificate and private key paths. Both are only read when tls is
@@ -461,6 +469,8 @@ listed here.
 | `http.endpoint` | `SIGMA_HTTP_ENDPOINT` | `http://127.0.0.1:3000` |
 | `http.internalDistributionEndpoint` | `SIGMA_HTTP_INTERNALDISTRIBUTIONENDPOINT` | `""` |
 | `http.internalEndpoint` | `SIGMA_HTTP_INTERNALENDPOINT` | `http://127.0.0.1:3000` |
+| `http.robots.content` | `SIGMA_HTTP_ROBOTS_CONTENT` | `User-agent: *\nDisallow: /` |
+| `http.robots.enabled` | `SIGMA_HTTP_ROBOTS_ENABLED` | `true` |
 | `http.static.cacheControl` | `SIGMA_HTTP_STATIC_CACHECONTROL` | `no-cache` |
 | `http.static.dir` | `SIGMA_HTTP_STATIC_DIR` | `/app` |
 | `http.static.enabled` | `SIGMA_HTTP_STATIC_ENABLED` | `false` |
