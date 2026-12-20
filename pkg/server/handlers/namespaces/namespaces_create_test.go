@@ -78,7 +78,13 @@ func TestPostNamespaceReturnsUnauthorizedWithoutUser(t *testing.T) {
 func TestPostNamespaceReturnsUnauthorizedForAnonymous(t *testing.T) {
 	require.NoError(t, validators.Initialize())
 
-	router := newNamespacesTestRouter(handler{}, &models.User{ID: "anon", Role: enums.UserRoleAnonymous})
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	serviceObj := namespacesmocks.NewMockNamespaceService(ctrl)
+	// No CreateNamespace expectation: gomock fails the test if the handler
+	// reaches the service for an anonymous caller.
+	router := newNamespacesTestRouter(handler{NsSvc: serviceObj}, &models.User{ID: "anon", Role: enums.UserRoleAnonymous})
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, consts.APIV1+"/namespaces/", strings.NewReader(`{"name":"arbitrary-ns"}`))
 	req.Header.Set("Content-Type", "application/json")
