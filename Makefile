@@ -1,22 +1,13 @@
 BINARY_NAME       = sigma
 CLI_BINARY_NAME   = $(BINARY_NAME)-cli
-VERSION          ?= $(shell git describe --tags --always)
-SERVICE_PORT     ?= 3000
-DOCKER_REGISTRY  ?= ghcr.io/go-sigma
 
-APPNAME          ?= sigma
-NAMESPACE        ?= sigma
-KUBECONFIG       ?= ~/.kube/config
 REPOSITORY       ?= ghcr.io/go-sigma/sigma
 TAG              ?= nightly-alpine
-MIGRATION_NAME   ?=
-RANDOM_PASSWORD  := $(shell openssl rand -base64 6 | tr -d '/+' | tr '[:upper:]' '[:lower:]' | head -c 8)
 
 SHELL            := /bin/bash
 
 GREEN            := $(shell tput -Txterm setaf 2)
 YELLOW           := $(shell tput -Txterm setaf 3)
-WHITE            := $(shell tput -Txterm setaf 7)
 CYAN             := $(shell tput -Txterm setaf 6)
 RESET            := $(shell tput -Txterm sgr0)
 
@@ -79,10 +70,6 @@ image-build: ## Build sigma Docker images
 		--progress plain --provenance false --sbom false --load -t $(REPOSITORY)-builder:$(TAG) .
 
 ## Misc:
-.PHONY: migration-create
-migration-create: ## Create a new migration file
-	@migrate create -dir ./pkg/dal/migrations/mysql -seq -digits 4 -ext sql $(MIGRATION_NAME)
-
 .PHONY: sql-format
 sql-format: ## Format SQL migrations and GC fixtures
 	@find ${PWD}/pkg/dal/migrations/mysql -type f -iname "*.sql" | xargs -n1 sql-formatter -l mysql --fix
@@ -92,11 +79,6 @@ sql-format: ## Format SQL migrations and GC fixtures
 	@find ${PWD}/pkg/background/daemon/gc/testdata -type f -name "*.mysql.sql" | xargs -n1 sql-formatter -l mysql --fix
 	@find ${PWD}/pkg/background/daemon/gc/testdata -type f \( -name "*.sqlite3.sql" -o -name "*.turso.sql" \) | xargs -n1 sql-formatter -l sqlite --fix
 	@find ${PWD}/pkg/background/daemon/gc/testdata -type f -name "*.postgresql.sql" | xargs -n1 sql-formatter -l postgresql --fix
-
-.PHONY: changelog
-changelog: ## Generate changelog
-	# brew install git-cliff
-	@git-cliff --config cliff.toml --tag $(VERSION) --output CHANGELOG.md
 
 .PHONY: gormgen
 gormgen: ## Generate GORM models from the database schema
@@ -116,26 +98,6 @@ addlicense: ## Add license headers to source files
 	@find web/src -type f -name "*.tsx" | xargs go tool addlicense -l apache -y 2026 -c "sigma"
 	@find web/src -type f -name "*.ts" | xargs go tool addlicense -l apache -y 2026 -c "sigma"
 	@find web/src -type f -name "*.css" | xargs go tool addlicense -l apache -y 2026 -c "sigma"
-
-## Kube:
-.PHONY: kube_install
-kube_install: ## Install sigma on Kubernetes using Helm
-	@if [ -z $(KUBECONFIG) ]; then \
-		KUBECONFIG=$$HOME/.kube/config; \
-	fi;
-	@helm upgrade --install $(APPNAME) ./deploy/sigma --create-namespace --namespace $(NAMESPACE) \
-		--set image.repository=$(REPOSITORY) \
-		--set image.tag=$(TAG) \
-		--set mysql.auth.rootPassword=$(RANDOM_PASSWORD) \
-		--set mysql.auth.password=$(RANDOM_PASSWORD) \
-		--set redis.auth.password=$(RANDOM_PASSWORD) \
-		--set rs3.s3.sk=$(RANDOM_PASSWORD) \
-		--kubeconfig $(KUBECONFIG)
-
-.PHONY: kube_uninstall
-kube_uninstall: ## Uninstall sigma from Kubernetes using Helm
-	@KUBECONFIG=$(KUBECONFIG)
-	@helm uninstall $(APPNAME) -n$(NAMESPACE)
 
 ## Help:
 .PHONY: help
