@@ -108,6 +108,19 @@ jobs:
           cd web
           bun install --frozen-lockfile
           bun run build
+      - name: Test web
+        run: |
+          set -euo pipefail
+          mkdir -p test-results
+          cd web
+          bun run test:coverage 2>&1 | tee ../test-results/web-test.log
+          {
+            echo "### Web Test Coverage"
+            echo ""
+            echo '```text'
+            cat ../test-results/web-test.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       # pkg/storage/s3 writes to the shared "sigma" bucket without creating it,
       # and rs3 answers NoSuchBucket rather than creating buckets on demand.
       # rs3-cli ships in the image, so use its own API instead of relying on the
@@ -316,6 +329,7 @@ jobs:
           name: unit-test-results
           path: |
             test-results/
+            web/coverage/lcov.info
       - name: Upload coverage reports to Coveralls
         uses: coverallsapp/github-action@v2
         with:
