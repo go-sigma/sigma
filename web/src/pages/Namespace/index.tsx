@@ -81,11 +81,70 @@ import {
   INamespaceItem,
   INamespaceList,
   IOrder,
+  IProxyUpstreamAvailable,
   IUserSelf,
 } from "@/interfaces";
 import { NamespaceRole, UserRole } from "@/interfaces/enums";
 import Settings from "@/Settings";
 import { calcUnit } from "@/utils";
+
+
+type ProxyRoute = { upstream_id: string; prefix: string };
+
+function ProxyRouteEditor({
+  routes,
+  setRoutes,
+  upstreams,
+}: {
+  routes: ProxyRoute[];
+  setRoutes: (routes: ProxyRoute[]) => void;
+  upstreams: IProxyUpstreamAvailable[];
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label>Proxy Upstreams</Label>
+      {routes.map((route, index) => (
+        <div key={index} className="grid gap-2 rounded-md border p-2">
+          <div className="flex gap-2">
+            <Select
+              value={route.upstream_id}
+              onValueChange={(v) => {
+                if (v) setRoutes(routes.map((item, i) => (i === index ? { ...item, upstream_id: v } : item)));
+              }}
+            >
+              <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Select an upstream" />
+              </SelectTrigger>
+              <SelectContent className="min-w-0">
+                {upstreams.map((upstream) => (
+                  <SelectItem key={upstream.id} value={upstream.id}>
+                    {upstream.name} ({upstream.endpoint})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setRoutes(routes.filter((_, i) => i !== index))}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+          <Input
+            placeholder="Route prefix, e.g. dockerhub (leave empty to match all)"
+            value={route.prefix}
+            onChange={(e) => setRoutes(routes.map((item, i) => (i === index ? { ...item, prefix: e.target.value } : item)))}
+          />
+        </div>
+      ))}
+      <Button type="button" variant="outline" onClick={() => setRoutes([...routes, { upstream_id: "", prefix: "" }])}>
+        Add upstream route
+      </Button>
+    </div>
+  );
+}
 
 export default function Namespace({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
@@ -120,6 +179,20 @@ export default function Namespace({ localServer }: { localServer: string }) {
         ? 2 ** 30
         : 2 ** 20);
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
+  const [proxyEnabled, setProxyEnabled] = useState(false);
+  const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>([]);
+  const [proxyUpstreams, setProxyUpstreams] = useState<IProxyUpstreamAvailable[]>([]);
+
+  useEffect(() => {
+    axios
+      .get(localServer + "/api/v1/systems/proxy/upstreams/available")
+      .then((response) => {
+        if (response.status === 200 && Array.isArray(response.data)) {
+          setProxyUpstreams(response.data as IProxyUpstreamAvailable[]);
+        }
+      })
+      .catch(() => { });
+  }, [localServer]);
 
   const [page, setPage] = useState(1);
   const [searchNamespace, setSearchNamespace] = useState("");
@@ -198,7 +271,8 @@ export default function Namespace({ localServer }: { localServer: string }) {
       descriptionTextValid &&
       sizeLimitValid &&
       repositoryCountLimitValid &&
-      tagCountLimitValid
+      tagCountLimitValid &&
+      (!proxyEnabled || (proxyRoutes.length > 0 && proxyRoutes.every((route) => route.upstream_id !== "")))
     )) {
       Notification({
         level: "warning",
@@ -216,6 +290,8 @@ export default function Namespace({ localServer }: { localServer: string }) {
         repository_limit: repositoryCountLimit,
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
+        proxy_enabled: proxyEnabled,
+        proxy_upstreams: proxyEnabled ? proxyRoutes : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 201) {
@@ -225,6 +301,8 @@ export default function Namespace({ localServer }: { localServer: string }) {
           setRepositoryCountLimit(0);
           setTagCountLimit(0);
           setSizeLimit(0);
+          setProxyEnabled(false);
+          setProxyRoutes([]);
           fetchNamespace();
         }
       })
@@ -365,6 +443,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                       user={userObj}
                       namespace={ns}
                       localServer={localServer}
+                      proxyUpstreams={proxyUpstreams}
                       onChanged={fetchNamespace}
                     />
                   ))}
@@ -440,6 +519,38 @@ export default function Namespace({ localServer }: { localServer: string }) {
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid gap-2">
+              <Label>Proxy Cache</Label>
+              <Select
+                value={proxyEnabled ? "true" : "false"}
+                onValueChange={(v) => {
+                  if (v) {
+                    const enabled = v === "true";
+                    setProxyEnabled(enabled);
+                    if (!enabled) {
+                      setProxyRoutes([]);
+                    } else if (proxyRoutes.length === 0) {
+                      setProxyRoutes([{ upstream_id: "", prefix: "" }]);
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="min-w-0">
+                  <SelectItem value="false">Disabled</SelectItem>
+                  <SelectItem value="true">Enabled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {proxyEnabled && (
+              <ProxyRouteEditor
+                routes={proxyRoutes}
+                setRoutes={setProxyRoutes}
+                upstreams={proxyUpstreams}
+              />
+            )}
             <div className="grid gap-2">
               <Label>Size limit</Label>
               <div className="flex gap-2">
@@ -543,11 +654,13 @@ function TableItem({
   localServer,
   user,
   namespace: ns,
+  proxyUpstreams,
   onChanged,
 }: {
   localServer: string;
   user: IUserSelf;
   namespace: INamespaceItem;
+  proxyUpstreams: IProxyUpstreamAvailable[];
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -587,6 +700,10 @@ function TableItem({
         ? 2 ** 30
         : 2 ** 20);
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
+  const [proxyEnabled, setProxyEnabled] = useState(ns.proxy_enabled ?? false);
+  const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>(
+    (ns.proxy_upstreams ?? []).map((item) => ({ upstream_id: item.upstream_id, prefix: item.prefix ?? "" })),
+  );
 
   const canManage =
     user.role == UserRole.Admin ||
@@ -595,6 +712,14 @@ function TableItem({
       (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
 
   const updateNamespace = () => {
+    if (proxyEnabled && (proxyRoutes.length === 0 || proxyRoutes.some((route) => route.upstream_id === ""))) {
+      Notification({
+        level: "warning",
+        title: t("common.formValidateFailed"),
+        message: t("common.checkForm"),
+      });
+      return;
+    }
     setUpdateNamespaceModal(false);
     axios
       .put(localServer + `/api/v1/namespaces/${ns.id}`, {
@@ -603,6 +728,8 @@ function TableItem({
         repository_limit: repositoryCountLimit,
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
+        proxy_enabled: proxyEnabled,
+        proxy_upstreams: proxyEnabled ? proxyRoutes : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 204) {
@@ -653,6 +780,9 @@ function TableItem({
             <span className="text-muted-foreground font-normal ml-4">
               {ns.description}
             </span>
+            {ns.proxy_enabled && (
+              <Badge variant="outline" className="ml-2">Proxy</Badge>
+            )}
           </div>
         </TableCell>
         <TableCell className="text-right">
@@ -698,6 +828,8 @@ function TableItem({
                   onClick={() => {
                     setUpdateNamespaceModal(true);
                     setNamespaceVisibility(ns.visibility);
+                    setProxyEnabled(ns.proxy_enabled ?? false);
+                    setProxyRoutes((ns.proxy_upstreams ?? []).map((item) => ({ upstream_id: item.upstream_id, prefix: item.prefix ?? "" })));
                   }}
                 >
                   <SquarePen />
@@ -761,6 +893,38 @@ function TableItem({
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid gap-2">
+              <Label>Proxy Cache</Label>
+              <Select
+                value={proxyEnabled ? "true" : "false"}
+                onValueChange={(v) => {
+                  if (v) {
+                    const enabled = v === "true";
+                    setProxyEnabled(enabled);
+                    if (!enabled) {
+                      setProxyRoutes([]);
+                    } else if (proxyRoutes.length === 0) {
+                      setProxyRoutes([{ upstream_id: "", prefix: "" }]);
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="min-w-0">
+                  <SelectItem value="false">Disabled</SelectItem>
+                  <SelectItem value="true">Enabled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {proxyEnabled && (
+              <ProxyRouteEditor
+                routes={proxyRoutes}
+                setRoutes={setProxyRoutes}
+                upstreams={proxyUpstreams}
+              />
+            )}
             <div className="grid gap-2">
               <Label>Size limit</Label>
               <div className="flex gap-2">

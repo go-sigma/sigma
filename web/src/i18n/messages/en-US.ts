@@ -332,6 +332,8 @@ const enUS = {
   "home.buildTrendFastest": "Fastest",
   "home.buildTrendSlowest": "Slowest",
   "home.viewAll": "View all",
+  "menu.proxy": "Proxy Upstreams",
+  "header.settingProxy": "Setting - Proxy Upstreams",
 } as const;
 
 export default enUS;

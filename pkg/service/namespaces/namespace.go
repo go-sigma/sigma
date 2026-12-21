@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"go.uber.org/dig"
 	"gorm.io/gorm"
@@ -29,8 +30,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
+	repoproxy "github.com/go-sigma/sigma/pkg/dal/repository/proxy"
 	"github.com/go-sigma/sigma/pkg/infra/workq"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	svcproxy "github.com/go-sigma/sigma/pkg/service/proxy"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
@@ -72,12 +75,70 @@ type service struct {
 
 	RepoNs       reponamespace.Namespace
 	RepoNsMember reponamespace.NamespaceMember
+	RepoProxy    repoproxy.Proxy
+	ProxySvc     svcproxy.Service
 
 	Producer workq.Producer
 }
 
 func NewService(params service) Service {
 	return &params
+}
+
+func (s *service) buildProxyRoutes(ctx context.Context, requests []api.NamespaceProxyUpstream) ([]*models.NamespaceProxyUpstream, error) {
+	if len(requests) == 0 {
+		return nil, errcode.HTTPErrCodeBadRequest.Detail("at least one proxy upstream is required when proxy is enabled")
+	}
+	if s.ProxySvc == nil {
+		return nil, errcode.HTTPErrCodeInternalError.Detail("proxy service is not available")
+	}
+	seen := make(map[string]struct{}, len(requests))
+	routes := make([]*models.NamespaceProxyUpstream, 0, len(requests))
+	for _, item := range requests {
+		upstreamID := strings.TrimSpace(item.UpstreamID)
+		if upstreamID == "" {
+			return nil, errcode.HTTPErrCodeBadRequest.Detail("proxy upstream_id is required")
+		}
+		prefix := strings.Trim(strings.TrimSpace(item.Prefix), "/")
+		if len(prefix) > 256 || strings.Contains(prefix, "..") || strings.Contains(prefix, "//") {
+			return nil, errcode.HTTPErrCodeBadRequest.Detail("invalid proxy route prefix")
+		}
+		if _, ok := seen[prefix]; ok {
+			return nil, errcode.HTTPErrCodeConflict.Detail(fmt.Sprintf("duplicate proxy route prefix %q", prefix))
+		}
+		seen[prefix] = struct{}{}
+		if err := s.ProxySvc.ValidateUpstream(ctx, upstreamID); err != nil {
+			return nil, err
+		}
+		routes = append(routes, &models.NamespaceProxyUpstream{
+			ID:         ulid.NewString(),
+			UpstreamID: ulid.ID(upstreamID),
+			Prefix:     prefix,
+		})
+	}
+	return routes, nil
+}
+
+func (s *service) attachNamespaceProxies(ctx context.Context, namespaces ...*models.Namespace) error {
+	if s.RepoProxy == nil || len(namespaces) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(namespaces))
+	for _, namespaceObj := range namespaces {
+		if namespaceObj != nil {
+			ids = append(ids, string(namespaceObj.ID))
+		}
+	}
+	routes, err := s.RepoProxy.ListNamespaceUpstreamsByNamespaceIDs(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, namespaceObj := range namespaces {
+		if namespaceObj != nil {
+			namespaceObj.ProxyUpstreams = routes[string(namespaceObj.ID)]
+		}
+	}
+	return nil
 }
 
 func (s *service) CreateNamespace(ctx context.Context, userID string, req api.PostNamespaceRequest) (*models.Namespace, error) {
@@ -107,13 +168,30 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 	if ptr.To(req.TagLimit) > 0 {
 		namespaceObj.TagLimit = ptr.To(req.TagLimit)
 	}
-
+	var proxyRoutes []*models.NamespaceProxyUpstream
+	if ptr.To(req.ProxyEnabled) {
+		proxyRoutes, err = s.buildProxyRoutes(ctx, req.ProxyUpstreams)
+		if err != nil {
+			return nil, err
+		}
+		namespaceObj.ProxyEnabled = true
+		namespaceObj.ProxyUpstreams = proxyRoutes
+	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.Create(ctx, namespaceObj)
 		if err != nil {
 			slog.Error("create namespace failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace failed: %v", err))
+		}
+		if len(proxyRoutes) > 0 {
+			for _, route := range proxyRoutes {
+				route.NamespaceID = namespaceObj.ID
+			}
+			if err = repoproxy.NewProxy(tx).CreateNamespaceUpstreams(ctx, proxyRoutes); err != nil {
+				slog.Error("create namespace proxy routes failed", "err", err)
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace proxy routes failed: %v", err))
+			}
 		}
 		nmRepo := reponamespace.NewNamespaceMember(tx)
 		_, err = nmRepo.AddNamespaceMember(ctx, userID, ptr.To(namespaceObj), enums.NamespaceRoleAdmin)
@@ -142,7 +220,14 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 
 func (s *service) ListNamespaces(ctx context.Context, userID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Namespace, int64, error) {
 	pagination = utils.NormalizePagination(pagination)
-	return s.RepoNs.ListNamespaceWithAuth(ctx, userID, name, pagination, sort)
+	namespaces, total, err := s.RepoNs.ListNamespaceWithAuth(ctx, userID, name, pagination, sort)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err = s.attachNamespaceProxies(ctx, namespaces...); err != nil {
+		return nil, 0, err
+	}
+	return namespaces, total, nil
 }
 
 func (s *service) GetNamespace(ctx context.Context, id string) (*models.Namespace, int64, int64, error) {
@@ -154,6 +239,9 @@ func (s *service) GetNamespace(ctx context.Context, id string) (*models.Namespac
 		return nil, 0, 0, errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
+	if err = s.attachNamespaceProxies(ctx, namespaceObj); err != nil {
+		return nil, 0, 0, err
+	}
 	return namespaceObj, namespaceObj.RepositoryCount, namespaceObj.TagCount, nil
 }
 
@@ -189,6 +277,36 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 	if req.Overview != nil {
 		updates[query.Namespace.Overview.ColumnName().String()] = []byte(ptr.To(req.Overview))
 	}
+	var proxyRoutes []*models.NamespaceProxyUpstream
+	proxyConfigChanged := false
+	if req.ProxyEnabled != nil || req.ProxyUpstreams != nil {
+		proxyConfigChanged = true
+		enabled := namespaceObj.ProxyEnabled
+		if req.ProxyEnabled != nil {
+			enabled = *req.ProxyEnabled
+		}
+		if enabled {
+			if req.ProxyUpstreams != nil {
+				proxyRoutes, err = s.buildProxyRoutes(ctx, req.ProxyUpstreams)
+				if err != nil {
+					return err
+				}
+			} else {
+				if s.RepoProxy == nil {
+					return errcode.HTTPErrCodeBadRequest.Detail("at least one proxy upstream is required when proxy is enabled")
+				}
+				existing, listErr := s.RepoProxy.ListNamespaceUpstreams(ctx, string(namespaceObj.ID))
+				if listErr != nil {
+					return errcode.HTTPErrCodeInternalError.Detail(listErr.Error())
+				}
+				if len(existing) == 0 {
+					return errcode.HTTPErrCodeBadRequest.Detail("at least one proxy upstream is required when proxy is enabled")
+				}
+				proxyRoutes = existing
+			}
+		}
+		updates[query.Namespace.ProxyEnabled.ColumnName().String()] = enabled
+	}
 
 	if len(updates) == 0 {
 		return nil
@@ -199,6 +317,19 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 		err = nsRepo.UpdateByID(ctx, string(namespaceObj.ID), updates)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace failed: %v", err))
+		}
+		if proxyConfigChanged {
+			proxyRepo := repoproxy.NewProxy(tx)
+			if err = proxyRepo.DeleteNamespaceUpstreams(ctx, string(namespaceObj.ID)); err != nil {
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete namespace proxy routes failed: %v", err))
+			}
+			for _, route := range proxyRoutes {
+				route.NamespaceID = namespaceObj.ID
+				route.ID = ulid.NewString()
+			}
+			if err = proxyRepo.CreateNamespaceUpstreams(ctx, proxyRoutes); err != nil {
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace proxy routes failed: %v", err))
+			}
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),

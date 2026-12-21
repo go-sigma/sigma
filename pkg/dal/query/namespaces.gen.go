@@ -42,6 +42,7 @@ func newNamespace(db *gorm.DB, opts ...gen.DOOption) namespace {
 	_namespace.SizeLimit = field.NewInt64(tableName, "size_limit")
 	_namespace.Size = field.NewInt64(tableName, "size")
 	_namespace.SizeDirty = field.NewBool(tableName, "size_dirty")
+	_namespace.ProxyEnabled = field.NewBool(tableName, "proxy_enabled")
 
 	_namespace.fillFieldMap()
 
@@ -67,6 +68,7 @@ type namespace struct {
 	SizeLimit       field.Int64
 	Size            field.Int64
 	SizeDirty       field.Bool
+	ProxyEnabled    field.Bool
 
 	fieldMap map[string]field.Expr
 }
@@ -98,6 +100,7 @@ func (n *namespace) updateTableName(table string) *namespace {
 	n.SizeLimit = field.NewInt64(table, "size_limit")
 	n.Size = field.NewInt64(table, "size")
 	n.SizeDirty = field.NewBool(table, "size_dirty")
+	n.ProxyEnabled = field.NewBool(table, "proxy_enabled")
 
 	n.fillFieldMap()
 
@@ -124,7 +127,7 @@ func (n *namespace) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (n *namespace) fillFieldMap() {
-	n.fieldMap = make(map[string]field.Expr, 15)
+	n.fieldMap = make(map[string]field.Expr, 16)
 	n.fieldMap["created_at"] = n.CreatedAt
 	n.fieldMap["updated_at"] = n.UpdatedAt
 	n.fieldMap["deleted_at"] = n.DeletedAt
@@ -140,6 +143,7 @@ func (n *namespace) fillFieldMap() {
 	n.fieldMap["size_limit"] = n.SizeLimit
 	n.fieldMap["size"] = n.Size
 	n.fieldMap["size_dirty"] = n.SizeDirty
+	n.fieldMap["proxy_enabled"] = n.ProxyEnabled
 }
 
 func (n namespace) clone(db *gorm.DB) namespace {

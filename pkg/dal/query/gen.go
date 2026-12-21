@@ -35,6 +35,8 @@ var (
 	Namespace                     *namespace
 	NamespaceActivityHourly       *namespaceActivityHourly
 	NamespaceMember               *namespaceMember
+	NamespaceProxyUpstream        *namespaceProxyUpstream
+	ProxyUpstream                 *proxyUpstream
 	QuotaUsage                    *quotaUsage
 	Repository                    *repository
 	Setting                       *setting
@@ -66,6 +68,8 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	Namespace = &Q.Namespace
 	NamespaceActivityHourly = &Q.NamespaceActivityHourly
 	NamespaceMember = &Q.NamespaceMember
+	NamespaceProxyUpstream = &Q.NamespaceProxyUpstream
+	ProxyUpstream = &Q.ProxyUpstream
 	QuotaUsage = &Q.QuotaUsage
 	Repository = &Q.Repository
 	Setting = &Q.Setting
@@ -98,6 +102,8 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		Namespace:                     newNamespace(db, opts...),
 		NamespaceActivityHourly:       newNamespaceActivityHourly(db, opts...),
 		NamespaceMember:               newNamespaceMember(db, opts...),
+		NamespaceProxyUpstream:        newNamespaceProxyUpstream(db, opts...),
+		ProxyUpstream:                 newProxyUpstream(db, opts...),
 		QuotaUsage:                    newQuotaUsage(db, opts...),
 		Repository:                    newRepository(db, opts...),
 		Setting:                       newSetting(db, opts...),
@@ -131,6 +137,8 @@ type Query struct {
 	Namespace                     namespace
 	NamespaceActivityHourly       namespaceActivityHourly
 	NamespaceMember               namespaceMember
+	NamespaceProxyUpstream        namespaceProxyUpstream
+	ProxyUpstream                 proxyUpstream
 	QuotaUsage                    quotaUsage
 	Repository                    repository
 	Setting                       setting
@@ -167,6 +175,8 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		Namespace:                     q.Namespace.clone(db),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.clone(db),
 		NamespaceMember:               q.NamespaceMember.clone(db),
+		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.clone(db),
+		ProxyUpstream:                 q.ProxyUpstream.clone(db),
 		QuotaUsage:                    q.QuotaUsage.clone(db),
 		Repository:                    q.Repository.clone(db),
 		Setting:                       q.Setting.clone(db),
@@ -208,6 +218,8 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		Namespace:                     q.Namespace.replaceDB(db),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.replaceDB(db),
 		NamespaceMember:               q.NamespaceMember.replaceDB(db),
+		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.replaceDB(db),
+		ProxyUpstream:                 q.ProxyUpstream.replaceDB(db),
 		QuotaUsage:                    q.QuotaUsage.replaceDB(db),
 		Repository:                    q.Repository.replaceDB(db),
 		Setting:                       q.Setting.replaceDB(db),
@@ -239,6 +251,8 @@ type queryCtx struct {
 	Namespace                     *namespaceDo
 	NamespaceActivityHourly       *namespaceActivityHourlyDo
 	NamespaceMember               *namespaceMemberDo
+	NamespaceProxyUpstream        *namespaceProxyUpstreamDo
+	ProxyUpstream                 *proxyUpstreamDo
 	QuotaUsage                    *quotaUsageDo
 	Repository                    *repositoryDo
 	Setting                       *settingDo
@@ -270,6 +284,8 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		Namespace:                     q.Namespace.WithContext(ctx),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.WithContext(ctx),
 		NamespaceMember:               q.NamespaceMember.WithContext(ctx),
+		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.WithContext(ctx),
+		ProxyUpstream:                 q.ProxyUpstream.WithContext(ctx),
 		QuotaUsage:                    q.QuotaUsage.WithContext(ctx),
 		Repository:                    q.Repository.WithContext(ctx),
 		Setting:                       q.Setting.WithContext(ctx),

@@ -25,6 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/server/handlers/distribution"
 	svcmanifest "github.com/go-sigma/sigma/pkg/service/distribution/manifest"
+	svcproxy "github.com/go-sigma/sigma/pkg/service/proxy"
 	"github.com/go-sigma/sigma/pkg/utils"
 )
 
@@ -50,6 +51,7 @@ type handler struct {
 	Config      *config.Configuration
 	ManifestSvc svcmanifest.Service
 	Authorizer  authz.Authorizer
+	ProxySvc    svcproxy.Service `optional:"true"`
 }
 
 type factory struct {

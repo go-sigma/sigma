@@ -69,6 +69,8 @@ func (h *handler) ListNamespaces(c *gin.Context, req *api.ListNamespaceRequest) 
 			Visibility:      namespaceObj.Visibility,
 			Size:            namespaceObj.Size,
 			SizeLimit:       namespaceObj.SizeLimit,
+			ProxyEnabled:    namespaceObj.ProxyEnabled,
+			ProxyUpstreams:  toAPINamespaceProxyUpstreams(namespaceObj.ProxyUpstreams),
 			RepositoryLimit: namespaceObj.RepositoryLimit,
 			RepositoryCount: namespaceObj.RepositoryCount,
 			TagLimit:        namespaceObj.TagLimit,

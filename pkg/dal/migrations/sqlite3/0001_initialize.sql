@@ -85,6 +85,32 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
   )
 );
 
+CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
+  `id` blob PRIMARY KEY,
+  `name` varchar(64) NOT NULL,
+  `endpoint` varchar(512) NOT NULL,
+  `username` varchar(256),
+  `password` varchar(1024),
+  `token` varchar(2048),
+  `tls_verify` integer NOT NULL DEFAULT 1,
+  `retry_count` integer NOT NULL DEFAULT 3,
+  `enabled` integer NOT NULL DEFAULT 1,
+  `created_at` integer NOT NULL,
+  `updated_at` integer NOT NULL,
+  `deleted_at` integer NOT NULL DEFAULT 0,
+  CONSTRAINT `proxy_upstreams_unique_with_name` UNIQUE (`name`, `deleted_at`)
+);
+
+CREATE TABLE IF NOT EXISTS `namespace_proxy_upstreams` (
+  `id` blob PRIMARY KEY,
+  `namespace_id` blob NOT NULL,
+  `upstream_id` blob NOT NULL,
+  `prefix` varchar(256) NOT NULL DEFAULT '',
+  `created_at` integer NOT NULL,
+  `updated_at` integer NOT NULL,
+  CONSTRAINT `namespace_proxy_upstreams_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
+);
+
 CREATE TABLE IF NOT EXISTS `namespaces` (
   `id` blob PRIMARY KEY,
   `name` varchar(64) NOT NULL,
@@ -98,11 +124,14 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
   `repository_count` integer NOT NULL DEFAULT 0,
   `tag_limit` integer NOT NULL DEFAULT 0,
   `tag_count` integer NOT NULL DEFAULT 0,
+  `proxy_enabled` integer NOT NULL DEFAULT 0,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
   `deleted_at` integer NOT NULL DEFAULT 0,
   CONSTRAINT `namespaces_unique_with_name` UNIQUE (`name`, `deleted_at`)
 );
+
+CREATE INDEX `namespace_proxy_upstreams_idx_upstream` ON `namespace_proxy_upstreams` (`upstream_id`);
 
 CREATE TABLE IF NOT EXISTS `audits` (
   `id` blob PRIMARY KEY,

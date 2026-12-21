@@ -90,9 +90,17 @@ func (h *handler) HeadManifest(c *gin.Context) {
 
 	body, contentType, tag, err := h.ManifestSvc.HeadManifest(ctx, string(namespaceObj.ID), repository, ref)
 	if err != nil {
-		if e, ok := errcode.AsType[errcode.ErrCode](err); ok && e.Code == errcode.DSErrCodeManifestUnknown.Code && h.Config.Proxy.Enabled {
-			h.headManifestFallbackProxy(c)
-			return
+		if e, ok := errcode.AsType[errcode.ErrCode](err); ok && e.Code == errcode.DSErrCodeManifestUnknown.Code {
+			target, targetErr := h.resolveProxyTarget(c, string(namespaceObj.ID), repository, ref)
+			if targetErr != nil {
+				slog.Error("resolve proxy target failed", "err", targetErr)
+				errcode.NewDSError(c, errcode.DSErrCodeUnknown)
+				return
+			}
+			if target != nil {
+				h.headManifestFallbackProxy(c, target)
+				return
+			}
 		}
 		h.dsError(c, err)
 		return
@@ -113,8 +121,8 @@ func (h *handler) HeadManifest(c *gin.Context) {
 }
 
 // headManifestFallbackProxy probes the manifest in the upstream registry via the configured proxy, forwarding the upstream content type and its 200/404 status, and reports an unknown distribution error for any other status.
-func (h *handler) headManifestFallbackProxy(c *gin.Context) {
-	statusCode, header, _, err := h.fallbackProxy(c)
+func (h *handler) headManifestFallbackProxy(c *gin.Context, target *proxyTarget) {
+	statusCode, header, _, err := h.fallbackProxyTarget(c, target.config, target.path)
 	if err != nil {
 		slog.Error("fallback proxy failed", "err", err, "status", statusCode)
 		errcode.NewDSError(c, errcode.DSErrCodeUnknown)

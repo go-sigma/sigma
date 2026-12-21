@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/opencontainers/go-digest"
@@ -36,6 +37,7 @@ import (
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/distribution/clients"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	svcproxy "github.com/go-sigma/sigma/pkg/service/proxy"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
@@ -66,10 +68,38 @@ type service struct {
 	RepoRegistry reporegistry.Repository
 	QuotaUsage   reporegistry.QuotaUsage
 	Storage      storage.StorageDriver
+	ProxySvc     svcproxy.Service `optional:"true"`
 }
 
 func NewService(params service) Service {
 	return &params
+}
+
+func (s *service) resolveProxy(ctx context.Context, namespaceID, requestPath string) (*config.ConfigurationProxy, string, error) {
+	if s.ProxySvc != nil {
+		repository, suffix := "", requestPath
+		if before, after, ok := strings.Cut(requestPath, "/blobs/"); ok {
+			repository = strings.TrimPrefix(before, "/v2/")
+			suffix = "/blobs/" + after
+		}
+		resolved, err := s.ProxySvc.Resolve(ctx, namespaceID, repository)
+		if err != nil {
+			return nil, "", err
+		}
+		if resolved != nil {
+			return resolved.Config, "/v2/" + resolved.RemoteRepository + suffix, nil
+		}
+	}
+	if s.Config != nil && s.Config.Proxy.Enabled {
+		return &s.Config.Proxy, requestPath, nil
+	}
+	return nil, "", nil
+}
+
+func (s *service) newProxyClient(ctx context.Context, proxyConfig *config.ConfigurationProxy) (clients.Clients, error) {
+	cfgCopy := *s.Config
+	cfgCopy.Proxy = *proxyConfig
+	return clients.NewClientsFactory().New(ctx, &cfgCopy)
 }
 
 // checkGlobalAdmission performs a non-authoritative global capacity check
@@ -148,16 +178,26 @@ func (s *service) DeleteBlob(ctx context.Context, namespaceID string, digestStr 
 func (s *service) HeadBlob(ctx context.Context, namespaceID string, digestStr string, requestMethod string, requestPath string) (*models.Blob, error) {
 	blobObj, err := s.RepoBlob.FindByDigest(ctx, digestStr)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) && s.Config.Proxy.Enabled {
-			f := clients.NewClientsFactory()
-			cli, err := f.New(ctx, s.Config)
+		proxyConfig, proxyPath := (*config.ConfigurationProxy)(nil), requestPath
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			proxyConfig, proxyPath, err = s.resolveProxy(ctx, namespaceID, requestPath)
 			if err != nil {
-				slog.Error("new proxy server failed", "err", err, "digest", digestStr)
+				slog.Error("resolve proxy target failed", "err", err, "digest", digestStr)
+				if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
+					return nil, e
+				}
 				return nil, errcode.DSErrCodeUnknown
 			}
-			statusCode, header, _, err := cli.DoRequest(ctx, requestMethod, requestPath, nil)
-			if err != nil {
-				slog.Error("request proxy server failed", "err", err, "digest", digestStr)
+		}
+		if proxyConfig != nil {
+			cli, newErr := s.newProxyClient(ctx, proxyConfig)
+			if newErr != nil {
+				slog.Error("new proxy server failed", "err", newErr, "digest", digestStr)
+				return nil, errcode.DSErrCodeUnknown
+			}
+			statusCode, header, _, reqErr := cli.DoRequest(ctx, requestMethod, proxyPath, nil)
+			if reqErr != nil {
+				slog.Error("request proxy server failed", "err", reqErr, "digest", digestStr)
 				return nil, errcode.DSErrCodeUnknown
 			}
 			if statusCode != http.StatusOK {
@@ -192,16 +232,26 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 
 	blob, err := s.RepoBlob.FindByDigest(ctx, digestStr)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) && s.Config.Proxy.Enabled {
-			f := clients.NewClientsFactory()
-			cli, err := f.New(ctx, s.Config)
+		proxyConfig, proxyPath := (*config.ConfigurationProxy)(nil), requestPath
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			proxyConfig, proxyPath, err = s.resolveProxy(ctx, namespaceID, requestPath)
 			if err != nil {
-				slog.Error("new proxy server failed", "err", err, "digest", digestStr)
+				slog.Error("resolve proxy target failed", "err", err, "digest", digestStr)
+				if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
+					return nil, nil, "", e
+				}
 				return nil, nil, "", errcode.DSErrCodeUnknown
 			}
-			statusCode, header, bodyReader, err := cli.DoRequest(ctx, requestMethod, requestPath, nil)
-			if err != nil {
-				slog.Error("request proxy server failed", "err", err, "digest", digestStr)
+		}
+		if proxyConfig != nil {
+			cli, newErr := s.newProxyClient(ctx, proxyConfig)
+			if newErr != nil {
+				slog.Error("new proxy server failed", "err", newErr, "digest", digestStr)
+				return nil, nil, "", errcode.DSErrCodeUnknown
+			}
+			statusCode, header, bodyReader, reqErr := cli.DoRequest(ctx, requestMethod, proxyPath, nil)
+			if reqErr != nil {
+				slog.Error("request proxy server failed", "err", reqErr, "digest", digestStr)
 				return nil, nil, "", errcode.DSErrCodeUnknown
 			}
 			if statusCode != http.StatusOK {

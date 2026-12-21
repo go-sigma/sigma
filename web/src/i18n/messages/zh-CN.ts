@@ -334,6 +334,8 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "home.buildTrendFastest": "最快",
   "home.buildTrendSlowest": "最慢",
   "home.viewAll": "查看全部",
+  "menu.proxy": "代理上游",
+  "header.settingProxy": "设置 - 代理上游",
 };
 
 export default zhCN;

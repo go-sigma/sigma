@@ -90,17 +90,19 @@ func (h *handler) GetManifest(c *gin.Context) {
 
 	body, contentType, tag, err := h.ManifestSvc.GetManifest(ctx, string(namespaceObj.ID), repository, ref)
 	if err != nil {
-		if e, ok := errcode.AsType[errcode.ErrCode](err); ok && e.Code == errcode.DSErrCodeManifestUnknown.Code && h.Config.Proxy.Enabled {
-			h.getManifestFallbackProxy(c, refs)
-			return
+		if e, ok := errcode.AsType[errcode.ErrCode](err); ok && e.Code == errcode.DSErrCodeManifestUnknown.Code {
+			target, targetErr := h.resolveProxyTarget(c, string(namespaceObj.ID), repository, ref)
+			if targetErr != nil {
+				slog.Error("resolve proxy target failed", "err", targetErr, "refs", refs)
+				errcode.NewDSError(c, errcode.DSErrCodeUnknown)
+				return
+			}
+			if target != nil {
+				h.getManifestFallbackProxy(c, refs, target)
+				return
+			}
 		}
 		h.dsError(c, err)
-		return
-	}
-
-	// mirror: when the proxy is enabled, also check the manifest in the remote registry
-	if h.Config.Proxy.Enabled {
-		h.getManifestFallbackProxy(c, refs)
 		return
 	}
 
@@ -118,8 +120,8 @@ func (h *handler) GetManifest(c *gin.Context) {
 }
 
 // getManifestFallbackProxy fetches the manifest from the upstream registry via the configured proxy and writes it to the client: an upstream 200 is relayed with the content digest and ETag headers, an upstream 404 becomes a manifest-unknown distribution error, and any other status becomes an unknown distribution error.
-func (h *handler) getManifestFallbackProxy(c *gin.Context, refs Refs) {
-	statusCode, header, bodyBytes, err := h.fallbackProxy(c)
+func (h *handler) getManifestFallbackProxy(c *gin.Context, refs Refs, target *proxyTarget) {
+	statusCode, header, bodyBytes, err := h.fallbackProxyTarget(c, target.config, target.path)
 	if err != nil {
 		slog.Error("fallback proxy failed", "err", err, "refs", refs, "status", statusCode)
 		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
