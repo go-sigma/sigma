@@ -33,7 +33,7 @@ import (
 // Proxy defines proxy upstream repository operations.
 type Proxy interface {
 	List(ctx context.Context, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.ProxyUpstream, int64, error)
-	ListEnabled(ctx context.Context) ([]*models.ProxyUpstream, error)
+	ListAll(ctx context.Context) ([]*models.ProxyUpstream, error)
 	Get(ctx context.Context, id string) (*models.ProxyUpstream, error)
 	GetByName(ctx context.Context, name string) (*models.ProxyUpstream, error)
 	Create(ctx context.Context, upstream *models.ProxyUpstream) error
@@ -82,9 +82,9 @@ func (s *proxyRepository) List(ctx context.Context, name *string, pagination api
 	return q.FindByPage(ptr.To(pagination.Limit)*(ptr.To(pagination.Page)-1), ptr.To(pagination.Limit))
 }
 
-// ListEnabled lists all enabled proxy upstreams.
-func (s *proxyRepository) ListEnabled(ctx context.Context) ([]*models.ProxyUpstream, error) {
-	return s.tx.ProxyUpstream.WithContext(ctx).Where(s.tx.ProxyUpstream.Enabled.Is(true)).Order(s.tx.ProxyUpstream.Name).Find()
+// ListAll lists all proxy upstreams ordered by name.
+func (s *proxyRepository) ListAll(ctx context.Context) ([]*models.ProxyUpstream, error) {
+	return s.tx.ProxyUpstream.WithContext(ctx).Order(s.tx.ProxyUpstream.Name).Find()
 }
 
 // Get gets a proxy upstream by ID.

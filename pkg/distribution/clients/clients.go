@@ -18,6 +18,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -40,6 +41,9 @@ import (
 )
 
 //go:generate go tool mockgen -destination=clients_mocks.go -package=clients github.com/go-sigma/sigma/pkg/distribution/clients Clients,ClientsFactory
+
+// ErrAuth indicates that upstream authentication or credential validation failed.
+var ErrAuth = errors.New("upstream authentication failed")
 
 // Clients is the interface of clients
 type Clients interface {
@@ -111,9 +115,18 @@ func (c clientsFactory) New(ctx context.Context, config *config.Configuration) (
 	return clients, nil
 }
 
-// AuthToken returns the auth token
+// AuthToken returns the auth token and verifies the configured credentials
+// against the upstream registry /v2/ endpoint.
 func (c *clients) AuthToken(ctx context.Context) error {
-	cha, err := c.ping(ctx)
+	var (
+		cha *challenge.Challenge
+		err error
+	)
+	if c.config.Proxy.Username == "" && c.config.Proxy.Password == "" && c.config.Proxy.Token != "" {
+		cha, err = c.ping(ctx, map[string]string{consts.HeaderAuthorization: fmt.Sprintf("Bearer %s", c.config.Proxy.Token)})
+	} else {
+		cha, err = c.ping(ctx)
+	}
 	if err != nil {
 		return err
 	}
@@ -122,12 +135,15 @@ func (c *clients) AuthToken(ctx context.Context) error {
 	}
 	if cha.Scheme == "basic" {
 		if c.config.Proxy.Username == "" || c.config.Proxy.Password == "" {
-			return fmt.Errorf("no username or password")
+			return fmt.Errorf("%w: no username or password", ErrAuth)
 		}
 		c.cli.SetBasicAuth(c.config.Proxy.Username, c.config.Proxy.Password)
-		_, err = c.ping(ctx)
+		cha, err = c.ping(ctx)
 		if err != nil {
 			return err
+		}
+		if cha != nil {
+			return fmt.Errorf("%w: invalid username or password", ErrAuth)
 		}
 		return nil
 	}
@@ -141,13 +157,16 @@ func (c *clients) AuthToken(ctx context.Context) error {
 			return err
 		}
 		if token == "" {
-			return fmt.Errorf("no token")
+			return fmt.Errorf("%w: no token returned", ErrAuth)
 		}
-		_, err = c.ping(ctx, map[string]string{consts.HeaderAuthorization: fmt.Sprintf("Bearer %s", token)})
+		c.cli.SetHeader(consts.HeaderAuthorization, fmt.Sprintf("Bearer %s", token))
+		cha, err = c.ping(ctx)
 		if err != nil {
 			return err
 		}
-		c.cli.SetHeader(consts.HeaderAuthorization, fmt.Sprintf("Bearer %s", token))
+		if cha != nil {
+			return fmt.Errorf("%w: invalid bearer token", ErrAuth)
+		}
 		return nil
 	}
 	return fmt.Errorf("unsupported schema: %s", cha.Scheme)
@@ -205,6 +224,9 @@ func (c *clients) token(ctx context.Context, cha challenge.Challenge) (string, e
 		return "", err
 	}
 	if resp.StatusCode() != http.StatusOK {
+		if resp.StatusCode() == http.StatusUnauthorized || resp.StatusCode() == http.StatusForbidden {
+			return "", fmt.Errorf("%w: token endpoint returned status code: %d", ErrAuth, resp.StatusCode())
+		}
 		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode())
 	}
 	var body api.PostUserTokenResponse

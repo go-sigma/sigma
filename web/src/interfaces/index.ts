@@ -756,7 +756,6 @@ export interface IProxyUpstreamItem {
   has_token: boolean;
   tls_verify: boolean;
   retry_count: number;
-  enabled: boolean;
   created_at: string;
   updated_at: string;
 }

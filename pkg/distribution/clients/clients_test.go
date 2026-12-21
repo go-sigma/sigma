@@ -16,6 +16,7 @@ package clients
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -62,6 +63,79 @@ func TestBasicAuthToken(t *testing.T) {
 			Password:  cPassword,
 		}})
 	assert.NoError(t, err)
+}
+
+func TestBasicAuthTokenInvalidCredentials(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		username, password, ok := r.BasicAuth()
+		if ok && username == "sigma" && password == "sigma" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.Header().Set("Www-Authenticate", `Basic realm="basic-realm"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	f := NewClientsFactory()
+	_, err := f.New(t.Context(), &config.Configuration{
+		Log: config.ConfigurationLog{
+			ProxyLevel: enums.LogLevelDebug,
+		},
+		Proxy: config.ConfigurationProxy{
+			Endpoint:  srv.URL,
+			TlsVerify: true,
+			Username:  "sigma",
+			Password:  "wrong",
+		}})
+	assert.ErrorIs(t, err, ErrAuth)
+}
+
+func TestTokenAuthToken(t *testing.T) {
+	token := "sigma"
+	var srvURL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v2/":
+			if r.Header.Get("Authorization") == "Bearer "+token {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			w.Header().Set("Www-Authenticate", fmt.Sprintf(`Bearer realm="%s/token"`, srvURL))
+			w.WriteHeader(http.StatusUnauthorized)
+		case "/token":
+			if r.Header.Get("Authorization") == "Bearer "+token {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer srv.Close()
+	srvURL = srv.URL
+
+	f := NewClientsFactory()
+	_, err := f.New(t.Context(), &config.Configuration{
+		Log: config.ConfigurationLog{
+			ProxyLevel: enums.LogLevelDebug,
+		},
+		Proxy: config.ConfigurationProxy{
+			Endpoint:  srv.URL,
+			TlsVerify: true,
+			Token:     token,
+		}})
+	assert.NoError(t, err)
+
+	_, err = f.New(t.Context(), &config.Configuration{
+		Log: config.ConfigurationLog{
+			ProxyLevel: enums.LogLevelDebug,
+		},
+		Proxy: config.ConfigurationProxy{
+			Endpoint:  srv.URL,
+			TlsVerify: true,
+			Token:     "wrong",
+		}})
+	assert.True(t, errors.Is(err, ErrAuth))
 }
 
 func TestTLSBasicAuthToken(t *testing.T) {

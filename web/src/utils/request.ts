@@ -41,6 +41,11 @@ export const setupAxiosInterceptor = (navigate: NavigateFunction) => {
         if (error?.response?.config?.url?.endsWith("/api/v1/users/login")) {
           return Promise.resolve(error?.response);
         }
+        // Proxy upstream tests return 401 when the stored upstream credentials are rejected;
+        // that is a test result, not an expired sigma session.
+        if (/\/api\/v1\/systems\/proxy\/upstreams\/[^/]+\/test$/.test(error?.response?.config?.url ?? "")) {
+          return Promise.resolve(error?.response);
+        }
         // Every request of the page fails at once when the token expires; report it once and
         // hand the response back so callers keep running their usual status checks.
         notifySessionExpired(() => {
