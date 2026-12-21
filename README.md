@@ -14,7 +14,7 @@ Sigma is an image registry that is extremely easy to deploy and maintain, and it
 Now you can use this command to run a simple server:
 
 ```bash
-docker run --name sigma -p 3000:3000 --rm tosone/sigma:nightly-alpine
+docker run --name sigma -p 3000:3000 --rm ghcr.io/go-sigma/sigma:v1.0.0
 ```
 
 The default username is `sigma`. The password is generated randomly on first start and printed in the server logs, so check the logs after the first startup. If you want to use a fixed password, set `auth.admin.password` by following the [configuration instructions](https://docs.sigma.tosone.cn/docs/configuration).
