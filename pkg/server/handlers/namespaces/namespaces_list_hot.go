@@ -49,7 +49,7 @@ func (h *handler) HotNamespace(c *gin.Context) {
 		return
 	}
 
-	namespaceObjs, err := h.NsSvc.HotNamespaces(ctx, user.ID)
+	namespaceObjs, err := h.NsSvc.HotNamespaces(ctx, string(user.ID))
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -62,7 +62,7 @@ func (h *handler) HotNamespace(c *gin.Context) {
 	var resp = make([]any, 0, len(namespaceObjs))
 	for _, namespaceObj := range namespaceObjs {
 		resp = append(resp, api.NamespaceItem{
-			ID:              namespaceObj.ID,
+			ID:              string(namespaceObj.ID),
 			Name:            namespaceObj.Name,
 			Description:     namespaceObj.Description,
 			Visibility:      namespaceObj.Visibility,

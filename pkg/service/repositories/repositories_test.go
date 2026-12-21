@@ -40,7 +40,7 @@ func TestGetRepository(t *testing.T) {
 		Return(&models.Repository{ID: "repository-1"}, nil)
 	got, err := service.GetRepository(t.Context(), "repository-1")
 	require.NoError(t, err)
-	require.Equal(t, "repository-1", got.ID)
+	require.Equal(t, "repository-1", string(got.ID))
 
 	repoRepository.EXPECT().
 		Get(gomock.Any(), "missing").

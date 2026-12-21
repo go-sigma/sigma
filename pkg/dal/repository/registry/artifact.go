@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/logger"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/artifact_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Artifact
@@ -120,7 +121,7 @@ func (s *artifactRepository) Create(ctx context.Context, artifact *models.Artifa
 // FindWithLastPull finds artifacts older than the given pull or update time with cursor pagination
 func (s *artifactRepository) FindWithLastPull(ctx context.Context, repositoryID string, before int64, limit int64, last string) ([]*models.Artifact, error) {
 	return s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.ID.Gt(last), s.tx.Artifact.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Artifact.ID.Gt(ulid.ID(last)), s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Where(s.tx.Artifact.LastPull.Lt(before)).
 		Or(s.tx.Artifact.LastPull.IsNull(), s.tx.Artifact.UpdatedAt.Lt(before)).
 		Limit(int(limit)).Order(s.tx.Artifact.ID).Find()
@@ -166,7 +167,7 @@ func findDeletableArtifacts(ctx context.Context, tx *query.Query, repositoryID s
 	}
 
 	q := tx.Artifact.WithContext(ctx).
-		Where(tx.Artifact.ID.Gt(last), tx.Artifact.RepositoryID.Eq(repositoryID), tx.Artifact.DeletedAt.Eq(0)).
+		Where(tx.Artifact.ID.Gt(ulid.ID(last)), tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID)), tx.Artifact.DeletedAt.Eq(0)).
 		Where(field.Or(
 			field.And(
 				tx.Artifact.ReferrerDigest.IsNull(),
@@ -190,7 +191,7 @@ func findDeletableArtifacts(ctx context.Context, tx *query.Query, repositoryID s
 		Limit(int(limit)).
 		Order(tx.Artifact.ID)
 	if len(ids) > 0 {
-		q = q.Where(tx.Artifact.ID.In(ids...))
+		q = q.Where(tx.Artifact.ID.In(ulid.Values(ids)...))
 	}
 	if forUpdate {
 		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
@@ -215,11 +216,11 @@ func FindDeletableArtifactsForUpdate(ctx context.Context, tx *query.Query, repos
 // twice, which PostgreSQL rejects with SQLSTATE 42601 (duplicate assignment).
 func (s *artifactRepository) ResolveReferrers(ctx context.Context, repositoryID string, subjectDigest string, subjectID string) error {
 	_, err := s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Where(s.tx.Artifact.ReferrerDigest.Eq(subjectDigest)).
 		Where(s.tx.Artifact.ReferrerID.IsNull()).
 		Where(s.tx.Artifact.DeletedAt.Eq(0)).
-		UpdateSimple(s.tx.Artifact.ReferrerID.Value(subjectID))
+		UpdateSimple(s.tx.Artifact.ReferrerID.Value(ulid.ID(subjectID)))
 	return err
 }
 
@@ -229,13 +230,13 @@ func (s *artifactRepository) Get(ctx context.Context, id string) (*models.Artifa
 	// SELECT * FROM `artifacts` WHERE `artifacts`.`id` = 1 AND `artifacts`.`deleted_at` = 0 ORDER BY `artifacts`.`id` LIMIT 1
 	return s.tx.Artifact.WithContext(ctx).
 		Preload(s.tx.Artifact.Repository).
-		Where(s.tx.Artifact.ID.Eq(id)).First()
+		Where(s.tx.Artifact.ID.Eq(ulid.ID(id))).First()
 }
 
 // GetByDigest gets the artifact with the specified repository and digest
 func (s *artifactRepository) GetByDigest(ctx context.Context, repositoryID string, digest string) (*models.Artifact, error) {
 	return s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Where(s.tx.Artifact.Digest.Eq(digest)).
 		First()
 }
@@ -244,7 +245,7 @@ func (s *artifactRepository) GetByDigest(ctx context.Context, repositoryID strin
 // vulnerability and sbom reports the artifact detail pages render
 func (s *artifactRepository) GetByDigestWithReports(ctx context.Context, repositoryID string, digest string) (*models.Artifact, error) {
 	return s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Where(s.tx.Artifact.Digest.Eq(digest)).
 		Preload(s.tx.Artifact.Vulnerability).
 		Preload(s.tx.Artifact.Sbom).
@@ -297,7 +298,7 @@ func (s *artifactRepository) AssociateArtifact(ctx context.Context, artifact *mo
 
 // Incr increases the artifact pull count
 func (s *artifactRepository) Incr(ctx context.Context, id string) error {
-	_, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.Eq(id)).
+	_, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.Eq(ulid.ID(id))).
 		UpdateColumns(map[string]any{
 			"pull_times": gorm.Expr("pull_times + ?", 1),
 			"last_pull":  time.Now().UnixMilli(),
@@ -312,12 +313,12 @@ func (s *artifactRepository) CountByNamespace(ctx context.Context, namespaceIDs 
 		return artifactCount, nil
 	}
 	var count []struct {
-		NamespaceID string `gorm:"column:namespace_id"`
-		Count       int64  `gorm:"column:count"`
+		NamespaceID ulid.ID `gorm:"column:namespace_id"`
+		Count       int64   `gorm:"column:count"`
 	}
 	err := s.tx.Artifact.WithContext(ctx).
 		LeftJoin(s.tx.Repository, s.tx.Repository.ID.EqCol(s.tx.Artifact.RepositoryID)).
-		Where(s.tx.Repository.NamespaceID.In(namespaceIDs...)).
+		Where(s.tx.Repository.NamespaceID.In(ulid.Values(namespaceIDs)...)).
 		Group(s.tx.Repository.NamespaceID).
 		Select(s.tx.Repository.NamespaceID, s.tx.Artifact.ID.Count().As("count")).
 		Scan(&count)
@@ -325,7 +326,7 @@ func (s *artifactRepository) CountByNamespace(ctx context.Context, namespaceIDs 
 		return nil, err
 	}
 	for _, c := range count {
-		artifactCount[c.NamespaceID] = c.Count
+		artifactCount[string(c.NamespaceID)] = c.Count
 	}
 	return artifactCount, nil
 }
@@ -337,10 +338,10 @@ func (s *artifactRepository) CountByRepository(ctx context.Context, repositoryID
 		return artifactCount, nil
 	}
 	var count []struct {
-		RepositoryID string `gorm:"column:repository_id"`
-		Count        int64  `gorm:"column:count"`
+		RepositoryID ulid.ID `gorm:"column:repository_id"`
+		Count        int64   `gorm:"column:count"`
 	}
-	err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.RepositoryID.In(repositoryIDs...)).
+	err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.RepositoryID.In(ulid.Values(repositoryIDs)...)).
 		Group(s.tx.Artifact.RepositoryID).
 		Select(s.tx.Artifact.RepositoryID, s.tx.Artifact.ID.Count().As("count")).
 		Scan(&count)
@@ -348,7 +349,7 @@ func (s *artifactRepository) CountByRepository(ctx context.Context, repositoryID
 		return nil, err
 	}
 	for _, c := range count {
-		artifactCount[c.RepositoryID] = c.Count
+		artifactCount[string(c.RepositoryID)] = c.Count
 	}
 	return artifactCount, nil
 }
@@ -359,7 +360,7 @@ func (s *artifactRepository) ListArtifact(ctx context.Context, req api.ListArtif
 		LeftJoin(s.tx.Repository, s.tx.Repository.ID.EqCol(s.tx.Artifact.RepositoryID), s.tx.Repository.Name.Eq(req.Repository)).
 		LeftJoin(s.tx.Namespace, s.tx.Namespace.Name.EqCol(s.tx.Repository.Name), s.tx.Namespace.Name.Eq(req.Namespace)).
 		Preload(s.tx.Artifact.Tags.Order(s.tx.Tag.UpdatedAt.Desc()).Limit(10)).
-		Where(s.tx.Artifact.ID.Gt("")).
+		Where(s.tx.Artifact.ID.Gt(ulid.ID(""))).
 		Limit(ptr.To(req.Limit)).Find()
 }
 
@@ -373,7 +374,7 @@ func (s *artifactRepository) CountArtifact(ctx context.Context, req api.ListArti
 
 // DeleteByID deletes the artifact with the specified artifact ID
 func (s *artifactRepository) DeleteByID(ctx context.Context, id string) error {
-	matched, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.Eq(id)).Delete()
+	matched, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.Eq(ulid.ID(id))).Delete()
 	if err != nil {
 		return err
 	}
@@ -388,7 +389,7 @@ func (s *artifactRepository) DeleteByIDs(ctx context.Context, ids []string) erro
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.In(ids...)).Delete()
+	_, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.ID.In(ulid.Values(ids)...)).Delete()
 	return err
 }
 
@@ -435,7 +436,7 @@ func (s *artifactRepository) GetSbom(ctx context.Context) (*models.ArtifactSbom,
 // log is downgraded to the trace level.
 func (s *artifactRepository) ClaimVulnerability(ctx context.Context, staleBefore int64) (*models.ArtifactVulnerability, error) {
 	ctx = logger.WithQuietDatabaseTrace(ctx)
-	var vulnerabilityID string
+	var vulnerabilityID ulid.ID
 	err := s.tx.Transaction(func(tx *query.Query) error {
 		now := time.Now().UnixMilli()
 		vulnerabilityObj, claimStatus, err := claimPendingVulnerability(ctx, tx)
@@ -493,7 +494,7 @@ func (s *artifactRepository) UpdateSbom(ctx context.Context, artifactID string, 
 	if len(updates) == 0 {
 		return nil
 	}
-	_, err := s.tx.ArtifactSbom.WithContext(ctx).Where(s.tx.ArtifactSbom.ArtifactID.Eq(artifactID)).UpdateColumns(updates)
+	_, err := s.tx.ArtifactSbom.WithContext(ctx).Where(s.tx.ArtifactSbom.ArtifactID.Eq(ulid.ID(artifactID))).UpdateColumns(updates)
 	return err
 }
 
@@ -502,7 +503,7 @@ func (s *artifactRepository) UpdateVulnerability(ctx context.Context, artifactID
 	if len(updates) == 0 {
 		return nil
 	}
-	_, err := s.tx.ArtifactVulnerability.WithContext(ctx).Where(s.tx.ArtifactVulnerability.ArtifactID.Eq(artifactID)).UpdateColumns(updates)
+	_, err := s.tx.ArtifactVulnerability.WithContext(ctx).Where(s.tx.ArtifactVulnerability.ArtifactID.Eq(ulid.ID(artifactID))).UpdateColumns(updates)
 	return err
 }
 
@@ -521,7 +522,7 @@ func (s *artifactRepository) GetRepositorySize(ctx context.Context, repositoryID
 // before its subject.
 func (s *artifactRepository) GetReferrers(ctx context.Context, repositoryID string, digest string, artifactTypes []string) ([]*models.Artifact, error) {
 	q := s.tx.Artifact.WithContext(ctx).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Where(s.tx.Artifact.ReferrerDigest.Eq(digest))
 	if len(artifactTypes) > 0 {
 		q = q.Where(s.tx.Artifact.ConfigMediaType.In(artifactTypes...))
@@ -531,7 +532,7 @@ func (s *artifactRepository) GetReferrers(ctx context.Context, repositoryID stri
 
 // IsArtifactAssociatedWithArtifact checks whether the artifact is associated with another artifact
 func (s *artifactRepository) IsArtifactAssociatedWithArtifact(ctx context.Context, artifactID string) error {
-	result, err := s.tx.Artifact.WithContext(ctx).ArtifactAssociated(artifactID)
+	result, err := s.tx.Artifact.WithContext(ctx).ArtifactAssociated(ulid.ID(artifactID))
 	if err != nil {
 		return err
 	}

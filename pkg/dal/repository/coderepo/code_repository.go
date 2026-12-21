@@ -27,6 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/code_repository_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/coderepo CodeRepository
@@ -128,7 +129,7 @@ func (s *codeRepositoryRepository) DeleteInBatches(ctx context.Context, ids []st
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.ID.In(ids...)).Delete()
+	_, err := s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.ID.In(ulid.Values(ids)...)).Delete()
 	if err != nil {
 		return err
 	}
@@ -140,7 +141,7 @@ func (s *codeRepositoryRepository) DeleteOwnerInBatches(ctx context.Context, ids
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := s.tx.CodeRepositoryOwner.WithContext(ctx).Where(s.tx.CodeRepositoryOwner.ID.In(ids...)).Delete()
+	_, err := s.tx.CodeRepositoryOwner.WithContext(ctx).Where(s.tx.CodeRepositoryOwner.ID.In(ulid.Values(ids)...)).Delete()
 	if err != nil {
 		return err
 	}
@@ -149,22 +150,22 @@ func (s *codeRepositoryRepository) DeleteOwnerInBatches(ctx context.Context, ids
 
 // ListAll lists code repositories for a third-party user
 func (s *codeRepositoryRepository) ListAll(ctx context.Context, user3rdPartyID string) ([]*models.CodeRepository, error) {
-	return s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.User3rdPartyID.Eq(user3rdPartyID)).Find()
+	return s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.User3rdPartyID.Eq(ulid.ID(user3rdPartyID))).Find()
 }
 
 // Get gets a code repository by ID
 func (s *codeRepositoryRepository) Get(ctx context.Context, id string) (*models.CodeRepository, error) {
-	return s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.ID.Eq(id)).Preload(s.tx.CodeRepository.User3rdParty).First()
+	return s.tx.CodeRepository.WithContext(ctx).Where(s.tx.CodeRepository.ID.Eq(ulid.ID(id))).Preload(s.tx.CodeRepository.User3rdParty).First()
 }
 
 // ListOwnersAll lists code repository owners for a third-party user
 func (s *codeRepositoryRepository) ListOwnersAll(ctx context.Context, user3rdPartyID string) ([]*models.CodeRepositoryOwner, error) {
-	return s.tx.CodeRepositoryOwner.WithContext(ctx).Where(s.tx.CodeRepositoryOwner.User3rdPartyID.Eq(user3rdPartyID)).Find()
+	return s.tx.CodeRepositoryOwner.WithContext(ctx).Where(s.tx.CodeRepositoryOwner.User3rdPartyID.Eq(ulid.ID(user3rdPartyID))).Find()
 }
 
 // ListWithPagination lists code repositories with filtering, pagination, and sorting
 func (s *codeRepositoryRepository) ListWithPagination(ctx context.Context, userID string, provider enums.Provider, owner, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.CodeRepository, int64, error) {
-	user3rdPartyObj, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(userID), s.tx.User3rdParty.Provider.Eq(provider)).First()
+	user3rdPartyObj, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(ulid.ID(userID)), s.tx.User3rdParty.Provider.Eq(provider)).First()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -196,7 +197,7 @@ func (s *codeRepositoryRepository) ListWithPagination(ctx context.Context, userI
 
 // ListOwnerWithoutPagination lists code repository owners without pagination
 func (s *codeRepositoryRepository) ListOwnerWithoutPagination(ctx context.Context, userID string, provider enums.Provider, owner *string) ([]*models.CodeRepositoryOwner, int64, error) {
-	user3rdPartyObj, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(userID), s.tx.User3rdParty.Provider.Eq(provider)).First()
+	user3rdPartyObj, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(ulid.ID(userID)), s.tx.User3rdParty.Provider.Eq(provider)).First()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -211,7 +212,7 @@ func (s *codeRepositoryRepository) ListOwnerWithoutPagination(ctx context.Contex
 
 // GetCloneCredential gets clone credentials for a third-party user
 func (s *codeRepositoryRepository) GetCloneCredential(ctx context.Context, user3rdPartyID string) (*models.CodeRepositoryCloneCredential, error) {
-	return s.tx.CodeRepositoryCloneCredential.WithContext(ctx).Where(s.tx.CodeRepositoryCloneCredential.User3rdPartyID.Eq(user3rdPartyID)).First()
+	return s.tx.CodeRepositoryCloneCredential.WithContext(ctx).Where(s.tx.CodeRepositoryCloneCredential.User3rdPartyID.Eq(ulid.ID(user3rdPartyID))).First()
 }
 
 // UpsertCredential creates or replaces the SCM credential of a third-party user.
@@ -235,6 +236,6 @@ func (s *codeRepositoryRepository) UpsertCredential(ctx context.Context, credent
 // DeleteCredential soft deletes the SCM credential of a third-party user
 func (s *codeRepositoryRepository) DeleteCredential(ctx context.Context, user3rdPartyID string) error {
 	_, err := s.tx.CodeRepositoryCloneCredential.WithContext(ctx).
-		Where(s.tx.CodeRepositoryCloneCredential.User3rdPartyID.Eq(user3rdPartyID)).Delete()
+		Where(s.tx.CodeRepositoryCloneCredential.User3rdPartyID.Eq(ulid.ID(user3rdPartyID))).Delete()
 	return err
 }

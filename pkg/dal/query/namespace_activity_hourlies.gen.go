@@ -29,9 +29,9 @@ func newNamespaceActivityHourly(db *gorm.DB, opts ...gen.DOOption) namespaceActi
 	_namespaceActivityHourly.ALL = field.NewAsterisk(tableName)
 	_namespaceActivityHourly.CreatedAt = field.NewInt64(tableName, "created_at")
 	_namespaceActivityHourly.UpdatedAt = field.NewInt64(tableName, "updated_at")
-	_namespaceActivityHourly.ID = field.NewString(tableName, "id")
+	_namespaceActivityHourly.ID = field.NewField(tableName, "id")
 	_namespaceActivityHourly.Hour = field.NewInt64(tableName, "hour")
-	_namespaceActivityHourly.NamespaceID = field.NewString(tableName, "namespace_id")
+	_namespaceActivityHourly.NamespaceID = field.NewField(tableName, "namespace_id")
 	_namespaceActivityHourly.PushCount = field.NewInt64(tableName, "push_count")
 	_namespaceActivityHourly.PullCount = field.NewInt64(tableName, "pull_count")
 	_namespaceActivityHourly.SizeDelta = field.NewInt64(tableName, "size_delta")
@@ -48,9 +48,9 @@ type namespaceActivityHourly struct {
 	ALL         field.Asterisk
 	CreatedAt   field.Int64
 	UpdatedAt   field.Int64
-	ID          field.String
+	ID          field.Field
 	Hour        field.Int64
-	NamespaceID field.String
+	NamespaceID field.Field
 	PushCount   field.Int64
 	PullCount   field.Int64
 	SizeDelta   field.Int64
@@ -73,9 +73,9 @@ func (n *namespaceActivityHourly) updateTableName(table string) *namespaceActivi
 	n.ALL = field.NewAsterisk(table)
 	n.CreatedAt = field.NewInt64(table, "created_at")
 	n.UpdatedAt = field.NewInt64(table, "updated_at")
-	n.ID = field.NewString(table, "id")
+	n.ID = field.NewField(table, "id")
 	n.Hour = field.NewInt64(table, "hour")
-	n.NamespaceID = field.NewString(table, "namespace_id")
+	n.NamespaceID = field.NewField(table, "namespace_id")
 	n.PushCount = field.NewInt64(table, "push_count")
 	n.PullCount = field.NewInt64(table, "pull_count")
 	n.SizeDelta = field.NewInt64(table, "size_delta")

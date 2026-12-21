@@ -30,8 +30,8 @@ func newArtifactSbom(db *gorm.DB, opts ...gen.DOOption) artifactSbom {
 	_artifactSbom.CreatedAt = field.NewInt64(tableName, "created_at")
 	_artifactSbom.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_artifactSbom.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_artifactSbom.ID = field.NewString(tableName, "id")
-	_artifactSbom.ArtifactID = field.NewString(tableName, "artifact_id")
+	_artifactSbom.ID = field.NewField(tableName, "id")
+	_artifactSbom.ArtifactID = field.NewField(tableName, "artifact_id")
 	_artifactSbom.Raw = field.NewBytes(tableName, "raw")
 	_artifactSbom.Result = field.NewBytes(tableName, "result")
 	_artifactSbom.Status = field.NewField(tableName, "status")
@@ -292,8 +292,8 @@ type artifactSbom struct {
 	CreatedAt  field.Int64
 	UpdatedAt  field.Int64
 	DeletedAt  field.Uint
-	ID         field.String
-	ArtifactID field.String
+	ID         field.Field
+	ArtifactID field.Field
 	Raw        field.Bytes
 	Result     field.Bytes
 	Status     field.Field
@@ -320,8 +320,8 @@ func (a *artifactSbom) updateTableName(table string) *artifactSbom {
 	a.CreatedAt = field.NewInt64(table, "created_at")
 	a.UpdatedAt = field.NewInt64(table, "updated_at")
 	a.DeletedAt = field.NewUint(table, "deleted_at")
-	a.ID = field.NewString(table, "id")
-	a.ArtifactID = field.NewString(table, "artifact_id")
+	a.ID = field.NewField(table, "id")
+	a.ArtifactID = field.NewField(table, "artifact_id")
 	a.Raw = field.NewBytes(table, "raw")
 	a.Result = field.NewBytes(table, "result")
 	a.Status = field.NewField(table, "status")

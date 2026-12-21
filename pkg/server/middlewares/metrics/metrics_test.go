@@ -24,13 +24,14 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestBlobStorageCollector(t *testing.T) {
 	testkit.InitRepository(t)
 	require.NoError(t, query.Q.UnderlyingDB().
 		Model(&models.QuotaUsage{}).
-		Where("scope_type = ? AND scope_id = ?", "global", "").
+		Where("scope_type = ? AND scope_id = ?", "global", ulid.ID("")).
 		Update("size", 12345).Error)
 
 	collector := newBlobStorageCollector()

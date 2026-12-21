@@ -50,7 +50,7 @@ func (h *handler) SelfPut(c *gin.Context, req *api.PutUserSelfRequest) {
 		return
 	}
 
-	err := h.UserSvc.SelfUpdate(ctx, user.ID, *req)
+	err := h.UserSvc.SelfUpdate(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

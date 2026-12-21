@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // ListWebhook handles the list webhook request
@@ -96,8 +97,8 @@ func (h *handler) ListWebhook(c *gin.Context, req *api.ListWebhookRequest) {
 	var resp = make([]any, 0, len(webhookObjs))
 	for _, webhookObj := range webhookObjs {
 		resp = append(resp, api.WebhookItem{
-			ID:                webhookObj.ID,
-			NamespaceID:       webhookObj.NamespaceID,
+			ID:                string(webhookObj.ID),
+			NamespaceID:       ulid.StringPtr(webhookObj.NamespaceID),
 			URL:               webhookObj.URL,
 			Secret:            webhookObj.Secret,
 			SslVerify:         webhookObj.SslVerify,

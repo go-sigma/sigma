@@ -98,13 +98,13 @@ func TestGetOverviewSelf(t *testing.T) {
 	ctx := t.Context()
 	managed := []string{"ns1"}
 
-	repo.EXPECT().ListManagedNamespaceIDs(ctx, user.ID).Return(managed, nil)
+	repo.EXPECT().ListManagedNamespaceIDs(ctx, string(user.ID)).Return(managed, nil)
 	repo.EXPECT().AggregateNamespaces(ctx, managed).Return(&api.NamespaceUsage{Namespaces: 1, Repositories: 2, Tags: 3, Size: 100}, nil)
 	repo.EXPECT().SumBlobSize(ctx, managed).Return(int64(80), nil)
 	repo.EXPECT().TopNamespaces(ctx, managed, 10).Return([]*models.Namespace{{
 		ID: "ns1", Name: "demo", Visibility: enums.VisibilityPrivate, RepositoryCount: 2, TagCount: 3, Size: 100,
 	}}, nil)
-	analyticsSvc.EXPECT().GetUserActivity(ctx, user.ID, 60, time.UTC).Return(activityItems(60, 0, 0), nil)
+	analyticsSvc.EXPECT().GetUserActivity(ctx, string(user.ID), 60, time.UTC).Return(activityItems(60, 0, 0), nil)
 
 	resp, err := svc.GetOverview(ctx, user, time.UTC)
 	require.NoError(t, err)
@@ -125,7 +125,7 @@ func TestGetDailyActivityScope(t *testing.T) {
 	user := &models.User{ID: "user1", Role: enums.UserRoleUser}
 	ctx := t.Context()
 
-	analyticsSvc.EXPECT().GetUserActivity(ctx, user.ID, 7, time.UTC).Return(activityItems(7, 1, 2), nil)
+	analyticsSvc.EXPECT().GetUserActivity(ctx, string(user.ID), 7, time.UTC).Return(activityItems(7, 1, 2), nil)
 	items, err := svc.GetDailyActivity(ctx, user, 7, api.OverviewScopeSelf, time.UTC)
 	require.NoError(t, err)
 	require.Len(t, items, 7)
@@ -150,7 +150,7 @@ func TestGetDailyBuilds(t *testing.T) {
 	started := now.Add(-time.Hour).UnixMilli()
 	fastEnd := now.Add(-time.Hour + 90*time.Second).UnixMilli()
 	slowEnd := now.Add(-time.Hour + 300*time.Second).UnixMilli()
-	repo.EXPECT().ListBuildRecords(ctx, gomock.Any(), user.ID).Return([]repooverview.BuildRecord{
+	repo.EXPECT().ListBuildRecords(ctx, gomock.Any(), string(user.ID)).Return([]repooverview.BuildRecord{
 		{StartedAt: started, EndedAt: &fastEnd, Status: enums.BuildStatusSuccess},
 		{StartedAt: started, EndedAt: &slowEnd, Status: enums.BuildStatusSuccess},
 		{StartedAt: started, Status: enums.BuildStatusFailed},
@@ -181,7 +181,7 @@ func TestGetDailyBuildsUsesTimezone(t *testing.T) {
 	startDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -6)
 	started := startDay.UnixMilli()
 	ended := started + 60_000
-	repo.EXPECT().ListBuildRecords(ctx, gomock.Any(), user.ID).Return([]repooverview.BuildRecord{
+	repo.EXPECT().ListBuildRecords(ctx, gomock.Any(), string(user.ID)).Return([]repooverview.BuildRecord{
 		{StartedAt: started, EndedAt: &ended, Status: enums.BuildStatusSuccess},
 	}, nil)
 

@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	storagemocks "github.com/go-sigma/sigma/pkg/storage/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestUploadQueries(t *testing.T) {
@@ -50,14 +50,14 @@ func TestUploadQueries(t *testing.T) {
 		Return(&models.Namespace{ID: "namespace-1"}, nil)
 	namespace, err := service.GetNamespaceByName(t.Context(), "sigma")
 	require.NoError(t, err)
-	require.Equal(t, "namespace-1", namespace.ID)
+	require.Equal(t, "namespace-1", string(namespace.ID))
 
 	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "upload-1").
 		Return(&models.BlobUpload{ID: "part-1"}, nil)
 	upload, err := service.GetUpload(t.Context(), "upload-1")
 	require.NoError(t, err)
-	require.Equal(t, "part-1", upload.ID)
+	require.Equal(t, "part-1", string(upload.ID))
 }
 
 func TestCanMountBlob(t *testing.T) {
@@ -255,7 +255,7 @@ func TestPutUploadDigestMismatch(t *testing.T) {
 	content := []byte("actual content")
 	wrongDigest := digest.FromBytes([]byte("different content")).String()
 	require.NoError(t, repoBlob.UploadCreate(t.Context(), &models.BlobUpload{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		UploadID:   "upload-1",
 		PartNumber: 0,
 		Etag:       "etag1",
@@ -283,7 +283,7 @@ func TestPutUploadSuccess(t *testing.T) {
 	content := []byte("hello world")
 	dgest := digest.FromBytes(content).String()
 	require.NoError(t, repoBlob.UploadCreate(t.Context(), &models.BlobUpload{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		UploadID:   "upload-1",
 		PartNumber: 0,
 		Etag:       "etag1",

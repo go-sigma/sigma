@@ -25,7 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type registryFixture struct {
@@ -44,12 +44,12 @@ func newRegistryFixture(t *testing.T) registryFixture {
 	testkit.InitRepository(t)
 	ctx := t.Context()
 	namespaceObj := &models.Namespace{
-		ID:         uuid.NewV7String(),
-		Name:       "registry-" + uuid.NewV7String()[:8],
+		ID:         ulid.NewString(),
+		Name:       string("registry-" + ulid.NewString()[:8]),
 		Visibility: enums.VisibilityPrivate,
 	}
 	repositoryObj := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        namespaceObj.Name + "/repo",
 	}
@@ -80,9 +80,9 @@ func registrySort() api.Sortable {
 
 func newRegistryArtifact(namespaceID, repositoryID, digest string) *models.Artifact {
 	return &models.Artifact{
-		ID:           uuid.NewV7String(),
-		NamespaceID:  namespaceID,
-		RepositoryID: repositoryID,
+		ID:           ulid.NewString(),
+		NamespaceID:  ulid.ID(namespaceID),
+		RepositoryID: ulid.ID(repositoryID),
 		Digest:       digest,
 		Size:         123,
 		BlobsSize:    123,

@@ -71,7 +71,7 @@ func (h *handler) DeleteWebhook(c *gin.Context, req *api.DeleteWebhookRequest) {
 		}
 	} else {
 		namespaceID := ptr.To(webhookOldObj.NamespaceID)
-		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthManage)
+		authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceID), enums.AuthManage)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("namespace not found", "err", err, "NamespaceID", namespaceID)
@@ -89,7 +89,7 @@ func (h *handler) DeleteWebhook(c *gin.Context, req *api.DeleteWebhookRequest) {
 		}
 	}
 
-	err = h.WebhookSvc.DeleteWebhook(ctx, user.ID, req.ID)
+	err = h.WebhookSvc.DeleteWebhook(ctx, string(user.ID), req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

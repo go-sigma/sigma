@@ -44,7 +44,7 @@ import (
 	svcanalytics "github.com/go-sigma/sigma/pkg/service/analytics"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Media types without a vendored constant definition.
@@ -143,7 +143,7 @@ func (s *service) getOrHeadManifest(ctx context.Context, repository string, refe
 	var tag *models.Tag
 	var artifactDigest string
 	if tagName != "" {
-		tag, err = s.RepoTag.GetByName(ctx, repositoryObj.ID, tagName)
+		tag, err = s.RepoTag.GetByName(ctx, string(repositoryObj.ID), tagName)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("get artifact failed", "err", err, "ref", reference)
@@ -152,7 +152,7 @@ func (s *service) getOrHeadManifest(ctx context.Context, repository string, refe
 			slog.Error("get artifact failed", "err", err, "ref", reference)
 			return nil, "", nil, errcode.DSErrCodeManifestUnknown
 		}
-		err = s.RepoTag.Incr(ctx, tag.ID)
+		err = s.RepoTag.Incr(ctx, string(tag.ID))
 		if err != nil {
 			slog.Error("incr tag failed", "err", err, "ref", reference)
 		}
@@ -161,7 +161,7 @@ func (s *service) getOrHeadManifest(ctx context.Context, repository string, refe
 		artifactDigest = refDigest.String()
 	}
 
-	artifact, err := s.RepoArtifact.GetByDigest(ctx, repositoryObj.ID, artifactDigest)
+	artifact, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), artifactDigest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("get artifact failed", "err", err, "ref", reference)
@@ -178,9 +178,9 @@ func (s *service) getOrHeadManifest(ctx context.Context, repository string, refe
 	}
 	if recordPull {
 		s.recordPull(ctx, svcanalytics.PullEvent{
-			NamespaceID:  repositoryObj.NamespaceID,
-			RepositoryID: repositoryObj.ID,
-			ArtifactID:   artifact.ID,
+			NamespaceID:  string(repositoryObj.NamespaceID),
+			RepositoryID: string(repositoryObj.ID),
+			ArtifactID:   string(artifact.ID),
 			Reference:    reference,
 		})
 	}
@@ -259,13 +259,13 @@ func (s *service) ensureRepository(ctx context.Context, namespaceID string, repo
 	}
 
 	repositoryObj = &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        repository,
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoRegistry := reporegistry.NewRepository(tx)
-		if err := s.checkRepositoryQuota(ctx, tx, namespaceObj.ID); err != nil {
+		if err := s.checkRepositoryQuota(ctx, tx, string(namespaceObj.ID)); err != nil {
 			logWriteError(ctx, err, "check repository quota failed", "repository", repository)
 			return err
 		}
@@ -274,7 +274,7 @@ func (s *service) ensureRepository(ctx context.Context, namespaceID string, repo
 			slog.Error("create repository failed", "err", err, "repository", repository)
 			return errcode.DSErrCodeUnknown
 		}
-		err = s.produceRepositoryCreateWebhook(ctx, namespaceObj.ID, repositoryObj)
+		err = s.produceRepositoryCreateWebhook(ctx, string(namespaceObj.ID), repositoryObj)
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
 			return errcode.DSErrCodeUnknown
@@ -288,7 +288,7 @@ func (s *service) ensureRepository(ctx context.Context, namespaceID string, repo
 		return nil, errcode.DSErrCodeUnknown
 	}
 
-	s.invalidateNamespaceCache(ctx, namespaceObj.ID)
+	s.invalidateNamespaceCache(ctx, string(namespaceObj.ID))
 	s.seedRepositoryCache(ctx, repositoryObj)
 	return repositoryObj, nil
 }
@@ -370,7 +370,7 @@ func (s *service) PutManifest(ctx context.Context, userID string, namespaceID st
 	digests = dedupeDigests(digests)
 
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  repositoryObj.NamespaceID,
 		RepositoryID: repositoryObj.ID,
 		Digest:       dgst.String(),
@@ -386,10 +386,10 @@ func (s *service) PutManifest(ctx context.Context, userID string, namespaceID st
 	}
 	if subject != nil {
 		artifactObj.ReferrerDigest = &subject.Digest
-		artifactObj.ReferrerID = subject.ID
+		artifactObj.ReferrerID = ulid.Ptr(subject.ID)
 	}
 
-	tryFindArtifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryObj.ID, dgst.String())
+	tryFindArtifactObj, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), dgst.String())
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("find artifact failed", "err", err, "repository", repositoryObj.Name, "digest", dgst.String(), "artifactObj", artifactObj)
@@ -402,7 +402,7 @@ func (s *service) PutManifest(ctx context.Context, userID string, namespaceID st
 	isNewArtifact := tryFindArtifactObj == nil
 	isNewTag := false
 	if tagName != "" {
-		_, err = s.RepoTag.GetByName(ctx, repositoryObj.ID, tagName)
+		_, err = s.RepoTag.GetByName(ctx, string(repositoryObj.ID), tagName)
 		isNewTag = errors.Is(err, gorm.ErrRecordNotFound)
 		if err != nil && !isNewTag {
 			slog.Warn("get tag before analytics failed", "err", err, "repository", repositoryObj.Name, "tag", tagName)
@@ -457,8 +457,8 @@ func (s *service) PutManifest(ctx context.Context, userID string, namespaceID st
 	s.recordPush(ctx, svcanalytics.PushEvent{
 		UserID:       userID,
 		NamespaceID:  namespaceID,
-		RepositoryID: repositoryObj.ID,
-		ArtifactID:   artifactObj.ID,
+		RepositoryID: string(repositoryObj.ID),
+		ArtifactID:   string(artifactObj.ID),
 		Digest:       dgst.String(),
 	})
 	if namespaceSizeDelta > 0 {
@@ -494,7 +494,7 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 	var namespaceSizeDelta int64
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		namespaceObj, lockedRepositoryObj, lockErr := reporegistry.LockRepositoryForUpdate(
-			ctx, tx, repositoryObj.NamespaceID, repositoryObj.ID,
+			ctx, tx, string(repositoryObj.NamespaceID), string(repositoryObj.ID),
 		)
 		if lockErr != nil {
 			return lockErr
@@ -520,7 +520,7 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 			}
 			repoTag := reporegistry.NewTag(tx)
 			err = repoTag.Create(ctx, &models.Tag{
-				ID:           uuid.NewV7String(),
+				ID:           ulid.NewString(),
 				RepositoryID: lockedRepositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
 				Name:         refs.Tag,
@@ -568,10 +568,10 @@ func attributedBlobSize(blobs []*models.Blob) int64 {
 		if blob == nil {
 			continue
 		}
-		if _, ok := seen[blob.ID]; ok {
+		if _, ok := seen[string(blob.ID)]; ok {
 			continue
 		}
-		seen[blob.ID] = struct{}{}
+		seen[string(blob.ID)] = struct{}{}
 		total += blob.Size
 	}
 	return total
@@ -601,23 +601,23 @@ func (s *service) applyScopeSizeDelta(ctx context.Context, tx *query.Query, repo
 		return 0, err
 	}
 
-	batchID := uuid.NewV7String()
+	batchID := ulid.NewString()
 	repoAttribution := reporegistry.NewBlobAttribution(tx)
 
 	scopes := []struct {
 		scopeType string
 		scopeID   string
 	}{
-		{reporegistry.ScopeTypeNamespace, repositoryObj.NamespaceID},
-		{reporegistry.ScopeTypeRepository, repositoryObj.ID},
+		{reporegistry.ScopeTypeNamespace, string(repositoryObj.NamespaceID)},
+		{reporegistry.ScopeTypeRepository, string(repositoryObj.ID)},
 	}
 
 	var namespaceDelta int64
 	for _, scope := range scopes {
-		if err := repoAttribution.UpsertBatch(ctx, scope.scopeType, scope.scopeID, blobs, batchID); err != nil {
+		if err := repoAttribution.UpsertBatch(ctx, scope.scopeType, scope.scopeID, blobs, string(batchID)); err != nil {
 			return 0, err
 		}
-		delta, err := repoAttribution.SumBatch(ctx, scope.scopeType, scope.scopeID, batchID)
+		delta, err := repoAttribution.SumBatch(ctx, scope.scopeType, scope.scopeID, string(batchID))
 		if err != nil {
 			return 0, err
 		}
@@ -666,7 +666,7 @@ func (s *service) checkTagQuota(namespaceObj *models.Namespace, repositoryObj *m
 func (s *service) checkRepositoryQuota(ctx context.Context, tx *query.Query, namespaceID string) error {
 	namespaceObj, err := tx.Namespace.WithContext(ctx).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where(tx.Namespace.ID.Eq(namespaceID)).
+		Where(tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		First()
 	if err != nil {
 		return err
@@ -748,7 +748,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		namespaceObj, lockedRepositoryObj, lockErr := reporegistry.LockRepositoryForUpdate(
-			ctx, tx, repositoryObj.NamespaceID, repositoryObj.ID,
+			ctx, tx, string(repositoryObj.NamespaceID), string(repositoryObj.ID),
 		)
 		if lockErr != nil {
 			return lockErr
@@ -773,7 +773,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 			}
 			repoTag := reporegistry.NewTag(tx)
 			err = repoTag.Create(ctx, &models.Tag{
-				ID:           uuid.NewV7String(),
+				ID:           ulid.NewString(),
 				RepositoryID: lockedRepositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
 				Name:         refs.Tag,
@@ -787,7 +787,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 			}
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonTagPushed, api.DaemonTagPushedPayload{
-			RepositoryID: lockedRepositoryObj.ID,
+			RepositoryID: string(lockedRepositoryObj.ID),
 			Tag:          refs.Tag,
 		})
 		if err != nil {
@@ -812,7 +812,7 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 // putManifestAsyncTaskVulnerability enqueues the vulnerability scan task for the artifact.
 func (s *service) putManifestAsyncTaskVulnerability(ctx context.Context, artifactObj *models.Artifact) {
 	err := s.RepoArtifact.CreateVulnerability(ctx, &models.ArtifactVulnerability{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		ArtifactID: artifactObj.ID,
 		Status:     enums.TaskCommonStatusPending,
 	})
@@ -825,7 +825,7 @@ func (s *service) putManifestAsyncTaskVulnerability(ctx context.Context, artifac
 // putManifestAsyncTaskSbom enqueues the sbom scan task for the artifact.
 func (s *service) putManifestAsyncTaskSbom(ctx context.Context, artifactObj *models.Artifact) {
 	err := s.RepoArtifact.CreateSbom(ctx, &models.ArtifactSbom{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		ArtifactID: artifactObj.ID,
 		Status:     enums.TaskCommonStatusPending,
 	})
@@ -833,7 +833,7 @@ func (s *service) putManifestAsyncTaskSbom(ctx context.Context, artifactObj *mod
 		slog.Error("save sbom failed", "err", err, "artifact_id", artifactObj.ID)
 		return
 	}
-	err = s.Producer.Produce(ctx, enums.DaemonSbom, api.TaskSbom{ArtifactID: artifactObj.ID})
+	err = s.Producer.Produce(ctx, enums.DaemonSbom, api.TaskSbom{ArtifactID: string(artifactObj.ID)})
 	if err != nil {
 		slog.Error("enqueue sbom task failed", "err", err, "artifact_id", artifactObj.ID)
 	}
@@ -930,10 +930,10 @@ func (s *service) getArtifactSubject(ctx context.Context, repositoryObj *models.
 	}
 
 	subject := &artifactSubject{Digest: dgst}
-	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryObj.ID, dgst)
+	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), dgst)
 	switch {
 	case err == nil:
-		subject.ID = &artifactObj.ID
+		subject.ID = ulid.StringPtr(&artifactObj.ID)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		slog.Debug("subject artifact not found, it will be linked once pushed",
 			"digest", dgst, "repository", repositoryObj.Name)
@@ -964,7 +964,7 @@ func dedupeDigests(digests []string) []string {
 // A failure here is not fatal: the referrers API is queried by digest, and a
 // later push of the same artifact retries the link.
 func (s *service) resolveReferrers(ctx context.Context, repo reporegistry.Artifact, repositoryObj *models.Repository, artifactObj *models.Artifact) {
-	if err := repo.ResolveReferrers(ctx, repositoryObj.ID, artifactObj.Digest, artifactObj.ID); err != nil {
+	if err := repo.ResolveReferrers(ctx, string(repositoryObj.ID), artifactObj.Digest, string(artifactObj.ID)); err != nil {
 		logWriteError(ctx, err, "resolve referrers failed", "repository", repositoryObj.Name, "digest", artifactObj.Digest)
 	}
 }
@@ -1001,7 +1001,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 	tagName, refDigest := parseManifestRef(reference)
 
 	if tagName != "" {
-		_, err = s.RepoTag.GetByName(ctx, repositoryObj.ID, tagName)
+		_, err = s.RepoTag.GetByName(ctx, string(repositoryObj.ID), tagName)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("cannot find tag", "err", err, "repository", repository, "tag", tagName)
@@ -1010,7 +1010,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 			slog.Error("get tag failed", "err", err, "repository", repository, "tag", tagName)
 			return errcode.DSErrCodeUnknown
 		}
-		err = s.RepoTag.DeleteByName(ctx, repositoryObj.ID, tagName)
+		err = s.RepoTag.DeleteByName(ctx, string(repositoryObj.ID), tagName)
 		if err != nil {
 			slog.Error("delete tag failed", "err", err, "Tag", tagName)
 			return errcode.DSErrCodeUnknown
@@ -1019,7 +1019,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		return nil
 	}
 
-	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryObj.ID, refDigest.String())
+	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), refDigest.String())
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("cannot find artifact", "err", err, "repository", repository, "artifact", refDigest.String())
@@ -1030,7 +1030,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoTag := reporegistry.NewTag(tx)
-		err = repoTag.DeleteByArtifactID(ctx, artifactObj.ID)
+		err = repoTag.DeleteByArtifactID(ctx, string(artifactObj.ID))
 		if err != nil {
 			slog.Error("delete tag by artifact id failed", "err", err, "ArtifactID", artifactObj.ID)
 			return errcode.DSErrCodeUnknown
@@ -1039,7 +1039,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		// A child manifest that is still referenced by an index must not be
 		// deleted: doing so would leave a broken index and release its size
 		// attribution early.
-		assocErr := repoArtifact.IsArtifactAssociatedWithArtifact(ctx, artifactObj.ID)
+		assocErr := repoArtifact.IsArtifactAssociatedWithArtifact(ctx, string(artifactObj.ID))
 		if assocErr == nil {
 			return errcode.GenDSErrCodeManifestReferenced(artifactObj.Digest)
 		}
@@ -1047,20 +1047,20 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 			slog.Error("check artifact association failed", "err", assocErr, "ArtifactID", artifactObj.ID)
 			return errcode.DSErrCodeUnknown
 		}
-		err = repoArtifact.DeleteByID(ctx, artifactObj.ID)
+		err = repoArtifact.DeleteByID(ctx, string(artifactObj.ID))
 		if err != nil {
 			slog.Error("delete artifact by id failed", "err", err, "ArtifactID", artifactObj.ID)
 			return errcode.DSErrCodeUnknown
 		}
 		// Deletion does not subtract synchronously: mark both scopes dirty and
 		// let the size reconciler remove the now unreachable attributions.
-		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
+		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, string(repositoryObj.NamespaceID), map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			slog.Error("mark namespace size dirty failed", "err", err, "namespace_id", repositoryObj.NamespaceID)
 			return errcode.DSErrCodeUnknown
 		}
-		if err := reporegistry.NewRepository(tx).UpdateRepository(ctx, repositoryObj.ID, map[string]any{
+		if err := reporegistry.NewRepository(tx).UpdateRepository(ctx, string(repositoryObj.ID), map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			slog.Error("mark repository size dirty failed", "err", err, "repository_id", repositoryObj.ID)
@@ -1075,7 +1075,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		return errcode.DSErrCodeUnknown
 	}
 	s.invalidateMetadataCache(ctx, repositoryObj)
-	s.reconcileScopeSizeAsync(ctx, repositoryObj.NamespaceID, repositoryObj.ID)
+	s.reconcileScopeSizeAsync(ctx, string(repositoryObj.NamespaceID), string(repositoryObj.ID))
 	err = s.Storage.Delete(ctx, utils.GenManifestPathByDigest(refDigest))
 	if err != nil {
 		slog.Error("delete manifest failed", "err", err, "digest", refDigest.String())
@@ -1088,7 +1088,7 @@ func (s *service) invalidateMetadataCache(ctx context.Context, repositoryObj *mo
 	if repositoryObj == nil {
 		return
 	}
-	s.invalidateNamespaceCache(ctx, repositoryObj.NamespaceID)
+	s.invalidateNamespaceCache(ctx, string(repositoryObj.NamespaceID))
 	if invalidator, ok := s.RepoRegistry.(reporegistry.RepositoryCacheInvalidator); ok {
 		if err := invalidator.InvalidateRepository(ctx, repositoryObj); err != nil {
 			slog.Warn("invalidate repository cache failed", "err", err, "repository_id", repositoryObj.ID)
@@ -1120,7 +1120,7 @@ func (s *service) GetReferrer(ctx context.Context, repository string, dgst strin
 		return nil, errcode.DSErrCodeUnknown
 	}
 
-	artifactObjs, err := s.RepoArtifact.GetReferrers(ctx, repositoryObj.ID, dgst, artifactTypes)
+	artifactObjs, err := s.RepoArtifact.GetReferrers(ctx, string(repositoryObj.ID), dgst, artifactTypes)
 	if err != nil {
 		slog.Error("get referrers failed", "err", err)
 		return nil, errcode.DSErrCodeUnknown

@@ -51,7 +51,7 @@ func (h *handler) Get(c *gin.Context, req *api.GetCodeRepositoryRequest) {
 		return
 	}
 
-	codeRepositoryObj, ownerObjs, err := h.CodeRepoSvc.GetCodeRepository(ctx, user.ID, req.Provider, req.ID)
+	codeRepositoryObj, ownerObjs, err := h.CodeRepoSvc.GetCodeRepository(ctx, string(user.ID), req.Provider, req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -62,7 +62,7 @@ func (h *handler) Get(c *gin.Context, req *api.GetCodeRepositoryRequest) {
 	}
 
 	c.JSON(http.StatusOK, api.CodeRepositoryItem{
-		ID:           codeRepositoryObj.ID,
+		ID:           string(codeRepositoryObj.ID),
 		RepositoryID: codeRepositoryObj.RepositoryID,
 		Provider:     enums.ScmProvider(req.Provider),
 		Name:         codeRepositoryObj.Name,

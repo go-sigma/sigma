@@ -29,7 +29,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // fs is the filesystem storage driver
@@ -109,13 +109,13 @@ func (f *fs) Reader(ctx context.Context, path string) (io.ReadCloser, error) {
 // CreateUploadID creates a new multipart upload and returns an
 // opaque upload ID.
 func (f *fs) CreateUploadID(ctx context.Context, _ string) (string, error) {
-	uploadID := uuid.NewV7String()
+	uploadID := ulid.NewString().String()
 	return uploadID, os.MkdirAll(storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID)), 0755)
 }
 
 // WritePart writes a part of a multipart upload.
 func (f *fs) UploadPart(ctx context.Context, _, uploadID string, _ int32, body io.Reader) (string, error) {
-	eTag := uuid.NewV7String()
+	eTag := ulid.NewString().String()
 	fp, err := os.OpenFile(storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID, eTag)), os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return "", err
@@ -236,7 +236,7 @@ func (f *fs) Redirect(_ context.Context, _ string) (string, error) {
 // small probe object. A random suffix avoids collisions under multi-replica
 // setups. Delete failures are intentionally ignored.
 func (f *fs) Ping(ctx context.Context) error {
-	probePath := path.Join(".sigma-healthz", "probe-"+uuid.NewV7String())
+	probePath := path.Join(".sigma-healthz", "probe-"+ulid.NewString().String())
 	err := f.Upload(ctx, probePath, strings.NewReader("ping"))
 	if err != nil {
 		return fmt.Errorf("filesystem ping upload: %w", err)

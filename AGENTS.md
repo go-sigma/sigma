@@ -184,10 +184,13 @@ import { useTranslation } from "@/i18n/useTranslation";
 
 ### IDs & crypto
 
-- All application IDs must be time-ordered UUIDv7 strings.
-- Generate UUIDs through `pkg/utils/uuid.NewV7String()` instead of calling an
-  external UUID package directly.
-- `pkg/utils/uuid` is backed by the Go standard library `uuid` package.
+- All application IDs must be time-ordered ULID strings.
+- Generate ULIDs through `pkg/utils/ulid.NewString()` instead of calling an
+  external ULID package directly.
+- `pkg/utils/ulid` is backed by `github.com/oklog/ulid/v2`. IDs are exposed as
+  canonical 26-character strings in Go and stored as 16 raw bytes in the
+  database (`bytea` on PostgreSQL, `binary(16)` on MySQL, `blob` on
+  SQLite/Turso) through `ulid.ID`'s `driver.Valuer` and `sql.Scanner` methods.
 
 ### Modernize Go
 
@@ -377,8 +380,8 @@ Directory rules:
 ## Things to Avoid
 
 - Do not use `errors.As` directly when an `errcode.AsType[T]` variant exists.
-- Do not introduce non-UUID or unordered UUID generators. Use
-  `pkg/utils/uuid.NewV7String()` so new IDs remain UUIDv7 and time-ordered.
+- Do not introduce non-ULID or unordered ULID generators. Use
+  `pkg/utils/ulid.NewString()` so new IDs remain ULID and time-ordered.
 - Do not add a `config` field to handler structs; use the appropriate service factory field (e.g., `SystemsService`).
 - Do not import the repository root package in tests; import the target
   repository domain package with a semantic alias.

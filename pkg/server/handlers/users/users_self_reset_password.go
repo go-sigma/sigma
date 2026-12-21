@@ -50,7 +50,7 @@ func (h *handler) SelfResetPassword(c *gin.Context, req *api.PutUserSelfResetPas
 		return
 	}
 
-	err := h.UserSvc.SelfResetPassword(ctx, user.ID, req.Password)
+	err := h.UserSvc.SelfResetPassword(ctx, string(user.ID), req.Password)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

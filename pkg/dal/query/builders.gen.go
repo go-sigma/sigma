@@ -30,11 +30,11 @@ func newBuilder(db *gorm.DB, opts ...gen.DOOption) builder {
 	_builder.CreatedAt = field.NewInt64(tableName, "created_at")
 	_builder.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_builder.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_builder.ID = field.NewString(tableName, "id")
-	_builder.RepositoryID = field.NewString(tableName, "repository_id")
-	_builder.CreatorID = field.NewString(tableName, "creator_id")
+	_builder.ID = field.NewField(tableName, "id")
+	_builder.RepositoryID = field.NewField(tableName, "repository_id")
+	_builder.CreatorID = field.NewField(tableName, "creator_id")
 	_builder.Source = field.NewField(tableName, "source")
-	_builder.CodeRepositoryID = field.NewString(tableName, "code_repository_id")
+	_builder.CodeRepositoryID = field.NewField(tableName, "code_repository_id")
 	_builder.Dockerfile = field.NewBytes(tableName, "dockerfile")
 	_builder.ScmRepository = field.NewString(tableName, "scm_repository")
 	_builder.ScmCredentialType = field.NewField(tableName, "scm_credential_type")
@@ -146,11 +146,11 @@ type builder struct {
 	CreatedAt                  field.Int64
 	UpdatedAt                  field.Int64
 	DeletedAt                  field.Uint
-	ID                         field.String
-	RepositoryID               field.String
-	CreatorID                  field.String
+	ID                         field.Field
+	RepositoryID               field.Field
+	CreatorID                  field.Field
 	Source                     field.Field
-	CodeRepositoryID           field.String
+	CodeRepositoryID           field.Field
 	Dockerfile                 field.Bytes
 	ScmRepository              field.String
 	ScmCredentialType          field.Field
@@ -196,11 +196,11 @@ func (b *builder) updateTableName(table string) *builder {
 	b.CreatedAt = field.NewInt64(table, "created_at")
 	b.UpdatedAt = field.NewInt64(table, "updated_at")
 	b.DeletedAt = field.NewUint(table, "deleted_at")
-	b.ID = field.NewString(table, "id")
-	b.RepositoryID = field.NewString(table, "repository_id")
-	b.CreatorID = field.NewString(table, "creator_id")
+	b.ID = field.NewField(table, "id")
+	b.RepositoryID = field.NewField(table, "repository_id")
+	b.CreatorID = field.NewField(table, "creator_id")
 	b.Source = field.NewField(table, "source")
-	b.CodeRepositoryID = field.NewString(table, "code_repository_id")
+	b.CodeRepositoryID = field.NewField(table, "code_repository_id")
 	b.Dockerfile = field.NewBytes(table, "dockerfile")
 	b.ScmRepository = field.NewString(table, "scm_repository")
 	b.ScmCredentialType = field.NewField(table, "scm_credential_type")

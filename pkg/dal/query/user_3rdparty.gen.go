@@ -30,8 +30,8 @@ func newUser3rdParty(db *gorm.DB, opts ...gen.DOOption) user3rdParty {
 	_user3rdParty.CreatedAt = field.NewInt64(tableName, "created_at")
 	_user3rdParty.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_user3rdParty.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_user3rdParty.ID = field.NewString(tableName, "id")
-	_user3rdParty.UserID = field.NewString(tableName, "user_id")
+	_user3rdParty.ID = field.NewField(tableName, "id")
+	_user3rdParty.UserID = field.NewField(tableName, "user_id")
 	_user3rdParty.Provider = field.NewField(tableName, "provider")
 	_user3rdParty.AccountID = field.NewString(tableName, "account_id")
 	_user3rdParty.CrLastUpdateTimestamp = field.NewInt64(tableName, "cr_last_update_timestamp")
@@ -55,8 +55,8 @@ type user3rdParty struct {
 	CreatedAt             field.Int64
 	UpdatedAt             field.Int64
 	DeletedAt             field.Uint
-	ID                    field.String
-	UserID                field.String
+	ID                    field.Field
+	UserID                field.Field
 	Provider              field.Field
 	AccountID             field.String
 	CrLastUpdateTimestamp field.Int64
@@ -82,8 +82,8 @@ func (u *user3rdParty) updateTableName(table string) *user3rdParty {
 	u.CreatedAt = field.NewInt64(table, "created_at")
 	u.UpdatedAt = field.NewInt64(table, "updated_at")
 	u.DeletedAt = field.NewUint(table, "deleted_at")
-	u.ID = field.NewString(table, "id")
-	u.UserID = field.NewString(table, "user_id")
+	u.ID = field.NewField(table, "id")
+	u.UserID = field.NewField(table, "user_id")
 	u.Provider = field.NewField(table, "provider")
 	u.AccountID = field.NewString(table, "account_id")
 	u.CrLastUpdateTimestamp = field.NewInt64(table, "cr_last_update_timestamp")

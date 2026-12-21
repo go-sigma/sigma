@@ -50,7 +50,7 @@ func (h *handler) User3rdParty(c *gin.Context, req *api.GetCodeRepositoryUser3rd
 		return
 	}
 
-	user3rdPartyObj, err := h.CodeRepoSvc.GetCodeRepositoryUser3rdParty(ctx, user.ID, req.Provider)
+	user3rdPartyObj, err := h.CodeRepoSvc.GetCodeRepositoryUser3rdParty(ctx, string(user.ID), req.Provider)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -61,7 +61,7 @@ func (h *handler) User3rdParty(c *gin.Context, req *api.GetCodeRepositoryUser3rd
 	}
 
 	c.JSON(http.StatusOK, api.GetCodeRepositoryUser3rdPartyResponse{
-		ID:                    user3rdPartyObj.ID,
+		ID:                    string(user3rdPartyObj.ID),
 		AccountID:             ptr.To(user3rdPartyObj.AccountID),
 		CrLastUpdateTimestamp: time.Unix(0, int64(time.Millisecond)*user3rdPartyObj.CrLastUpdateTimestamp).UTC().Format(consts.DefaultTimePattern),
 		CrLastUpdateStatus:    user3rdPartyObj.CrLastUpdateStatus,

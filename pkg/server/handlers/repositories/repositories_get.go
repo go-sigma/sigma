@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // GetRepository handles the get repository request
@@ -82,7 +83,7 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get repository failed: %v", err))
 		return
 	}
-	if repositoryObj.NamespaceID != req.NamespaceID {
+	if string(repositoryObj.NamespaceID) != req.NamespaceID {
 		slog.Error("repository's namespace ref id not equal namespace id", "RepositoryObj", repositoryObj, "NamespaceID", req.NamespaceID)
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound)
 		return
@@ -100,12 +101,12 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 			scmProvider = new(enums.ScmProvider(repositoryObj.Builder.CodeRepository.User3rdParty.Provider.String()))
 		}
 		builderItemObj = &api.BuilderItem{
-			ID:           repositoryObj.Builder.ID,
-			RepositoryID: repositoryObj.Builder.RepositoryID,
+			ID:           string(repositoryObj.Builder.ID),
+			RepositoryID: string(repositoryObj.Builder.RepositoryID),
 
 			Source: repositoryObj.Builder.Source,
 
-			CodeRepositoryID: repositoryObj.Builder.CodeRepositoryID,
+			CodeRepositoryID: ulid.StringPtr(repositoryObj.Builder.CodeRepositoryID),
 
 			Dockerfile: new(string(repositoryObj.Builder.Dockerfile)),
 
@@ -139,8 +140,8 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 	}
 
 	c.JSON(http.StatusOK, api.RepositoryItem{
-		ID:          repositoryObj.ID,
-		NamespaceID: repositoryObj.NamespaceID,
+		ID:          string(repositoryObj.ID),
+		NamespaceID: string(repositoryObj.NamespaceID),
 		Name:        repositoryObj.Name,
 		Description: repositoryObj.Description,
 		Overview:    new(string(repositoryObj.Overview)),

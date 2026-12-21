@@ -29,6 +29,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/daemon_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/daemon Daemon
@@ -66,7 +67,7 @@ func (s *daemonRepository) GetGcRule(ctx context.Context, daemon enums.Daemon, n
 	if namespaceID == nil {
 		q = q.Where(s.tx.DaemonGcRule.NamespaceID.IsNull())
 	} else {
-		q = q.Where(s.tx.DaemonGcRule.NamespaceID.Eq(ptr.To(namespaceID)))
+		q = q.Where(s.tx.DaemonGcRule.NamespaceID.Eq(ulid.ID(ptr.To(namespaceID))))
 	}
 	return q.First()
 }
@@ -75,7 +76,7 @@ func (s *daemonRepository) ListGcRules(ctx context.Context, namespaceID *string)
 	if namespaceID == nil {
 		q = q.Where(s.tx.DaemonGcRule.NamespaceID.IsNull())
 	} else {
-		q = q.Where(s.tx.DaemonGcRule.NamespaceID.Eq(ptr.To(namespaceID)))
+		q = q.Where(s.tx.DaemonGcRule.NamespaceID.Eq(ulid.ID(ptr.To(namespaceID))))
 	}
 	return q.Order(s.tx.DaemonGcRule.CreatedAt.Asc(), s.tx.DaemonGcRule.ID.Asc()).Find()
 }
@@ -91,7 +92,7 @@ func (s *daemonRepository) UpdateGcRule(ctx context.Context, id string, updates 
 	if len(updates) == 0 {
 		return nil
 	}
-	matched, err := s.tx.DaemonGcRule.WithContext(ctx).Where(s.tx.DaemonGcRule.ID.Eq(id)).Updates(updates)
+	matched, err := s.tx.DaemonGcRule.WithContext(ctx).Where(s.tx.DaemonGcRule.ID.Eq(ulid.ID(id))).Updates(updates)
 	if err != nil {
 		return err
 	}
@@ -101,14 +102,14 @@ func (s *daemonRepository) UpdateGcRule(ctx context.Context, id string, updates 
 	return nil
 }
 func (s *daemonRepository) GetGcLatestRunner(ctx context.Context, ruleID string) (*models.DaemonGcRunner, error) {
-	return s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.RuleID.Eq(ruleID)).Order(s.tx.DaemonGcRunner.CreatedAt.Desc()).First()
+	return s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.RuleID.Eq(ulid.ID(ruleID))).Order(s.tx.DaemonGcRunner.CreatedAt.Desc()).First()
 }
 func (s *daemonRepository) GetGcRunner(ctx context.Context, id string) (*models.DaemonGcRunner, error) {
-	return s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.ID.Eq(id)).Preload(s.tx.DaemonGcRunner.Rule).Preload(s.tx.DaemonGcRunner.OperateUser).First()
+	return s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.ID.Eq(ulid.ID(id))).Preload(s.tx.DaemonGcRunner.Rule).Preload(s.tx.DaemonGcRunner.OperateUser).First()
 }
 func (s *daemonRepository) ListGcRunners(ctx context.Context, ruleID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRunner, int64, error) {
 	pagination = utils.NormalizePagination(pagination)
-	q := s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.RuleID.Eq(ruleID))
+	q := s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.RuleID.Eq(ulid.ID(ruleID)))
 	field, ok := s.tx.DaemonGcRunner.GetFieldByName(ptr.To(sort.Sort))
 	switch {
 	case ok && ptr.To(sort.Method) == enums.SortMethodAsc:
@@ -127,7 +128,7 @@ func (s *daemonRepository) UpdateGcRunner(ctx context.Context, id string, update
 	if len(updates) == 0 {
 		return nil
 	}
-	_, err := s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.ID.Eq(id)).Updates(updates)
+	_, err := s.tx.DaemonGcRunner.WithContext(ctx).Where(s.tx.DaemonGcRunner.ID.Eq(ulid.ID(id))).Updates(updates)
 	return err
 }
 func (s *daemonRepository) CreateGcRecords(ctx context.Context, records []*models.DaemonGcRecord) error {
@@ -135,7 +136,7 @@ func (s *daemonRepository) CreateGcRecords(ctx context.Context, records []*model
 }
 func (s *daemonRepository) ListGcRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRecord, int64, error) {
 	pagination = utils.NormalizePagination(pagination)
-	q := s.tx.DaemonGcRecord.WithContext(ctx).Where(s.tx.DaemonGcRecord.RunnerID.Eq(runnerID))
+	q := s.tx.DaemonGcRecord.WithContext(ctx).Where(s.tx.DaemonGcRecord.RunnerID.Eq(ulid.ID(runnerID)))
 	field, ok := s.tx.DaemonGcRecord.GetFieldByName(ptr.To(sort.Sort))
 	switch {
 	case ok && ptr.To(sort.Method) == enums.SortMethodAsc:
@@ -166,7 +167,7 @@ func (s *daemonRepository) UpdateGcStorageDeletionTask(ctx context.Context, id s
 	if len(updates) == 0 {
 		return nil
 	}
-	matched := s.tx.UnderlyingDB().WithContext(ctx).Model(&models.GcStorageDeletionTask{}).Where("id = ? AND deleted_at = 0", id).Updates(updates)
+	matched := s.tx.UnderlyingDB().WithContext(ctx).Model(&models.GcStorageDeletionTask{}).Where("id = ? AND deleted_at = 0", ulid.ID(id)).Updates(updates)
 	if matched.Error != nil {
 		return matched.Error
 	}
@@ -185,7 +186,7 @@ func (s *daemonRepository) DeleteGcStorageDeletionTasksBefore(ctx context.Contex
 	}
 	db := s.tx.UnderlyingDB().WithContext(ctx)
 
-	var ids []string
+	var ids []ulid.ID
 	if err := db.Unscoped().
 		Model(&models.GcStorageDeletionTask{}).
 		Where("status IN ?", []enums.TaskCommonStatus{enums.TaskCommonStatusSuccess, enums.TaskCommonStatusFailed}).

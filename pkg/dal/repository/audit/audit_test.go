@@ -24,7 +24,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repoaudit "github.com/go-sigma/sigma/pkg/dal/repository/audit"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewAuditRepository(t *testing.T) {
@@ -38,14 +38,14 @@ func TestAuditRepositoryDeleteBefore(t *testing.T) {
 	ctx := t.Context()
 	repoAudit := repoaudit.NewAudit()
 
-	oldAuditID := uuid.NewV7String()
-	olderAuditID := uuid.NewV7String()
-	newAuditID := uuid.NewV7String()
+	oldAuditID := ulid.NewString()
+	olderAuditID := ulid.NewString()
+	newAuditID := ulid.NewString()
 
 	for _, auditObj := range []*models.Audit{
-		{ID: oldAuditID, UserID: uuid.NewV7String(), Username: "old", Method: "GET", Path: "/old", CreatedAt: 10},
-		{ID: olderAuditID, UserID: uuid.NewV7String(), Username: "older", Method: "GET", Path: "/older", CreatedAt: 20},
-		{ID: newAuditID, UserID: uuid.NewV7String(), Username: "new", Method: "GET", Path: "/new", CreatedAt: 30},
+		{ID: oldAuditID, UserID: ulid.NewString(), Username: "old", Method: "GET", Path: "/old", CreatedAt: 10},
+		{ID: olderAuditID, UserID: ulid.NewString(), Username: "older", Method: "GET", Path: "/older", CreatedAt: 20},
+		{ID: newAuditID, UserID: ulid.NewString(), Username: "new", Method: "GET", Path: "/new", CreatedAt: 30},
 	} {
 		require.NoError(t, repoAudit.Create(ctx, auditObj))
 	}

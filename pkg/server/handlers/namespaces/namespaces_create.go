@@ -57,7 +57,7 @@ func (h *handler) PostNamespace(c *gin.Context, req *api.PostNamespaceRequest) {
 		return
 	}
 
-	namespaceObj, err := h.NsSvc.CreateNamespace(ctx, user.ID, *req)
+	namespaceObj, err := h.NsSvc.CreateNamespace(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -67,5 +67,5 @@ func (h *handler) PostNamespace(c *gin.Context, req *api.PostNamespaceRequest) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, api.PostNamespaceResponse{ID: namespaceObj.ID})
+	c.JSON(http.StatusCreated, api.PostNamespaceResponse{ID: string(namespaceObj.ID)})
 }

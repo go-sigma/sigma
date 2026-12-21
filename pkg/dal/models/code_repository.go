@@ -18,6 +18,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // CodeRepository stores a source-code repository synced from a third-party provider, bound to one OCI repository and the User3rdParty account that owns it.
@@ -25,11 +26,11 @@ type CodeRepository struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	RepositoryID string
 
-	User3rdPartyID string       `gorm:"column:user_3rdparty_id"`
+	User3rdPartyID ulid.ID      `gorm:"column:user_3rdparty_id"`
 	User3rdParty   User3rdParty `gorm:"foreignKey:User3rdPartyID"`
 
 	OwnerID  string
@@ -52,9 +53,9 @@ type CodeRepositoryOwner struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	User3rdPartyID string `gorm:"column:user_3rdparty_id"`
+	User3rdPartyID ulid.ID `gorm:"column:user_3rdparty_id"`
 	OwnerID        string
 	Owner          string // in github named owner.name
 	IsOrg          bool
@@ -72,9 +73,9 @@ type CodeRepositoryCloneCredential struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	User3rdPartyID string `gorm:"column:user_3rdparty_id"`
+	User3rdPartyID ulid.ID `gorm:"column:user_3rdparty_id"`
 	Type           enums.ScmCredentialType
 	SshKey         *string
 	Username       *string

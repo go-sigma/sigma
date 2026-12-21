@@ -29,7 +29,7 @@ func newQuotaUsage(db *gorm.DB, opts ...gen.DOOption) quotaUsage {
 	_quotaUsage.ALL = field.NewAsterisk(tableName)
 	_quotaUsage.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_quotaUsage.ScopeType = field.NewString(tableName, "scope_type")
-	_quotaUsage.ScopeID = field.NewString(tableName, "scope_id")
+	_quotaUsage.ScopeID = field.NewField(tableName, "scope_id")
 	_quotaUsage.Size = field.NewInt64(tableName, "size")
 
 	_quotaUsage.fillFieldMap()
@@ -43,7 +43,7 @@ type quotaUsage struct {
 	ALL       field.Asterisk
 	UpdatedAt field.Int64
 	ScopeType field.String
-	ScopeID   field.String
+	ScopeID   field.Field
 	Size      field.Int64
 
 	fieldMap map[string]field.Expr
@@ -63,7 +63,7 @@ func (q *quotaUsage) updateTableName(table string) *quotaUsage {
 	q.ALL = field.NewAsterisk(table)
 	q.UpdatedAt = field.NewInt64(table, "updated_at")
 	q.ScopeType = field.NewString(table, "scope_type")
-	q.ScopeID = field.NewString(table, "scope_id")
+	q.ScopeID = field.NewField(table, "scope_id")
 	q.Size = field.NewInt64(table, "size")
 
 	q.fillFieldMap()

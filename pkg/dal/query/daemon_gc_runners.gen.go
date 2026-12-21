@@ -30,12 +30,12 @@ func newDaemonGcRunner(db *gorm.DB, opts ...gen.DOOption) daemonGcRunner {
 	_daemonGcRunner.CreatedAt = field.NewInt64(tableName, "created_at")
 	_daemonGcRunner.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_daemonGcRunner.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_daemonGcRunner.ID = field.NewString(tableName, "id")
-	_daemonGcRunner.RuleID = field.NewString(tableName, "rule_id")
+	_daemonGcRunner.ID = field.NewField(tableName, "id")
+	_daemonGcRunner.RuleID = field.NewField(tableName, "rule_id")
 	_daemonGcRunner.Message = field.NewBytes(tableName, "message")
 	_daemonGcRunner.Status = field.NewField(tableName, "status")
 	_daemonGcRunner.OperateType = field.NewField(tableName, "operate_type")
-	_daemonGcRunner.OperateUserID = field.NewString(tableName, "operate_user_id")
+	_daemonGcRunner.OperateUserID = field.NewField(tableName, "operate_user_id")
 	_daemonGcRunner.StartedAt = field.NewInt64(tableName, "started_at")
 	_daemonGcRunner.EndedAt = field.NewInt64(tableName, "ended_at")
 	_daemonGcRunner.Duration = field.NewInt64(tableName, "duration")
@@ -70,12 +70,12 @@ type daemonGcRunner struct {
 	CreatedAt     field.Int64
 	UpdatedAt     field.Int64
 	DeletedAt     field.Uint
-	ID            field.String
-	RuleID        field.String
+	ID            field.Field
+	RuleID        field.Field
 	Message       field.Bytes
 	Status        field.Field
 	OperateType   field.Field
-	OperateUserID field.String
+	OperateUserID field.Field
 	StartedAt     field.Int64
 	EndedAt       field.Int64
 	Duration      field.Int64
@@ -103,12 +103,12 @@ func (d *daemonGcRunner) updateTableName(table string) *daemonGcRunner {
 	d.CreatedAt = field.NewInt64(table, "created_at")
 	d.UpdatedAt = field.NewInt64(table, "updated_at")
 	d.DeletedAt = field.NewUint(table, "deleted_at")
-	d.ID = field.NewString(table, "id")
-	d.RuleID = field.NewString(table, "rule_id")
+	d.ID = field.NewField(table, "id")
+	d.RuleID = field.NewField(table, "rule_id")
 	d.Message = field.NewBytes(table, "message")
 	d.Status = field.NewField(table, "status")
 	d.OperateType = field.NewField(table, "operate_type")
-	d.OperateUserID = field.NewString(table, "operate_user_id")
+	d.OperateUserID = field.NewField(table, "operate_user_id")
 	d.StartedAt = field.NewInt64(table, "started_at")
 	d.EndedAt = field.NewInt64(table, "ended_at")
 	d.Duration = field.NewInt64(table, "duration")

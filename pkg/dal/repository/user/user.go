@@ -27,6 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/user_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/user User
@@ -82,7 +83,7 @@ func NewUser(txs ...*query.Query) User {
 
 // Get gets a user by ID
 func (s *userRepository) Get(ctx context.Context, id string) (*models.User, error) {
-	return s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(id)).First()
+	return s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(ulid.ID(id))).First()
 }
 
 // GetByUsername gets a user by username
@@ -105,7 +106,7 @@ func (s *userRepository) UpdateUser3rdParty(ctx context.Context, id string, upda
 	if len(updates) == 0 {
 		return nil
 	}
-	matched, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.ID.Eq(id)).Updates(updates)
+	matched, err := s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.ID.Eq(ulid.ID(id))).Updates(updates)
 	if err != nil {
 		return err
 	}
@@ -182,18 +183,18 @@ func (s *userRepository) GetUser3rdPartyByAccountID(ctx context.Context, provide
 // GetUser3rdPartyByProvider gets a third-party user binding by user ID and provider
 func (s *userRepository) GetUser3rdPartyByProvider(ctx context.Context, userID string, provider enums.Provider) (*models.User3rdParty, error) {
 	return s.tx.User3rdParty.WithContext(ctx).Where(
-		s.tx.User3rdParty.UserID.Eq(userID), s.tx.User3rdParty.Provider.Eq(provider)).
+		s.tx.User3rdParty.UserID.Eq(ulid.ID(userID)), s.tx.User3rdParty.Provider.Eq(provider)).
 		Preload(s.tx.User3rdParty.User).First()
 }
 
 // GetUser3rdParty gets a third-party user binding by ID
 func (s *userRepository) GetUser3rdParty(ctx context.Context, user3rdPartyID string) (*models.User3rdParty, error) {
-	return s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.ID.Eq(user3rdPartyID)).First()
+	return s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.ID.Eq(ulid.ID(user3rdPartyID))).First()
 }
 
 // ListUser3rdParty lists third-party user bindings for a user
 func (s *userRepository) ListUser3rdParty(ctx context.Context, userID string) ([]*models.User3rdParty, error) {
-	return s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(userID)).Find()
+	return s.tx.User3rdParty.WithContext(ctx).Where(s.tx.User3rdParty.UserID.Eq(ulid.ID(userID))).Find()
 }
 
 // UpsertUser3rdPartyByAccountID inserts the binding of a provider account when it does not
@@ -214,7 +215,7 @@ func (s *userRepository) UpdateByID(ctx context.Context, id string, updates map[
 	if len(updates) == 0 {
 		return nil
 	}
-	matched, err := s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(id)).Updates(updates)
+	matched, err := s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(ulid.ID(id))).Updates(updates)
 	if err != nil {
 		return err
 	}

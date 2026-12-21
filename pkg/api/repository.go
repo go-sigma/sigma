@@ -18,8 +18,8 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // RepositoryItem represents an OCI repository returned by the API.
 type RepositoryItem struct {
-	ID          string           `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	NamespaceID string           `json:"namespace_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID          string           `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	NamespaceID string           `json:"namespace_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name        string           `json:"name" example:"busybox"`
 	Description *string          `json:"description,omitempty" example:"i am just description"`
 	Overview    *string          `json:"overview,omitempty" example:"i am just overview"`
@@ -37,7 +37,7 @@ type RepositoryItem struct {
 
 // ListRepositoryRequest is the request for listing repositories.
 type ListRepositoryRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	Pagination
 	Sortable
@@ -47,19 +47,19 @@ type ListRepositoryRequest struct {
 
 // GetRepositoryRequest is the request for getting a repository.
 type GetRepositoryRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	ID          string `json:"id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	ID          string `json:"id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // DeleteRepositoryRequest is the request for deleting a repository.
 type DeleteRepositoryRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	ID          string `json:"id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	ID          string `json:"id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // CreateRepositoryRequest is the request for creating a repository.
 type CreateRepositoryRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 
 	Name        string            `json:"name" validate:"required,is_valid_repository" example:"test"`
 	Description *string           `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
@@ -71,14 +71,14 @@ type CreateRepositoryRequest struct {
 
 // CreateRepositoryResponse is the response returned after creating a repository.
 type CreateRepositoryResponse struct {
-	ID string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // UpdateRepositoryRequest is the request for updating a repository.
 type UpdateRepositoryRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 
-	ID          string  `json:"id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	ID          string  `json:"id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 	Description *string `json:"description,omitempty" validate:"omitempty,max=300" example:"i am just description"`
 	Overview    *string `json:"overview,omitempty" validate:"omitempty,max=100000" example:"i am just overview"`
 	SizeLimit   *int64  `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`

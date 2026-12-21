@@ -121,7 +121,7 @@ func TestUpsertCodeRepositoryCredentialSealsSecret(t *testing.T) {
 	repoCodeRepository.EXPECT().
 		UpsertCredential(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ any, credential *models.CodeRepositoryCloneCredential) error {
-			require.Equal(t, "3rdparty-1", credential.User3rdPartyID)
+			require.Equal(t, "3rdparty-1", string(credential.User3rdPartyID))
 			require.Equal(t, enums.ScmCredentialTypeSsh, credential.Type)
 			require.Equal(t, "sealed-ssh-key", ptr.To(credential.SshKey))
 			require.Nil(t, credential.Token)
@@ -178,7 +178,7 @@ func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 	repoUser.EXPECT().
 		UpsertUser3rdPartyByAccountID(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ any, user3rdParty *models.User3rdParty) (*models.User3rdParty, error) {
-			require.Equal(t, "user-1", user3rdParty.UserID)
+			require.Equal(t, "user-1", string(user3rdParty.UserID))
 			require.Equal(t, "account-1", ptr.To(user3rdParty.AccountID))
 			return user3rdParty, nil
 		})
@@ -186,7 +186,7 @@ func TestEnsureUser3rdPartyCreatesBinding(t *testing.T) {
 	got, err := (&service{Config: scmConfig(), RepoUser: repoUser}).
 		ensureUser3rdParty(t.Context(), "user-1", enums.ProviderGithub, &scmAccount{ID: "account-1"})
 	require.NoError(t, err)
-	require.Equal(t, "user-1", got.UserID)
+	require.Equal(t, "user-1", string(got.UserID))
 }
 
 func TestDeleteCodeRepositoryCredential(t *testing.T) {

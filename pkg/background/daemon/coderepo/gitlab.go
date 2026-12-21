@@ -24,7 +24,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func (cr codeRepository) gitlab(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential, baseURL string) error {
@@ -108,7 +108,7 @@ func (cr codeRepository) gitlab(ctx context.Context, user3rdPartyObj *models.Use
 	var newRepos = make([]*models.CodeRepository, 0, len(repos))
 	for _, r := range repos {
 		repo := &models.CodeRepository{
-			ID:             uuid.NewV7String(),
+			ID:             ulid.NewString(),
 			User3rdPartyID: user3rdPartyObj.ID,
 			RepositoryID:   strconv.FormatInt(r.ID, 10),
 			OwnerID:        strconv.FormatInt(r.Namespace.ID, 10),

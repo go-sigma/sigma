@@ -26,7 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestDeleteArtifactsInRepositorySkipsRecentlyPulledCandidate(t *testing.T) {
@@ -34,14 +34,14 @@ func TestDeleteArtifactsInRepositorySkipsRecentlyPulledCandidate(t *testing.T) {
 	ctx := t.Context()
 	before := time.Now().UnixMilli()
 
-	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-artifact-stale"}
+	namespaceObj := &models.Namespace{ID: ulid.NewString(), Name: "gc-artifact-stale"}
 	repositoryObj := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        "gc-artifact-stale/image",
 	}
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  namespaceObj.ID,
 		RepositoryID: repositoryObj.ID,
 		Digest:       "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
@@ -54,7 +54,7 @@ func TestDeleteArtifactsInRepositorySkipsRecentlyPulledCandidate(t *testing.T) {
 
 	repoArtifact := reporegistrymocks.NewMockArtifact(gomock.NewController(t))
 	repoArtifact.EXPECT().
-		FindDeletableWithCursor(ctx, repositoryObj.ID, before, "", int64(100)).
+		FindDeletableWithCursor(ctx, string(repositoryObj.ID), before, "", int64(100)).
 		Return([]*models.Artifact{artifactObj}, nil)
 
 	gc := &gcArtifact{
@@ -65,7 +65,7 @@ func TestDeleteArtifactsInRepositorySkipsRecentlyPulledCandidate(t *testing.T) {
 				},
 			},
 		},
-		runnerObj: &models.DaemonGcArtifactRunner{ID: uuid.NewV7String()},
+		runnerObj: &models.DaemonGcArtifactRunner{ID: ulid.NewString()},
 	}
 	require.NoError(t, gc.deleteArtifactsInRepository(ctx, nil, repoArtifact, repositoryObj, before))
 
@@ -80,14 +80,14 @@ func TestDeleteArtifactsInRepositorySkipsNewlyTaggedCandidate(t *testing.T) {
 	ctx := t.Context()
 	before := time.Now().UnixMilli()
 
-	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-artifact-tagged"}
+	namespaceObj := &models.Namespace{ID: ulid.NewString(), Name: "gc-artifact-tagged"}
 	repositoryObj := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        "gc-artifact-tagged/image",
 	}
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  namespaceObj.ID,
 		RepositoryID: repositoryObj.ID,
 		Digest:       "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
@@ -97,7 +97,7 @@ func TestDeleteArtifactsInRepositorySkipsNewlyTaggedCandidate(t *testing.T) {
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(repositoryObj))
 	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(artifactObj))
 	require.NoError(t, query.Q.Tag.WithContext(ctx).Create(&models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: repositoryObj.ID,
 		ArtifactID:   artifactObj.ID,
 		Name:         "newly-pushed",
@@ -105,7 +105,7 @@ func TestDeleteArtifactsInRepositorySkipsNewlyTaggedCandidate(t *testing.T) {
 
 	repoArtifact := reporegistrymocks.NewMockArtifact(gomock.NewController(t))
 	repoArtifact.EXPECT().
-		FindDeletableWithCursor(ctx, repositoryObj.ID, before, "", int64(100)).
+		FindDeletableWithCursor(ctx, string(repositoryObj.ID), before, "", int64(100)).
 		Return([]*models.Artifact{artifactObj}, nil)
 
 	gc := &gcArtifact{
@@ -116,7 +116,7 @@ func TestDeleteArtifactsInRepositorySkipsNewlyTaggedCandidate(t *testing.T) {
 				},
 			},
 		},
-		runnerObj: &models.DaemonGcArtifactRunner{ID: uuid.NewV7String()},
+		runnerObj: &models.DaemonGcArtifactRunner{ID: ulid.NewString()},
 	}
 	require.NoError(t, gc.deleteArtifactsInRepository(ctx, nil, repoArtifact, repositoryObj, before))
 

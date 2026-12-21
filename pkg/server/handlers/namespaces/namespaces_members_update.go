@@ -52,7 +52,7 @@ func (h *handler) UpdateNamespaceMember(c *gin.Context, req *api.UpdateNamespace
 		return
 	}
 
-	err := h.NsSvc.UpdateNamespaceMember(ctx, user.ID, req.NamespaceID, req.UserID, req.Role)
+	err := h.NsSvc.UpdateNamespaceMember(ctx, string(user.ID), req.NamespaceID, req.UserID, req.Role)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

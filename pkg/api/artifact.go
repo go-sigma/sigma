@@ -42,7 +42,7 @@ type ArtifactLayer struct {
 // ArtifactLayers is the artifact detail the artifact page renders: the image reference data and
 // every layer of the manifest.
 type ArtifactLayers struct {
-	ID           string          `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string          `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Digest       string          `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
 	MediaType    string          `json:"media_type" example:"application/vnd.oci.image.manifest.v1+json"`
 	Repository   string          `json:"repository" example:"library/alpine"`

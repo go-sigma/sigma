@@ -18,6 +18,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Builder represents a builder
@@ -25,18 +26,18 @@ type Builder struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	RepositoryID string
+	RepositoryID ulid.ID
 
 	// CreatorID is the user that configured this builder. The home dashboard uses it to
 	// attribute builds started by cron or webhook, which have no acting user.
-	CreatorID *string `gorm:"size:36"`
+	CreatorID *ulid.ID `gorm:""`
 
 	Source enums.BuilderSource
 
 	// source CodeRepository
-	CodeRepositoryID *string
+	CodeRepositoryID *ulid.ID
 	// source Dockerfile
 	Dockerfile []byte
 	// source SelfCodeRepository
@@ -82,11 +83,11 @@ type BuilderRunner struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	BuilderID string
+	BuilderID ulid.ID
 	// TriggeredBy is the user that started this build. Cron and webhook triggers leave it empty.
-	TriggeredBy   *string `gorm:"size:36"`
+	TriggeredBy   *ulid.ID `gorm:""`
 	Log           []byte
 	Status        enums.BuildStatus `gorm:"default:Pending"`
 	StatusMessage *string

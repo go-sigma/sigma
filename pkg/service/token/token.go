@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 	dalredis "github.com/go-sigma/sigma/pkg/dal/redis"
 	"github.com/go-sigma/sigma/pkg/infra/cache"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/token_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/token Service
@@ -158,7 +158,7 @@ func (s *service) New(id string, expire time.Duration) (string, error) {
 		ExpiresAt: jwt.NewNumericDate(now.Add(expire)),
 		NotBefore: jwt.NewNumericDate(now),
 		IssuedAt:  jwt.NewNumericDate(now),
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString().String(),
 		UID:       id,
 	}
 	token, err := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims).SignedString(s.privateKey)

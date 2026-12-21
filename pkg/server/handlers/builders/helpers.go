@@ -39,5 +39,5 @@ func actingUserID(c *gin.Context) string {
 	if !ok || user == nil {
 		return ""
 	}
-	return user.ID
+	return string(user.ID)
 }

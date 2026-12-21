@@ -34,7 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // scmAccount is the provider account a credential resolves to.
@@ -56,7 +56,7 @@ func (s *service) GetCodeRepositoryCredential(ctx context.Context, userID string
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
 		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
 	}
-	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, user3rdPartyObj.ID)
+	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("No credential is configured for %s", provider.String()))
@@ -93,7 +93,7 @@ func (s *service) UpsertCodeRepositoryCredential(ctx context.Context, userID str
 	}
 
 	credentialObj := &models.CodeRepositoryCloneCredential{
-		ID:             uuid.NewV7String(),
+		ID:             ulid.NewString(),
 		User3rdPartyID: user3rdPartyObj.ID,
 		Type:           req.Type,
 		Username:       req.Username,
@@ -127,7 +127,7 @@ func (s *service) UpsertCodeRepositoryCredential(ctx context.Context, userID str
 	// Only token credentials can list repositories; SSH and username/password are clone
 	// credentials, so syncing them would only produce a failure message.
 	if req.Type == enums.ScmCredentialTypeToken {
-		s.publishSync(ctx, user3rdPartyObj.ID)
+		s.publishSync(ctx, string(user3rdPartyObj.ID))
 	}
 	return nil
 }
@@ -145,7 +145,7 @@ func (s *service) DeleteCodeRepositoryCredential(ctx context.Context, userID str
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
 	}
-	err = s.RepoCode.DeleteCredential(ctx, user3rdPartyObj.ID)
+	err = s.RepoCode.DeleteCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("delete code repository credential failed", "err", err, "provider", provider.String())
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete code repository credential failed: %v", err))
@@ -257,7 +257,7 @@ func (s *service) ensureUser3rdParty(ctx context.Context, userID string, provide
 	}
 
 	if existing, err := s.RepoUser.GetUser3rdPartyByAccountID(ctx, provider, account.ID); err == nil {
-		if existing.UserID != userID {
+		if string(existing.UserID) != userID {
 			slog.Error("account already bound to another user", "err", err, "provider", provider.String())
 			return nil, errcode.HTTPErrCodeConflict.Detail("This account is already bound to another user")
 		}
@@ -268,8 +268,8 @@ func (s *service) ensureUser3rdParty(ctx context.Context, userID string, provide
 	}
 
 	created, err := s.RepoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
-		ID:        uuid.NewV7String(),
-		UserID:    userID,
+		ID:        ulid.NewString(),
+		UserID:    ulid.ID(userID),
 		Provider:  provider,
 		AccountID: &account.ID,
 	})
@@ -277,7 +277,7 @@ func (s *service) ensureUser3rdParty(ctx context.Context, userID string, provide
 		slog.Error("create user 3rdparty failed", "err", err, "provider", provider.String())
 		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user 3rdparty failed: %v", err))
 	}
-	if created.UserID != userID {
+	if string(created.UserID) != userID {
 		return nil, errcode.HTTPErrCodeConflict.Detail("This account is already bound to another user")
 	}
 	return created, nil

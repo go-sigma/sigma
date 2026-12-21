@@ -203,7 +203,7 @@ func TestTryGetUser(t *testing.T) {
 			if tt.wantID == "" {
 				require.Nil(t, got)
 			} else {
-				require.Equal(t, tt.wantID, got.ID)
+				require.Equal(t, tt.wantID, string(got.ID))
 			}
 		})
 	}

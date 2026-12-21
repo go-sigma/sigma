@@ -88,7 +88,7 @@ func (s *service) GetOverview(ctx context.Context, user *models.User, tz *time.L
 
 	var namespaceIDs []string
 	if scope == api.OverviewScopeSelf {
-		ids, err := s.RepoOverview.ListManagedNamespaceIDs(ctx, user.ID)
+		ids, err := s.RepoOverview.ListManagedNamespaceIDs(ctx, string(user.ID))
 		if err != nil {
 			return nil, err
 		}
@@ -123,7 +123,7 @@ func (s *service) GetOverview(ctx context.Context, user *models.User, tz *time.L
 	items := make([]api.OverviewNamespace, 0, len(namespaces))
 	for _, namespaceObj := range namespaces {
 		items = append(items, api.OverviewNamespace{
-			ID:           namespaceObj.ID,
+			ID:           string(namespaceObj.ID),
 			Name:         namespaceObj.Name,
 			Visibility:   namespaceObj.Visibility.String(),
 			Repositories: namespaceObj.RepositoryCount,
@@ -154,7 +154,7 @@ func (s *service) GetDailyActivity(ctx context.Context, user *models.User, days 
 	if scope == api.OverviewScopeGlobal {
 		return s.AnalyticsSvc.GetGlobalActivity(ctx, days, tz)
 	}
-	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days, tz)
+	return s.AnalyticsSvc.GetUserActivity(ctx, string(user.ID), days, tz)
 }
 
 // GetDailyBuilds returns the daily build results and their summary of the requested scope.
@@ -169,7 +169,7 @@ func (s *service) GetDailyBuilds(ctx context.Context, user *models.User, days in
 
 	userID := ""
 	if scope == api.OverviewScopeSelf {
-		userID = user.ID
+		userID = string(user.ID)
 	}
 	loc := utils.TimezoneOrDefault(tz)
 	now := time.Now().In(loc)
@@ -241,7 +241,7 @@ func (s *service) daily(ctx context.Context, user *models.User, scope api.Overvi
 	if scope == api.OverviewScopeGlobal {
 		return s.AnalyticsSvc.GetGlobalActivity(ctx, days, tz)
 	}
-	return s.AnalyticsSvc.GetUserActivity(ctx, user.ID, days, tz)
+	return s.AnalyticsSvc.GetUserActivity(ctx, string(user.ID), days, tz)
 }
 
 // normalizeScope validates the requested scope against the role of the user.

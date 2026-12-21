@@ -95,7 +95,7 @@ func (h *handler) GetTag(c *gin.Context, req *api.GetTagRequest) {
 			return
 		}
 		artifacts = append(artifacts, api.TagItemArtifact{
-			ID:            item.ID,
+			ID:            string(item.ID),
 			Digest:        item.Digest,
 			Raw:           string(raw),
 			ConfigRaw:     string(item.ConfigRaw),
@@ -121,10 +121,10 @@ func (h *handler) GetTag(c *gin.Context, req *api.GetTagRequest) {
 	}
 
 	c.JSON(200, api.TagItem{
-		ID:   tag.ID,
+		ID:   string(tag.ID),
 		Name: tag.Name,
 		Artifact: api.TagItemArtifact{
-			ID:            tag.Artifact.ID,
+			ID:            string(tag.Artifact.ID),
 			Digest:        tag.Artifact.Digest,
 			Raw:           string(raw),
 			ConfigRaw:     string(tag.Artifact.ConfigRaw),

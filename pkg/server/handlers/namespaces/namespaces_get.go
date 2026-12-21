@@ -51,7 +51,7 @@ func (h *handler) GetNamespace(c *gin.Context, req *api.GetNamespaceRequest) {
 	}
 
 	c.JSON(http.StatusOK, api.NamespaceItem{
-		ID:              namespaceObj.ID,
+		ID:              string(namespaceObj.ID),
 		Name:            namespaceObj.Name,
 		Description:     namespaceObj.Description,
 		Overview:        new(string(namespaceObj.Overview)),

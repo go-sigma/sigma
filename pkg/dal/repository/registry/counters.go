@@ -20,6 +20,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // incrementTagCount adds delta to both the repository and namespace tag
@@ -30,7 +31,7 @@ func incrementTagCount(ctx context.Context, tx *query.Query, repositoryID string
 	}
 	repositoryObj, err := tx.Repository.WithContext(ctx).
 		Select(tx.Repository.NamespaceID).
-		Where(tx.Repository.ID.Eq(repositoryID)).
+		Where(tx.Repository.ID.Eq(ulid.ID(repositoryID))).
 		First()
 	if err != nil {
 		return err
@@ -41,7 +42,7 @@ func incrementTagCount(ctx context.Context, tx *query.Query, repositoryID string
 		return err
 	}
 	_, err = tx.Repository.WithContext(ctx).
-		Where(tx.Repository.ID.Eq(repositoryID)).
+		Where(tx.Repository.ID.Eq(ulid.ID(repositoryID))).
 		UpdateColumns(map[string]any{
 			"tag_count": gorm.Expr("tag_count + ?", delta),
 		})
@@ -56,7 +57,7 @@ func decrementTagCount(ctx context.Context, tx *query.Query, repositoryID string
 	}
 	repositoryObj, err := tx.Repository.WithContext(ctx).
 		Select(tx.Repository.NamespaceID).
-		Where(tx.Repository.ID.Eq(repositoryID)).
+		Where(tx.Repository.ID.Eq(ulid.ID(repositoryID))).
 		First()
 	if err != nil {
 		return err
@@ -71,7 +72,7 @@ func decrementTagCount(ctx context.Context, tx *query.Query, repositoryID string
 
 // incrementNamespaceCounts adds the given tag and repository deltas to a
 // namespace. It must run in the same transaction as the write it accounts for.
-func incrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID string, tagDelta, repositoryDelta int64) error {
+func incrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID ulid.ID, tagDelta, repositoryDelta int64) error {
 	updates := make(map[string]any, 2)
 	if tagDelta > 0 {
 		updates["tag_count"] = gorm.Expr("tag_count + ?", tagDelta)
@@ -90,7 +91,7 @@ func incrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID 
 
 // decrementNamespaceCounts subtracts the given tag and repository deltas from a
 // namespace, flooring each counter at zero.
-func decrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID string, tagDelta, repositoryDelta int64) error {
+func decrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID ulid.ID, tagDelta, repositoryDelta int64) error {
 	if tagDelta <= 0 && repositoryDelta <= 0 {
 		return nil
 	}
@@ -143,13 +144,13 @@ func decrementNamespaceCounts(ctx context.Context, tx *query.Query, namespaceID 
 func decrementRepositoryTagCount(ctx context.Context, tx *query.Query, repositoryID string, delta int64) error {
 	repositoryObj, err := tx.Repository.WithContext(ctx).
 		Select(tx.Repository.TagCount).
-		Where(tx.Repository.ID.Eq(repositoryID)).
+		Where(tx.Repository.ID.Eq(ulid.ID(repositoryID))).
 		First()
 	if err != nil {
 		return err
 	}
 	result, err := tx.Repository.WithContext(ctx).
-		Where(tx.Repository.ID.Eq(repositoryID), tx.Repository.TagCount.Gte(delta)).
+		Where(tx.Repository.ID.Eq(ulid.ID(repositoryID)), tx.Repository.TagCount.Gte(delta)).
 		UpdateColumns(map[string]any{
 			"tag_count": gorm.Expr("tag_count - ?", delta),
 		})
@@ -158,7 +159,7 @@ func decrementRepositoryTagCount(ctx context.Context, tx *query.Query, repositor
 	}
 	if result.RowsAffected == 0 && repositoryObj.TagCount > 0 {
 		_, err = tx.Repository.WithContext(ctx).
-			Where(tx.Repository.ID.Eq(repositoryID)).
+			Where(tx.Repository.ID.Eq(ulid.ID(repositoryID))).
 			UpdateColumns(map[string]any{"tag_count": 0})
 	}
 	return err

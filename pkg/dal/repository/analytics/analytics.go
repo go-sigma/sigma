@@ -23,7 +23,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/analytics_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/analytics Analytics
@@ -74,9 +74,9 @@ func (s *analyticsRepository) IncrUser(
 			}),
 		}).
 		Create(&models.UserActivityHourly{
-			ID:        uuid.NewV7String(),
+			ID:        ulid.NewString(),
 			Hour:      hour,
-			UserID:    userID,
+			UserID:    ulid.ID(userID),
 			PushCount: pushDelta,
 			PullCount: pullDelta,
 			CreatedAt: now,
@@ -103,9 +103,9 @@ func (s *analyticsRepository) IncrNamespace(
 			}),
 		}).
 		Create(&models.NamespaceActivityHourly{
-			ID:          uuid.NewV7String(),
+			ID:          ulid.NewString(),
 			Hour:        hour,
-			NamespaceID: namespaceID,
+			NamespaceID: ulid.ID(namespaceID),
 			PushCount:   pushDelta,
 			PullCount:   pullDelta,
 			SizeDelta:   sizeDelta,
@@ -123,7 +123,7 @@ func (s *analyticsRepository) ListUserPush(
 
 	return s.tx.UserActivityHourly.WithContext(ctx).
 		Where(
-			s.tx.UserActivityHourly.UserID.Eq(userID),
+			s.tx.UserActivityHourly.UserID.Eq(ulid.ID(userID)),
 			s.tx.UserActivityHourly.Hour.Gte(startHour),
 			s.tx.UserActivityHourly.Hour.Lte(endHour),
 		).
@@ -139,7 +139,7 @@ func (s *analyticsRepository) ListNamespaceActivity(
 
 	return s.tx.NamespaceActivityHourly.WithContext(ctx).
 		Where(
-			s.tx.NamespaceActivityHourly.NamespaceID.Eq(namespaceID),
+			s.tx.NamespaceActivityHourly.NamespaceID.Eq(ulid.ID(namespaceID)),
 			s.tx.NamespaceActivityHourly.Hour.Gte(startHour),
 			s.tx.NamespaceActivityHourly.Hour.Lte(endHour),
 		).

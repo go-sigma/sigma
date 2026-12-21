@@ -30,8 +30,8 @@ func newWebhookLog(db *gorm.DB, opts ...gen.DOOption) webhookLog {
 	_webhookLog.CreatedAt = field.NewInt64(tableName, "created_at")
 	_webhookLog.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_webhookLog.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_webhookLog.ID = field.NewString(tableName, "id")
-	_webhookLog.WebhookID = field.NewString(tableName, "webhook_id")
+	_webhookLog.ID = field.NewField(tableName, "id")
+	_webhookLog.WebhookID = field.NewField(tableName, "webhook_id")
 	_webhookLog.ResourceType = field.NewField(tableName, "resource_type")
 	_webhookLog.Action = field.NewField(tableName, "action")
 	_webhookLog.StatusCode = field.NewInt(tableName, "status_code")
@@ -63,8 +63,8 @@ type webhookLog struct {
 	CreatedAt    field.Int64
 	UpdatedAt    field.Int64
 	DeletedAt    field.Uint
-	ID           field.String
-	WebhookID    field.String
+	ID           field.Field
+	WebhookID    field.Field
 	ResourceType field.Field
 	Action       field.Field
 	StatusCode   field.Int
@@ -93,8 +93,8 @@ func (w *webhookLog) updateTableName(table string) *webhookLog {
 	w.CreatedAt = field.NewInt64(table, "created_at")
 	w.UpdatedAt = field.NewInt64(table, "updated_at")
 	w.DeletedAt = field.NewUint(table, "deleted_at")
-	w.ID = field.NewString(table, "id")
-	w.WebhookID = field.NewString(table, "webhook_id")
+	w.ID = field.NewField(table, "id")
+	w.WebhookID = field.NewField(table, "webhook_id")
 	w.ResourceType = field.NewField(table, "resource_type")
 	w.Action = field.NewField(table, "action")
 	w.StatusCode = field.NewInt(table, "status_code")

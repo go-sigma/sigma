@@ -29,7 +29,7 @@ import (
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewBuilderRepository(t *testing.T) {
@@ -45,30 +45,30 @@ func TestBuilderRepositoryClaimNextTrigger(t *testing.T) {
 	dueBefore := now.Add(time.Minute)
 	next := now.Add(time.Hour)
 	builderObj := &models.Builder{
-		ID:              uuid.NewV7String(),
-		RepositoryID:    uuid.NewV7String(),
+		ID:              ulid.NewString(),
+		RepositoryID:    ulid.NewString(),
 		Source:          enums.BuilderSourceDockerfile,
 		CronNextTrigger: new(now.UnixMilli()),
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
 
 	repoBuilder := repobuilder.NewBuilder()
-	claimed, err := repoBuilder.ClaimNextTrigger(ctx, builderObj.ID, dueBefore, next)
+	claimed, err := repoBuilder.ClaimNextTrigger(ctx, string(builderObj.ID), dueBefore, next)
 	require.NoError(t, err)
 	require.True(t, claimed)
 
-	claimed, err = repoBuilder.ClaimNextTrigger(ctx, builderObj.ID, dueBefore, next.Add(time.Hour))
+	claimed, err = repoBuilder.ClaimNextTrigger(ctx, string(builderObj.ID), dueBefore, next.Add(time.Hour))
 	require.NoError(t, err)
 	require.False(t, claimed)
 
 	futureBuilder := &models.Builder{
-		ID:              uuid.NewV7String(),
-		RepositoryID:    uuid.NewV7String(),
+		ID:              ulid.NewString(),
+		RepositoryID:    ulid.NewString(),
 		Source:          enums.BuilderSourceDockerfile,
 		CronNextTrigger: new(next.UnixMilli()),
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(futureBuilder))
-	claimed, err = repoBuilder.ClaimNextTrigger(ctx, futureBuilder.ID, dueBefore, next.Add(time.Hour))
+	claimed, err = repoBuilder.ClaimNextTrigger(ctx, string(futureBuilder.ID), dueBefore, next.Add(time.Hour))
 	require.NoError(t, err)
 	require.False(t, claimed)
 }
@@ -80,8 +80,8 @@ func TestBuilderRepositoryLifecycle(t *testing.T) {
 	repoBuilder := repobuilder.NewBuilder()
 	branch := "main"
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 		Dockerfile:   []byte("FROM scratch"),
 		ScmBranch:    &branch,
@@ -89,30 +89,30 @@ func TestBuilderRepositoryLifecycle(t *testing.T) {
 
 	require.NoError(t, repoBuilder.Create(ctx, builderObj))
 
-	got, err := repoBuilder.Get(ctx, builderObj.RepositoryID)
+	got, err := repoBuilder.Get(ctx, string(builderObj.RepositoryID))
 	require.NoError(t, err)
 	require.Equal(t, builderObj.ID, got.ID)
 	require.Equal(t, []byte("FROM scratch"), got.Dockerfile)
 
-	byIDs, err := repoBuilder.GetByRepositoryIDs(ctx, []string{builderObj.RepositoryID, uuid.NewV7String()})
+	byIDs, err := repoBuilder.GetByRepositoryIDs(ctx, []string{string(builderObj.RepositoryID), string(ulid.NewString())})
 	require.NoError(t, err)
 	require.Len(t, byIDs, 1)
-	require.Equal(t, builderObj.ID, byIDs[builderObj.RepositoryID].ID)
+	require.Equal(t, builderObj.ID, byIDs[string(builderObj.RepositoryID)].ID)
 
 	empty, err := repoBuilder.GetByRepositoryIDs(ctx, nil)
 	require.NoError(t, err)
 	require.Nil(t, empty)
 
-	require.NoError(t, repoBuilder.Update(ctx, builderObj.ID, map[string]any{
+	require.NoError(t, repoBuilder.Update(ctx, string(builderObj.ID), map[string]any{
 		query.Builder.ScmBranch.ColumnName().String(): "release",
 	}))
-	require.NoError(t, repoBuilder.Update(ctx, builderObj.ID, map[string]any{}))
+	require.NoError(t, repoBuilder.Update(ctx, string(builderObj.ID), map[string]any{}))
 
-	got, err = repoBuilder.Get(ctx, builderObj.RepositoryID)
+	got, err = repoBuilder.Get(ctx, string(builderObj.RepositoryID))
 	require.NoError(t, err)
 	require.Equal(t, "release", ptr.To(got.ScmBranch))
 
-	err = repoBuilder.Update(ctx, uuid.NewV7String(), map[string]any{
+	err = repoBuilder.Update(ctx, string(ulid.NewString()), map[string]any{
 		query.Builder.ScmBranch.ColumnName().String(): "missing",
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -124,20 +124,20 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	ctx := t.Context()
 	repoBuilder := repobuilder.NewBuilder()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, repoBuilder.Create(ctx, builderObj))
 
 	runnerOne := &models.BuilderRunner{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		BuilderID: builderObj.ID,
 		Status:    enums.BuildStatusPending,
 		RawTag:    "v1",
 	}
 	runnerTwo := &models.BuilderRunner{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		BuilderID: builderObj.ID,
 		Status:    enums.BuildStatusBuilding,
 		RawTag:    "v2",
@@ -145,7 +145,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerOne))
 	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerTwo))
 
-	got, err := repoBuilder.GetRunner(ctx, runnerOne.ID)
+	got, err := repoBuilder.GetRunner(ctx, string(runnerOne.ID))
 	require.NoError(t, err)
 	require.Equal(t, builderObj.ID, got.Builder.ID)
 
@@ -153,7 +153,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	page := 1
 	limit := 10
 	sortBy := "raw_tag"
-	runners, total, err := repoBuilder.ListRunners(ctx, builderObj.ID, nil, api.Pagination{
+	runners, total, err := repoBuilder.ListRunners(ctx, string(builderObj.ID), nil, api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -162,7 +162,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.Len(t, runners, 2)
 	require.Equal(t, []string{"v1", "v2"}, []string{runners[0].RawTag, runners[1].RawTag})
 
-	runners, total, err = repoBuilder.ListRunners(ctx, builderObj.ID, new("v2"), api.Pagination{
+	runners, total, err = repoBuilder.ListRunners(ctx, string(builderObj.ID), new("v2"), api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -172,7 +172,7 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.Equal(t, "v2", runners[0].RawTag)
 
 	// Tag search is a prefix match so the database can use an index.
-	runners, total, err = repoBuilder.ListRunners(ctx, builderObj.ID, new("2"), api.Pagination{
+	runners, total, err = repoBuilder.ListRunners(ctx, string(builderObj.ID), new("2"), api.Pagination{
 		Page:  &page,
 		Limit: &limit,
 	}, api.Sortable{Sort: &sortBy, Method: &method})
@@ -180,16 +180,16 @@ func TestBuilderRunnerLifecycle(t *testing.T) {
 	require.Equal(t, int64(0), total)
 	require.Empty(t, runners)
 
-	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerOne.ID, map[string]any{
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(runnerOne.ID), map[string]any{
 		query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusSuccess,
 	}))
-	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerOne.ID, map[string]any{}))
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(runnerOne.ID), map[string]any{}))
 
-	got, err = repoBuilder.GetRunner(ctx, runnerOne.ID)
+	got, err = repoBuilder.GetRunner(ctx, string(runnerOne.ID))
 	require.NoError(t, err)
 	require.Equal(t, enums.BuildStatusSuccess, got.Status)
 
-	err = repoBuilder.UpdateRunner(ctx, builderObj.ID, uuid.NewV7String(), map[string]any{
+	err = repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(ulid.NewString()), map[string]any{
 		query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusFailed,
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -201,26 +201,26 @@ func TestUpdateRunnerIgnoresPrimaryKeyInUpdates(t *testing.T) {
 	ctx := t.Context()
 	repoBuilder := repobuilder.NewBuilder()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, repoBuilder.Create(ctx, builderObj))
 
-	runnerOne := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v1"}
-	runnerTwo := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v2"}
+	runnerOne := &models.BuilderRunner{ID: ulid.NewString(), BuilderID: builderObj.ID, RawTag: "v1"}
+	runnerTwo := &models.BuilderRunner{ID: ulid.NewString(), BuilderID: builderObj.ID, RawTag: "v2"}
 	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerOne))
 	require.NoError(t, repoBuilder.CreateRunner(ctx, runnerTwo))
 
-	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerOne.ID, map[string]any{
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(runnerOne.ID), map[string]any{
 		query.BuilderRunner.ID.ColumnName().String():  runnerOne.ID,
 		query.BuilderRunner.Log.ColumnName().String(): []byte("log"),
 	}))
-	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runnerTwo.ID, map[string]any{
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(runnerTwo.ID), map[string]any{
 		query.BuilderRunner.Status.ColumnName().String(): enums.BuildStatusBuilding,
 	}))
 
-	got, err := repoBuilder.GetRunner(ctx, runnerTwo.ID)
+	got, err := repoBuilder.GetRunner(ctx, string(runnerTwo.ID))
 	require.NoError(t, err)
 	require.Equal(t, enums.BuildStatusBuilding, got.Status)
 }
@@ -231,20 +231,20 @@ func TestUpdateRunnerTruncatesStatusMessage(t *testing.T) {
 	ctx := t.Context()
 	repoBuilder := repobuilder.NewBuilder()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, repoBuilder.Create(ctx, builderObj))
-	runner := &models.BuilderRunner{ID: uuid.NewV7String(), BuilderID: builderObj.ID, RawTag: "v1"}
+	runner := &models.BuilderRunner{ID: ulid.NewString(), BuilderID: builderObj.ID, RawTag: "v1"}
 	require.NoError(t, repoBuilder.CreateRunner(ctx, runner))
 
 	message := strings.Repeat("x", 400)
-	require.NoError(t, repoBuilder.UpdateRunner(ctx, builderObj.ID, runner.ID, map[string]any{
+	require.NoError(t, repoBuilder.UpdateRunner(ctx, string(builderObj.ID), string(runner.ID), map[string]any{
 		query.BuilderRunner.StatusMessage.ColumnName().String(): message,
 	}))
 
-	got, err := repoBuilder.GetRunner(ctx, runner.ID)
+	got, err := repoBuilder.GetRunner(ctx, string(runner.ID))
 	require.NoError(t, err)
 	require.NotNil(t, got.StatusMessage)
 	require.Len(t, []rune(*got.StatusMessage), 255)
@@ -263,14 +263,14 @@ func TestBuilderRepositoryNextTrigger(t *testing.T) {
 	futureMillis := futureAt.UnixMilli()
 
 	dueBuilder := &models.Builder{
-		ID:              uuid.NewV7String(),
-		RepositoryID:    uuid.NewV7String(),
+		ID:              ulid.NewString(),
+		RepositoryID:    ulid.NewString(),
 		Source:          enums.BuilderSourceDockerfile,
 		CronNextTrigger: &dueMillis,
 	}
 	futureBuilder := &models.Builder{
-		ID:              uuid.NewV7String(),
-		RepositoryID:    uuid.NewV7String(),
+		ID:              ulid.NewString(),
+		RepositoryID:    ulid.NewString(),
 		Source:          enums.BuilderSourceDockerfile,
 		CronNextTrigger: &futureMillis,
 	}
@@ -282,11 +282,11 @@ func TestBuilderRepositoryNextTrigger(t *testing.T) {
 	require.Len(t, builders, 1)
 	require.Equal(t, dueBuilder.ID, builders[0].ID)
 
-	require.NoError(t, repoBuilder.UpdateNextTrigger(ctx, dueBuilder.ID, nextAt))
+	require.NoError(t, repoBuilder.UpdateNextTrigger(ctx, string(dueBuilder.ID), nextAt))
 	got, err := query.Q.Builder.WithContext(ctx).Where(query.Q.Builder.ID.Eq(dueBuilder.ID)).First()
 	require.NoError(t, err)
 	require.Equal(t, nextAt.UnixMilli(), ptr.To(got.CronNextTrigger))
 
-	err = repoBuilder.UpdateNextTrigger(ctx, uuid.NewV7String(), nextAt)
+	err = repoBuilder.UpdateNextTrigger(ctx, string(ulid.NewString()), nextAt)
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }

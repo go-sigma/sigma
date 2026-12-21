@@ -158,7 +158,7 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 	buildConfig := runtime.Config{
 		Builder: api.Builder{
 			BuilderID: payload.BuilderID,
-			RunnerID:  runnerObj.ID,
+			RunnerID:  string(runnerObj.ID),
 
 			Repository: base64.StdEncoding.EncodeToString([]byte(repositoryObj.Name)),
 			Tag:        base64.StdEncoding.EncodeToString([]byte(tag)),

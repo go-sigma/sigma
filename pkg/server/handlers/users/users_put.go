@@ -49,7 +49,7 @@ func (h *handler) Put(c *gin.Context, req *api.PutUserRequest) {
 		return
 	}
 	// A user must not be able to change their own status or role.
-	if user.ID == req.UserID {
+	if string(user.ID) == req.UserID {
 		if req.Status != nil {
 			errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Cannot update your own status")
 			return

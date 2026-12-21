@@ -82,7 +82,7 @@ func (h *handler) ListGcRules(c *gin.Context, req *api.ListGcRulesRequest) {
 		}
 		if ruleObj.Latest != nil {
 			item.LatestRunner = &api.DaemonGcLatestRunner{
-				ID:           ruleObj.Latest.ID,
+				ID:           string(ruleObj.Latest.ID),
 				Status:       ruleObj.Latest.Status,
 				StartedAt:    formatMillisecondTimestampPtr(ruleObj.Latest.StartedAt),
 				EndedAt:      formatMillisecondTimestampPtr(ruleObj.Latest.EndedAt),

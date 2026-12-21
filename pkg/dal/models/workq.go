@@ -18,6 +18,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // WorkQueue stores a queued daemon task to be executed asynchronously, keyed by topic and payload with its processing status.
@@ -25,7 +26,7 @@ type WorkQueue struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	Topic   enums.Daemon
 	Payload []byte

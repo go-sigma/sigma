@@ -74,7 +74,7 @@ func (h *handler) AddNamespaceMember(c *gin.Context, req *api.AddNamespaceMember
 		return
 	}
 
-	namespaceMemberObj, err := h.NsSvc.AddNamespaceMember(ctx, user.ID, req.NamespaceID, req.UserID, req.Role)
+	namespaceMemberObj, err := h.NsSvc.AddNamespaceMember(ctx, string(user.ID), req.NamespaceID, req.UserID, req.Role)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -84,6 +84,6 @@ func (h *handler) AddNamespaceMember(c *gin.Context, req *api.AddNamespaceMember
 		return
 	}
 	c.JSON(http.StatusCreated, api.AddNamespaceMemberResponse{
-		ID: namespaceMemberObj.ID,
+		ID: string(namespaceMemberObj.ID),
 	})
 }

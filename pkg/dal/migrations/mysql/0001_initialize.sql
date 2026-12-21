@@ -1,6 +1,6 @@
 -- +goose Up
 CREATE TABLE IF NOT EXISTS `users` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `username` varchar(64) NOT NULL,
   `password` varchar(256),
   `email` varchar(256),
@@ -20,8 +20,8 @@ CREATE TABLE IF NOT EXISTS `users` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `user_3rdparty` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_id` binary(16) NOT NULL,
   `provider` varchar(64) NOT NULL,
   `account_id` varchar(256),
   `cr_last_update_timestamp` bigint NOT NULL,
@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS `user_3rdparty` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `code_repository_clone_credentials` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_3rdparty_id` binary(16) NOT NULL,
   `type` varchar(64) NOT NULL,
   `ssh_key` BLOB,
   `username` varchar(256),
@@ -48,8 +48,8 @@ CREATE TABLE IF NOT EXISTS `code_repository_clone_credentials` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `code_repository_owners` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_3rdparty_id` binary(16) NOT NULL,
   `is_org` tinyint NOT NULL DEFAULT 0,
   `owner_id` varchar(256) NOT NULL,
   `owner` varchar(256) NOT NULL,
@@ -60,8 +60,8 @@ CREATE TABLE IF NOT EXISTS `code_repository_owners` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `code_repositories` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_3rdparty_id` binary(16) NOT NULL,
   `repository_id` varchar(256) NOT NULL,
   `is_org` tinyint NOT NULL DEFAULT 0,
   `owner_id` varchar(256) NOT NULL,
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `namespaces` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `name` varchar(64) NOT NULL,
   `description` varchar(256),
   `overview` BLOB,
@@ -102,11 +102,11 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `audits` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_id` binary(16) NOT NULL,
   `username` varchar(128) NOT NULL DEFAULT '',
   `user_role` varchar(64) NOT NULL DEFAULT '',
-  `namespace_id` varchar(36),
+  `namespace_id` binary(16),
   `method` varchar(16) NOT NULL,
   `path` varchar(512) NOT NULL,
   `route` varchar(512) NOT NULL,
@@ -125,8 +125,8 @@ CREATE INDEX `audits_idx_created_at` ON `audits` (`created_at`);
 CREATE INDEX `audits_idx_user_created_at` ON `audits` (`user_id`, `created_at`);
 
 CREATE TABLE IF NOT EXISTS `repositories` (
-  `id` varchar(36) PRIMARY KEY,
-  `namespace_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `namespace_id` binary(16) NOT NULL,
   `name` varchar(64) NOT NULL,
   `description` varchar(255),
   `overview` BLOB,
@@ -144,9 +144,9 @@ CREATE TABLE IF NOT EXISTS `repositories` (
 CREATE INDEX `repositories_idx_gc_deletable` ON `repositories` (`namespace_id`, `deleted_at`, `updated_at`, `id`);
 
 CREATE TABLE IF NOT EXISTS `artifacts` (
-  `id` varchar(36) PRIMARY KEY,
-  `namespace_id` varchar(36) NOT NULL,
-  `repository_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `namespace_id` binary(16) NOT NULL,
+  `repository_id` binary(16) NOT NULL,
   `digest` varchar(256) NOT NULL,
   `size` bigint NOT NULL DEFAULT 0,
   `blobs_size` bigint NOT NULL DEFAULT 0,
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS `artifacts` (
   `pushed_at` bigint NOT NULL,
   `last_pull` bigint NOT NULL,
   `pull_times` bigint NOT NULL DEFAULT 0,
-  `referrer_id` varchar(36),
+  `referrer_id` binary(16),
   `referrer_digest` varchar(256),
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
@@ -178,8 +178,8 @@ CREATE INDEX `artifacts_idx_referrer_deleted` ON `artifacts` (`referrer_id`, `de
 CREATE INDEX `artifacts_idx_referrer_digest` ON `artifacts` (`repository_id`, `referrer_digest`, `deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `artifact_sboms` (
-  `id` varchar(36) PRIMARY KEY,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `artifact_id` binary(16) NOT NULL,
   `raw` MEDIUMBLOB,
   `result` MEDIUMBLOB,
   `status` varchar(64) NOT NULL,
@@ -193,8 +193,8 @@ CREATE TABLE IF NOT EXISTS `artifact_sboms` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `artifact_vulnerabilities` (
-  `id` varchar(36) PRIMARY KEY,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `artifact_id` binary(16) NOT NULL,
   `version` bigint,
   `raw` MEDIUMBLOB,
   `result` MEDIUMBLOB,
@@ -209,9 +209,9 @@ CREATE TABLE IF NOT EXISTS `artifact_vulnerabilities` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `tags` (
-  `id` varchar(36) PRIMARY KEY,
-  `repository_id` varchar(36) NOT NULL,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `repository_id` binary(16) NOT NULL,
+  `artifact_id` binary(16) NOT NULL,
   `name` varchar(128) NOT NULL,
   `pushed_at` bigint NOT NULL,
   `last_pull` bigint,
@@ -227,7 +227,7 @@ CREATE INDEX `tags_idx_gc_deletable` ON `tags` (`repository_id`, `deleted_at`, `
 CREATE INDEX `tags_idx_artifact_deleted` ON `tags` (`artifact_id`, `deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `blobs` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `digest` varchar(256) NOT NULL UNIQUE,
   `size` bigint NOT NULL,
   `content_type` varchar(256) NOT NULL,
@@ -243,7 +243,7 @@ CREATE TABLE IF NOT EXISTS `blobs` (
 CREATE INDEX `blobs_idx_gc_deletable` ON `blobs` (`deleted_at`, `last_pull`, `updated_at`, `id`);
 
 CREATE TABLE IF NOT EXISTS `blob_uploads` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `part_number` int NOT NULL,
   `upload_id` varchar(256) NOT NULL,
   `etag` varchar(256) NOT NULL,
@@ -257,16 +257,16 @@ CREATE TABLE IF NOT EXISTS `blob_uploads` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `artifact_artifacts` (
-  `artifact_id` varchar(36) NOT NULL,
-  `artifact_sub_id` varchar(36) NOT NULL,
+  `artifact_id` binary(16) NOT NULL,
+  `artifact_sub_id` binary(16) NOT NULL,
   PRIMARY KEY (`artifact_id`, `artifact_sub_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX `artifact_artifacts_idx_sub_artifact` ON `artifact_artifacts` (`artifact_sub_id`, `artifact_id`);
 
 CREATE TABLE IF NOT EXISTS `artifact_blobs` (
-  `artifact_id` varchar(36) NOT NULL,
-  `blob_id` varchar(36) NOT NULL,
+  `artifact_id` binary(16) NOT NULL,
+  `blob_id` binary(16) NOT NULL,
   PRIMARY KEY (`artifact_id`, `blob_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -274,10 +274,10 @@ CREATE INDEX `artifact_blobs_idx_blob_artifact` ON `artifact_blobs` (`blob_id`, 
 
 CREATE TABLE IF NOT EXISTS `blob_attributions` (
   `scope_type` varchar(16) NOT NULL,
-  `scope_id` varchar(36) NOT NULL,
-  `blob_id` varchar(36) NOT NULL,
+  `scope_id` binary(16) NOT NULL,
+  `blob_id` binary(16) NOT NULL,
   `size` bigint NOT NULL DEFAULT 0,
-  `batch_id` varchar(36) NOT NULL DEFAULT '',
+  `batch_id` binary(16) NOT NULL DEFAULT '',
   `created_at` bigint NOT NULL,
   PRIMARY KEY (`scope_type`, `scope_id`, `blob_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -288,19 +288,19 @@ CREATE INDEX `blob_attributions_idx_blob` ON `blob_attributions` (`blob_id`);
 
 CREATE TABLE IF NOT EXISTS `quota_usages` (
   `scope_type` varchar(16) NOT NULL,
-  `scope_id` varchar(36) NOT NULL DEFAULT '',
+  `scope_id` binary(16) NOT NULL DEFAULT '',
   `size` bigint NOT NULL DEFAULT 0,
   `updated_at` bigint NOT NULL,
   PRIMARY KEY (`scope_type`, `scope_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 INSERT INTO `quota_usages` (`scope_type`, `scope_id`, `size`, `updated_at`)
-VALUES ('global', '', 0, 0);
+VALUES ('global', X'00000000000000000000000000000000', 0, 0);
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_rules` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `type` varchar(64) NOT NULL,
-  `namespace_id` varchar(36),
+  `namespace_id` binary(16),
   `is_running` tinyint NOT NULL DEFAULT 0,
   `retention_day` int NOT NULL DEFAULT 0,
   `cron_enabled` tinyint NOT NULL DEFAULT 0,
@@ -316,12 +316,12 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_rules` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_runners` (
-  `id` varchar(36) PRIMARY KEY,
-  `rule_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `rule_id` binary(16) NOT NULL,
   `message` LONGBLOB,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
   `operate_type` varchar(64) NOT NULL DEFAULT 'Automatic',
-  `operate_user_id` varchar(36),
+  `operate_user_id` binary(16),
   `started_at` bigint,
   `ended_at` bigint,
   `duration` bigint,
@@ -333,8 +333,8 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_runners` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_records` (
-  `id` varchar(36) PRIMARY KEY,
-  `runner_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `runner_id` binary(16) NOT NULL,
   `resource` varchar(256) NOT NULL,
   `status` varchar(64) NOT NULL DEFAULT 'Success',
   `message` LONGBLOB,
@@ -344,11 +344,11 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_records` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `gc_storage_deletion_tasks` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `daemon` varchar(64) NOT NULL,
-  `runner_id` varchar(36) NOT NULL,
+  `runner_id` binary(16) NOT NULL,
   `resource_type` varchar(64) NOT NULL,
-  `resource_id` varchar(36) NOT NULL,
+  `resource_id` binary(16) NOT NULL,
   `storage_path` varchar(1024) NOT NULL,
   `storage_path_hash` varchar(64) NOT NULL,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
@@ -367,9 +367,9 @@ CREATE TABLE IF NOT EXISTS `gc_storage_deletion_tasks` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `namespace_members` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
-  `namespace_id` varchar(36) NOT NULL,
+  `id` binary(16) PRIMARY KEY,
+  `user_id` binary(16) NOT NULL,
+  `namespace_id` binary(16) NOT NULL,
   `role` varchar(64) NOT NULL DEFAULT 'NamespaceReader',
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
@@ -378,8 +378,8 @@ CREATE TABLE IF NOT EXISTS `namespace_members` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `webhooks` (
-  `id` varchar(36) PRIMARY KEY,
-  `namespace_id` varchar(36),
+  `id` binary(16) PRIMARY KEY,
+  `namespace_id` binary(16),
   `url` varchar(128) NOT NULL,
   `secret` varchar(63),
   `enable` tinyint NOT NULL DEFAULT 1,
@@ -398,8 +398,8 @@ CREATE TABLE IF NOT EXISTS `webhooks` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `webhook_logs` (
-  `id` varchar(36) PRIMARY KEY,
-  `webhook_id` varchar(36),
+  `id` binary(16) PRIMARY KEY,
+  `webhook_id` binary(16),
   `resource_type` varchar(64) NOT NULL,
   `action` varchar(64) NOT NULL,
   `status_code` smallint NOT NULL,
@@ -414,9 +414,9 @@ CREATE TABLE IF NOT EXISTS `webhook_logs` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `builders` (
-  `id` varchar(36) PRIMARY KEY,
-  `repository_id` varchar(36) NOT NULL,
-  `creator_id` varchar(36),
+  `id` binary(16) PRIMARY KEY,
+  `repository_id` binary(16) NOT NULL,
+  `creator_id` binary(16),
   `source` varchar(64) NOT NULL,
   -- source SelfCodeRepository
   `scm_repository` varchar(256),
@@ -426,7 +426,7 @@ CREATE TABLE IF NOT EXISTS `builders` (
   `scm_username` varchar(30),
   `scm_password` varchar(30),
   -- source CodeRepository
-  `code_repository_id` varchar(36),
+  `code_repository_id` binary(16),
   -- source Dockerfile
   `dockerfile` BLOB,
   -- common settings
@@ -458,9 +458,9 @@ CREATE TABLE IF NOT EXISTS `builders` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `builder_runners` (
-  `id` varchar(36) PRIMARY KEY,
-  `builder_id` varchar(36) NOT NULL,
-  `triggered_by` varchar(36),
+  `id` binary(16) PRIMARY KEY,
+  `builder_id` binary(16) NOT NULL,
+  `triggered_by` binary(16),
   `log` LONGBLOB,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
   `status_message` varchar(255),
@@ -482,7 +482,7 @@ CREATE INDEX `builder_runners_idx_builder_started` ON `builder_runners` (`builde
 CREATE INDEX `builder_runners_idx_started_at` ON `builder_runners` (`started_at`);
 
 CREATE TABLE IF NOT EXISTS `settings` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `key` varchar(256) NOT NULL UNIQUE,
   `val` BLOB,
   `created_at` bigint NOT NULL,
@@ -491,9 +491,9 @@ CREATE TABLE IF NOT EXISTS `settings` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `user_activity_hourlies` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `hour` bigint NOT NULL,
-  `user_id` varchar(36) NOT NULL,
+  `user_id` binary(16) NOT NULL,
   `push_count` bigint NOT NULL DEFAULT 0,
   `pull_count` bigint NOT NULL DEFAULT 0,
   `created_at` bigint NOT NULL,
@@ -503,9 +503,9 @@ CREATE TABLE IF NOT EXISTS `user_activity_hourlies` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `namespace_activity_hourlies` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` binary(16) PRIMARY KEY,
   `hour` bigint NOT NULL,
-  `namespace_id` varchar(36) NOT NULL,
+  `namespace_id` binary(16) NOT NULL,
   `push_count` bigint NOT NULL DEFAULT 0,
   `pull_count` bigint NOT NULL DEFAULT 0,
   `size_delta` bigint NOT NULL DEFAULT 0,

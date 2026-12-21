@@ -30,11 +30,11 @@ func newAudit(db *gorm.DB, opts ...gen.DOOption) audit {
 	_audit.CreatedAt = field.NewInt64(tableName, "created_at")
 	_audit.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_audit.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_audit.ID = field.NewString(tableName, "id")
-	_audit.UserID = field.NewString(tableName, "user_id")
+	_audit.ID = field.NewField(tableName, "id")
+	_audit.UserID = field.NewField(tableName, "user_id")
 	_audit.Username = field.NewString(tableName, "username")
 	_audit.UserRole = field.NewString(tableName, "user_role")
-	_audit.NamespaceID = field.NewString(tableName, "namespace_id")
+	_audit.NamespaceID = field.NewField(tableName, "namespace_id")
 	_audit.Method = field.NewString(tableName, "method")
 	_audit.Path = field.NewString(tableName, "path")
 	_audit.Route = field.NewString(tableName, "route")
@@ -67,11 +67,11 @@ type audit struct {
 	CreatedAt   field.Int64
 	UpdatedAt   field.Int64
 	DeletedAt   field.Uint
-	ID          field.String
-	UserID      field.String
+	ID          field.Field
+	UserID      field.Field
 	Username    field.String
 	UserRole    field.String
-	NamespaceID field.String
+	NamespaceID field.Field
 	Method      field.String
 	Path        field.String
 	Route       field.String
@@ -102,11 +102,11 @@ func (a *audit) updateTableName(table string) *audit {
 	a.CreatedAt = field.NewInt64(table, "created_at")
 	a.UpdatedAt = field.NewInt64(table, "updated_at")
 	a.DeletedAt = field.NewUint(table, "deleted_at")
-	a.ID = field.NewString(table, "id")
-	a.UserID = field.NewString(table, "user_id")
+	a.ID = field.NewField(table, "id")
+	a.UserID = field.NewField(table, "user_id")
 	a.Username = field.NewString(table, "username")
 	a.UserRole = field.NewString(table, "user_role")
-	a.NamespaceID = field.NewString(table, "namespace_id")
+	a.NamespaceID = field.NewField(table, "namespace_id")
 	a.Method = field.NewString(table, "method")
 	a.Path = field.NewString(table, "path")
 	a.Route = field.NewString(table, "route")

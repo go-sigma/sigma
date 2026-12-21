@@ -54,7 +54,7 @@ func (h *handler) UpdateBuilder(c *gin.Context, req *api.UpdateBuilderRequest) {
 		return
 	}
 
-	err := h.BuilderSvc.UpdateBuilder(ctx, user.ID, req.BuilderID, *req)
+	err := h.BuilderSvc.UpdateBuilder(ctx, string(user.ID), req.BuilderID, *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

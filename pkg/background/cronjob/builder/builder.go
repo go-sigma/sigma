@@ -36,7 +36,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/infra/workq"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 var builderTw timewheel.TimeWheel
@@ -96,7 +96,7 @@ func (r builderRunner) runner(ctx context.Context, tw timewheel.TimeWheel) {
 	cronParser := cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
 	for _, builderObj := range builderObjs {
 		lockCtx, cancel := context.WithCancel(ctx)
-		err = r.locker.AcquireWithRenew(lockCtx, builderLockKey(builderObj.ID), builderLockExpire, builderLockWaitTimeout)
+		err = r.locker.AcquireWithRenew(lockCtx, builderLockKey(string(builderObj.ID)), builderLockExpire, builderLockWaitTimeout)
 		if err != nil {
 			cancel()
 			if errors.Is(err, context.DeadlineExceeded) {
@@ -128,7 +128,7 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 	var runnerID string
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
-		claimed, err := repoBuilder.ClaimNextTrigger(ctx, builderObj.ID, scanTime, nextTrigger)
+		claimed, err := repoBuilder.ClaimNextTrigger(ctx, string(builderObj.ID), scanTime, nextTrigger)
 		if err != nil {
 			return err
 		}
@@ -151,7 +151,7 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 		if err = repoBuilder.CreateRunner(ctx, runner); err != nil {
 			return err
 		}
-		runnerID = runner.ID
+		runnerID = string(runner.ID)
 		return nil
 	})
 	if err != nil || runnerID == "" {
@@ -161,9 +161,9 @@ func (r builderRunner) runBuilder(ctx context.Context, scanTime time.Time, build
 	// builder daemon right away, and that daemon cannot update a row it cannot see yet.
 	return r.producer.Produce(ctx, enums.DaemonBuilder, api.DaemonBuilderPayload{
 		Action:       enums.DaemonBuilderActionStart,
-		BuilderID:    builderObj.ID,
+		BuilderID:    string(builderObj.ID),
 		RunnerID:     runnerID,
-		RepositoryID: builderObj.RepositoryID,
+		RepositoryID: string(builderObj.RepositoryID),
 	})
 }
 
@@ -178,7 +178,7 @@ type buildRunnerOption struct {
 	ScmBranch *string
 }
 
-// buildRunner creates a pending BuilderRunner for builder with a fresh UUID and the tag/branch from option.
+// buildRunner creates a pending BuilderRunner for builder with a fresh ULID and the tag/branch from option.
 // nolint: unparam
 func buildRunner(builder *models.Builder, option buildRunnerOption) (*models.BuilderRunner, error) {
 	tag := option.Tag
@@ -187,7 +187,7 @@ func buildRunner(builder *models.Builder, option buildRunnerOption) (*models.Bui
 		rawTag = option.Tag
 	}
 	runner := &models.BuilderRunner{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		BuilderID: builder.ID,
 		Status:    enums.BuildStatusPending,
 

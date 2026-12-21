@@ -27,7 +27,7 @@ import (
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewUserRepository(t *testing.T) {
@@ -43,21 +43,21 @@ func TestUserRepository(t *testing.T) {
 	password := "test-case"
 	email := "email"
 	userObj := &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: "test-case",
 		Password: &password,
 		Email:    &email,
 		Role:     enums.UserRoleUser,
 	}
 	adminObj := &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: "admin-case",
 		Role:     enums.UserRoleAdmin,
 	}
 	require.NoError(t, repoUser.Create(ctx, userObj))
 	require.NoError(t, repoUser.Create(ctx, adminObj))
 
-	testUser, err := repoUser.Get(ctx, userObj.ID)
+	testUser, err := repoUser.Get(ctx, string(userObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, userObj.Username, testUser.Username)
 
@@ -82,15 +82,15 @@ func TestUserRepository(t *testing.T) {
 	require.Len(t, users, 1)
 	require.Equal(t, userObj.ID, users[0].ID)
 
-	require.NoError(t, repoUser.UpdateByID(ctx, userObj.ID, map[string]any{
+	require.NoError(t, repoUser.UpdateByID(ctx, string(userObj.ID), map[string]any{
 		query.User.NamespaceLimit.ColumnName().String(): int64(3),
 	}))
-	require.NoError(t, repoUser.UpdateByID(ctx, userObj.ID, map[string]any{}))
-	testUser, err = repoUser.Get(ctx, userObj.ID)
+	require.NoError(t, repoUser.UpdateByID(ctx, string(userObj.ID), map[string]any{}))
+	testUser, err = repoUser.Get(ctx, string(userObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, int64(3), testUser.NamespaceLimit)
 
-	err = repoUser.UpdateByID(ctx, uuid.NewV7String(), map[string]any{
+	err = repoUser.UpdateByID(ctx, string(ulid.NewString()), map[string]any{
 		query.User.NamespaceLimit.ColumnName().String(): int64(1),
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -101,11 +101,11 @@ func TestUserRepositoryThirdParty(t *testing.T) {
 
 	ctx := t.Context()
 	repoUser := repouser.NewUser()
-	userObj := &models.User{ID: uuid.NewV7String(), Username: "third-party"}
+	userObj := &models.User{ID: ulid.NewString(), Username: "third-party"}
 	accountID := "account-1"
 	updatedMessage := "updated-message"
 	user3rdPartyObj := &models.User3rdParty{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		UserID:    userObj.ID,
 		Provider:  enums.ProviderGithub,
 		AccountID: &accountID,
@@ -117,28 +117,28 @@ func TestUserRepositoryThirdParty(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, userObj.ID, got.User.ID)
 
-	got, err = repoUser.GetUser3rdPartyByProvider(ctx, userObj.ID, enums.ProviderGithub)
+	got, err = repoUser.GetUser3rdPartyByProvider(ctx, string(userObj.ID), enums.ProviderGithub)
 	require.NoError(t, err)
 	require.Equal(t, user3rdPartyObj.ID, got.ID)
 	require.Equal(t, userObj.ID, got.User.ID)
 
-	got, err = repoUser.GetUser3rdParty(ctx, user3rdPartyObj.ID)
+	got, err = repoUser.GetUser3rdParty(ctx, string(user3rdPartyObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, user3rdPartyObj.ID, got.ID)
 
-	thirdParties, err := repoUser.ListUser3rdParty(ctx, userObj.ID)
+	thirdParties, err := repoUser.ListUser3rdParty(ctx, string(userObj.ID))
 	require.NoError(t, err)
 	require.Len(t, thirdParties, 1)
 
-	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{
+	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, string(user3rdPartyObj.ID), map[string]any{
 		query.User3rdParty.CrLastUpdateMessage.ColumnName().String(): updatedMessage,
 	}))
-	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{}))
-	got, err = repoUser.GetUser3rdParty(ctx, user3rdPartyObj.ID)
+	require.NoError(t, repoUser.UpdateUser3rdParty(ctx, string(user3rdPartyObj.ID), map[string]any{}))
+	got, err = repoUser.GetUser3rdParty(ctx, string(user3rdPartyObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, updatedMessage, ptr.To(got.CrLastUpdateMessage))
 
-	err = repoUser.UpdateUser3rdParty(ctx, uuid.NewV7String(), map[string]any{
+	err = repoUser.UpdateUser3rdParty(ctx, string(ulid.NewString()), map[string]any{
 		query.User3rdParty.CrLastUpdateMessage.ColumnName().String(): "missing",
 	})
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
@@ -149,12 +149,12 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 
 	ctx := t.Context()
 	repoUser := repouser.NewUser()
-	userObj := &models.User{ID: uuid.NewV7String(), Username: "upsert-third-party"}
+	userObj := &models.User{ID: ulid.NewString(), Username: "upsert-third-party"}
 	require.NoError(t, repoUser.Create(ctx, userObj))
 
 	accountID := "account-upsert"
 	first, err := repoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		UserID:    userObj.ID,
 		Provider:  enums.ProviderGithub,
 		AccountID: &accountID,
@@ -164,7 +164,7 @@ func TestUserRepositoryUpsertUser3rdPartyByAccountID(t *testing.T) {
 
 	// A second call with a different ID must return the existing row instead of duplicating it.
 	second, err := repoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
-		ID:        uuid.NewV7String(),
+		ID:        ulid.NewString(),
 		UserID:    userObj.ID,
 		Provider:  enums.ProviderGithub,
 		AccountID: &accountID,

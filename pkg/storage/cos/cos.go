@@ -31,7 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func init() {
@@ -213,7 +213,7 @@ func (t *tencentcos) CreateUploadID(ctx context.Context, path string) (string, e
 // UploadPart WritePart writes a part of a multipart upload.
 func (t *tencentcos) UploadPart(ctx context.Context, rPath, uploadID string, partNumber int32, body io.Reader) (string, error) {
 	partPath := path.Join(storage.SanitizePath(t.rootDirectory, consts.BlobUploadParts),
-		rPath, fmt.Sprintf("%s-%s", uploadID, uuid.NewV7String()))
+		rPath, fmt.Sprintf("%s-%s", uploadID, ulid.NewString()))
 	_, err := t.client.Object.Put(ctx, partPath, body, nil)
 	if err != nil {
 		return "", fmt.Errorf("Upload part failed: %v", err)
@@ -268,7 +268,7 @@ func (t *tencentcos) Redirect(ctx context.Context, path string) (string, error) 
 // probe object. A random suffix avoids collisions under multi-replica setups.
 // Delete failures are intentionally ignored.
 func (t *tencentcos) Ping(ctx context.Context) error {
-	probePath := path.Join(".sigma-healthz", "probe-"+uuid.NewV7String())
+	probePath := path.Join(".sigma-healthz", "probe-"+ulid.NewString().String())
 	if err := t.Upload(ctx, probePath, strings.NewReader("ping")); err != nil {
 		return fmt.Errorf("cos ping upload: %w", err)
 	}

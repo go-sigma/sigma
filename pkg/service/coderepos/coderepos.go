@@ -92,7 +92,7 @@ func (s *service) ListCodeRepositories(ctx context.Context, userID string, provi
 		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdParty by provider failed: %v", err))
 	}
 
-	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all owners failed", "err", err)
 		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List all owners failed: %v", err))
@@ -113,7 +113,7 @@ func (s *service) GetCodeRepository(ctx context.Context, userID string, provider
 		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdParty by provider failed: %v", err))
 	}
 
-	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all owners failed", "err", err)
 		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List all owners failed: %v", err))
@@ -160,7 +160,7 @@ func (s *service) ResyncCodeRepositories(ctx context.Context, userID string, pro
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoUser := repouser.NewUser(tx)
-		err = repoUser.UpdateUser3rdParty(ctx, user3rdPartyObj.ID, map[string]any{
+		err = repoUser.UpdateUser3rdParty(ctx, string(user3rdPartyObj.ID), map[string]any{
 			query.User3rdParty.CrLastUpdateTimestamp.ColumnName().String(): time.Now().UnixMilli(),
 			query.User3rdParty.CrLastUpdateStatus.ColumnName().String():    enums.TaskCommonStatusDoing,
 			query.User3rdParty.CrLastUpdateMessage.ColumnName().String():   "",
@@ -169,7 +169,7 @@ func (s *service) ResyncCodeRepositories(ctx context.Context, userID string, pro
 			return errcode.HTTPErrCodeInternalError.Detail("Update user status failed")
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonCodeRepository,
-			api.DaemonCodeRepositoryPayload{User3rdPartyID: user3rdPartyObj.ID})
+			api.DaemonCodeRepositoryPayload{User3rdPartyID: string(user3rdPartyObj.ID)})
 		if err != nil {
 			slog.Error("publish sync code repository failed", "err", err, "user_id", user3rdPartyObj.UserID)
 		}
@@ -223,7 +223,7 @@ func (s *service) ListCodeRepositoryProviders(ctx context.Context, userID string
 		item.CrLastUpdateStatus = user3rdPartyObj.CrLastUpdateStatus
 		item.CrLastUpdateMessage = user3rdPartyObj.CrLastUpdateMessage
 
-		credentialObj, err := s.RepoCode.GetCloneCredential(ctx, user3rdPartyObj.ID)
+		credentialObj, err := s.RepoCode.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 		if err != nil {
 			if !errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("get code repository credential failed", "err", err, "user_3rdparty_id", user3rdPartyObj.ID)

@@ -30,8 +30,8 @@ func newDaemonGcRecord(db *gorm.DB, opts ...gen.DOOption) daemonGcRecord {
 	_daemonGcRecord.CreatedAt = field.NewInt64(tableName, "created_at")
 	_daemonGcRecord.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_daemonGcRecord.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_daemonGcRecord.ID = field.NewString(tableName, "id")
-	_daemonGcRecord.RunnerID = field.NewString(tableName, "runner_id")
+	_daemonGcRecord.ID = field.NewField(tableName, "id")
+	_daemonGcRecord.RunnerID = field.NewField(tableName, "runner_id")
 	_daemonGcRecord.Resource = field.NewString(tableName, "resource")
 	_daemonGcRecord.Status = field.NewField(tableName, "status")
 	_daemonGcRecord.Message = field.NewBytes(tableName, "message")
@@ -71,8 +71,8 @@ type daemonGcRecord struct {
 	CreatedAt field.Int64
 	UpdatedAt field.Int64
 	DeletedAt field.Uint
-	ID        field.String
-	RunnerID  field.String
+	ID        field.Field
+	RunnerID  field.Field
 	Resource  field.String
 	Status    field.Field
 	Message   field.Bytes
@@ -96,8 +96,8 @@ func (d *daemonGcRecord) updateTableName(table string) *daemonGcRecord {
 	d.CreatedAt = field.NewInt64(table, "created_at")
 	d.UpdatedAt = field.NewInt64(table, "updated_at")
 	d.DeletedAt = field.NewUint(table, "deleted_at")
-	d.ID = field.NewString(table, "id")
-	d.RunnerID = field.NewString(table, "runner_id")
+	d.ID = field.NewField(table, "id")
+	d.RunnerID = field.NewField(table, "runner_id")
 	d.Resource = field.NewString(table, "resource")
 	d.Status = field.NewField(table, "status")
 	d.Message = field.NewBytes(table, "message")

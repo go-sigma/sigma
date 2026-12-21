@@ -18,6 +18,8 @@ import (
 	"gorm.io/plugin/dbresolver"
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func newBlob(db *gorm.DB, opts ...gen.DOOption) blob {
@@ -31,7 +33,7 @@ func newBlob(db *gorm.DB, opts ...gen.DOOption) blob {
 	_blob.CreatedAt = field.NewInt64(tableName, "created_at")
 	_blob.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_blob.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_blob.ID = field.NewString(tableName, "id")
+	_blob.ID = field.NewField(tableName, "id")
 	_blob.Digest = field.NewString(tableName, "digest")
 	_blob.Size = field.NewInt64(tableName, "size")
 	_blob.ContentType = field.NewString(tableName, "content_type")
@@ -292,7 +294,7 @@ type blob struct {
 	CreatedAt   field.Int64
 	UpdatedAt   field.Int64
 	DeletedAt   field.Uint
-	ID          field.String
+	ID          field.Field
 	Digest      field.String
 	Size        field.Int64
 	ContentType field.String
@@ -319,7 +321,7 @@ func (b *blob) updateTableName(table string) *blob {
 	b.CreatedAt = field.NewInt64(table, "created_at")
 	b.UpdatedAt = field.NewInt64(table, "updated_at")
 	b.DeletedAt = field.NewUint(table, "deleted_at")
-	b.ID = field.NewString(table, "id")
+	b.ID = field.NewField(table, "id")
 	b.Digest = field.NewString(table, "digest")
 	b.Size = field.NewInt64(table, "size")
 	b.ContentType = field.NewString(table, "content_type")
@@ -537,7 +539,7 @@ func (a blobManyToManyArtifactsTx) Unscoped() *blobManyToManyArtifactsTx {
 type blobDo struct{ gen.DO }
 
 // SELECT blob_id FROM artifact_blobs WHERE blob_id in (@ids)
-func (b blobDo) BlobAssociateWithArtifact(ids []string) (result map[string]interface{}, err error) {
+func (b blobDo) BlobAssociateWithArtifact(ids []ulid.ID) (result map[string]interface{}, err error) {
 	var params []interface{}
 
 	var generateSQL strings.Builder

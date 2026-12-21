@@ -32,7 +32,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	svcpassword "github.com/go-sigma/sigma/pkg/service/password"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type initUserParams struct {
@@ -99,14 +99,14 @@ func initUserWithParams(params initUserParams) error {
 	// be created on the next start. ensureUser is idempotent per username.
 	var err error
 	if _, err = ensureUser(ctx, userSvc, &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: consts.UserInternal,
 		Role:     enums.UserRoleRoot,
 	}); err != nil {
 		return err
 	}
 	if _, err = ensureUser(ctx, userSvc, &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: consts.UserAnonymous,
 		Role:     enums.UserRoleAnonymous,
 	}); err != nil {
@@ -132,7 +132,7 @@ func initUserWithParams(params initUserParams) error {
 	}
 	adminUserEmail := config.Auth.Admin.Email
 	adminUser := &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: adminUserUsername,
 		Password: new(adminUserPasswordHashed),
 		Email:    new(adminUserEmail),

@@ -21,7 +21,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/setting_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/setting Setting
@@ -55,7 +55,7 @@ func NewSetting(txs ...*query.Query) Setting {
 
 // Create creates a new setting
 func (s settingRepository) Create(ctx context.Context, key string, val []byte) error {
-	var setting = models.Setting{ID: uuid.NewV7String(), Key: key, Val: val}
+	var setting = models.Setting{ID: ulid.NewString(), Key: key, Val: val}
 	return s.tx.Setting.WithContext(ctx).Create(&setting)
 }
 

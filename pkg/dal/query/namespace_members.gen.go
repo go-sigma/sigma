@@ -30,9 +30,9 @@ func newNamespaceMember(db *gorm.DB, opts ...gen.DOOption) namespaceMember {
 	_namespaceMember.CreatedAt = field.NewInt64(tableName, "created_at")
 	_namespaceMember.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_namespaceMember.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_namespaceMember.ID = field.NewString(tableName, "id")
-	_namespaceMember.UserID = field.NewString(tableName, "user_id")
-	_namespaceMember.NamespaceID = field.NewString(tableName, "namespace_id")
+	_namespaceMember.ID = field.NewField(tableName, "id")
+	_namespaceMember.UserID = field.NewField(tableName, "user_id")
+	_namespaceMember.NamespaceID = field.NewField(tableName, "namespace_id")
 	_namespaceMember.Role = field.NewField(tableName, "role")
 	_namespaceMember.User = namespaceMemberBelongsToUser{
 		db: db.Session(&gorm.Session{}),
@@ -58,9 +58,9 @@ type namespaceMember struct {
 	CreatedAt   field.Int64
 	UpdatedAt   field.Int64
 	DeletedAt   field.Uint
-	ID          field.String
-	UserID      field.String
-	NamespaceID field.String
+	ID          field.Field
+	UserID      field.Field
+	NamespaceID field.Field
 	Role        field.Field
 	User        namespaceMemberBelongsToUser
 
@@ -84,9 +84,9 @@ func (n *namespaceMember) updateTableName(table string) *namespaceMember {
 	n.CreatedAt = field.NewInt64(table, "created_at")
 	n.UpdatedAt = field.NewInt64(table, "updated_at")
 	n.DeletedAt = field.NewUint(table, "deleted_at")
-	n.ID = field.NewString(table, "id")
-	n.UserID = field.NewString(table, "user_id")
-	n.NamespaceID = field.NewString(table, "namespace_id")
+	n.ID = field.NewField(table, "id")
+	n.UserID = field.NewField(table, "user_id")
+	n.NamespaceID = field.NewField(table, "namespace_id")
 	n.Role = field.NewField(table, "role")
 
 	n.fillFieldMap()

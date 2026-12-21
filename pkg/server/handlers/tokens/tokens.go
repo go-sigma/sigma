@@ -47,7 +47,7 @@ func (h *handler) Token(c *gin.Context) {
 		return
 	}
 
-	token, err := h.TokenSvc.New(user.ID, h.Config.Auth.Jwt.Ttl)
+	token, err := h.TokenSvc.New(string(user.ID), h.Config.Auth.Jwt.Ttl)
 	if err != nil {
 		slog.Error("create token failed", "err", err)
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, err.Error())

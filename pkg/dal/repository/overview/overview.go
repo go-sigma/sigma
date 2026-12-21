@@ -22,6 +22,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/overview_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/overview Overview
@@ -68,18 +69,18 @@ func NewOverview(txs ...*query.Query) Overview {
 
 // ListManagedNamespaceIDs returns the namespaces the user is a manager or an admin of.
 func (s *overviewRepository) ListManagedNamespaceIDs(ctx context.Context, userID string) ([]string, error) {
-	ids := make([]string, 0)
+	ids := make([]ulid.ID, 0)
 	err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table("namespaces AS n").
 		Select("DISTINCT n.id").
 		Joins("JOIN namespace_members AS m ON m.namespace_id = n.id").
-		Where("n.deleted_at = 0 AND m.deleted_at = 0 AND m.user_id = ?", userID).
+		Where("n.deleted_at = 0 AND m.deleted_at = 0 AND m.user_id = ?", ulid.ID(userID)).
 		Where("m.role IN ?", []enums.NamespaceRole{enums.NamespaceRoleManager, enums.NamespaceRoleAdmin}).
 		Scan(&ids).Error
 	if err != nil {
 		return nil, err
 	}
-	return ids, nil
+	return ulid.Strings(ids), nil
 }
 
 // AggregateNamespaces sums the usage of the given namespaces.
@@ -103,7 +104,7 @@ func (s *overviewRepository) AggregateNamespaces(ctx context.Context, namespaceI
 		Select("COUNT(*) AS namespaces, COALESCE(SUM(size), 0) AS size").
 		Where("deleted_at = 0")
 	if namespaceIDs != nil {
-		q = q.Where("id IN ?", namespaceIDs)
+		q = q.Where("id IN ?", ulid.IDs(namespaceIDs))
 	}
 	if err := q.Scan(&namespaces).Error; err != nil {
 		return nil, err
@@ -113,7 +114,7 @@ func (s *overviewRepository) AggregateNamespaces(ctx context.Context, namespaceI
 
 	repositoriesQuery := db.Table("repositories").Where("deleted_at = 0")
 	if namespaceIDs != nil {
-		repositoriesQuery = repositoriesQuery.Where("namespace_id IN ?", namespaceIDs)
+		repositoriesQuery = repositoriesQuery.Where("namespace_id IN ?", ulid.IDs(namespaceIDs))
 	}
 	if err := repositoriesQuery.Count(&usage.Repositories).Error; err != nil {
 		return nil, err
@@ -123,7 +124,7 @@ func (s *overviewRepository) AggregateNamespaces(ctx context.Context, namespaceI
 		Joins("JOIN repositories AS r ON r.id = t.repository_id AND r.deleted_at = 0").
 		Where("t.deleted_at = 0")
 	if namespaceIDs != nil {
-		tagsQuery = tagsQuery.Where("r.namespace_id IN ?", namespaceIDs)
+		tagsQuery = tagsQuery.Where("r.namespace_id IN ?", ulid.IDs(namespaceIDs))
 	}
 	if err := tagsQuery.Count(&usage.Tags).Error; err != nil {
 		return nil, err
@@ -142,7 +143,7 @@ func (s *overviewRepository) TopNamespaces(ctx context.Context, namespaceIDs []s
 	db := s.tx.UnderlyingDB().WithContext(ctx)
 	q := db.Model(&models.Namespace{})
 	if namespaceIDs != nil {
-		q = q.Where("id IN ?", namespaceIDs)
+		q = q.Where("id IN ?", ulid.IDs(namespaceIDs))
 	}
 	if err := q.Order("size DESC").Limit(limit).Find(&namespaces).Error; err != nil {
 		return nil, err
@@ -153,7 +154,7 @@ func (s *overviewRepository) TopNamespaces(ctx context.Context, namespaceIDs []s
 
 	ids := make([]string, 0, len(namespaces))
 	for _, namespaceObj := range namespaces {
-		ids = append(ids, namespaceObj.ID)
+		ids = append(ids, string(namespaceObj.ID))
 	}
 
 	repositories, err := s.countByNamespace(ctx, "repositories", ids)
@@ -166,8 +167,8 @@ func (s *overviewRepository) TopNamespaces(ctx context.Context, namespaceIDs []s
 	}
 
 	for _, namespaceObj := range namespaces {
-		namespaceObj.RepositoryCount = repositories[namespaceObj.ID]
-		namespaceObj.TagCount = tags[namespaceObj.ID]
+		namespaceObj.RepositoryCount = repositories[string(namespaceObj.ID)]
+		namespaceObj.TagCount = tags[string(namespaceObj.ID)]
 	}
 	return namespaces, nil
 }
@@ -177,7 +178,7 @@ func (s *overviewRepository) countByNamespace(ctx context.Context, table string,
 	db := s.tx.UnderlyingDB().WithContext(ctx)
 	counts := make(map[string]int64, len(namespaceIDs))
 	rows := make([]struct {
-		NamespaceID string
+		NamespaceID ulid.ID
 		Count       int64
 	}, 0)
 
@@ -186,19 +187,19 @@ func (s *overviewRepository) countByNamespace(ctx context.Context, table string,
 		q = q.Table("tags AS t").
 			Select("r.namespace_id AS namespace_id, COUNT(*) AS count").
 			Joins("JOIN repositories AS r ON r.id = t.repository_id AND r.deleted_at = 0").
-			Where("r.namespace_id IN ? AND t.deleted_at = 0", namespaceIDs).
+			Where("r.namespace_id IN ? AND t.deleted_at = 0", ulid.IDs(namespaceIDs)).
 			Group("r.namespace_id")
 	} else {
 		q = q.Table("repositories").
 			Select("namespace_id AS namespace_id, COUNT(*) AS count").
-			Where("namespace_id IN ? AND deleted_at = 0", namespaceIDs).
+			Where("namespace_id IN ? AND deleted_at = 0", ulid.IDs(namespaceIDs)).
 			Group("namespace_id")
 	}
 	if err := q.Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
-		counts[row.NamespaceID] = row.Count
+		counts[string(row.NamespaceID)] = row.Count
 	}
 	return counts, nil
 }
@@ -221,7 +222,7 @@ func (s *overviewRepository) SumBlobSize(ctx context.Context, namespaceIDs []str
 			Select("ab.blob_id").
 			Joins("JOIN artifacts AS a ON a.id = ab.artifact_id AND a.deleted_at = 0").
 			Joins("JOIN repositories AS r ON r.id = a.repository_id AND r.deleted_at = 0").
-			Where("r.namespace_id IN ?", namespaceIDs)
+			Where("r.namespace_id IN ?", ulid.IDs(namespaceIDs))
 		q = q.Where("b.id IN (?)", reachable)
 	}
 	if err := q.Scan(&total).Error; err != nil {
@@ -243,7 +244,7 @@ func (s *overviewRepository) ListBuildRecords(ctx context.Context, since time.Ti
 		Where("r.deleted_at = 0 AND b.deleted_at = 0").
 		Where("COALESCE(r.started_at, r.created_at) >= ?", since.UTC().UnixMilli())
 	if userID != "" {
-		q = q.Where("COALESCE(r.triggered_by, b.creator_id) = ?", userID)
+		q = q.Where("COALESCE(r.triggered_by, b.creator_id) = ?", ulid.ID(userID))
 	}
 	if err := q.Scan(&records).Error; err != nil {
 		return nil, err

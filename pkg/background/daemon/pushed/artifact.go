@@ -108,21 +108,21 @@ func (r runnerArtifact) run(ctx context.Context, payload api.DaemonArtifactPushe
 	if err != nil {
 		return err
 	}
-	namespaceSize, err := r.repoArtifact.GetNamespaceSize(ctx, repositoryObj.NamespaceID)
+	namespaceSize, err := r.repoArtifact.GetNamespaceSize(ctx, string(repositoryObj.NamespaceID))
 	if err != nil {
 		return err
 	}
-	err = r.repoNamespace.UpdateByID(ctx, repositoryObj.NamespaceID, map[string]any{
+	err = r.repoNamespace.UpdateByID(ctx, string(repositoryObj.NamespaceID), map[string]any{
 		query.Namespace.Size.ColumnName().String(): namespaceSize,
 	})
 	if err != nil {
 		return err
 	}
-	repositorySize, err := r.repoArtifact.GetRepositorySize(ctx, repositoryObj.ID)
+	repositorySize, err := r.repoArtifact.GetRepositorySize(ctx, string(repositoryObj.ID))
 	if err != nil {
 		return err
 	}
-	err = r.repoRepository.UpdateRepository(ctx, repositoryObj.ID, map[string]any{
+	err = r.repoRepository.UpdateRepository(ctx, string(repositoryObj.ID), map[string]any{
 		query.Repository.Size.ColumnName().String(): repositorySize,
 	})
 	if err != nil {

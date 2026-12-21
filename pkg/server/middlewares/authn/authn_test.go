@@ -44,7 +44,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 
 	_ "github.com/go-sigma/sigma/pkg/infra/lock/inmemory"
 )
@@ -227,12 +227,12 @@ func TestAuthWithConfig(t *testing.T) {
 					ctx := t.Context()
 					var repoUser repouser.User
 					require.NoError(t, digCon.Invoke(func(f repouser.User) { repoUser = f }))
-					userObj := &models.User{ID: uuid.NewV7String(), Username: "new-user", Password: new("test"), Email: new("test@gmail.com")}
+					userObj := &models.User{ID: ulid.NewString(), Username: "new-user", Password: new("test"), Email: new("test@gmail.com")}
 					err = repoUser.Create(ctx, userObj)
 					require.NoError(t, err)
 
 					tokenSvc := genTokenService(t, digCon)
-					tokenStr, err := tokenSvc.New(userObj.ID, time.Hour)
+					tokenStr, err := tokenSvc.New(string(userObj.ID), time.Hour)
 					require.NoError(t, err)
 
 					req := httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(`{}`))

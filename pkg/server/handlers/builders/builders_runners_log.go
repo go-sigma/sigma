@@ -58,7 +58,7 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get builder by repository id failed: %v", err))
 		return
 	}
-	if builderObj == nil || builderObj.ID != req.BuilderID {
+	if builderObj == nil || string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID)
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, "Get builder by id failed")
 		return
@@ -83,7 +83,7 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 		}()
 		switch runnerObj.Status {
 		case enums.BuildStatusFailed, enums.BuildStatusSuccess, enums.BuildStatusStopped: // already finished
-			reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, runnerObj.ID, runnerObj.Status)
+			reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, string(runnerObj.ID), runnerObj.Status)
 			if err != nil {
 				slog.Error("read log failed", "err", err)
 				return
@@ -93,7 +93,7 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 				return
 			}
 		case enums.BuildStatusBuilding, enums.BuildStatusStopping: // still building
-			reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, runnerObj.ID, runnerObj.Status)
+			reader, compressed, err := builderSvc.RunnerLogReader(ctx, req.BuilderID, string(runnerObj.ID), runnerObj.Status)
 			if err != nil {
 				slog.Error("read log failed", "err", err)
 				return

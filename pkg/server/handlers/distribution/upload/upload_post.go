@@ -67,7 +67,7 @@ func (h *handler) PostUpload(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceObj.ID, enums.AuthManage)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -149,7 +149,7 @@ func (h *handler) mountBlob(c *gin.Context, ctx context.Context, user *models.Us
 		slog.Debug("ignore mount request with unknown source namespace", "err", err, "namespace", fromNamespace)
 		return false
 	}
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, fromNamespaceObj.ID, enums.AuthRead)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(fromNamespaceObj.ID), enums.AuthRead)
 	if err != nil || !authChecked {
 		slog.Debug("ignore mount request without read access to source namespace", "err", err, "namespace", fromNamespace, "user", user.ID)
 		return false

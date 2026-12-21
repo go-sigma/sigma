@@ -60,7 +60,7 @@ func TestGetArtifact(t *testing.T) {
 
 	got, err := service.GetArtifact(t.Context(), "sigma/demo", "sha256:digest")
 	require.NoError(t, err)
-	require.Equal(t, "artifact-1", got.ID)
+	require.Equal(t, "artifact-1", string(got.ID))
 
 	repoRepository.EXPECT().
 		GetByName(gomock.Any(), "missing").

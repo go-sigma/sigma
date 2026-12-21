@@ -25,6 +25,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/blob_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Blob
@@ -147,7 +148,7 @@ func (s *blobRepository) UploadDeleteByUploadID(ctx context.Context, uploadID st
 // FindWithLastPull finds blobs older than the given pull or update time with cursor pagination
 func (s *blobRepository) FindWithLastPull(ctx context.Context, before int64, last string, limit int64) ([]*models.Blob, error) {
 	return s.tx.Blob.WithContext(ctx).
-		Where(s.tx.Blob.ID.Gt(last)).
+		Where(s.tx.Blob.ID.Gt(ulid.ID(last))).
 		Where(s.tx.Blob.LastPull.Lt(before)).
 		Or(s.tx.Blob.LastPull.IsNull(), s.tx.Blob.UpdatedAt.Lt(before)).
 		Limit(int(limit)).Order(s.tx.Blob.ID).Find()
@@ -164,7 +165,7 @@ func (s *blobRepository) FindDeletableWithCursor(ctx context.Context, before int
 		Where(blobID.EqCol(s.tx.Blob.ID))
 
 	return s.tx.Blob.WithContext(ctx).
-		Where(s.tx.Blob.ID.Gt(last)).
+		Where(s.tx.Blob.ID.Gt(ulid.ID(last))).
 		Where(field.Or(
 			s.tx.Blob.LastPull.Lt(before),
 			field.And(s.tx.Blob.LastPull.IsNull(), s.tx.Blob.UpdatedAt.Lt(before)),
@@ -189,7 +190,7 @@ func (s *blobRepository) FindAssociateWithArtifact(ctx context.Context, ids []st
 		Where(blobID.EqCol(s.tx.Blob.ID))
 
 	blobs, err := s.tx.Blob.WithContext(ctx).
-		Where(s.tx.Blob.ID.In(ids...)).
+		Where(s.tx.Blob.ID.In(ulid.Values(ids)...)).
 		Where(gen.Exists(associateSubQuery)).
 		Find()
 	if err != nil {
@@ -197,7 +198,7 @@ func (s *blobRepository) FindAssociateWithArtifact(ctx context.Context, ids []st
 	}
 	result := make([]string, 0, len(blobs))
 	for _, blob := range blobs {
-		result = append(result, blob.ID)
+		result = append(result, string(blob.ID))
 	}
 	return result, err
 }
@@ -231,7 +232,7 @@ func (s *blobRepository) ExistsInRepository(ctx context.Context, repositoryID, d
 		Select(s.tx.Artifact.ID).
 		Join(artifactBlobs, s.tx.Artifact.ID.EqCol(artifactID)).
 		Where(blobID.EqCol(s.tx.Blob.ID)).
-		Where(s.tx.Artifact.RepositoryID.Eq(repositoryID))
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID)))
 
 	count, err := s.tx.Blob.WithContext(ctx).
 		Where(s.tx.Blob.Digest.Eq(digest)).
@@ -245,7 +246,7 @@ func (s *blobRepository) ExistsInRepository(ctx context.Context, repositoryID, d
 
 // Incr increases the blob pull count
 func (s *blobRepository) Incr(ctx context.Context, id string) error {
-	_, err := s.tx.Blob.WithContext(ctx).Where(s.tx.Blob.ID.Eq(id)).
+	_, err := s.tx.Blob.WithContext(ctx).Where(s.tx.Blob.ID.Eq(ulid.ID(id))).
 		UpdateColumns(map[string]any{
 			"pull_times": gorm.Expr("pull_times + ?", 1),
 			"last_pull":  time.Now().UnixMilli(),
@@ -255,7 +256,7 @@ func (s *blobRepository) Incr(ctx context.Context, id string) error {
 
 // DeleteByID deletes the blob with the specified blob ID
 func (s *blobRepository) DeleteByID(ctx context.Context, id string) error {
-	matched, err := s.tx.Blob.WithContext(ctx).Where(s.tx.Blob.ID.Eq(id)).Delete()
+	matched, err := s.tx.Blob.WithContext(ctx).Where(s.tx.Blob.ID.Eq(ulid.ID(id))).Delete()
 	if err != nil {
 		return err
 	}

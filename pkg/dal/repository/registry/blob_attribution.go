@@ -22,7 +22,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Quota scope types recorded in blob_attributions.
@@ -89,16 +89,16 @@ func (s *blobAttributionRepository) UpsertBatch(ctx context.Context, scopeType, 
 		if blob == nil {
 			continue
 		}
-		if _, ok := seen[blob.ID]; ok {
+		if _, ok := seen[string(blob.ID)]; ok {
 			continue
 		}
-		seen[blob.ID] = struct{}{}
+		seen[string(blob.ID)] = struct{}{}
 		rows = append(rows, &models.BlobAttribution{
 			ScopeType: scopeType,
-			ScopeID:   scopeID,
+			ScopeID:   ulid.ID(scopeID),
 			BlobID:    blob.ID,
 			Size:      blob.Size,
-			BatchID:   batchID,
+			BatchID:   ulid.ID(batchID),
 		})
 	}
 	if len(rows) == 0 {
@@ -119,7 +119,7 @@ func (s *blobAttributionRepository) SumBatch(ctx context.Context, scopeType, sco
 	err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table(blobAttributionTable).
 		Select("COALESCE(SUM(size), 0) AS total").
-		Where("scope_type = ? AND scope_id = ? AND batch_id = ?", scopeType, scopeID, batchID).
+		Where("scope_type = ? AND scope_id = ? AND batch_id = ?", scopeType, ulid.ID(scopeID), ulid.ID(batchID)).
 		Scan(&row).Error
 	if err != nil {
 		return 0, err
@@ -135,7 +135,7 @@ func (s *blobAttributionRepository) SumByScope(ctx context.Context, scopeType, s
 	err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table(blobAttributionTable).
 		Select("COALESCE(SUM(size), 0) AS total").
-		Where("scope_type = ? AND scope_id = ?", scopeType, scopeID).
+		Where("scope_type = ? AND scope_id = ?", scopeType, ulid.ID(scopeID)).
 		Scan(&row).Error
 	if err != nil {
 		return 0, err
@@ -151,7 +151,7 @@ func (s *blobAttributionRepository) SyncAndSum(ctx context.Context, scopeType, s
 		return 0, err
 	}
 
-	if err = s.UpsertBatch(ctx, scopeType, scopeID, reachable, uuid.NewV7String()); err != nil {
+	if err = s.UpsertBatch(ctx, scopeType, scopeID, reachable, ulid.NewString().String()); err != nil {
 		return 0, err
 	}
 
@@ -161,7 +161,7 @@ func (s *blobAttributionRepository) SyncAndSum(ctx context.Context, scopeType, s
 	}
 	reachableSet := make(map[string]struct{}, len(reachable))
 	for _, blob := range reachable {
-		reachableSet[blob.ID] = struct{}{}
+		reachableSet[string(blob.ID)] = struct{}{}
 	}
 	extra := make([]string, 0)
 	for _, blobID := range attributed {
@@ -185,7 +185,7 @@ func (s *blobAttributionRepository) DeleteByBlobIDs(ctx context.Context, blobIDs
 		end := min(start+attributionBatchSize, len(blobIDs))
 		err := s.tx.UnderlyingDB().WithContext(ctx).
 			Table(blobAttributionTable).
-			Where("blob_id IN ?", blobIDs[start:end]).
+			Where("blob_id IN ?", ulid.IDs(blobIDs[start:end])).
 			Delete(&models.BlobAttribution{}).Error
 		if err != nil {
 			return err
@@ -202,7 +202,7 @@ func (s *blobAttributionRepository) deleteByBlobIDs(ctx context.Context, scopeTy
 		end := min(start+attributionBatchSize, len(blobIDs))
 		err := s.tx.UnderlyingDB().WithContext(ctx).
 			Table(blobAttributionTable).
-			Where("scope_type = ? AND scope_id = ? AND blob_id IN ?", scopeType, scopeID, blobIDs[start:end]).
+			Where("scope_type = ? AND scope_id = ? AND blob_id IN ?", scopeType, ulid.ID(scopeID), ulid.IDs(blobIDs[start:end])).
 			Delete(&models.BlobAttribution{}).Error
 		if err != nil {
 			return err
@@ -213,12 +213,12 @@ func (s *blobAttributionRepository) deleteByBlobIDs(ctx context.Context, scopeTy
 
 // attributedBlobIDs lists the blob IDs currently attributed to the scope.
 func (s *blobAttributionRepository) attributedBlobIDs(ctx context.Context, scopeType, scopeID string) ([]string, error) {
-	var blobIDs []string
+	var blobIDs []ulid.ID
 	err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table(blobAttributionTable).
-		Where("scope_type = ? AND scope_id = ?", scopeType, scopeID).
+		Where("scope_type = ? AND scope_id = ?", scopeType, ulid.ID(scopeID)).
 		Pluck("blob_id", &blobIDs).Error
-	return blobIDs, err
+	return ulid.Strings(blobIDs), err
 }
 
 // reachableBlobs returns the distinct blobs reachable from the scope.
@@ -234,9 +234,9 @@ func (s *blobAttributionRepository) reachableBlobs(ctx context.Context, scopeTyp
 	case ScopeTypeNamespace:
 		db = db.
 			Joins("JOIN repositories AS r ON r.id = a.repository_id AND r.deleted_at = 0").
-			Where("r.namespace_id = ?", scopeID)
+			Where("r.namespace_id = ?", ulid.ID(scopeID))
 	case ScopeTypeRepository:
-		db = db.Where("a.repository_id = ?", scopeID)
+		db = db.Where("a.repository_id = ?", ulid.ID(scopeID))
 	default:
 		return nil, fmt.Errorf("invalid quota scope type: %s", scopeType)
 	}

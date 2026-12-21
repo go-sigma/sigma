@@ -53,7 +53,7 @@ func (h *handler) GetArtifact(c *gin.Context, req *api.GetArtifactRequest) {
 	}
 
 	c.JSON(200, api.ArtifactItem{
-		ID:        artifactObj.ID,
+		ID:        string(artifactObj.ID),
 		Digest:    artifactObj.Digest,
 		ConfigRaw: string(artifactObj.ConfigRaw),
 		Size:      artifactObj.Size,

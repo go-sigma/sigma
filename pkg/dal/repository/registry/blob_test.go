@@ -26,7 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewBlobRepository(t *testing.T) {
@@ -49,10 +49,10 @@ func TestBlobFindDeletableWithCursorSQLiteSQL(t *testing.T) {
 
 	const before = int64(1234567890)
 	_, err := reporegistry.NewBlob(dryRunQuery).
-		FindDeletableWithCursor(t.Context(), before, "0", 10)
+		FindDeletableWithCursor(t.Context(), before, "01ARZ3NDEKTSV4RRFFQ69G5FAV", 10)
 	require.NoError(t, err)
 
-	require.Equal(t, "SELECT * FROM `blobs` WHERE `blobs`.`id` > \"0\" AND (`blobs`.`last_pull` < 1234567890 OR (`blobs`.`last_pull` IS NULL AND `blobs`.`updated_at` < 1234567890)) AND NOT EXISTS (SELECT `artifacts`.`id` FROM `artifacts` INNER JOIN `artifact_blobs` ON `artifacts`.`id` = `artifact_blobs`.`artifact_id` WHERE `artifact_blobs`.`blob_id` = `blobs`.`id` AND `artifacts`.`deleted_at` = 0) AND `blobs`.`deleted_at` = 0 ORDER BY `blobs`.`id` LIMIT 10", sqlLogger.sql)
+	require.Equal(t, "SELECT * FROM `blobs` WHERE `blobs`.`id` > \"<binary>\" AND (`blobs`.`last_pull` < 1234567890 OR (`blobs`.`last_pull` IS NULL AND `blobs`.`updated_at` < 1234567890)) AND NOT EXISTS (SELECT `artifacts`.`id` FROM `artifacts` INNER JOIN `artifact_blobs` ON `artifacts`.`id` = `artifact_blobs`.`artifact_id` WHERE `artifact_blobs`.`blob_id` = `blobs`.`id` AND `artifacts`.`deleted_at` = 0) AND `blobs`.`deleted_at` = 0 ORDER BY `blobs`.`id` LIMIT 10", sqlLogger.sql)
 }
 
 func TestBlobFindAssociateWithArtifactSQLiteSQL(t *testing.T) {
@@ -69,10 +69,10 @@ func TestBlobFindAssociateWithArtifactSQLiteSQL(t *testing.T) {
 	dryRunQuery := query.Use(dryRunDB)
 
 	_, err := reporegistry.NewBlob(dryRunQuery).
-		FindAssociateWithArtifact(t.Context(), []string{"1", "2", "3"})
+		FindAssociateWithArtifact(t.Context(), []string{"01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAX"})
 	require.NoError(t, err)
 
-	require.Equal(t, "SELECT * FROM `blobs` WHERE `blobs`.`id` IN (\"1\",\"2\",\"3\") AND EXISTS (SELECT `artifacts`.`id` FROM `artifacts` INNER JOIN `artifact_blobs` ON `artifacts`.`id` = `artifact_blobs`.`artifact_id` WHERE `artifact_blobs`.`blob_id` = `blobs`.`id` AND `artifacts`.`deleted_at` = 0) AND `blobs`.`deleted_at` = 0", sqlLogger.sql)
+	require.Equal(t, "SELECT * FROM `blobs` WHERE `blobs`.`id` IN (\"<binary>\",\"<binary>\",\"<binary>\") AND EXISTS (SELECT `artifacts`.`id` FROM `artifacts` INNER JOIN `artifact_blobs` ON `artifacts`.`id` = `artifact_blobs`.`artifact_id` WHERE `artifact_blobs`.`blob_id` = `blobs`.`id` AND `artifacts`.`deleted_at` = 0) AND `blobs`.`deleted_at` = 0", sqlLogger.sql)
 }
 
 func TestBlobRepository(t *testing.T) {
@@ -82,14 +82,14 @@ func TestBlobRepository(t *testing.T) {
 	repoArtifact := fixture.ArtifactRepository
 	oldUpdatedAt := time.Now().Add(-2 * time.Hour).UnixMilli()
 	blobOne := &models.Blob{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Digest:      "sha256:blob-one",
 		Size:        123,
 		ContentType: "application/octet-stream",
 		UpdatedAt:   oldUpdatedAt,
 	}
 	blobTwo := &models.Blob{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Digest:      "sha256:blob-two",
 		Size:        234,
 		ContentType: "application/octet-stream",
@@ -117,31 +117,31 @@ func TestBlobRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, oldBlobs, 2)
 
-	artifactObj := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:artifact-with-blob")
+	artifactObj := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:artifact-with-blob")
 	require.NoError(t, repoArtifact.Create(ctx, artifactObj))
 	require.NoError(t, repoArtifact.AssociateBlobs(ctx, artifactObj, []*models.Blob{blobOne}))
-	associatedIDs, err := repoBlob.FindAssociateWithArtifact(ctx, []string{blobOne.ID, blobTwo.ID})
+	associatedIDs, err := repoBlob.FindAssociateWithArtifact(ctx, []string{string(blobOne.ID), string(blobTwo.ID)})
 	require.NoError(t, err)
-	require.Equal(t, []string{blobOne.ID}, associatedIDs)
+	require.Equal(t, []string{string(blobOne.ID)}, associatedIDs)
 
-	exists, err = repoBlob.ExistsInRepository(ctx, fixture.Repository.ID, blobOne.Digest)
+	exists, err = repoBlob.ExistsInRepository(ctx, string(fixture.Repository.ID), blobOne.Digest)
 	require.NoError(t, err)
 	require.True(t, exists)
-	exists, err = repoBlob.ExistsInRepository(ctx, fixture.Repository.ID, blobTwo.Digest)
+	exists, err = repoBlob.ExistsInRepository(ctx, string(fixture.Repository.ID), blobTwo.Digest)
 	require.NoError(t, err)
 	require.False(t, exists)
-	exists, err = repoBlob.ExistsInRepository(ctx, uuid.NewV7String(), blobOne.Digest)
+	exists, err = repoBlob.ExistsInRepository(ctx, string(ulid.NewString()), blobOne.Digest)
 	require.NoError(t, err)
 	require.False(t, exists)
 
-	require.NoError(t, repoBlob.Incr(ctx, blobOne.ID))
+	require.NoError(t, repoBlob.Incr(ctx, string(blobOne.ID)))
 	got, err = repoBlob.FindByDigest(ctx, blobOne.Digest)
 	require.NoError(t, err)
 	require.Equal(t, uint(1), got.PullTimes)
 	require.NotZero(t, got.LastPull)
 
-	require.NoError(t, repoBlob.DeleteByID(ctx, blobTwo.ID))
-	err = repoBlob.DeleteByID(ctx, uuid.NewV7String())
+	require.NoError(t, repoBlob.DeleteByID(ctx, string(blobTwo.ID)))
+	err = repoBlob.DeleteByID(ctx, string(ulid.NewString()))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
@@ -150,10 +150,10 @@ func TestBlobRepositoryUpload(t *testing.T) {
 
 	ctx := t.Context()
 	repoBlob := reporegistry.NewBlob()
-	uploadID := uuid.NewV7String()
+	uploadID := ulid.NewString()
 	partOne := &models.BlobUpload{
-		ID:         uuid.NewV7String(),
-		UploadID:   uploadID,
+		ID:         ulid.NewString(),
+		UploadID:   string(uploadID),
 		PartNumber: 1,
 		Etag:       "etag-1",
 		Repository: "library/alpine",
@@ -161,8 +161,8 @@ func TestBlobRepositoryUpload(t *testing.T) {
 		Size:       10,
 	}
 	partTwo := &models.BlobUpload{
-		ID:         uuid.NewV7String(),
-		UploadID:   uploadID,
+		ID:         ulid.NewString(),
+		UploadID:   string(uploadID),
 		PartNumber: 2,
 		Etag:       "etag-2",
 		Repository: "library/alpine",
@@ -172,24 +172,24 @@ func TestBlobRepositoryUpload(t *testing.T) {
 	require.NoError(t, repoBlob.UploadCreate(ctx, partOne))
 	require.NoError(t, repoBlob.UploadCreate(ctx, partTwo))
 
-	lastPart, err := repoBlob.UploadGetLastPart(ctx, uploadID)
+	lastPart, err := repoBlob.UploadGetLastPart(ctx, string(uploadID))
 	require.NoError(t, err)
 	require.Equal(t, partTwo.ID, lastPart.ID)
 
-	parts, err := repoBlob.UploadFindAllByUploadID(ctx, uploadID)
+	parts, err := repoBlob.UploadFindAllByUploadID(ctx, string(uploadID))
 	require.NoError(t, err)
 	require.Equal(t, []int32{1, 2}, []int32{parts[0].PartNumber, parts[1].PartNumber})
 
-	totalSize, err := repoBlob.UploadTotalSizeByUploadID(ctx, uploadID)
+	totalSize, err := repoBlob.UploadTotalSizeByUploadID(ctx, string(uploadID))
 	require.NoError(t, err)
 	require.Equal(t, int64(30), totalSize)
 
-	etags, err := repoBlob.UploadTotalEtagsByUploadID(ctx, uploadID)
+	etags, err := repoBlob.UploadTotalEtagsByUploadID(ctx, string(uploadID))
 	require.NoError(t, err)
 	require.Equal(t, []string{"etag-2"}, etags)
 
-	require.NoError(t, repoBlob.UploadDeleteByUploadID(ctx, uploadID))
-	parts, err = repoBlob.UploadFindAllByUploadID(ctx, uploadID)
+	require.NoError(t, repoBlob.UploadDeleteByUploadID(ctx, string(uploadID)))
+	parts, err = repoBlob.UploadFindAllByUploadID(ctx, string(uploadID))
 	require.NoError(t, err)
 	require.Empty(t, parts)
 }

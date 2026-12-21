@@ -120,13 +120,13 @@ func (r reconcileRunner) reconcileNamespaces(ctx context.Context) {
 			return
 		}
 		for _, ns := range namespaces {
-			actualSize, err := reporegistry.ReconcileScopeSize(ctx, reporegistry.ScopeTypeNamespace, ns.ID)
+			actualSize, err := reporegistry.ReconcileScopeSize(ctx, reporegistry.ScopeTypeNamespace, string(ns.ID))
 			if err != nil {
 				slog.Error("size reconcile: reconcile namespace size failed", "err", err, "namespace_id", ns.ID)
 				continue
 			}
 			if invalidator, ok := r.repoNamespace.(reponamespace.NamespaceCacheInvalidator); ok {
-				if err = invalidator.InvalidateNamespaceID(ctx, ns.ID); err != nil {
+				if err = invalidator.InvalidateNamespaceID(ctx, string(ns.ID)); err != nil {
 					slog.Warn("size reconcile: invalidate namespace cache failed", "err", err, "namespace_id", ns.ID)
 				}
 			}
@@ -139,7 +139,7 @@ func (r reconcileRunner) reconcileNamespaces(ctx context.Context) {
 			slog.Info("size reconcile: namespaces finished", "reconciled", reconciled)
 			return
 		}
-		lastID = namespaces[len(namespaces)-1].ID
+		lastID = string(namespaces[len(namespaces)-1].ID)
 	}
 }
 
@@ -153,13 +153,13 @@ func (r reconcileRunner) reconcileRepositories(ctx context.Context) {
 			return
 		}
 		for _, repo := range repositories {
-			actualSize, err := reporegistry.ReconcileScopeSize(ctx, reporegistry.ScopeTypeRepository, repo.ID)
+			actualSize, err := reporegistry.ReconcileScopeSize(ctx, reporegistry.ScopeTypeRepository, string(repo.ID))
 			if err != nil {
 				slog.Error("size reconcile: reconcile repository size failed", "err", err, "repository_id", repo.ID)
 				continue
 			}
 			if invalidator, ok := r.repoRepository.(reporegistry.RepositoryCacheInvalidator); ok {
-				if err = invalidator.InvalidateRepositoryID(ctx, repo.ID); err != nil {
+				if err = invalidator.InvalidateRepositoryID(ctx, string(repo.ID)); err != nil {
 					slog.Warn("size reconcile: invalidate repository cache failed", "err", err, "repository_id", repo.ID)
 				}
 			}
@@ -172,6 +172,6 @@ func (r reconcileRunner) reconcileRepositories(ctx context.Context) {
 			slog.Info("size reconcile: repositories finished", "reconciled", reconciled)
 			return
 		}
-		lastID = repositories[len(repositories)-1].ID
+		lastID = string(repositories[len(repositories)-1].ID)
 	}
 }

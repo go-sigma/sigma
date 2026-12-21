@@ -26,7 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type initNamespacesParams struct {
@@ -65,7 +65,7 @@ func initNamespace(ctx context.Context, repoNamespace reponamespace.Namespace, i
 	}
 
 	err = repoNamespace.Create(ctx, &models.Namespace{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		Name:       item.Name,
 		Visibility: item.Visibility,
 	})

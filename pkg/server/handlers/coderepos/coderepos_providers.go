@@ -49,7 +49,7 @@ func (h *handler) Providers(c *gin.Context) {
 		return
 	}
 
-	providers, err := h.CodeRepoSvc.ListCodeRepositoryProviders(ctx, user.ID)
+	providers, err := h.CodeRepoSvc.ListCodeRepositoryProviders(ctx, string(user.ID))
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

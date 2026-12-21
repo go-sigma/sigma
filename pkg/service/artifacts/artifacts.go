@@ -80,7 +80,7 @@ func (s *service) GetArtifact(ctx context.Context, repositoryName string, digest
 		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository failed: %v", err))
 	}
 
-	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryObj.ID, digest)
+	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact not found: %v", err))

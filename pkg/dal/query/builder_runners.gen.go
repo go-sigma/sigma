@@ -30,9 +30,9 @@ func newBuilderRunner(db *gorm.DB, opts ...gen.DOOption) builderRunner {
 	_builderRunner.CreatedAt = field.NewInt64(tableName, "created_at")
 	_builderRunner.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_builderRunner.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_builderRunner.ID = field.NewString(tableName, "id")
-	_builderRunner.BuilderID = field.NewString(tableName, "builder_id")
-	_builderRunner.TriggeredBy = field.NewString(tableName, "triggered_by")
+	_builderRunner.ID = field.NewField(tableName, "id")
+	_builderRunner.BuilderID = field.NewField(tableName, "builder_id")
+	_builderRunner.TriggeredBy = field.NewField(tableName, "triggered_by")
 	_builderRunner.Log = field.NewBytes(tableName, "log")
 	_builderRunner.Status = field.NewField(tableName, "status")
 	_builderRunner.StatusMessage = field.NewString(tableName, "status_message")
@@ -105,9 +105,9 @@ type builderRunner struct {
 	CreatedAt     field.Int64
 	UpdatedAt     field.Int64
 	DeletedAt     field.Uint
-	ID            field.String
-	BuilderID     field.String
-	TriggeredBy   field.String
+	ID            field.Field
+	BuilderID     field.Field
+	TriggeredBy   field.Field
 	Log           field.Bytes
 	Status        field.Field
 	StatusMessage field.String
@@ -137,9 +137,9 @@ func (b *builderRunner) updateTableName(table string) *builderRunner {
 	b.CreatedAt = field.NewInt64(table, "created_at")
 	b.UpdatedAt = field.NewInt64(table, "updated_at")
 	b.DeletedAt = field.NewUint(table, "deleted_at")
-	b.ID = field.NewString(table, "id")
-	b.BuilderID = field.NewString(table, "builder_id")
-	b.TriggeredBy = field.NewString(table, "triggered_by")
+	b.ID = field.NewField(table, "id")
+	b.BuilderID = field.NewField(table, "builder_id")
+	b.TriggeredBy = field.NewField(table, "triggered_by")
 	b.Log = field.NewBytes(table, "log")
 	b.Status = field.NewField(table, "status")
 	b.StatusMessage = field.NewString(table, "status_message")

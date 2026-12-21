@@ -45,7 +45,7 @@ func (h *handler) Login(c *gin.Context) {
 		return
 	}
 
-	accessToken, refreshToken, err := h.UserSvc.Login(ctx, user.ID, h.Config.Auth.Jwt.Ttl, h.Config.Auth.Jwt.RefreshTTL)
+	accessToken, refreshToken, err := h.UserSvc.Login(ctx, string(user.ID), h.Config.Auth.Jwt.Ttl, h.Config.Auth.Jwt.RefreshTTL)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -58,7 +58,7 @@ func (h *handler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, api.PostUserLoginResponse{
 		RefreshToken:           refreshToken,
 		Token:                  accessToken,
-		ID:                     user.ID,
+		ID:                     string(user.ID),
 		Email:                  ptr.To(user.Email),
 		Username:               user.Username,
 		PasswordChangeRequired: user.PasswordChangeRequired,

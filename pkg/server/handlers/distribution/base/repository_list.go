@@ -60,7 +60,7 @@ func (h *handler) ListRepositories(c *gin.Context) {
 	limit := n
 	sortField := "id"
 	sortMethod := enums.SortMethodAsc
-	repositories, _, _, err := h.RepoSvc.ListRepositories(ctx, user.ID, "", nil,
+	repositories, _, _, err := h.RepoSvc.ListRepositories(ctx, string(user.ID), "", nil,
 		api.Pagination{Page: &page, Limit: &limit},
 		api.Sortable{Sort: &sortField, Method: &sortMethod})
 	if err != nil {

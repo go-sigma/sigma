@@ -34,7 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockDaemonService -destination=mocks/daemons_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/daemons Service
@@ -121,7 +121,7 @@ func (s *service) ListGcRules(ctx context.Context, namespaceID string) ([]*GcRul
 	}
 	result := make([]*GcRuleWithLatestRunner, 0, len(ruleObjs))
 	for _, ruleObj := range ruleObjs {
-		runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, ruleObj.ID)
+		runnerObj, err := s.RepoDaemon.GetGcLatestRunner(ctx, string(ruleObj.ID))
 		if err != nil {
 			if !errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("get gc latest runner failed", "err", err, "ruleID", ruleObj.ID)
@@ -177,8 +177,8 @@ func (s *service) UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArti
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcArtifactRule{
 				Type:            enums.DaemonGcArtifact,
-				ID:              uuid.NewV7String(),
-				NamespaceID:     namespaceID,
+				ID:              ulid.NewString(),
+				NamespaceID:     ulid.Ptr(namespaceID),
 				RetentionDay:    req.RetentionDay,
 				CronEnabled:     req.CronEnabled,
 				CronRule:        req.CronRule,
@@ -190,7 +190,7 @@ func (s *service) UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArti
 			}
 			return nil
 		}
-		err = repoDaemon.UpdateGcRule(ctx, ruleObj.ID, updates)
+		err = repoDaemon.UpdateGcRule(ctx, string(ruleObj.ID), updates)
 		if err != nil {
 			slog.Error("update gc artifact rule failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update gc artifact rule failed: %v", err))
@@ -229,14 +229,14 @@ func (s *service) CreateGcArtifactRunner(ctx context.Context, req api.CreateGcAr
 		return errcode.HTTPErrCodeBadRequest.Detail("The gc artifact rule is running")
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		runnerObj := &models.DaemonGcArtifactRunner{ID: uuid.NewV7String(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
+		runnerObj := &models.DaemonGcArtifactRunner{ID: ulid.NewString(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
 		err = s.RepoDaemon.CreateGcRunner(ctx, runnerObj)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Create gc artifact runner failed: %v", err), "ruleID", ruleObj.ID)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gc artifact runner failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonGcArtifact,
-			api.DaemonGcPayload{RunnerID: runnerObj.ID})
+			api.DaemonGcPayload{RunnerID: string(runnerObj.ID)})
 		if err != nil {
 			slog.Error(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcArtifact.String()), "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcArtifact.String()))
@@ -270,7 +270,7 @@ func (s *service) ListGcArtifactRunners(ctx context.Context, namespaceID string,
 		slog.Error("get gc artifact rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc artifact rule failed: %v", err))
 	}
-	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, ruleObj.ID, pagination, sort)
+	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, string(ruleObj.ID), pagination, sort)
 	if err != nil {
 		slog.Error("list gc artifact rules failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc artifact rules failed: %v", err))
@@ -321,8 +321,8 @@ func (s *service) UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRe
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcRepositoryRule{
 				Type:            enums.DaemonGcRepository,
-				ID:              uuid.NewV7String(),
-				NamespaceID:     namespaceID,
+				ID:              ulid.NewString(),
+				NamespaceID:     ulid.Ptr(namespaceID),
 				RetentionDay:    req.RetentionDay,
 				CronEnabled:     ptr.To(req.CronEnabled),
 				CronRule:        req.CronRule,
@@ -334,7 +334,7 @@ func (s *service) UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRe
 			}
 			return nil
 		}
-		err = repoDaemon.UpdateGcRule(ctx, ruleObj.ID, updates)
+		err = repoDaemon.UpdateGcRule(ctx, string(ruleObj.ID), updates)
 		if err != nil {
 			slog.Error("update gc repository rule failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update gc repository rule failed: %v", err))
@@ -373,14 +373,14 @@ func (s *service) CreateGcRepositoryRunner(ctx context.Context, req api.CreateGc
 		return errcode.HTTPErrCodeBadRequest.Detail("The gc repository rule is running")
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		runnerObj := &models.DaemonGcRepositoryRunner{ID: uuid.NewV7String(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
+		runnerObj := &models.DaemonGcRepositoryRunner{ID: ulid.NewString(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
 		err = s.RepoDaemon.CreateGcRunner(ctx, runnerObj)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Create gc repository runner failed: %v", err), "ruleID", ruleObj.ID)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gc repository runner failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonGcRepository,
-			api.DaemonGcPayload{RunnerID: runnerObj.ID})
+			api.DaemonGcPayload{RunnerID: string(runnerObj.ID)})
 		if err != nil {
 			slog.Error(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcRepository.String()), "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcRepository.String()))
@@ -414,7 +414,7 @@ func (s *service) ListGcRepositoryRunners(ctx context.Context, namespaceID strin
 		slog.Error("get gc repository rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc repository rule failed: %v", err))
 	}
-	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, ruleObj.ID, pagination, sort)
+	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, string(ruleObj.ID), pagination, sort)
 	if err != nil {
 		slog.Error("list gc repository rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc repository rule failed: %v", err))
@@ -471,8 +471,8 @@ func (s *service) UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRe
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcTagRule{
 				Type:                enums.DaemonGcTag,
-				ID:                  uuid.NewV7String(),
-				NamespaceID:         namespaceID,
+				ID:                  ulid.NewString(),
+				NamespaceID:         ulid.Ptr(namespaceID),
 				CronEnabled:         req.CronEnabled,
 				CronRule:            req.CronRule,
 				CronNextTrigger:     nextTrigger,
@@ -486,7 +486,7 @@ func (s *service) UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRe
 			}
 			return nil
 		}
-		err = repoDaemon.UpdateGcRule(ctx, ruleObj.ID, updates)
+		err = repoDaemon.UpdateGcRule(ctx, string(ruleObj.ID), updates)
 		if err != nil {
 			slog.Error("update gc tag rule failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update gc tag rule failed: %v", err))
@@ -525,14 +525,14 @@ func (s *service) CreateGcTagRunner(ctx context.Context, req api.CreateGcTagRunn
 		return errcode.HTTPErrCodeBadRequest.Detail("The gc tag rule is running")
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		runnerObj := &models.DaemonGcTagRunner{ID: uuid.NewV7String(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
+		runnerObj := &models.DaemonGcTagRunner{ID: ulid.NewString(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending, OperateType: enums.OperateTypeManual}
 		err = s.RepoDaemon.CreateGcRunner(ctx, runnerObj)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Create gc tag runner failed: %v", err), "RuleID", ruleObj.ID)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gc tag runner failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonGcTag,
-			api.DaemonGcPayload{RunnerID: runnerObj.ID})
+			api.DaemonGcPayload{RunnerID: string(runnerObj.ID)})
 		if err != nil {
 			slog.Error(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcTag.String()), "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcTag.String()))
@@ -566,7 +566,7 @@ func (s *service) ListGcTagRunners(ctx context.Context, namespaceID string, pagi
 		slog.Error("get gc tag rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc tag rule failed: %v", err))
 	}
-	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, ruleObj.ID, pagination, sort)
+	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, string(ruleObj.ID), pagination, sort)
 	if err != nil {
 		slog.Error("list gc tag rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc tag rule failed: %v", err))
@@ -623,7 +623,7 @@ func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRule
 		if ruleObj == nil {
 			err = repoDaemon.CreateGcRule(ctx, &models.DaemonGcBlobRule{
 				Type:            enums.DaemonGcBlob,
-				ID:              uuid.NewV7String(),
+				ID:              ulid.NewString(),
 				CronEnabled:     req.CronEnabled,
 				RetentionDay:    req.RetentionDay,
 				CronRule:        req.CronRule,
@@ -635,7 +635,7 @@ func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRule
 			}
 			return nil
 		}
-		err = repoDaemon.UpdateGcRule(ctx, ruleObj.ID, updates)
+		err = repoDaemon.UpdateGcRule(ctx, string(ruleObj.ID), updates)
 		if err != nil {
 			slog.Error("update gc blob rule failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update gc blob rule failed: %v", err))
@@ -669,16 +669,16 @@ func (s *service) CreateGcBlobRunner(ctx context.Context, userID string, req api
 		return errcode.HTTPErrCodeBadRequest.Detail("The gc blob rule is running")
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
-		runnerObj := &models.DaemonGcBlobRunner{ID: uuid.NewV7String(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending,
+		runnerObj := &models.DaemonGcBlobRunner{ID: ulid.NewString(), RuleID: ruleObj.ID, Status: enums.TaskCommonStatusPending,
 			OperateType:   enums.OperateTypeManual,
-			OperateUserID: new(userID)}
+			OperateUserID: ulid.Ptr(&userID)}
 		err = s.RepoDaemon.CreateGcRunner(ctx, runnerObj)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Create gc blob runner failed: %v", err), "RuleID", ruleObj.ID)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gc blob runner failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonGcBlob,
-			api.DaemonGcPayload{RunnerID: runnerObj.ID})
+			api.DaemonGcPayload{RunnerID: string(runnerObj.ID)})
 		if err != nil {
 			slog.Error(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcBlob.String()), "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Send topic %s to work queue failed", enums.DaemonGcBlob.String()))
@@ -707,7 +707,7 @@ func (s *service) ListGcBlobRunners(ctx context.Context, pagination api.Paginati
 		slog.Error("get gc blob rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc blob rule failed: %v", err))
 	}
-	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, ruleObj.ID, pagination, sort)
+	runnerObjs, total, err := s.RepoDaemon.ListGcRunners(ctx, string(ruleObj.ID), pagination, sort)
 	if err != nil {
 		slog.Error("list gc blob rule failed", "err", err)
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc blob rule failed: %v", err))

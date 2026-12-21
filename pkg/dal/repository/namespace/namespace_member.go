@@ -24,7 +24,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/namespace_member_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace NamespaceMember
@@ -66,7 +66,7 @@ func NewNamespaceMember(txs ...*query.Query) NamespaceMember {
 
 // AddNamespaceMember adds a user to a namespace with the specified role
 func (s namespaceMemberRepository) AddNamespaceMember(ctx context.Context, userID string, namespaceObj models.Namespace, role enums.NamespaceRole) (*models.NamespaceMember, error) {
-	namespaceMember := &models.NamespaceMember{ID: uuid.NewV7String(), UserID: userID, NamespaceID: namespaceObj.ID, Role: role}
+	namespaceMember := &models.NamespaceMember{ID: ulid.NewString(), UserID: ulid.ID(userID), NamespaceID: namespaceObj.ID, Role: role}
 	err := s.tx.NamespaceMember.WithContext(ctx).Create(namespaceMember)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (s namespaceMemberRepository) AddNamespaceMember(ctx context.Context, userI
 // UpdateNamespaceMember updates a user's role in a namespace
 func (s namespaceMemberRepository) UpdateNamespaceMember(ctx context.Context, userID string, namespaceObj models.Namespace, role enums.NamespaceRole) error {
 	_, err := s.tx.NamespaceMember.WithContext(ctx).Where(
-		s.tx.NamespaceMember.UserID.Eq(userID),
+		s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID)),
 		s.tx.NamespaceMember.NamespaceID.Eq(namespaceObj.ID),
 	).Updates(map[string]any{
 		query.NamespaceMember.Role.ColumnName().String(): role,
@@ -88,7 +88,7 @@ func (s namespaceMemberRepository) UpdateNamespaceMember(ctx context.Context, us
 // DeleteNamespaceMember removes a user from a namespace
 func (s namespaceMemberRepository) DeleteNamespaceMember(ctx context.Context, userID string, namespaceObj models.Namespace) error {
 	_, err := s.tx.NamespaceMember.WithContext(ctx).Where(
-		s.tx.NamespaceMember.UserID.Eq(userID),
+		s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID)),
 		s.tx.NamespaceMember.NamespaceID.Eq(namespaceObj.ID),
 	).Delete()
 	return err
@@ -97,7 +97,7 @@ func (s namespaceMemberRepository) DeleteNamespaceMember(ctx context.Context, us
 // ListNamespaceMembers lists namespace members with filtering, pagination, and sorting
 func (s namespaceMemberRepository) ListNamespaceMembers(ctx context.Context, namespaceID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.NamespaceMember, int64, error) {
 	pagination = utils.NormalizePagination(pagination)
-	q := s.tx.NamespaceMember.WithContext(ctx).Where(s.tx.NamespaceMember.NamespaceID.Eq(namespaceID))
+	q := s.tx.NamespaceMember.WithContext(ctx).Where(s.tx.NamespaceMember.NamespaceID.Eq(ulid.ID(namespaceID)))
 	if name != nil {
 		q = q.RightJoin(s.tx.User, s.tx.NamespaceMember.UserID.EqCol(s.tx.User.ID), s.tx.User.Username.Like(fmt.Sprintf("%s%%", ptr.To(name))))
 	}
@@ -121,8 +121,8 @@ func (s namespaceMemberRepository) ListNamespaceMembers(ctx context.Context, nam
 // GetNamespaceMember gets a namespace member by namespace and user ID
 func (s namespaceMemberRepository) GetNamespaceMember(ctx context.Context, namespaceID string, userID string) (*models.NamespaceMember, error) {
 	return s.tx.NamespaceMember.WithContext(ctx).Where(
-		s.tx.NamespaceMember.UserID.Eq(userID),
-		s.tx.NamespaceMember.NamespaceID.Eq(namespaceID),
+		s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID)),
+		s.tx.NamespaceMember.NamespaceID.Eq(ulid.ID(namespaceID)),
 	).First()
 }
 
@@ -132,15 +132,15 @@ func (s namespaceMemberRepository) GetNamespacesMember(ctx context.Context, name
 		return nil, nil
 	}
 	return s.tx.NamespaceMember.WithContext(ctx).Where(
-		s.tx.NamespaceMember.UserID.Eq(userID),
-		s.tx.NamespaceMember.NamespaceID.In(namespaceIDs...),
+		s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID)),
+		s.tx.NamespaceMember.NamespaceID.In(ulid.Values(namespaceIDs)...),
 	).Find()
 }
 
 // CountNamespaceMember counts matching namespace memberships for a user
 func (s namespaceMemberRepository) CountNamespaceMember(ctx context.Context, userID string, namespaceID string) (int64, error) {
 	return s.tx.NamespaceMember.WithContext(ctx).Where(
-		s.tx.NamespaceMember.UserID.Eq(userID),
-		s.tx.NamespaceMember.NamespaceID.Eq(namespaceID),
+		s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID)),
+		s.tx.NamespaceMember.NamespaceID.Eq(ulid.ID(namespaceID)),
 	).Count()
 }

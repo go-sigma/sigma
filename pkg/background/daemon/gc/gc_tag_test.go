@@ -27,7 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestDeleteTagsInRepositorySkipsStaleCandidate(t *testing.T) {
@@ -56,20 +56,20 @@ func TestDeleteTagsInRepositorySkipsStaleCandidate(t *testing.T) {
 			testkit.InitRepository(t)
 			ctx := t.Context()
 
-			namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-tag-stale-" + uuid.NewV7String()}
+			namespaceObj := &models.Namespace{ID: ulid.NewString(), Name: string("gc-tag-stale-" + ulid.NewString())}
 			repositoryObj := &models.Repository{
-				ID:          uuid.NewV7String(),
+				ID:          ulid.NewString(),
 				NamespaceID: namespaceObj.ID,
 				Name:        namespaceObj.Name + "/image",
 			}
 			artifactObj := &models.Artifact{
-				ID:           uuid.NewV7String(),
+				ID:           ulid.NewString(),
 				NamespaceID:  namespaceObj.ID,
 				RepositoryID: repositoryObj.ID,
-				Digest:       "sha256:tag-stale-" + uuid.NewV7String(),
+				Digest:       string("sha256:tag-stale-" + ulid.NewString()),
 			}
 			tagObj := &models.Tag{
-				ID:           uuid.NewV7String(),
+				ID:           ulid.NewString(),
 				RepositoryID: repositoryObj.ID,
 				ArtifactID:   artifactObj.ID,
 				Name:         "latest",
@@ -84,11 +84,11 @@ func TestDeleteTagsInRepositorySkipsStaleCandidate(t *testing.T) {
 			switch tt.ruleType {
 			case enums.RetentionRuleTypeDay:
 				repoTag.EXPECT().
-					FindWithDayCursor(ctx, repositoryObj.ID, int(tt.amount), 100, "").
+					FindWithDayCursor(ctx, string(repositoryObj.ID), int(tt.amount), 100, "").
 					Return([]*models.Tag{tagObj}, nil)
 			case enums.RetentionRuleTypeQuantity:
 				repoTag.EXPECT().
-					FindWithQuantityCursor(ctx, repositoryObj.ID, int(tt.amount), 100, "").
+					FindWithQuantityCursor(ctx, string(repositoryObj.ID), int(tt.amount), 100, "").
 					Return([]*models.Tag{tagObj}, nil)
 			}
 
@@ -102,7 +102,7 @@ func TestDeleteTagsInRepositorySkipsStaleCandidate(t *testing.T) {
 					},
 				},
 				runnerObj: &models.DaemonGcTagRunner{
-					ID: uuid.NewV7String(),
+					ID: ulid.NewString(),
 					Rule: models.DaemonGcTagRule{
 						RetentionRuleType:   tt.ruleType,
 						RetentionRuleAmount: tt.amount,
@@ -113,8 +113,8 @@ func TestDeleteTagsInRepositorySkipsStaleCandidate(t *testing.T) {
 				ctx,
 				nil,
 				repoTag,
-				namespaceObj.ID,
-				repositoryObj.ID,
+				string(namespaceObj.ID),
+				string(repositoryObj.ID),
 				nil,
 			))
 

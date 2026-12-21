@@ -85,7 +85,7 @@ type RetentionPatternPayload struct {
 
 // UpdateGcArtifactRuleRequest is the request for updating artifact GC rules.
 type UpdateGcArtifactRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	RetentionDay int     `json:"retention_day" validate:"gte=0,lte=180" example:"7" minimum:"0" maximum:"180"`
 	CronEnabled  bool    `json:"cron_enabled" example:"true"`
@@ -94,7 +94,7 @@ type UpdateGcArtifactRuleRequest struct {
 
 // GcArtifactRunnerItem represents an artifact GC runner execution.
 type GcArtifactRunnerItem struct {
-	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status       enums.TaskCommonStatus `json:"status" example:"Pending"`
 	Message      string                 `json:"message" example:"log"`
 	SuccessCount *int64                 `json:"success_count" example:"10"`
@@ -131,7 +131,7 @@ type ListGcArtifactRecordsRequest struct {
 
 // GcArtifactRecordItem represents a single artifact GC record.
 type GcArtifactRecordItem struct {
-	ID        string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID        string               `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Digest    string               `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
 	Status    enums.GcRecordStatus `json:"status" example:"Success"`
 	Message   string               `json:"message" example:"log"`
@@ -141,7 +141,7 @@ type GcArtifactRecordItem struct {
 
 // UpdateGcBlobRuleRequest is the request for updating blob GC rules.
 type UpdateGcBlobRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	RetentionDay int     `json:"retention_day" validate:"gte=0,lte=180" example:"7" minimum:"0" maximum:"180"`
 	CronEnabled  bool    `json:"cron_enabled" example:"true"`
@@ -150,7 +150,7 @@ type UpdateGcBlobRuleRequest struct {
 
 // GcBlobRunnerItem represents a blob GC runner execution.
 type GcBlobRunnerItem struct {
-	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status       enums.TaskCommonStatus `json:"status" example:"Pending"`
 	Message      string                 `json:"message" example:"log"`
 	SuccessCount *int64                 `json:"success_count" example:"10"`
@@ -187,7 +187,7 @@ type ListGcBlobRecordsRequest struct {
 
 // GcBlobRecordItem represents a single blob GC record.
 type GcBlobRecordItem struct {
-	ID        string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID        string               `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Digest    string               `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
 	Status    enums.GcRecordStatus `json:"status" example:"Success"`
 	Message   string               `json:"message" example:"log"`
@@ -197,7 +197,7 @@ type GcBlobRecordItem struct {
 
 // UpdateGcRepositoryRuleRequest is the request for updating repository GC rules.
 type UpdateGcRepositoryRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	RetentionDay int     `json:"retention_day" validate:"gte=0,lte=180" example:"7" minimum:"0" maximum:"180"`
 	CronEnabled  *bool   `json:"cron_enabled,omitempty" example:"true"`
@@ -206,7 +206,7 @@ type UpdateGcRepositoryRuleRequest struct {
 
 // GcRepositoryRunnerItem represents a repository GC runner execution.
 type GcRepositoryRunnerItem struct {
-	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status       enums.TaskCommonStatus `json:"status" example:"Pending"`
 	Message      string                 `json:"message" example:"log"`
 	SuccessCount *int64                 `json:"success_count" example:"10"`
@@ -243,7 +243,7 @@ type ListGcRepositoryRecordsRequest struct {
 
 // GcRepositoryRecordItem represents a single repository GC record.
 type GcRepositoryRecordItem struct {
-	ID         string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID         string               `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Repository string               `json:"repository" example:"library/busybox"`
 	Status     enums.GcRecordStatus `json:"status" example:"Success"`
 	Message    string               `json:"message" example:"log"`
@@ -253,7 +253,7 @@ type GcRepositoryRecordItem struct {
 
 // UpdateGcTagRuleRequest is the request for updating tag GC rules.
 type UpdateGcTagRuleRequest struct {
-	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	CronEnabled         bool                    `json:"cron_enabled" example:"true"`
 	CronRule            *string                 `json:"cron_rule,omitempty" validate:"omitempty,is_valid_cron_rule" example:"0 0 * * 6"`
@@ -264,7 +264,7 @@ type UpdateGcTagRuleRequest struct {
 
 // GcTagRunnerItem represents a tag GC runner execution.
 type GcTagRunnerItem struct {
-	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status       enums.TaskCommonStatus `json:"status" example:"Pending"`
 	Message      string                 `json:"message" example:"log"`
 	SuccessCount *int64                 `json:"success_count" example:"10"`
@@ -297,7 +297,7 @@ type ListGcRulesRequest struct {
 
 // DaemonGcLatestRunner is the most recent run of a daemon GC rule.
 type DaemonGcLatestRunner struct {
-	ID           string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status       enums.TaskCommonStatus `json:"status" example:"Success"`
 	StartedAt    *string                `json:"started_at,omitempty" example:"2006-01-02 15:04:05"`
 	EndedAt      *string                `json:"ended_at,omitempty" example:"2006-01-02 15:04:05"`
@@ -338,7 +338,7 @@ type ListGcTagRecordsRequest struct {
 
 // GcTagRecordItem represents a single tag GC record.
 type GcTagRecordItem struct {
-	ID        string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID        string               `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Tag       string               `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
 	Status    enums.GcRecordStatus `json:"status" example:"Success"`
 	Message   string               `json:"message" example:"log"`

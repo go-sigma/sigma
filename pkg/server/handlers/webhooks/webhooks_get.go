@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // GetWebhook handles the get webhook request
@@ -72,7 +73,7 @@ func (h *handler) GetWebhook(c *gin.Context, req *api.GetWebhookRequest) {
 		}
 	} else {
 		namespaceID := ptr.To(webhookObj.NamespaceID)
-		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthRead)
+		authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceID), enums.AuthRead)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("namespace not found", "err", err, "NamespaceID", namespaceID)
@@ -91,8 +92,8 @@ func (h *handler) GetWebhook(c *gin.Context, req *api.GetWebhookRequest) {
 	}
 
 	c.JSON(http.StatusOK, api.WebhookItem{
-		ID:                webhookObj.ID,
-		NamespaceID:       webhookObj.NamespaceID,
+		ID:                string(webhookObj.ID),
+		NamespaceID:       ulid.StringPtr(webhookObj.NamespaceID),
 		URL:               webhookObj.URL,
 		Secret:            webhookObj.Secret,
 		SslVerify:         webhookObj.SslVerify,

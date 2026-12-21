@@ -28,7 +28,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewRepositoryRepository(t *testing.T) {
@@ -41,45 +41,45 @@ func TestRepositoryFindDeletableWithCursor(t *testing.T) {
 	require.NotNil(t, digCon)
 
 	ctx := t.Context()
-	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-repository"}
+	namespaceObj := &models.Namespace{ID: ulid.NewString(), Name: "gc-repository"}
 	require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(namespaceObj))
 
 	oldUpdatedAt := time.Now().Add(-48 * time.Hour).UnixMilli()
-	emptyRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/empty", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
-	taggedRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/tagged", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
-	artifactOnlyRepository := &models.Repository{ID: uuid.NewV7String(), Name: "gc-repository/artifact-only", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
+	emptyRepository := &models.Repository{ID: ulid.NewString(), Name: "gc-repository/empty", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
+	taggedRepository := &models.Repository{ID: ulid.NewString(), Name: "gc-repository/tagged", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
+	artifactOnlyRepository := &models.Repository{ID: ulid.NewString(), Name: "gc-repository/artifact-only", NamespaceID: namespaceObj.ID, UpdatedAt: oldUpdatedAt}
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(emptyRepository))
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(taggedRepository))
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(artifactOnlyRepository))
 
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  namespaceObj.ID,
 		RepositoryID: taggedRepository.ID,
 		Digest:       "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}
 	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(artifactObj))
 	require.NoError(t, query.Q.Tag.WithContext(ctx).Create(&models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: taggedRepository.ID,
 		ArtifactID:   artifactObj.ID,
 		Name:         "latest",
 	}))
 	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(&models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  namespaceObj.ID,
 		RepositoryID: artifactOnlyRepository.ID,
 		Digest:       "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 	}))
 
 	repositories, err := reporegistry.NewRepository().
-		FindDeletableWithCursor(ctx, namespaceObj.ID, time.Now().UnixMilli(), "", 10)
+		FindDeletableWithCursor(ctx, string(namespaceObj.ID), time.Now().UnixMilli(), "", 10)
 	require.NoError(t, err)
 	require.Len(t, repositories, 1)
 	require.Equal(t, emptyRepository.ID, repositories[0].ID)
 
 	repositories, err = reporegistry.NewRepository().
-		FindDeletableWithCursor(ctx, namespaceObj.ID, time.Now().UnixMilli(), emptyRepository.ID, 10)
+		FindDeletableWithCursor(ctx, string(namespaceObj.ID), time.Now().UnixMilli(), string(emptyRepository.ID), 10)
 	require.NoError(t, err)
 	require.Empty(t, repositories)
 }
@@ -91,7 +91,7 @@ func TestRepositoryRepository(t *testing.T) {
 	description := "updated"
 	nameFilter := fixture.Repository.Name
 
-	got, err := repoRepository.Get(ctx, fixture.Repository.ID)
+	got, err := repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Equal(t, fixture.Repository.Name, got.Name)
 
@@ -99,11 +99,11 @@ func TestRepositoryRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, fixture.Repository.ID, got.ID)
 
-	count, err := repoRepository.CountRepository(ctx, fixture.Namespace.ID, nil)
+	count, err := repoRepository.CountRepository(ctx, string(fixture.Namespace.ID), nil)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 
-	repositories, total, err := repoRepository.ListRepository(ctx, fixture.Namespace.ID, &nameFilter, registryPagination(), registrySort())
+	repositories, total, err := repoRepository.ListRepository(ctx, string(fixture.Namespace.ID), &nameFilter, registryPagination(), registrySort())
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, repositories, 1)
@@ -113,21 +113,21 @@ func TestRepositoryRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, repositories)
 
-	require.NoError(t, repoRepository.UpdateRepository(ctx, fixture.Repository.ID, map[string]any{
+	require.NoError(t, repoRepository.UpdateRepository(ctx, string(fixture.Repository.ID), map[string]any{
 		query.Repository.Description.ColumnName().String(): description,
 		query.Repository.Overview.ColumnName().String():    []byte("overview"),
 	}))
-	got, err = repoRepository.Get(ctx, fixture.Repository.ID)
+	got, err = repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Equal(t, description, *got.Description)
 	require.Equal(t, []byte("overview"), got.Overview)
 
-	countByNamespace, err := repoRepository.CountByNamespace(ctx, []string{fixture.Namespace.ID})
+	countByNamespace, err := repoRepository.CountByNamespace(ctx, []string{string(fixture.Namespace.ID)})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), countByNamespace[fixture.Namespace.ID])
+	require.Equal(t, int64(1), countByNamespace[string(fixture.Namespace.ID)])
 
 	countedRepository := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: fixture.Namespace.ID,
 		Name:        fixture.Namespace.Name + "/counted",
 	}
@@ -135,13 +135,13 @@ func TestRepositoryRepository(t *testing.T) {
 	namespaceObj, err := query.Q.Namespace.WithContext(ctx).Where(query.Namespace.ID.Eq(fixture.Namespace.ID)).First()
 	require.NoError(t, err)
 	require.Equal(t, int64(1), namespaceObj.RepositoryCount)
-	require.NoError(t, repoRepository.DeleteByID(ctx, countedRepository.ID))
+	require.NoError(t, repoRepository.DeleteByID(ctx, string(countedRepository.ID)))
 	namespaceObj, err = query.Q.Namespace.WithContext(ctx).Where(query.Namespace.ID.Eq(fixture.Namespace.ID)).First()
 	require.NoError(t, err)
 	require.Zero(t, namespaceObj.RepositoryCount)
 
-	require.NoError(t, repoRepository.DeleteByID(ctx, fixture.Repository.ID))
-	_, err = repoRepository.Get(ctx, fixture.Repository.ID)
+	require.NoError(t, repoRepository.DeleteByID(ctx, string(fixture.Repository.ID)))
+	_, err = repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
@@ -150,26 +150,26 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	ctx := t.Context()
 	repoRepository := fixture.RepositoryRepository
 
-	anonymous := &models.User{ID: uuid.NewV7String(), Username: "list-auth-anonymous", Role: enums.UserRoleAnonymous}
-	normalUser := &models.User{ID: uuid.NewV7String(), Username: "list-auth-normal", Role: enums.UserRoleUser}
-	adminUser := &models.User{ID: uuid.NewV7String(), Username: "list-auth-admin", Role: enums.UserRoleAdmin}
+	anonymous := &models.User{ID: ulid.NewString(), Username: "list-auth-anonymous", Role: enums.UserRoleAnonymous}
+	normalUser := &models.User{ID: ulid.NewString(), Username: "list-auth-normal", Role: enums.UserRoleUser}
+	adminUser := &models.User{ID: ulid.NewString(), Username: "list-auth-admin", Role: enums.UserRoleAdmin}
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(anonymous))
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(normalUser))
 	require.NoError(t, query.Q.User.WithContext(ctx).Create(adminUser))
 	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		UserID:      normalUser.ID,
 		NamespaceID: fixture.Namespace.ID,
 		Role:        enums.NamespaceRoleReader,
 	}))
 
 	publicNamespace := &models.Namespace{
-		ID:         uuid.NewV7String(),
-		Name:       "list-auth-public-" + uuid.NewV7String()[:8],
+		ID:         ulid.NewString(),
+		Name:       string("list-auth-public-" + ulid.NewString()[:8]),
 		Visibility: enums.VisibilityPublic,
 	}
 	publicRepository := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: publicNamespace.ID,
 		Name:        publicNamespace.Name + "/repo",
 	}
@@ -177,7 +177,7 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(publicRepository))
 
 	repositories, total, err := repoRepository.ListRepositoryWithAuth(
-		ctx, publicNamespace.ID, anonymous.ID, nil, registryPagination(), registrySort(),
+		ctx, string(publicNamespace.ID), string(anonymous.ID), nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
@@ -185,14 +185,14 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.Equal(t, publicRepository.ID, repositories[0].ID)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, anonymous.ID, nil, registryPagination(), registrySort(),
+		ctx, string(fixture.Namespace.ID), string(anonymous.ID), nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Zero(t, total)
 	require.Empty(t, repositories)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, normalUser.ID, nil, registryPagination(), registrySort(),
+		ctx, string(fixture.Namespace.ID), string(normalUser.ID), nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
@@ -200,7 +200,7 @@ func TestRepositoryListWithAuthIncludesPublicNamespaces(t *testing.T) {
 	require.Equal(t, fixture.Repository.ID, repositories[0].ID)
 
 	repositories, total, err = repoRepository.ListRepositoryWithAuth(
-		ctx, fixture.Namespace.ID, adminUser.ID, nil, registryPagination(), registrySort(),
+		ctx, string(fixture.Namespace.ID), string(adminUser.ID), nil, registryPagination(), registrySort(),
 	)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
@@ -215,21 +215,21 @@ func TestRepositoryDeleteEmptyMaintainsNamespaceCount(t *testing.T) {
 
 	// Keep the fixture repository out of the empty-repository result.
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  fixture.Namespace.ID,
 		RepositoryID: fixture.Repository.ID,
 		Digest:       "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}
 	require.NoError(t, query.Q.Artifact.WithContext(ctx).Create(artifactObj))
 	require.NoError(t, query.Q.Tag.WithContext(ctx).Create(&models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: fixture.Repository.ID,
 		ArtifactID:   artifactObj.ID,
 		Name:         "latest",
 	}))
 
 	emptyRepository := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: fixture.Namespace.ID,
 		Name:        fixture.Namespace.Name + "/empty",
 	}
@@ -238,7 +238,7 @@ func TestRepositoryDeleteEmptyMaintainsNamespaceCount(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), namespaceObj.RepositoryCount)
 
-	deletedNames, err := repoRepository.DeleteEmpty(ctx, &fixture.Namespace.ID)
+	deletedNames, err := repoRepository.DeleteEmpty(ctx, ulid.StringPtr(&fixture.Namespace.ID))
 	require.NoError(t, err)
 	require.Contains(t, deletedNames, emptyRepository.Name)
 	namespaceObj, err = query.Q.Namespace.WithContext(ctx).Where(query.Namespace.ID.Eq(fixture.Namespace.ID)).First()
@@ -251,18 +251,18 @@ func TestRepositoryRepositorySizeDirty(t *testing.T) {
 	ctx := t.Context()
 	repoRepository := fixture.RepositoryRepository
 
-	require.NoError(t, repoRepository.UpdateRepository(ctx, fixture.Repository.ID, map[string]any{
+	require.NoError(t, repoRepository.UpdateRepository(ctx, string(fixture.Repository.ID), map[string]any{
 		query.Repository.SizeLimit.ColumnName().String(): int64(100),
 		query.Repository.Size.ColumnName().String():      int64(10),
 	}))
 
-	require.NoError(t, repoRepository.IncrementSize(ctx, fixture.Repository.ID, 20))
-	got, err := repoRepository.Get(ctx, fixture.Repository.ID)
+	require.NoError(t, repoRepository.IncrementSize(ctx, string(fixture.Repository.ID), 20))
+	got, err := repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Equal(t, int64(30), got.Size)
 	require.True(t, got.SizeDirty)
 
-	err = repoRepository.IncrementSize(ctx, fixture.Repository.ID, 100)
+	err = repoRepository.IncrementSize(ctx, string(fixture.Repository.ID), 100)
 	require.Error(t, err)
 
 	dirty, err := repoRepository.FindWithCursorDirty(ctx, 10, "")
@@ -270,20 +270,20 @@ func TestRepositoryRepositorySizeDirty(t *testing.T) {
 	require.Len(t, dirty, 1)
 	require.Equal(t, fixture.Repository.ID, dirty[0].ID)
 
-	require.NoError(t, repoRepository.UpdateSizeAndClearDirty(ctx, fixture.Repository.ID, 50))
-	got, err = repoRepository.Get(ctx, fixture.Repository.ID)
+	require.NoError(t, repoRepository.UpdateSizeAndClearDirty(ctx, string(fixture.Repository.ID), 50))
+	got, err = repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Equal(t, int64(50), got.Size)
 	require.False(t, got.SizeDirty)
 
-	require.NoError(t, repoRepository.DecrementSize(ctx, fixture.Repository.ID, 60))
-	got, err = repoRepository.Get(ctx, fixture.Repository.ID)
+	require.NoError(t, repoRepository.DecrementSize(ctx, string(fixture.Repository.ID), 60))
+	got, err = repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Zero(t, got.Size)
 	require.True(t, got.SizeDirty)
 
-	require.NoError(t, repoRepository.ClearSizeDirty(ctx, fixture.Repository.ID))
-	got, err = repoRepository.Get(ctx, fixture.Repository.ID)
+	require.NoError(t, repoRepository.ClearSizeDirty(ctx, string(fixture.Repository.ID)))
+	got, err = repoRepository.Get(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.False(t, got.SizeDirty)
 }
@@ -303,10 +303,10 @@ func TestRepositoryFindDeletableWithCursorSQLiteSQL(t *testing.T) {
 
 	const before = int64(1234567890)
 	_, err := reporegistry.NewRepository(dryRunQuery).
-		FindDeletableWithCursor(t.Context(), "1", before, "0", 10)
+		FindDeletableWithCursor(t.Context(), "01ARZ3NDEKTSV4RRFFQ69G5FAV", before, "01ARZ3NDEKTSV4RRFFQ69G5FAW", 10)
 	require.NoError(t, err)
 
-	require.Equal(t, "SELECT * FROM `repositories` WHERE `repositories`.`id` > \"0\" AND `repositories`.`namespace_id` = \"1\" AND `repositories`.`updated_at` < 1234567890 AND NOT EXISTS (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = `repositories`.`id` AND `tags`.`deleted_at` = 0) AND NOT EXISTS (SELECT `artifacts`.`id` FROM `artifacts` WHERE `artifacts`.`repository_id` = `repositories`.`id` AND `artifacts`.`deleted_at` = 0) AND `repositories`.`deleted_at` = 0 ORDER BY `repositories`.`id` LIMIT 10", sqlLogger.sql)
+	require.Equal(t, "SELECT * FROM `repositories` WHERE `repositories`.`id` > \"<binary>\" AND `repositories`.`namespace_id` = \"<binary>\" AND `repositories`.`updated_at` < 1234567890 AND NOT EXISTS (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = `repositories`.`id` AND `tags`.`deleted_at` = 0) AND NOT EXISTS (SELECT `artifacts`.`id` FROM `artifacts` WHERE `artifacts`.`repository_id` = `repositories`.`id` AND `artifacts`.`deleted_at` = 0) AND `repositories`.`deleted_at` = 0 ORDER BY `repositories`.`id` LIMIT 10", sqlLogger.sql)
 }
 
 type captureSQLLogger struct {

@@ -30,8 +30,8 @@ func newWebhook(db *gorm.DB, opts ...gen.DOOption) webhook {
 	_webhook.CreatedAt = field.NewInt64(tableName, "created_at")
 	_webhook.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_webhook.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_webhook.ID = field.NewString(tableName, "id")
-	_webhook.NamespaceID = field.NewString(tableName, "namespace_id")
+	_webhook.ID = field.NewField(tableName, "id")
+	_webhook.NamespaceID = field.NewField(tableName, "namespace_id")
 	_webhook.URL = field.NewString(tableName, "url")
 	_webhook.Secret = field.NewString(tableName, "secret")
 	_webhook.SslVerify = field.NewBool(tableName, "ssl_verify")
@@ -62,8 +62,8 @@ type webhook struct {
 	CreatedAt         field.Int64
 	UpdatedAt         field.Int64
 	DeletedAt         field.Uint
-	ID                field.String
-	NamespaceID       field.String
+	ID                field.Field
+	NamespaceID       field.Field
 	URL               field.String
 	Secret            field.String
 	SslVerify         field.Bool
@@ -96,8 +96,8 @@ func (w *webhook) updateTableName(table string) *webhook {
 	w.CreatedAt = field.NewInt64(table, "created_at")
 	w.UpdatedAt = field.NewInt64(table, "updated_at")
 	w.DeletedAt = field.NewUint(table, "deleted_at")
-	w.ID = field.NewString(table, "id")
-	w.NamespaceID = field.NewString(table, "namespace_id")
+	w.ID = field.NewField(table, "id")
+	w.NamespaceID = field.NewField(table, "namespace_id")
 	w.URL = field.NewString(table, "url")
 	w.Secret = field.NewString(table, "secret")
 	w.SslVerify = field.NewBool(table, "ssl_verify")

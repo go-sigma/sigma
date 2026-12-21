@@ -18,7 +18,7 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // NamespaceItem represents a namespace returned by the API.
 type NamespaceItem struct {
-	ID              string           `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID              string           `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name            string           `json:"name" example:"test"`
 	Description     *string          `json:"description,omitempty" example:"i am just description"`
 	Overview        *string          `json:"overview,omitempty" example:"i am just overview"`
@@ -55,7 +55,7 @@ type PostNamespaceRequest struct {
 
 // PostNamespaceResponse is the response returned after creating a namespace.
 type PostNamespaceResponse struct {
-	ID string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetNamespaceRequest is the request for getting a namespace.
@@ -65,7 +65,7 @@ type GetNamespaceRequest struct {
 
 // DeleteNamespaceRequest is the request for deleting a namespace.
 type DeleteNamespaceRequest struct {
-	ID string `json:"id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // UpdateNamespaceRequest is the request for updating a namespace.
@@ -84,13 +84,13 @@ type UpdateNamespaceRequest struct {
 type AddNamespaceMemberRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" swaggerignore:"true"`
 
-	UserID string              `json:"user_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	UserID string              `json:"user_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Role   enums.NamespaceRole `json:"role" validate:"is_valid_namespace_role" example:"NamespaceReader"`
 }
 
 // AddNamespaceMemberResponse is the response returned after adding a namespace member.
 type AddNamespaceMemberResponse struct {
-	ID string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // UpdateNamespaceMemberRequest is the request for updating a namespace member.
@@ -104,7 +104,7 @@ type UpdateNamespaceMemberRequest struct {
 // DeleteNamespaceMemberRequest is the request for removing a namespace member.
 type DeleteNamespaceMemberRequest struct {
 	NamespaceID string `json:"namespace_id" param:"namespace_id" validate:"required" swaggerignore:"true"`
-	UserID      string `json:"user_id" param:"user_id" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	UserID      string `json:"user_id" param:"user_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 }
 
 // ListNamespaceMemberRequest is the request for listing namespace members.
@@ -120,9 +120,9 @@ type ListNamespaceMemberRequest struct {
 
 // NamespaceMemberItem represents a namespace member.
 type NamespaceMemberItem struct {
-	ID       string              `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID       string              `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Username string              `json:"username" example:"admin"`
-	UserID   string              `json:"user_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	UserID   string              `json:"user_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Role     enums.NamespaceRole `json:"role" example:"NamespaceAdmin"`
 
 	CreatedAt string `json:"created_at" example:"2006-01-02 15:04:05"`

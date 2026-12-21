@@ -29,9 +29,9 @@ func newUserActivityHourly(db *gorm.DB, opts ...gen.DOOption) userActivityHourly
 	_userActivityHourly.ALL = field.NewAsterisk(tableName)
 	_userActivityHourly.CreatedAt = field.NewInt64(tableName, "created_at")
 	_userActivityHourly.UpdatedAt = field.NewInt64(tableName, "updated_at")
-	_userActivityHourly.ID = field.NewString(tableName, "id")
+	_userActivityHourly.ID = field.NewField(tableName, "id")
 	_userActivityHourly.Hour = field.NewInt64(tableName, "hour")
-	_userActivityHourly.UserID = field.NewString(tableName, "user_id")
+	_userActivityHourly.UserID = field.NewField(tableName, "user_id")
 	_userActivityHourly.PushCount = field.NewInt64(tableName, "push_count")
 	_userActivityHourly.PullCount = field.NewInt64(tableName, "pull_count")
 
@@ -46,9 +46,9 @@ type userActivityHourly struct {
 	ALL       field.Asterisk
 	CreatedAt field.Int64
 	UpdatedAt field.Int64
-	ID        field.String
+	ID        field.Field
 	Hour      field.Int64
-	UserID    field.String
+	UserID    field.Field
 	PushCount field.Int64
 	PullCount field.Int64
 
@@ -69,9 +69,9 @@ func (u *userActivityHourly) updateTableName(table string) *userActivityHourly {
 	u.ALL = field.NewAsterisk(table)
 	u.CreatedAt = field.NewInt64(table, "created_at")
 	u.UpdatedAt = field.NewInt64(table, "updated_at")
-	u.ID = field.NewString(table, "id")
+	u.ID = field.NewField(table, "id")
 	u.Hour = field.NewInt64(table, "hour")
-	u.UserID = field.NewString(table, "user_id")
+	u.UserID = field.NewField(table, "user_id")
 	u.PushCount = field.NewInt64(table, "push_count")
 	u.PullCount = field.NewInt64(table, "pull_count")
 

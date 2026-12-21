@@ -76,7 +76,7 @@ func (h *handler) PostWebhook(c *gin.Context, req *api.PostWebhookRequest) {
 		}
 	}
 
-	err := h.WebhookSvc.CreateWebhook(ctx, user.ID, *req)
+	err := h.WebhookSvc.CreateWebhook(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

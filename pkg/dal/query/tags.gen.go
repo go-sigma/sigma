@@ -30,9 +30,9 @@ func newTag(db *gorm.DB, opts ...gen.DOOption) tag {
 	_tag.CreatedAt = field.NewInt64(tableName, "created_at")
 	_tag.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_tag.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_tag.ID = field.NewString(tableName, "id")
-	_tag.RepositoryID = field.NewString(tableName, "repository_id")
-	_tag.ArtifactID = field.NewString(tableName, "artifact_id")
+	_tag.ID = field.NewField(tableName, "id")
+	_tag.RepositoryID = field.NewField(tableName, "repository_id")
+	_tag.ArtifactID = field.NewField(tableName, "artifact_id")
 	_tag.Name = field.NewString(tableName, "name")
 	_tag.LastPull = field.NewInt64(tableName, "last_pull")
 	_tag.PushedAt = field.NewInt64(tableName, "pushed_at")
@@ -348,9 +348,9 @@ type tag struct {
 	CreatedAt    field.Int64
 	UpdatedAt    field.Int64
 	DeletedAt    field.Uint
-	ID           field.String
-	RepositoryID field.String
-	ArtifactID   field.String
+	ID           field.Field
+	RepositoryID field.Field
+	ArtifactID   field.Field
 	Name         field.String
 	LastPull     field.Int64
 	PushedAt     field.Int64
@@ -377,9 +377,9 @@ func (t *tag) updateTableName(table string) *tag {
 	t.CreatedAt = field.NewInt64(table, "created_at")
 	t.UpdatedAt = field.NewInt64(table, "updated_at")
 	t.DeletedAt = field.NewUint(table, "deleted_at")
-	t.ID = field.NewString(table, "id")
-	t.RepositoryID = field.NewString(table, "repository_id")
-	t.ArtifactID = field.NewString(table, "artifact_id")
+	t.ID = field.NewField(table, "id")
+	t.RepositoryID = field.NewField(table, "repository_id")
+	t.ArtifactID = field.NewField(table, "artifact_id")
 	t.Name = field.NewString(table, "name")
 	t.LastPull = field.NewInt64(table, "last_pull")
 	t.PushedAt = field.NewInt64(table, "pushed_at")

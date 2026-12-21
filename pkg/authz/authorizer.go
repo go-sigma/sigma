@@ -162,7 +162,7 @@ func (a *authorizer) Authorize(ctx context.Context, userID string, isAnonymous b
 	}
 
 	// Authenticated users: look up their role in the namespace.
-	role, isMember, err := a.lookupRole(ctx, userID, ns.ID)
+	role, isMember, err := a.lookupRole(ctx, userID, string(ns.ID))
 	if err != nil {
 		return false, err
 	}
@@ -190,7 +190,7 @@ func (a *authorizer) Namespace(ctx context.Context, user models.User, namespaceI
 		return true, nil
 	}
 
-	role, isMember, err := a.lookupRole(ctx, user.ID, namespaceID)
+	role, isMember, err := a.lookupRole(ctx, string(user.ID), namespaceID)
 	if err != nil {
 		return false, err
 	}
@@ -202,7 +202,7 @@ func (a *authorizer) Namespace(ctx context.Context, user models.User, namespaceI
 
 // NamespaceRole returns the user's namespace role.
 func (a *authorizer) NamespaceRole(ctx context.Context, user models.User, namespaceID string) (*enums.NamespaceRole, error) {
-	member, err := a.RepoNsMember.GetNamespaceMember(ctx, namespaceID, user.ID)
+	member, err := a.RepoNsMember.GetNamespaceMember(ctx, namespaceID, string(user.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -211,14 +211,14 @@ func (a *authorizer) NamespaceRole(ctx context.Context, user models.User, namesp
 
 // NamespacesRole returns the user's roles in the given namespaces.
 func (a *authorizer) NamespacesRole(ctx context.Context, user models.User, namespaceIDs []string) (map[string]*enums.NamespaceRole, error) {
-	members, err := a.RepoNsMember.GetNamespacesMember(ctx, namespaceIDs, user.ID)
+	members, err := a.RepoNsMember.GetNamespacesMember(ctx, namespaceIDs, string(user.ID))
 	if err != nil {
 		return nil, err
 	}
 
 	result := make(map[string]*enums.NamespaceRole, len(namespaceIDs))
 	for _, member := range members {
-		result[member.NamespaceID] = &member.Role
+		result[string(member.NamespaceID)] = &member.Role
 	}
 	return result, nil
 }
@@ -232,7 +232,7 @@ func (a *authorizer) Repository(ctx context.Context, user models.User, repositor
 		}
 		return false, errors.Join(err, fmt.Errorf("get repository by id(%s) failed", repositoryID))
 	}
-	return a.Namespace(ctx, user, repo.NamespaceID, auth)
+	return a.Namespace(ctx, user, string(repo.NamespaceID), auth)
 }
 
 // Tag checks whether user has the requested tag permission.
@@ -244,7 +244,7 @@ func (a *authorizer) Tag(ctx context.Context, user models.User, tagID string, au
 		}
 		return false, errors.Join(err, fmt.Errorf("get tag by id(%s) failed", tagID))
 	}
-	return a.Repository(ctx, user, tag.RepositoryID, auth)
+	return a.Repository(ctx, user, string(tag.RepositoryID), auth)
 }
 
 // Artifact checks whether user has the requested artifact permission.
@@ -256,7 +256,7 @@ func (a *authorizer) Artifact(ctx context.Context, user models.User, artifactID 
 		}
 		return false, errors.Join(err, fmt.Errorf("get artifact by id(%s) failed", artifactID))
 	}
-	return a.Repository(ctx, user, artifact.RepositoryID, auth)
+	return a.Repository(ctx, user, string(artifact.RepositoryID), auth)
 }
 
 // lookupNamespace returns the namespace for the descriptor. When the namespace

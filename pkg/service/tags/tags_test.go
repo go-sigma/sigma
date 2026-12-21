@@ -64,7 +64,7 @@ func TestGetTagAndInvalidArtifactDigest(t *testing.T) {
 
 	tag, err := service.GetTag(t.Context(), "tag-1")
 	require.NoError(t, err)
-	require.Equal(t, "tag-1", tag.ID)
+	require.Equal(t, "tag-1", string(tag.ID))
 
 	_, err = service.GetArtifactRaw(t.Context(), "invalid")
 	require.Error(t, err)

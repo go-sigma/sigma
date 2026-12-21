@@ -129,7 +129,7 @@ func (h *handler) ListGcArtifactRunners(c *gin.Context, req *api.ListGcArtifactR
 			duration = new(durafmt.ParseShort(time.Millisecond * time.Duration(ptr.To(runnerObj.Duration))).String())
 		}
 		resp = append(resp, api.GcArtifactRunnerItem{
-			ID:           runnerObj.ID,
+			ID:           string(runnerObj.ID),
 			Status:       runnerObj.Status,
 			Message:      string(runnerObj.Message),
 			SuccessCount: runnerObj.SuccessCount,
@@ -178,7 +178,7 @@ func (h *handler) ListGcArtifactRecords(c *gin.Context, req *api.ListGcArtifactR
 	var resp = make([]any, 0, len(recordObjs))
 	for _, recordObj := range recordObjs {
 		resp = append(resp, api.GcArtifactRecordItem{
-			ID:        recordObj.ID,
+			ID:        string(recordObj.ID),
 			Digest:    recordObj.Resource,
 			Status:    recordObj.Status,
 			Message:   string(recordObj.Message),

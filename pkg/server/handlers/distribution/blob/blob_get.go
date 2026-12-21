@@ -64,7 +64,7 @@ func (h *handler) GetBlob(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceObj.ID, enums.AuthRead)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthRead)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -87,7 +87,7 @@ func (h *handler) GetBlob(c *gin.Context) {
 		return
 	}
 
-	reader, blob, redirectURL, err := h.BlobSvc.GetBlob(ctx, namespaceObj.ID, dgest.String(), c.Request.Method, c.Request.URL.Path)
+	reader, blob, redirectURL, err := h.BlobSvc.GetBlob(ctx, string(namespaceObj.ID), dgest.String(), c.Request.Method, c.Request.URL.Path)
 	if err != nil {
 		h.dsError(c, err)
 		return

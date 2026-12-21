@@ -140,7 +140,7 @@ type scmCredential struct {
 func (cr codeRepository) credential(ctx context.Context, user3rdPartyObj *models.User3rdParty) (scmCredential, error) {
 	notConfigured := fmt.Errorf("no SCM credential is configured for %s, add an access token in settings first", user3rdPartyObj.Provider.String())
 
-	credentialObj, err := cr.repoCodeRepository.GetCloneCredential(ctx, user3rdPartyObj.ID)
+	credentialObj, err := cr.repoCodeRepository.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return scmCredential{}, notConfigured

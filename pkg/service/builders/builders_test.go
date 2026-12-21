@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestCreateBuilderValidator(t *testing.T) {
@@ -141,7 +141,7 @@ func (p *visibleRunnerProducer) Produce(_ context.Context, topic enums.Daemon, p
 	require.Equal(p.t, enums.DaemonBuilderActionStart, builderPayload.Action)
 
 	runnerObj, err := query.Q.BuilderRunner.WithContext(context.Background()).
-		Where(query.Q.BuilderRunner.ID.Eq(builderPayload.RunnerID)).First()
+		Where(query.Q.BuilderRunner.ID.Eq(ulid.ID(builderPayload.RunnerID))).First()
 	require.NoError(p.t, err, "the runner row must be committed before the build is enqueued")
 	require.Equal(p.t, enums.BuildStatusPending, runnerObj.Status)
 
@@ -154,8 +154,8 @@ func TestRunRunnerEnqueuesAfterTheRunnerIsCommitted(t *testing.T) {
 
 	ctx := t.Context()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
@@ -165,8 +165,8 @@ func TestRunRunnerEnqueuesAfterTheRunnerIsCommitted(t *testing.T) {
 		RepoBuilder: repobuilder.NewBuilder(),
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
-		RepositoryID: builderObj.RepositoryID,
-		BuilderID:    builderObj.ID,
+		RepositoryID: string(builderObj.RepositoryID),
+		BuilderID:    string(builderObj.ID),
 		RawTag:       "v1",
 	})
 
@@ -179,8 +179,8 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 
 	ctx := t.Context()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
@@ -191,8 +191,8 @@ func TestRunRunnerFailsTheRunnerWhenEnqueueFails(t *testing.T) {
 		RepoBuilder: repoBuilder,
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
-		RepositoryID: builderObj.RepositoryID,
-		BuilderID:    builderObj.ID,
+		RepositoryID: string(builderObj.RepositoryID),
+		BuilderID:    string(builderObj.ID),
 		RawTag:       "v1",
 	})
 
@@ -210,8 +210,8 @@ func TestRunRunnerResolvesTagAtCreation(t *testing.T) {
 
 	ctx := t.Context()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
@@ -223,8 +223,8 @@ func TestRunRunnerResolvesTagAtCreation(t *testing.T) {
 		RepoBuilder: repobuilder.NewBuilder(),
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
-		RepositoryID: builderObj.RepositoryID,
-		BuilderID:    builderObj.ID,
+		RepositoryID: string(builderObj.RepositoryID),
+		BuilderID:    string(builderObj.ID),
 		RawTag:       rawTag,
 		ScmBranch:    &branch,
 	})
@@ -242,8 +242,8 @@ func TestRunRunnerRejectsInvalidTag(t *testing.T) {
 
 	ctx := t.Context()
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 	}
 	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(builderObj))
@@ -253,8 +253,8 @@ func TestRunRunnerRejectsInvalidTag(t *testing.T) {
 		RepoBuilder: repobuilder.NewBuilder(),
 		Producer:    producer,
 	}).RunRunner(ctx, "", api.PostRunnerRun{
-		RepositoryID: builderObj.RepositoryID,
-		BuilderID:    builderObj.ID,
+		RepositoryID: string(builderObj.RepositoryID),
+		BuilderID:    string(builderObj.ID),
 		RawTag:       "bad/tag",
 	})
 	require.Error(t, err)

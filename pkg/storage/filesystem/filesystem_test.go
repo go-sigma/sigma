@@ -19,6 +19,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,26 +30,27 @@ import (
 
 func TestNew(t *testing.T) {
 	var config = config.Configuration{}
-	config.Storage.Filesystem.Path = "test"
+	config.Storage.Filesystem.Path = t.TempDir()
 	config.Storage.RootDirectory = "storage"
+	root := filepath.Join(config.Storage.Filesystem.Path, config.Storage.RootDirectory)
 
 	f := factory{}
 	driver, err := f.New(&config)
 	assert.NoError(t, err)
 	assert.NotNil(t, driver)
 
-	err = os.WriteFile("test/storage/unit-test", []byte("test"), 0600)
+	err = os.WriteFile(filepath.Join(root, "unit-test"), []byte("test"), 0600)
 	assert.NoError(t, err)
 	err = driver.Move(context.Background(), "unit-test", "unit-test-2")
 	assert.NoError(t, err)
-	_, err = os.Stat("test/storage/unit-test")
+	_, err = os.Stat(filepath.Join(root, "unit-test"))
 	assert.True(t, errors.Is(err, os.ErrNotExist))
-	_, err = os.Stat("test/storage/unit-test-2")
+	_, err = os.Stat(filepath.Join(root, "unit-test-2"))
 	assert.NoError(t, err)
-	err = driver.Delete(context.Background(), "test/storage/unit-test-2")
+	err = driver.Delete(context.Background(), filepath.Join(root, "unit-test-2"))
 	assert.NoError(t, err)
 
-	err = os.WriteFile("test/storage/unit-test", []byte("test"), 0600)
+	err = os.WriteFile(filepath.Join(root, "unit-test"), []byte("test"), 0600)
 	assert.NoError(t, err)
 	reader, err := driver.Reader(context.Background(), "unit-test")
 	assert.NoError(t, err)
@@ -92,7 +94,7 @@ func TestNew(t *testing.T) {
 
 	err = driver.CommitUpload(context.Background(), "unit-test-path", uploadID, []string{tag1, tag2})
 	assert.Error(t, err)
-	err = os.RemoveAll("unit-test-path.fake")
+	err = os.RemoveAll(filepath.Join(root, "unit-test-path.fake"))
 	assert.NoError(t, err)
 
 	uploadID, err = driver.CreateUploadID(context.Background(), "unit-test-path")

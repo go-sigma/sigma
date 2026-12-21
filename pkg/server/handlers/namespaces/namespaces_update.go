@@ -72,7 +72,7 @@ func (h *handler) PutNamespace(c *gin.Context, req *api.UpdateNamespaceRequest) 
 		return
 	}
 
-	err = h.NsSvc.UpdateNamespace(ctx, user.ID, req.ID, *req)
+	err = h.NsSvc.UpdateNamespace(ctx, string(user.ID), req.ID, *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

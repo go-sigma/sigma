@@ -27,7 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repoaudit "github.com/go-sigma/sigma/pkg/dal/repository/audit"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Skipper defines a function to skip middleware.
@@ -89,11 +89,11 @@ func AuditWithConfig(config Config) gin.HandlerFunc {
 		}
 		namespaceID := namespaceIDFromContext(c)
 		auditObj := &models.Audit{
-			ID:          uuid.NewV7String(),
+			ID:          ulid.NewString(),
 			UserID:      user.ID,
 			Username:    user.Username,
 			UserRole:    user.Role.String(),
-			NamespaceID: namespaceID,
+			NamespaceID: ulid.Ptr(namespaceID),
 			Method:      c.Request.Method,
 			Path:        c.Request.URL.Path,
 			Route:       route,

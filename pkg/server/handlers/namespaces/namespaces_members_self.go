@@ -51,7 +51,7 @@ func (h *handler) GetNamespaceMemberSelf(c *gin.Context, req *api.GetNamespaceMe
 		return
 	}
 
-	namespaceMemberObj, err := h.NsSvc.GetNamespaceMember(ctx, req.NamespaceID, user.ID)
+	namespaceMemberObj, err := h.NsSvc.GetNamespaceMember(ctx, req.NamespaceID, string(user.ID))
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -62,9 +62,9 @@ func (h *handler) GetNamespaceMemberSelf(c *gin.Context, req *api.GetNamespaceMe
 	}
 
 	c.JSON(http.StatusOK, api.NamespaceMemberItem{
-		ID:        namespaceMemberObj.ID,
+		ID:        string(namespaceMemberObj.ID),
 		Username:  user.Username,
-		UserID:    user.ID,
+		UserID:    string(user.ID),
 		Role:      namespaceMemberObj.Role,
 		CreatedAt: time.Unix(0, int64(time.Millisecond)*namespaceMemberObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 		UpdatedAt: time.Unix(0, int64(time.Millisecond)*namespaceMemberObj.UpdatedAt).UTC().Format(consts.DefaultTimePattern),

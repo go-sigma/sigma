@@ -30,7 +30,7 @@ func newUser(db *gorm.DB, opts ...gen.DOOption) user {
 	_user.CreatedAt = field.NewInt64(tableName, "created_at")
 	_user.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_user.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_user.ID = field.NewString(tableName, "id")
+	_user.ID = field.NewField(tableName, "id")
 	_user.Username = field.NewString(tableName, "username")
 	_user.Password = field.NewString(tableName, "password")
 	_user.Email = field.NewString(tableName, "email")
@@ -53,7 +53,7 @@ type user struct {
 	CreatedAt              field.Int64
 	UpdatedAt              field.Int64
 	DeletedAt              field.Uint
-	ID                     field.String
+	ID                     field.Field
 	Username               field.String
 	Password               field.String
 	Email                  field.String
@@ -82,7 +82,7 @@ func (u *user) updateTableName(table string) *user {
 	u.CreatedAt = field.NewInt64(table, "created_at")
 	u.UpdatedAt = field.NewInt64(table, "updated_at")
 	u.DeletedAt = field.NewUint(table, "deleted_at")
-	u.ID = field.NewString(table, "id")
+	u.ID = field.NewField(table, "id")
 	u.Username = field.NewString(table, "username")
 	u.Password = field.NewString(table, "password")
 	u.Email = field.NewString(table, "email")

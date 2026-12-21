@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/tag_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/registry Tag
@@ -101,7 +102,7 @@ func (s *tagRepository) Create(ctx context.Context, tag *models.Tag) error {
 		if err != nil {
 			return err
 		}
-		return incrementTagCount(ctx, s.tx, tag.RepositoryID, 1)
+		return incrementTagCount(ctx, s.tx, string(tag.RepositoryID), 1)
 	}
 	_, err = s.tx.Tag.WithContext(ctx).Where(
 		s.tx.Tag.RepositoryID.Eq(tag.RepositoryID),
@@ -119,12 +120,12 @@ func (s *tagRepository) Create(ctx context.Context, tag *models.Tag) error {
 func (s *tagRepository) FindWithQuantityCursor(ctx context.Context, repositoryID string, quantity, limit int, last string) ([]*models.Tag, error) {
 	keptSubQuery := s.tx.Tag.WithContext(ctx).
 		Select(s.tx.Tag.ID).
-		Where(s.tx.Tag.RepositoryID.Eq(repositoryID)).
+		Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Order(s.tx.Tag.UpdatedAt.Desc(), s.tx.Tag.ID.Desc()).
 		Limit(quantity)
 	return s.tx.Tag.WithContext(ctx).
-		Where(s.tx.Tag.RepositoryID.Eq(repositoryID)).
-		Where(s.tx.Tag.ID.Gt(last)).
+		Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID))).
+		Where(s.tx.Tag.ID.Gt(ulid.ID(last))).
 		Where(s.tx.Tag.Columns(s.tx.Tag.ID).NotIn(keptSubQuery)).
 		Order(s.tx.Tag.ID).
 		Limit(limit).
@@ -135,8 +136,8 @@ func (s *tagRepository) FindWithQuantityCursor(ctx context.Context, repositoryID
 func (s *tagRepository) FindWithDayCursor(ctx context.Context, repositoryID string, day, limit int, last string) ([]*models.Tag, error) {
 	before := time.Now().Add(-24 * time.Hour * time.Duration(day)).UTC().UnixMilli()
 	return s.tx.Tag.WithContext(ctx).
-		Where(s.tx.Tag.RepositoryID.Eq(repositoryID)).
-		Where(s.tx.Tag.ID.Gt(last)).
+		Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID))).
+		Where(s.tx.Tag.ID.Gt(ulid.ID(last))).
 		Where(s.tx.Tag.UpdatedAt.Lt(before)).
 		Limit(limit).Order(s.tx.Tag.ID).Find()
 }
@@ -144,7 +145,7 @@ func (s *tagRepository) FindWithDayCursor(ctx context.Context, repositoryID stri
 // FindDeletableTagForUpdate revalidates and locks a stale GC candidate.
 func FindDeletableTagForUpdate(ctx context.Context, tx *query.Query, repositoryID, tagID string, ruleType enums.RetentionRuleType, amount int) (*models.Tag, error) {
 	q := tx.Tag.WithContext(ctx).
-		Where(tx.Tag.RepositoryID.Eq(repositoryID), tx.Tag.ID.Eq(tagID)).
+		Where(tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)), tx.Tag.ID.Eq(ulid.ID(tagID))).
 		Clauses(clause.Locking{Strength: "UPDATE"})
 
 	switch ruleType {
@@ -153,7 +154,7 @@ func FindDeletableTagForUpdate(ctx context.Context, tx *query.Query, repositoryI
 	case enums.RetentionRuleTypeQuantity:
 		keptSubQuery := tx.Tag.WithContext(ctx).
 			Select(tx.Tag.ID).
-			Where(tx.Tag.RepositoryID.Eq(repositoryID)).
+			Where(tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID))).
 			Order(tx.Tag.UpdatedAt.Desc(), tx.Tag.ID.Desc()).
 			Limit(amount)
 		q = q.Where(tx.Tag.Columns(tx.Tag.ID).NotIn(keptSubQuery))
@@ -169,7 +170,7 @@ func FindDeletableTagForUpdate(ctx context.Context, tx *query.Query, repositoryI
 
 // GetByID gets the tag with the specified tag ID
 func (s *tagRepository) GetByID(ctx context.Context, tagID string) (*models.Tag, error) {
-	q := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(tagID))
+	q := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(ulid.ID(tagID)))
 	q.UnderlyingDB().Preload("Artifact.ArtifactSubs.Vulnerability")
 	q.UnderlyingDB().Preload("Artifact.ArtifactSubs.Sbom")
 	q.Preload(s.tx.Tag.Artifact.ArtifactSubs)
@@ -181,19 +182,19 @@ func (s *tagRepository) GetByID(ctx context.Context, tagID string) (*models.Tag,
 // GetByName gets the tag with the specified repository and tag name
 func (s *tagRepository) GetByName(ctx context.Context, repositoryID string, tag string) (*models.Tag, error) {
 	return s.tx.Tag.WithContext(ctx).
-		Where(s.tx.Tag.RepositoryID.Eq(repositoryID), s.tx.Tag.Name.Eq(tag)).
+		Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)), s.tx.Tag.Name.Eq(tag)).
 		Preload(s.tx.Tag.Artifact).
 		First()
 }
 
 // GetByArtifactID gets the tag with the specified repository and artifact ID
 func (s *tagRepository) GetByArtifactID(ctx context.Context, repositoryID, artifactID string) (*models.Tag, error) {
-	return s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(repositoryID), s.tx.Tag.ArtifactID.Eq(artifactID)).First()
+	return s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)), s.tx.Tag.ArtifactID.Eq(ulid.ID(artifactID))).First()
 }
 
 // DeleteByName deletes the tag with the specified repository and tag name
 func (s *tagRepository) DeleteByName(ctx context.Context, repositoryID string, tag string) error {
-	tagObj, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(repositoryID), s.tx.Tag.Name.Eq(tag)).First()
+	tagObj, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)), s.tx.Tag.Name.Eq(tag)).First()
 	if err != nil {
 		return err
 	}
@@ -205,27 +206,27 @@ func (s *tagRepository) DeleteByName(ctx context.Context, repositoryID string, t
 	if matched.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
 	}
-	return decrementTagCount(ctx, s.tx, tagObj.RepositoryID, 1)
+	return decrementTagCount(ctx, s.tx, string(tagObj.RepositoryID), 1)
 }
 
 // DeleteByArtifactID deletes tags with the specified artifact ID
 func (s *tagRepository) DeleteByArtifactID(ctx context.Context, artifactID string) error {
 	// sql: update tags set deleted_at = now() where artifact_id = ?
-	tagObjs, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.Eq(artifactID)).Find()
+	tagObjs, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.Eq(ulid.ID(artifactID))).Find()
 	if err != nil {
 		return err
 	}
 	if len(tagObjs) == 0 {
 		return nil
 	}
-	matched, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.Eq(artifactID)).Delete()
+	matched, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.Eq(ulid.ID(artifactID))).Delete()
 	if err != nil {
 		return err
 	}
 	if matched.RowsAffected == 0 {
 		return nil
 	}
-	return decrementTagCount(ctx, s.tx, tagObjs[0].RepositoryID, matched.RowsAffected)
+	return decrementTagCount(ctx, s.tx, string(tagObjs[0].RepositoryID), matched.RowsAffected)
 }
 
 // DeleteByArtifactIDs deletes tags with the specified artifact IDs
@@ -233,14 +234,14 @@ func (s *tagRepository) DeleteByArtifactIDs(ctx context.Context, artifactIDs []s
 	if len(artifactIDs) == 0 {
 		return nil
 	}
-	tagObjs, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(artifactIDs...)).Find()
+	tagObjs, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(ulid.Values(artifactIDs)...)).Find()
 	if err != nil {
 		return err
 	}
 	if len(tagObjs) == 0 {
 		return nil
 	}
-	matched, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(artifactIDs...)).Delete()
+	matched, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ArtifactID.In(ulid.Values(artifactIDs)...)).Delete()
 	if err != nil {
 		return err
 	}
@@ -249,7 +250,7 @@ func (s *tagRepository) DeleteByArtifactIDs(ctx context.Context, artifactIDs []s
 	}
 	counts := make(map[string]int64, 1)
 	for _, tagObj := range tagObjs {
-		counts[tagObj.RepositoryID]++
+		counts[string(tagObj.RepositoryID)]++
 	}
 	for repositoryID, count := range counts {
 		if err := decrementTagCount(ctx, s.tx, repositoryID, count); err != nil {
@@ -261,7 +262,7 @@ func (s *tagRepository) DeleteByArtifactIDs(ctx context.Context, artifactIDs []s
 
 // Incr increases the tag pull count
 func (s *tagRepository) Incr(ctx context.Context, id string) error {
-	_, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(id)).
+	_, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(ulid.ID(id))).
 		UpdateColumns(map[string]any{
 			"pull_times": gorm.Expr("pull_times + ?", 1),
 			"last_pull":  time.Now().UnixMilli(),
@@ -275,7 +276,7 @@ func (s *tagRepository) ListByDtPagination(ctx context.Context, repository strin
 		LeftJoin(s.tx.Repository, s.tx.Tag.RepositoryID.EqCol(s.tx.Repository.ID)).
 		Where(s.tx.Repository.Name.Eq(repository))
 	if len(lastID) > 0 {
-		do = do.Where(s.tx.Tag.ID.Gt(lastID[0]))
+		do = do.Where(s.tx.Tag.ID.Gt(ulid.ID(lastID[0])))
 	}
 	tags, err := do.Order(s.tx.Tag.ID).Limit(limit).Find()
 	return tags, err
@@ -291,7 +292,7 @@ func (s *tagRepository) ListTag(ctx context.Context, repositoryID string, name *
 		}
 	}
 	pagination = utils.NormalizePagination(pagination)
-	q := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(repositoryID))
+	q := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)))
 	if len(types) > 0 {
 		q = q.RightJoin(s.tx.Artifact, s.tx.Tag.ArtifactID.EqCol(s.tx.Artifact.ID), s.tx.Artifact.Type.In(mTypes...))
 	} else {
@@ -327,11 +328,11 @@ func (s *tagRepository) ListTag(ctx context.Context, repositoryID string, name *
 
 // DeleteByID deletes the tag with the specified tag ID
 func (s *tagRepository) DeleteByID(ctx context.Context, id string) error {
-	tagObj, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(id)).First()
+	tagObj, err := s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.ID.Eq(ulid.ID(id))).First()
 	if err != nil {
 		return err
 	}
-	t := &models.Tag{ID: id}
+	t := &models.Tag{ID: ulid.ID(id)}
 	matched, err := s.tx.Tag.WithContext(ctx).Delete(t)
 	if err != nil {
 		return err
@@ -339,19 +340,19 @@ func (s *tagRepository) DeleteByID(ctx context.Context, id string) error {
 	if matched.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
 	}
-	return decrementTagCount(ctx, s.tx, tagObj.RepositoryID, 1)
+	return decrementTagCount(ctx, s.tx, string(tagObj.RepositoryID), 1)
 }
 
 // CountByArtifact counts tags grouped by artifact ID
 func (s *tagRepository) CountByArtifact(ctx context.Context, artifactIDs []string) (map[string]int64, error) {
 	tagCount := make(map[string]int64)
 	var count []struct {
-		ArtifactID string `gorm:"column:artifact_id"`
-		Count      int64  `gorm:"column:count"`
+		ArtifactID ulid.ID `gorm:"column:artifact_id"`
+		Count      int64   `gorm:"column:count"`
 	}
 	err := s.tx.Tag.WithContext(ctx).
 		LeftJoin(s.tx.Artifact, s.tx.Tag.ArtifactID.EqCol(s.tx.Artifact.ID)).
-		Where(s.tx.Artifact.ID.In(artifactIDs...)).
+		Where(s.tx.Artifact.ID.In(ulid.Values(artifactIDs)...)).
 		Group(s.tx.Artifact.ID).
 		Select(s.tx.Artifact.ID.As("artifact_id"), s.tx.Tag.ID.Count().As("count")).
 		Scan(&count)
@@ -359,7 +360,7 @@ func (s *tagRepository) CountByArtifact(ctx context.Context, artifactIDs []strin
 		return nil, err
 	}
 	for _, c := range count {
-		tagCount[c.ArtifactID] = c.Count
+		tagCount[string(c.ArtifactID)] = c.Count
 	}
 	return tagCount, nil
 }
@@ -368,12 +369,12 @@ func (s *tagRepository) CountByArtifact(ctx context.Context, artifactIDs []strin
 func (s *tagRepository) CountByNamespace(ctx context.Context, namespaceIDs []string) (map[string]int64, error) {
 	tagCount := make(map[string]int64)
 	var count []struct {
-		NamespaceID string `gorm:"column:namespace_id"`
-		Count       int64  `gorm:"column:count"`
+		NamespaceID ulid.ID `gorm:"column:namespace_id"`
+		Count       int64   `gorm:"column:count"`
 	}
 	err := s.tx.Tag.WithContext(ctx).
 		LeftJoin(s.tx.Repository, s.tx.Repository.ID.EqCol(s.tx.Tag.RepositoryID)).
-		Where(s.tx.Repository.NamespaceID.In(namespaceIDs...)).
+		Where(s.tx.Repository.NamespaceID.In(ulid.Values(namespaceIDs)...)).
 		Group(s.tx.Repository.NamespaceID).
 		Select(s.tx.Repository.NamespaceID, s.tx.Tag.ID.Count().As("count")).
 		Scan(&count)
@@ -381,7 +382,7 @@ func (s *tagRepository) CountByNamespace(ctx context.Context, namespaceIDs []str
 		return nil, err
 	}
 	for _, c := range count {
-		tagCount[c.NamespaceID] = c.Count
+		tagCount[string(c.NamespaceID)] = c.Count
 	}
 	return tagCount, nil
 }
@@ -390,11 +391,11 @@ func (s *tagRepository) CountByNamespace(ctx context.Context, namespaceIDs []str
 func (s *tagRepository) CountByRepositories(ctx context.Context, repositoryIDs []string) (map[string]int64, error) {
 	tagCount := make(map[string]int64)
 	var count []struct {
-		RepositoryID string `gorm:"column:repository_id"`
-		Count        int64  `gorm:"column:count"`
+		RepositoryID ulid.ID `gorm:"column:repository_id"`
+		Count        int64   `gorm:"column:count"`
 	}
 	err := s.tx.Tag.WithContext(ctx).
-		Where(s.tx.Tag.RepositoryID.In(repositoryIDs...)).
+		Where(s.tx.Tag.RepositoryID.In(ulid.Values(repositoryIDs)...)).
 		Group(s.tx.Tag.RepositoryID).
 		Select(s.tx.Tag.RepositoryID, s.tx.Tag.ID.Count().As("count")).
 		Scan(&count)
@@ -402,12 +403,12 @@ func (s *tagRepository) CountByRepositories(ctx context.Context, repositoryIDs [
 		return nil, err
 	}
 	for _, c := range count {
-		tagCount[c.RepositoryID] = c.Count
+		tagCount[string(c.RepositoryID)] = c.Count
 	}
 	return tagCount, nil
 }
 
 // CountByRepository counts tags in the specified repository
 func (s *tagRepository) CountByRepository(ctx context.Context, repositoryID string) (int64, error) {
-	return s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(repositoryID)).Count()
+	return s.tx.Tag.WithContext(ctx).Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID))).Count()
 }
