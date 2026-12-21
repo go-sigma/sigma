@@ -38,7 +38,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockDistributionBlobService -destination=mocks/blob_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/distribution/blob Service
@@ -109,7 +109,7 @@ func (s *service) DeleteBlob(ctx context.Context, namespaceID string, digestStr 
 		slog.Error("find blob failed", "err", err, "digest", digestStr)
 		return errcode.DSErrCodeUnknown
 	}
-	result, err := s.RepoBlob.FindAssociateWithArtifact(ctx, []string{blobObj.ID})
+	result, err := s.RepoBlob.FindAssociateWithArtifact(ctx, []string{string(blobObj.ID)})
 	if err != nil {
 		slog.Error("find associate with artifact failed", "err", err, "digest", digestStr)
 		return errcode.DSErrCodeUnknown
@@ -132,7 +132,7 @@ func (s *service) DeleteBlob(ctx context.Context, namespaceID string, digestStr 
 		return errcode.DSErrCodeUnknown
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
-		if err := reporegistry.NewBlob(tx).DeleteByID(ctx, blobObj.ID); err != nil {
+		if err := reporegistry.NewBlob(tx).DeleteByID(ctx, string(blobObj.ID)); err != nil {
 			return err
 		}
 		return reporegistry.NewQuotaUsage(tx).ReleaseGlobal(ctx, blobObj.Size)
@@ -170,7 +170,7 @@ func (s *service) HeadBlob(ctx context.Context, namespaceID string, digestStr st
 				return nil, errcode.DSErrCodeUnknown
 			}
 			return &models.Blob{
-				ID:          uuid.NewV7String(),
+				ID:          ulid.NewString(),
 				Digest:      digestStr,
 				Size:        contentLength,
 				ContentType: header.Get(consts.HeaderContentType),
@@ -237,7 +237,7 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 						return err
 					}
 					return reporegistry.NewBlob(tx).Create(uploadCtx, &models.Blob{
-						ID:          uuid.NewV7String(),
+						ID:          ulid.NewString(),
 						Digest:      digestStr,
 						Size:        blobSize,
 						ContentType: contentType,
@@ -257,7 +257,7 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 				}
 			}()
 			blob = &models.Blob{
-				ID:          uuid.NewV7String(),
+				ID:          ulid.NewString(),
 				Digest:      digestStr,
 				Size:        blobSize,
 				ContentType: contentType,

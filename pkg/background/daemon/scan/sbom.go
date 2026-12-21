@@ -32,7 +32,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // reportDistro is the OS distribution identity extracted from a syft report.
@@ -57,13 +57,13 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 	if err != nil {
 		return err
 	}
-	authorization, err := p.TokenSvc.New(userObj.ID, p.Config.Auth.Jwt.Ttl)
+	authorization, err := p.TokenSvc.New(string(userObj.ID), p.Config.Auth.Jwt.Ttl)
 	if err != nil {
 		return err
 	}
 
 	image := fmt.Sprintf("%s/%s@%s", utils.TrimHTTP(p.Config.HTTP.InternalEndpoint), artifact.Repository.Name, artifact.Digest)
-	filename := fmt.Sprintf("%s.sbom.json", uuid.NewV7String())
+	filename := fmt.Sprintf("%s.sbom.json", ulid.NewString())
 
 	cmd := exec.Command("syft", "scan", "-q", "-o", fmt.Sprintf("json=%s", filename), fmt.Sprintf("registry:%s", image)) // nolint: gosec
 	var stdout bytes.Buffer

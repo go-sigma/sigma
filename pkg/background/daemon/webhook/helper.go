@@ -32,28 +32,28 @@ func (w webhook) getNamespace(ctx context.Context, namespaceID *string) (*api.Da
 	if err != nil {
 		return nil, err
 	}
-	repositoryMapCount, err := w.repoRepository.CountByNamespace(ctx, []string{namespaceObj.ID})
+	repositoryMapCount, err := w.repoRepository.CountByNamespace(ctx, []string{string(namespaceObj.ID)})
 	if err != nil {
 		slog.Error("count repository failed", "err", err)
 		return nil, err
 	}
 
-	tagMapCount, err := w.repoTag.CountByNamespace(ctx, []string{namespaceObj.ID})
+	tagMapCount, err := w.repoTag.CountByNamespace(ctx, []string{string(namespaceObj.ID)})
 	if err != nil {
 		slog.Error("count tag failed", "err", err)
 		return nil, err
 	}
 	return new(api.DaemonWebhookNamespace{
-		ID:              namespaceObj.ID,
+		ID:              string(namespaceObj.ID),
 		Name:            namespaceObj.Name,
 		Description:     namespaceObj.Description,
 		Overview:        new(string(namespaceObj.Overview)),
 		Visibility:      namespaceObj.Visibility,
 		Size:            namespaceObj.Size,
 		SizeLimit:       namespaceObj.SizeLimit,
-		RepositoryCount: repositoryMapCount[namespaceObj.ID],
+		RepositoryCount: repositoryMapCount[string(namespaceObj.ID)],
 		RepositoryLimit: namespaceObj.RepositoryLimit,
-		TagCount:        tagMapCount[namespaceObj.ID],
+		TagCount:        tagMapCount[string(namespaceObj.ID)],
 		TagLimit:        namespaceObj.TagLimit,
 		CreatedAt:       time.Unix(0, int64(time.Millisecond)*namespaceObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 		UpdatedAt:       time.Unix(0, int64(time.Millisecond)*namespaceObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),

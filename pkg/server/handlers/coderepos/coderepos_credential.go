@@ -53,7 +53,7 @@ func (h *handler) GetCredential(c *gin.Context, req *api.GetCodeRepositoryCreden
 		return
 	}
 
-	credentialObj, err := h.CodeRepoSvc.GetCodeRepositoryCredential(ctx, user.ID, req.Provider)
+	credentialObj, err := h.CodeRepoSvc.GetCodeRepositoryCredential(ctx, string(user.ID), req.Provider)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -98,7 +98,7 @@ func (h *handler) UpdateCredential(c *gin.Context, req *api.UpdateCodeRepository
 		return
 	}
 
-	err := h.CodeRepoSvc.UpsertCodeRepositoryCredential(ctx, user.ID, *req)
+	err := h.CodeRepoSvc.UpsertCodeRepositoryCredential(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -132,7 +132,7 @@ func (h *handler) DeleteCredential(c *gin.Context, req *api.DeleteCodeRepository
 		return
 	}
 
-	err := h.CodeRepoSvc.DeleteCodeRepositoryCredential(ctx, user.ID, req.Provider)
+	err := h.CodeRepoSvc.DeleteCodeRepositoryCredential(ctx, string(user.ID), req.Provider)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

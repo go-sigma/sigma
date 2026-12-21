@@ -71,7 +71,7 @@ func (h *handler) GetWebhookPing(c *gin.Context, req *api.GetWebhookPingRequest)
 		}
 	} else {
 		namespaceID := ptr.To(webhookObj.NamespaceID)
-		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthManage)
+		authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceID), enums.AuthManage)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("namespace not found", "err", err, "NamespaceID", namespaceID)
@@ -89,7 +89,7 @@ func (h *handler) GetWebhookPing(c *gin.Context, req *api.GetWebhookPingRequest)
 		}
 	}
 
-	err = h.WebhookSvc.PingWebhook(ctx, user.ID, req.WebhookID)
+	err = h.WebhookSvc.PingWebhook(ctx, string(user.ID), req.WebhookID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

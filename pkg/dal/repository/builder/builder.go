@@ -29,6 +29,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/logger"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/builder_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/builder Builder
@@ -88,7 +89,7 @@ func (s builderRepository) Update(ctx context.Context, id string, updates map[st
 	if len(updates) == 0 {
 		return nil
 	}
-	result, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.ID.Eq(id)).UpdateColumns(updates)
+	result, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.ID.Eq(ulid.ID(id))).UpdateColumns(updates)
 	if err != nil {
 		return err
 	}
@@ -100,7 +101,7 @@ func (s builderRepository) Update(ctx context.Context, id string, updates map[st
 
 // Get gets the builder with the specified repository ID
 func (s builderRepository) Get(ctx context.Context, repositoryID string) (*models.Builder, error) {
-	return s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.Eq(repositoryID)).First()
+	return s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.Eq(ulid.ID(repositoryID))).First()
 }
 
 // GetByRepositoryIDs gets builders grouped by repository ID
@@ -108,20 +109,20 @@ func (s builderRepository) GetByRepositoryIDs(ctx context.Context, repositoryIDs
 	if len(repositoryIDs) == 0 {
 		return nil, nil
 	}
-	builderObjs, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.In(repositoryIDs...)).Find()
+	builderObjs, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.In(ulid.Values(repositoryIDs)...)).Find()
 	if err != nil {
 		return nil, err
 	}
 	result := make(map[string]*models.Builder, len(builderObjs))
 	for _, builderObj := range builderObjs {
-		result[builderObj.RepositoryID] = builderObj
+		result[string(builderObj.RepositoryID)] = builderObj
 	}
 	return result, nil
 }
 
 // GetByRepositoryID gets the builder with the specified repository ID
 func (s builderRepository) GetByRepositoryID(ctx context.Context, repositoryID string) (*models.Builder, error) {
-	query := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.Eq(repositoryID)).Preload(s.tx.Builder.CodeRepository)
+	query := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.RepositoryID.Eq(ulid.ID(repositoryID))).Preload(s.tx.Builder.CodeRepository)
 	query.UnderlyingDB().Preload("CodeRepository.User3rdParty")
 	return query.First()
 }
@@ -133,7 +134,7 @@ func (s builderRepository) CreateRunner(ctx context.Context, runner *models.Buil
 
 // GetRunner gets a builder runner by ID
 func (s builderRepository) GetRunner(ctx context.Context, id string) (*models.BuilderRunner, error) {
-	return s.tx.BuilderRunner.WithContext(ctx).Where(s.tx.BuilderRunner.ID.Eq(id)).Preload(s.tx.BuilderRunner.Builder).First()
+	return s.tx.BuilderRunner.WithContext(ctx).Where(s.tx.BuilderRunner.ID.Eq(ulid.ID(id))).Preload(s.tx.BuilderRunner.Builder).First()
 }
 
 // ListRunners lists builder runners with pagination and sorting.
@@ -142,7 +143,7 @@ func (s builderRepository) GetRunner(ctx context.Context, id string) (*models.Bu
 func (s builderRepository) ListRunners(ctx context.Context, id string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
 	ctx = logger.WithQuietDatabaseTrace(ctx)
 	pagination = utils.NormalizePagination(pagination)
-	query := s.tx.BuilderRunner.WithContext(ctx).Where(s.tx.BuilderRunner.BuilderID.Eq(id))
+	query := s.tx.BuilderRunner.WithContext(ctx).Where(s.tx.BuilderRunner.BuilderID.Eq(ulid.ID(id)))
 	if tag != nil && *tag != "" {
 		pattern := fmt.Sprintf("%s%%", *tag)
 		query = query.Where(field.Or(s.tx.BuilderRunner.Tag.Like(pattern), s.tx.BuilderRunner.RawTag.Like(pattern)))
@@ -190,8 +191,8 @@ func (s builderRepository) UpdateRunner(ctx context.Context, builderID, runnerID
 		return nil
 	}
 	matched, err := s.tx.BuilderRunner.WithContext(ctx).Where(
-		s.tx.BuilderRunner.BuilderID.Eq(builderID),
-		s.tx.BuilderRunner.ID.Eq(runnerID)).Updates(filtered)
+		s.tx.BuilderRunner.BuilderID.Eq(ulid.ID(builderID)),
+		s.tx.BuilderRunner.ID.Eq(ulid.ID(runnerID))).Updates(filtered)
 	if err != nil {
 		return err
 	}
@@ -218,7 +219,7 @@ func (s builderRepository) GetByNextTrigger(ctx context.Context, now time.Time, 
 
 // UpdateNextTrigger updates a builder's next trigger time
 func (s builderRepository) UpdateNextTrigger(ctx context.Context, id string, next time.Time) error {
-	matched, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.ID.Eq(id)).
+	matched, err := s.tx.Builder.WithContext(ctx).Where(s.tx.Builder.ID.Eq(ulid.ID(id))).
 		Update(s.tx.Builder.CronNextTrigger, next.UnixMilli())
 	if err != nil {
 		return err
@@ -232,7 +233,7 @@ func (s builderRepository) UpdateNextTrigger(ctx context.Context, id string, nex
 // ClaimNextTrigger advances a due builder's next trigger time.
 func (s builderRepository) ClaimNextTrigger(ctx context.Context, id string, dueBefore, next time.Time) (bool, error) {
 	matched, err := s.tx.Builder.WithContext(ctx).
-		Where(s.tx.Builder.ID.Eq(id)).
+		Where(s.tx.Builder.ID.Eq(ulid.ID(id))).
 		Where(s.tx.Builder.CronNextTrigger.Lt(dueBefore.UnixMilli())).
 		Update(s.tx.Builder.CronNextTrigger, next.UnixMilli())
 	if err != nil {

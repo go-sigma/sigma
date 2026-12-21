@@ -35,6 +35,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	storagemocks "github.com/go-sigma/sigma/pkg/storage/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestGetNamespaceByName(t *testing.T) {
@@ -47,7 +48,7 @@ func TestGetNamespaceByName(t *testing.T) {
 	namespace, err := (&service{RepoNs: repoNamespace}).
 		GetNamespaceByName(t.Context(), "sigma")
 	require.NoError(t, err)
-	require.Equal(t, "namespace-1", namespace.ID)
+	require.Equal(t, "namespace-1", string(namespace.ID))
 }
 
 func TestDeleteBlob(t *testing.T) {
@@ -58,7 +59,7 @@ func TestDeleteBlob(t *testing.T) {
 	service := &service{RepoBlob: repoBlob, Storage: storageDriver}
 	validDigest := digest.FromString("blob").String()
 	require.NoError(t, repoBlob.Create(t.Context(), &models.Blob{
-		ID:          "blob-1",
+		ID:          ulid.NewString(),
 		Digest:      validDigest,
 		Size:        10,
 		ContentType: "application/octet-stream",
@@ -122,7 +123,7 @@ func TestHeadBlobFound(t *testing.T) {
 
 	blob, err := svc.HeadBlob(t.Context(), "namespace-1", "sha256:digest", "HEAD", "/v2/library/alpine/blobs/sha256:digest")
 	require.NoError(t, err)
-	require.Equal(t, "blob-1", blob.ID)
+	require.Equal(t, "blob-1", string(blob.ID))
 }
 
 func TestHeadBlobNotFound(t *testing.T) {
@@ -181,7 +182,7 @@ func TestGetBlobRedirect(t *testing.T) {
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)
 	require.NoError(t, err)
 	require.Nil(t, reader)
-	require.Equal(t, "blob-1", blob.ID)
+	require.Equal(t, "blob-1", string(blob.ID))
 	require.Equal(t, "https://example.com/blob", redirect)
 }
 
@@ -199,7 +200,7 @@ func TestGetBlobSuccess(t *testing.T) {
 	reader, blob, redirect, err := svc.GetBlob(t.Context(), "namespace-1", dgest, "GET", "/v2/library/alpine/blobs/"+dgest)
 	require.NoError(t, err)
 	require.NotNil(t, reader)
-	require.Equal(t, "blob-1", blob.ID)
+	require.Equal(t, "blob-1", string(blob.ID))
 	require.Empty(t, redirect)
 }
 

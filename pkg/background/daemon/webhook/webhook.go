@@ -47,7 +47,7 @@ import (
 	sigmatelemetry "github.com/go-sigma/sigma/pkg/telemetry"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func init() {
@@ -124,7 +124,7 @@ func (w webhook) resend(ctx context.Context, payload api.DaemonWebhookPayload) (
 		return nil, err
 	}
 	var result = &models.WebhookLog{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		WebhookID:    webhookLogObj.WebhookID,
 		ResourceType: webhookLogObj.ResourceType,
 		Action:       webhookLogObj.Action,
@@ -204,7 +204,7 @@ func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) err
 		}
 		traceContext := sigmatelemetry.CarrierFromContext(ctx)
 		webhookLogObj := &models.WebhookLog{
-			ID:           uuid.NewV7String(),
+			ID:           ulid.NewString(),
 			WebhookID:    webhookObj.ID,
 			ResourceType: payload.ResourceType,
 			Action:       payload.Action,
@@ -254,7 +254,7 @@ func (w webhook) ping(ctx context.Context, payload api.DaemonWebhookPayload) (*m
 		ResourceType: enums.WebhookResourceTypeWebhook,
 		Action:       enums.WebhookActionPing,
 	}
-	pingObj.Namespace, err = w.getNamespace(ctx, webhookObj.NamespaceID)
+	pingObj.Namespace, err = w.getNamespace(ctx, ulid.StringPtr(webhookObj.NamespaceID))
 	if err != nil {
 		return nil, err
 	}
@@ -266,8 +266,8 @@ func (w webhook) ping(ctx context.Context, payload api.DaemonWebhookPayload) (*m
 	}
 	traceContext := sigmatelemetry.CarrierFromContext(ctx)
 	var result = &models.WebhookLog{
-		ID:           uuid.NewV7String(),
-		WebhookID:    payload.WebhookID,
+		ID:           ulid.NewString(),
+		WebhookID:    ulid.ID(payload.WebhookID),
 		ResourceType: payload.ResourceType,
 		Action:       payload.Action,
 		TraceContext: utils.MustMarshal(traceContext),

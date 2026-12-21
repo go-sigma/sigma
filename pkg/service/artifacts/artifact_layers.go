@@ -125,7 +125,7 @@ func (s *service) GetArtifactLayers(ctx context.Context, namespaceID, repository
 	}
 
 	return &api.ArtifactLayers{
-		ID:           artifactObj.ID,
+		ID:           string(artifactObj.ID),
 		Digest:       artifactObj.Digest,
 		MediaType:    artifactObj.ContentType,
 		Repository:   repositoryName,
@@ -163,7 +163,7 @@ func (s *service) getArtifactWithReports(ctx context.Context, namespaceID, repos
 		return nil, "", errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
 	}
 
-	artifactObj, err := s.RepoArtifact.GetByDigestWithReports(ctx, repositoryObj.ID, digest)
+	artifactObj, err := s.RepoArtifact.GetByDigestWithReports(ctx, string(repositoryObj.ID), digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact(%s) not found: %v", digest, err))

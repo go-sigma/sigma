@@ -31,7 +31,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func newEd25519PrivateKeyString(t *testing.T) string {
@@ -191,7 +191,7 @@ func TestNew(t *testing.T) {
 			id, uid, err := tokenSvc.Validate(t.Context(), token)
 			assert.NoError(t, err)
 			assert.Equal(t, "100", uid)
-			_, err = uuid.Parse(id)
+			_, err = ulid.Parse(id)
 			assert.NoError(t, err)
 
 			err = tokenSvc.Revoke(t.Context(), id)

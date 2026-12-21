@@ -56,7 +56,7 @@ func (h *handler) ListArtifact(c *gin.Context, req *api.ListArtifactRequest) {
 	var resp = make([]any, 0, len(artifactObjs))
 	for _, artifactObj := range artifactObjs {
 		resp = append(resp, api.ArtifactItem{
-			ID:        artifactObj.ID,
+			ID:        string(artifactObj.ID),
 			Digest:    artifactObj.Digest,
 			Size:      artifactObj.Size,
 			CreatedAt: time.Unix(0, int64(time.Millisecond)*artifactObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),

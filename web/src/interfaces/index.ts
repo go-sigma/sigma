@@ -70,7 +70,7 @@ export interface IUserLoginResponse {
 }
 
 export interface INamespaceItem {
-  // Entity ids are UUIDv7 strings: never parse them as numbers.
+  // Entity ids are ULID strings: never parse them as numbers.
   id: string;
   name: string;
   description: string;

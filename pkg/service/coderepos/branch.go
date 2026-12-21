@@ -94,7 +94,7 @@ func (s *service) scmTarget(ctx context.Context, userID string, provider enums.P
 		return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository %s not found", codeRepositoryID))
 	}
 
-	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, user3rdPartyObj.ID)
+	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("No credential is configured for %s", provider.String()))

@@ -18,6 +18,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // User is the model for the user table.
@@ -25,7 +26,7 @@ type User struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	Username string
 	Password *string
@@ -49,9 +50,9 @@ type User3rdParty struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	UserID    string
+	UserID    ulid.ID
 	Provider  enums.Provider
 	AccountID *string
 

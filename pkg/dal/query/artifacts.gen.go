@@ -18,6 +18,8 @@ import (
 	"gorm.io/plugin/dbresolver"
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func newArtifact(db *gorm.DB, opts ...gen.DOOption) artifact {
@@ -31,9 +33,9 @@ func newArtifact(db *gorm.DB, opts ...gen.DOOption) artifact {
 	_artifact.CreatedAt = field.NewInt64(tableName, "created_at")
 	_artifact.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_artifact.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_artifact.ID = field.NewString(tableName, "id")
-	_artifact.NamespaceID = field.NewString(tableName, "namespace_id")
-	_artifact.RepositoryID = field.NewString(tableName, "repository_id")
+	_artifact.ID = field.NewField(tableName, "id")
+	_artifact.NamespaceID = field.NewField(tableName, "namespace_id")
+	_artifact.RepositoryID = field.NewField(tableName, "repository_id")
 	_artifact.Digest = field.NewString(tableName, "digest")
 	_artifact.Size = field.NewInt64(tableName, "size")
 	_artifact.BlobsSize = field.NewInt64(tableName, "blobs_size")
@@ -44,7 +46,7 @@ func newArtifact(db *gorm.DB, opts ...gen.DOOption) artifact {
 	_artifact.LastPull = field.NewInt64(tableName, "last_pull")
 	_artifact.PushedAt = field.NewInt64(tableName, "pushed_at")
 	_artifact.PullTimes = field.NewInt64(tableName, "pull_times")
-	_artifact.ReferrerID = field.NewString(tableName, "referrer_id")
+	_artifact.ReferrerID = field.NewField(tableName, "referrer_id")
 	_artifact.ReferrerDigest = field.NewString(tableName, "referrer_digest")
 	_artifact.Vulnerability = artifactHasOneVulnerability{
 		db: db.Session(&gorm.Session{}),
@@ -1007,9 +1009,9 @@ type artifact struct {
 	CreatedAt       field.Int64
 	UpdatedAt       field.Int64
 	DeletedAt       field.Uint
-	ID              field.String
-	NamespaceID     field.String
-	RepositoryID    field.String
+	ID              field.Field
+	NamespaceID     field.Field
+	RepositoryID    field.Field
 	Digest          field.String
 	Size            field.Int64
 	BlobsSize       field.Int64
@@ -1020,7 +1022,7 @@ type artifact struct {
 	LastPull        field.Int64
 	PushedAt        field.Int64
 	PullTimes       field.Int64
-	ReferrerID      field.String
+	ReferrerID      field.Field
 	ReferrerDigest  field.String
 	Vulnerability   artifactHasOneVulnerability
 
@@ -1056,9 +1058,9 @@ func (a *artifact) updateTableName(table string) *artifact {
 	a.CreatedAt = field.NewInt64(table, "created_at")
 	a.UpdatedAt = field.NewInt64(table, "updated_at")
 	a.DeletedAt = field.NewUint(table, "deleted_at")
-	a.ID = field.NewString(table, "id")
-	a.NamespaceID = field.NewString(table, "namespace_id")
-	a.RepositoryID = field.NewString(table, "repository_id")
+	a.ID = field.NewField(table, "id")
+	a.NamespaceID = field.NewField(table, "namespace_id")
+	a.RepositoryID = field.NewField(table, "repository_id")
 	a.Digest = field.NewString(table, "digest")
 	a.Size = field.NewInt64(table, "size")
 	a.BlobsSize = field.NewInt64(table, "blobs_size")
@@ -1069,7 +1071,7 @@ func (a *artifact) updateTableName(table string) *artifact {
 	a.LastPull = field.NewInt64(table, "last_pull")
 	a.PushedAt = field.NewInt64(table, "pushed_at")
 	a.PullTimes = field.NewInt64(table, "pull_times")
-	a.ReferrerID = field.NewString(table, "referrer_id")
+	a.ReferrerID = field.NewField(table, "referrer_id")
 	a.ReferrerDigest = field.NewString(table, "referrer_digest")
 
 	a.fillFieldMap()
@@ -2077,7 +2079,7 @@ type artifactDo struct{ gen.DO }
 
 // SELECT sum(blobs_size) as size FROM @@table WHERE repository_id in (
 // SELECT id from repositories where namespace_id = @namespaceID)
-func (a artifactDo) ArtifactSizeByNamespace(namespaceID string) (result models.Artifact, err error) {
+func (a artifactDo) ArtifactSizeByNamespace(namespaceID ulid.ID) (result models.Artifact, err error) {
 	var params []interface{}
 
 	var generateSQL strings.Builder
@@ -2092,7 +2094,7 @@ func (a artifactDo) ArtifactSizeByNamespace(namespaceID string) (result models.A
 }
 
 // SELECT sum(blobs_size) as size FROM @@table WHERE repository_id = @repositoryID
-func (a artifactDo) ArtifactSizeByRepository(repositoryID string) (result models.Artifact, err error) {
+func (a artifactDo) ArtifactSizeByRepository(repositoryID ulid.ID) (result models.Artifact, err error) {
 	var params []interface{}
 
 	var generateSQL strings.Builder
@@ -2107,7 +2109,7 @@ func (a artifactDo) ArtifactSizeByRepository(repositoryID string) (result models
 }
 
 // SELECT COUNT(artifact_id) as count FROM artifact_artifacts LEFT JOIN artifacts ON artifacts.id = artifact_artifacts.artifact_id WHERE artifacts.deleted_at = 0 AND artifact_sub_id=@artifactID
-func (a artifactDo) ArtifactAssociated(artifactID string) (result map[string]interface{}, err error) {
+func (a artifactDo) ArtifactAssociated(artifactID ulid.ID) (result map[string]interface{}, err error) {
 	var params []interface{}
 
 	var generateSQL strings.Builder

@@ -27,7 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewTagRepository(t *testing.T) {
@@ -49,10 +49,10 @@ func TestTagFindWithQuantityCursorSQLiteSQL(t *testing.T) {
 	dryRunQuery := query.Use(dryRunDB)
 
 	_, err := reporegistry.NewTag(dryRunQuery).
-		FindWithQuantityCursor(t.Context(), "1", 3, 10, "5")
+		FindWithQuantityCursor(t.Context(), "01ARZ3NDEKTSV4RRFFQ69G5FAV", 3, 10, "01ARZ3NDEKTSV4RRFFQ69G5FAW")
 	require.NoError(t, err)
 
-	require.Equal(t, "SELECT * FROM `tags` WHERE `tags`.`repository_id` = \"1\" AND `tags`.`id` > \"5\" AND NOT `tags`.`id` IN (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = \"1\" AND `tags`.`deleted_at` = 0 ORDER BY `tags`.`updated_at` DESC,`tags`.`id` DESC LIMIT 3) AND `tags`.`deleted_at` = 0 ORDER BY `tags`.`id` LIMIT 10", sqlLogger.sql)
+	require.Equal(t, "SELECT * FROM `tags` WHERE `tags`.`repository_id` = \"<binary>\" AND `tags`.`id` > \"<binary>\" AND NOT `tags`.`id` IN (SELECT `tags`.`id` FROM `tags` WHERE `tags`.`repository_id` = \"<binary>\" AND `tags`.`deleted_at` = 0 ORDER BY `tags`.`updated_at` DESC,`tags`.`id` DESC LIMIT 3) AND `tags`.`deleted_at` = 0 ORDER BY `tags`.`id` LIMIT 10", sqlLogger.sql)
 }
 
 func TestTagRepository(t *testing.T) {
@@ -60,13 +60,13 @@ func TestTagRepository(t *testing.T) {
 	ctx := t.Context()
 	repoTag := fixture.TagRepository
 	repoArtifact := fixture.ArtifactRepository
-	artifactOne := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:tag-one")
-	artifactTwo := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:tag-two")
+	artifactOne := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:tag-one")
+	artifactTwo := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:tag-two")
 	require.NoError(t, repoArtifact.Create(ctx, artifactOne))
 	require.NoError(t, repoArtifact.Create(ctx, artifactTwo))
 
 	tagObj := &models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: fixture.Repository.ID,
 		ArtifactID:   artifactOne.ID,
 		Name:         "latest",
@@ -80,26 +80,26 @@ func TestTagRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), repositoryObj.TagCount)
 
-	got, err := repoTag.GetByID(ctx, tagObj.ID)
+	got, err := repoTag.GetByID(ctx, string(tagObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, tagObj.ID, got.ID)
 
-	got, err = repoTag.GetByName(ctx, fixture.Repository.ID, tagObj.Name)
+	got, err = repoTag.GetByName(ctx, string(fixture.Repository.ID), tagObj.Name)
 	require.NoError(t, err)
 	require.Equal(t, tagObj.ID, got.ID)
 	require.Equal(t, artifactOne.ID, got.Artifact.ID)
 
-	got, err = repoTag.GetByArtifactID(ctx, fixture.Repository.ID, artifactOne.ID)
+	got, err = repoTag.GetByArtifactID(ctx, string(fixture.Repository.ID), string(artifactOne.ID))
 	require.NoError(t, err)
 	require.Equal(t, tagObj.ID, got.ID)
 
-	require.NoError(t, repoTag.Incr(ctx, tagObj.ID))
-	got, err = repoTag.GetByID(ctx, tagObj.ID)
+	require.NoError(t, repoTag.Incr(ctx, string(tagObj.ID)))
+	got, err = repoTag.GetByID(ctx, string(tagObj.ID))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), got.PullTimes)
 
 	nameFilter := "late"
-	tags, total, err := repoTag.ListTag(ctx, fixture.Repository.ID, &nameFilter, []enums.ArtifactType{enums.ArtifactTypeImage}, registryPagination(), registrySort())
+	tags, total, err := repoTag.ListTag(ctx, string(fixture.Repository.ID), &nameFilter, []enums.ArtifactType{enums.ArtifactTypeImage}, registryPagination(), registrySort())
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	require.Len(t, tags, 1)
@@ -109,38 +109,38 @@ func TestTagRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, tags, 1)
 
-	countByArtifact, err := repoTag.CountByArtifact(ctx, []string{artifactOne.ID})
+	countByArtifact, err := repoTag.CountByArtifact(ctx, []string{string(artifactOne.ID)})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), countByArtifact[artifactOne.ID])
+	require.Equal(t, int64(1), countByArtifact[string(artifactOne.ID)])
 
-	countByNamespace, err := repoTag.CountByNamespace(ctx, []string{fixture.Namespace.ID})
+	countByNamespace, err := repoTag.CountByNamespace(ctx, []string{string(fixture.Namespace.ID)})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), countByNamespace[fixture.Namespace.ID])
+	require.Equal(t, int64(1), countByNamespace[string(fixture.Namespace.ID)])
 
-	countByRepositories, err := repoTag.CountByRepositories(ctx, []string{fixture.Repository.ID})
+	countByRepositories, err := repoTag.CountByRepositories(ctx, []string{string(fixture.Repository.ID)})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), countByRepositories[fixture.Repository.ID])
+	require.Equal(t, int64(1), countByRepositories[string(fixture.Repository.ID)])
 
-	countByRepository, err := repoTag.CountByRepository(ctx, fixture.Repository.ID)
+	countByRepository, err := repoTag.CountByRepository(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.Equal(t, int64(1), countByRepository)
 
 	replacement := &models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: fixture.Repository.ID,
 		ArtifactID:   artifactTwo.ID,
 		Name:         "latest",
 	}
 	require.NoError(t, repoTag.Create(ctx, replacement))
-	got, err = repoTag.GetByName(ctx, fixture.Repository.ID, "latest")
+	got, err = repoTag.GetByName(ctx, string(fixture.Repository.ID), "latest")
 	require.NoError(t, err)
 	require.Equal(t, artifactTwo.ID, got.ArtifactID)
 	repositoryObj, err = query.Q.Repository.WithContext(ctx).Where(query.Repository.ID.Eq(fixture.Repository.ID)).First()
 	require.NoError(t, err)
 	require.Equal(t, int64(1), repositoryObj.TagCount)
 
-	require.NoError(t, repoTag.DeleteByArtifactID(ctx, artifactTwo.ID))
-	_, err = repoTag.GetByName(ctx, fixture.Repository.ID, "latest")
+	require.NoError(t, repoTag.DeleteByArtifactID(ctx, string(artifactTwo.ID)))
+	_, err = repoTag.GetByName(ctx, string(fixture.Repository.ID), "latest")
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 	repositoryObj, err = query.Q.Repository.WithContext(ctx).Where(query.Repository.ID.Eq(fixture.Repository.ID)).First()
 	require.NoError(t, err)
@@ -150,14 +150,14 @@ func TestTagRepository(t *testing.T) {
 	require.Zero(t, namespaceObj.TagCount)
 
 	tagByID := &models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: fixture.Repository.ID,
 		ArtifactID:   artifactOne.ID,
 		Name:         "delete-by-id",
 	}
 	require.NoError(t, repoTag.Create(ctx, tagByID))
-	require.NoError(t, repoTag.DeleteByID(ctx, tagByID.ID))
-	err = repoTag.DeleteByID(ctx, uuid.NewV7String())
+	require.NoError(t, repoTag.DeleteByID(ctx, string(tagByID.ID)))
+	err = repoTag.DeleteByID(ctx, string(ulid.NewString()))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 	repositoryObj, err = query.Q.Repository.WithContext(ctx).Where(query.Repository.ID.Eq(fixture.Repository.ID)).First()
 	require.NoError(t, err)
@@ -170,10 +170,10 @@ func TestTagRepository(t *testing.T) {
 func TestTagRepositoryFindWithDayCursor(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
-	artifactObj := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:old-tag")
+	artifactObj := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:old-tag")
 	require.NoError(t, fixture.ArtifactRepository.Create(ctx, artifactObj))
 	oldTag := &models.Tag{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		RepositoryID: fixture.Repository.ID,
 		ArtifactID:   artifactObj.ID,
 		Name:         "old",
@@ -181,7 +181,7 @@ func TestTagRepositoryFindWithDayCursor(t *testing.T) {
 	}
 	require.NoError(t, query.Q.Tag.WithContext(ctx).Create(oldTag))
 
-	tags, err := fixture.TagRepository.FindWithDayCursor(ctx, fixture.Repository.ID, 1, 10, "")
+	tags, err := fixture.TagRepository.FindWithDayCursor(ctx, string(fixture.Repository.ID), 1, 10, "")
 	require.NoError(t, err)
 	require.Len(t, tags, 1)
 	require.Equal(t, oldTag.ID, tags[0].ID)
@@ -191,17 +191,17 @@ func TestTagRepositoryDeleteByArtifactIDs(t *testing.T) {
 	fixture := newRegistryFixture(t)
 	ctx := t.Context()
 
-	artifactOne := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-one")
-	artifactTwo := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-two")
-	artifactKeep := newRegistryArtifact(fixture.Namespace.ID, fixture.Repository.ID, "sha256:delete-tags-keep")
+	artifactOne := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:delete-tags-one")
+	artifactTwo := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:delete-tags-two")
+	artifactKeep := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:delete-tags-keep")
 	for _, artifactObj := range []*models.Artifact{artifactOne, artifactTwo, artifactKeep} {
 		require.NoError(t, fixture.ArtifactRepository.Create(ctx, artifactObj))
 	}
 
 	for _, tagObj := range []*models.Tag{
-		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactOne.ID, Name: "one"},
-		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactTwo.ID, Name: "two"},
-		{ID: uuid.NewV7String(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactKeep.ID, Name: "keep"},
+		{ID: ulid.NewString(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactOne.ID, Name: "one"},
+		{ID: ulid.NewString(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactTwo.ID, Name: "two"},
+		{ID: ulid.NewString(), RepositoryID: fixture.Repository.ID, ArtifactID: artifactKeep.ID, Name: "keep"},
 	} {
 		require.NoError(t, fixture.TagRepository.Create(ctx, tagObj))
 	}
@@ -210,13 +210,13 @@ func TestTagRepositoryDeleteByArtifactIDs(t *testing.T) {
 	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, nil))
 	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{}))
 
-	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{artifactOne.ID, artifactTwo.ID}))
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{string(artifactOne.ID), string(artifactTwo.ID)}))
 
-	_, err := fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactOne.ID)
+	_, err := fixture.TagRepository.GetByArtifactID(ctx, string(fixture.Repository.ID), string(artifactOne.ID))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
-	_, err = fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactTwo.ID)
+	_, err = fixture.TagRepository.GetByArtifactID(ctx, string(fixture.Repository.ID), string(artifactTwo.ID))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
-	got, err := fixture.TagRepository.GetByArtifactID(ctx, fixture.Repository.ID, artifactKeep.ID)
+	got, err := fixture.TagRepository.GetByArtifactID(ctx, string(fixture.Repository.ID), string(artifactKeep.ID))
 	require.NoError(t, err)
 	require.Equal(t, "keep", got.Name)
 
@@ -228,5 +228,5 @@ func TestTagRepositoryDeleteByArtifactIDs(t *testing.T) {
 	require.Equal(t, int64(1), namespaceObj.TagCount)
 
 	// Artifact IDs without tags are ignored.
-	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{uuid.NewV7String()}))
+	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{string(ulid.NewString())}))
 }

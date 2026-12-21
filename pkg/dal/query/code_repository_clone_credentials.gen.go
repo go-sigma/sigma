@@ -30,8 +30,8 @@ func newCodeRepositoryCloneCredential(db *gorm.DB, opts ...gen.DOOption) codeRep
 	_codeRepositoryCloneCredential.CreatedAt = field.NewInt64(tableName, "created_at")
 	_codeRepositoryCloneCredential.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_codeRepositoryCloneCredential.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_codeRepositoryCloneCredential.ID = field.NewString(tableName, "id")
-	_codeRepositoryCloneCredential.User3rdPartyID = field.NewString(tableName, "user_3rdparty_id")
+	_codeRepositoryCloneCredential.ID = field.NewField(tableName, "id")
+	_codeRepositoryCloneCredential.User3rdPartyID = field.NewField(tableName, "user_3rdparty_id")
 	_codeRepositoryCloneCredential.Type = field.NewField(tableName, "type")
 	_codeRepositoryCloneCredential.SshKey = field.NewString(tableName, "ssh_key")
 	_codeRepositoryCloneCredential.Username = field.NewString(tableName, "username")
@@ -60,8 +60,8 @@ type codeRepositoryCloneCredential struct {
 	CreatedAt      field.Int64
 	UpdatedAt      field.Int64
 	DeletedAt      field.Uint
-	ID             field.String
-	User3rdPartyID field.String
+	ID             field.Field
+	User3rdPartyID field.Field
 	Type           field.Field
 	SshKey         field.String
 	Username       field.String
@@ -87,8 +87,8 @@ func (c *codeRepositoryCloneCredential) updateTableName(table string) *codeRepos
 	c.CreatedAt = field.NewInt64(table, "created_at")
 	c.UpdatedAt = field.NewInt64(table, "updated_at")
 	c.DeletedAt = field.NewUint(table, "deleted_at")
-	c.ID = field.NewString(table, "id")
-	c.User3rdPartyID = field.NewString(table, "user_3rdparty_id")
+	c.ID = field.NewField(table, "id")
+	c.User3rdPartyID = field.NewField(table, "user_3rdparty_id")
 	c.Type = field.NewField(table, "type")
 	c.SshKey = field.NewString(table, "ssh_key")
 	c.Username = field.NewString(table, "username")

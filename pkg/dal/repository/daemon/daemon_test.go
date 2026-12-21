@@ -26,7 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repodaemon "github.com/go-sigma/sigma/pkg/dal/repository/daemon"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewDaemonRepository(t *testing.T) {
@@ -39,7 +39,7 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 
 	ctx := t.Context()
 	repoDaemon := repodaemon.NewDaemon()
-	namespaceID := uuid.NewV7String()
+	namespaceID := ulid.NewString()
 	cronRule := "0 0 * * *"
 	nextTrigger := int64(100)
 	tests := []struct {
@@ -48,17 +48,17 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 		namespaceID *string
 		resource    string
 	}{
-		{name: "tag", daemon: enums.DaemonGcTag, namespaceID: &namespaceID, resource: "v1"},
-		{name: "repository", daemon: enums.DaemonGcRepository, namespaceID: &namespaceID, resource: "library/alpine"},
-		{name: "artifact", daemon: enums.DaemonGcArtifact, namespaceID: &namespaceID, resource: "sha256:artifact"},
+		{name: "tag", daemon: enums.DaemonGcTag, namespaceID: ulid.StringPtr(&namespaceID), resource: "v1"},
+		{name: "repository", daemon: enums.DaemonGcRepository, namespaceID: ulid.StringPtr(&namespaceID), resource: "library/alpine"},
+		{name: "artifact", daemon: enums.DaemonGcArtifact, namespaceID: ulid.StringPtr(&namespaceID), resource: "sha256:artifact"},
 		{name: "blob", daemon: enums.DaemonGcBlob, resource: "sha256:blob"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rule := &models.DaemonGcRule{
-				ID:                  uuid.NewV7String(),
+				ID:                  ulid.NewString(),
 				Type:                tt.daemon,
-				NamespaceID:         tt.namespaceID,
+				NamespaceID:         ulid.Ptr(tt.namespaceID),
 				CronEnabled:         true,
 				CronRule:            &cronRule,
 				CronNextTrigger:     &nextTrigger,
@@ -70,22 +70,22 @@ func TestDaemonRepositoryGcFlows(t *testing.T) {
 			gotRule, err := repoDaemon.GetGcRule(ctx, tt.daemon, tt.namespaceID)
 			require.NoError(t, err)
 			require.Equal(t, rule.ID, gotRule.ID)
-			require.NoError(t, repoDaemon.UpdateGcRule(ctx, rule.ID, map[string]any{
+			require.NoError(t, repoDaemon.UpdateGcRule(ctx, string(rule.ID), map[string]any{
 				query.DaemonGcRule.IsRunning.ColumnName().String(): true,
 			}))
 
-			runner := &models.DaemonGcRunner{ID: uuid.NewV7String(), RuleID: rule.ID, Status: enums.TaskCommonStatusDoing, OperateType: enums.OperateTypeManual}
+			runner := &models.DaemonGcRunner{ID: ulid.NewString(), RuleID: rule.ID, Status: enums.TaskCommonStatusDoing, OperateType: enums.OperateTypeManual}
 			require.NoError(t, repoDaemon.CreateGcRunner(ctx, runner))
-			gotRunner, err := repoDaemon.GetGcLatestRunner(ctx, rule.ID)
+			gotRunner, err := repoDaemon.GetGcLatestRunner(ctx, string(rule.ID))
 			require.NoError(t, err)
 			require.Equal(t, runner.ID, gotRunner.ID)
-			gotRunner, err = repoDaemon.GetGcRunner(ctx, runner.ID)
+			gotRunner, err = repoDaemon.GetGcRunner(ctx, string(runner.ID))
 			require.NoError(t, err)
 			require.Equal(t, tt.daemon, gotRunner.Rule.Type)
 
-			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: runner.ID, Resource: tt.resource, Status: enums.GcRecordStatusSuccess}
+			record := &models.DaemonGcRecord{ID: ulid.NewString(), RunnerID: runner.ID, Resource: tt.resource, Status: enums.GcRecordStatusSuccess}
 			require.NoError(t, repoDaemon.CreateGcRecords(ctx, []*models.DaemonGcRecord{record}))
-			records, total, err := repoDaemon.ListGcRecords(ctx, runner.ID, testPagination(), testSort("resource"))
+			records, total, err := repoDaemon.ListGcRecords(ctx, string(runner.ID), testPagination(), testSort("resource"))
 			require.NoError(t, err)
 			require.Equal(t, int64(1), total)
 			require.Equal(t, tt.resource, records[0].Resource)
@@ -98,19 +98,19 @@ func TestDaemonRepositoryListGcRules(t *testing.T) {
 
 	ctx := t.Context()
 	repoDaemon := repodaemon.NewDaemon()
-	namespaceID := uuid.NewV7String()
-	otherNamespaceID := uuid.NewV7String()
+	namespaceID := ulid.NewString()
+	otherNamespaceID := ulid.NewString()
 
 	rules := []*models.DaemonGcRule{
-		{ID: uuid.NewV7String(), Type: enums.DaemonGcRepository, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
-		{ID: uuid.NewV7String(), Type: enums.DaemonGcTag, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
-		{ID: uuid.NewV7String(), Type: enums.DaemonGcBlob, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+		{ID: ulid.NewString(), Type: enums.DaemonGcRepository, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+		{ID: ulid.NewString(), Type: enums.DaemonGcTag, NamespaceID: &namespaceID, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
+		{ID: ulid.NewString(), Type: enums.DaemonGcBlob, RetentionRuleType: enums.RetentionRuleTypeDay, RetentionRuleAmount: 7},
 	}
 	for _, rule := range rules {
 		require.NoError(t, repoDaemon.CreateGcRule(ctx, rule))
 	}
 
-	got, err := repoDaemon.ListGcRules(ctx, &namespaceID)
+	got, err := repoDaemon.ListGcRules(ctx, ulid.StringPtr(&namespaceID))
 	require.NoError(t, err)
 	require.Len(t, got, 2)
 	require.ElementsMatch(t, []enums.Daemon{enums.DaemonGcRepository, enums.DaemonGcTag}, []enums.Daemon{got[0].Type, got[1].Type})
@@ -120,7 +120,7 @@ func TestDaemonRepositoryListGcRules(t *testing.T) {
 	require.Len(t, got, 1)
 	require.Equal(t, enums.DaemonGcBlob, got[0].Type)
 
-	got, err = repoDaemon.ListGcRules(ctx, &otherNamespaceID)
+	got, err = repoDaemon.ListGcRules(ctx, ulid.StringPtr(&otherNamespaceID))
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
@@ -130,7 +130,7 @@ func TestDaemonRepositoryCreateGcRuleDefaultsRetentionType(t *testing.T) {
 
 	ctx := t.Context()
 	repoDaemon := repodaemon.NewDaemon()
-	rule := &models.DaemonGcRule{ID: uuid.NewV7String(), Type: enums.DaemonGcBlob}
+	rule := &models.DaemonGcRule{ID: ulid.NewString(), Type: enums.DaemonGcBlob}
 	require.NoError(t, repoDaemon.CreateGcRule(ctx, rule))
 	require.Equal(t, enums.RetentionRuleTypeDay, rule.RetentionRuleType)
 
@@ -150,11 +150,11 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	repoDaemon := repodaemon.NewDaemon()
 	db := query.Q.UnderlyingDB().WithContext(ctx)
 	task := &models.GcStorageDeletionTask{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		Daemon:       enums.DaemonGcBlob,
-		RunnerID:     uuid.NewV7String(),
+		RunnerID:     ulid.NewString(),
 		ResourceType: "blob",
-		ResourceID:   "sha256:blob",
+		ResourceID:   ulid.NewString(),
 		StoragePath:  "/data/blobs/sha256/blob",
 		Status:       enums.TaskCommonStatusPending,
 	}
@@ -166,9 +166,9 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	require.Equal(t, enums.TaskCommonStatusPending, stored.Status)
 
 	refreshed := &models.GcStorageDeletionTask{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		Daemon:       enums.DaemonGcBlob,
-		RunnerID:     uuid.NewV7String(),
+		RunnerID:     ulid.NewString(),
 		ResourceType: task.ResourceType,
 		ResourceID:   task.ResourceID,
 		StoragePath:  task.StoragePath,
@@ -188,7 +188,7 @@ func TestDaemonRepositoryStorageDeletionTask(t *testing.T) {
 	require.Equal(t, enums.TaskCommonStatusDoing, stored.Status)
 	require.Equal(t, []byte("retry"), stored.Message)
 
-	require.NoError(t, repoDaemon.UpdateGcStorageDeletionTask(ctx, task.ID, map[string]any{
+	require.NoError(t, repoDaemon.UpdateGcStorageDeletionTask(ctx, string(task.ID), map[string]any{
 		"status":   enums.TaskCommonStatusSuccess,
 		"attempts": 1,
 		"message":  []byte("deleted"),
@@ -212,11 +212,11 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 
 	newTask := func(resourceID string, status enums.TaskCommonStatus) *models.GcStorageDeletionTask {
 		return &models.GcStorageDeletionTask{
-			ID:           uuid.NewV7String(),
+			ID:           ulid.NewString(),
 			Daemon:       enums.DaemonGcBlob,
-			RunnerID:     uuid.NewV7String(),
+			RunnerID:     ulid.NewString(),
 			ResourceType: "blob",
-			ResourceID:   resourceID,
+			ResourceID:   ulid.NewString(),
 			StoragePath:  "/blobs/" + resourceID,
 			Status:       status,
 		}
@@ -233,13 +233,13 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 		id        string
 		updatedAt int64
 	}{
-		{oldSuccess.ID, old},
-		{oldFailed.ID, old},
-		{oldPending.ID, old},
-		{recentSuccess.ID, recent},
+		{string(oldSuccess.ID), old},
+		{string(oldFailed.ID), old},
+		{string(oldPending.ID), old},
+		{string(recentSuccess.ID), recent},
 	} {
 		require.NoError(t, db.Model(&models.GcStorageDeletionTask{}).
-			Where("id = ?", item.id).
+			Where("id = ?", ulid.ID(item.id)).
 			UpdateColumn("updated_at", item.updatedAt).Error)
 	}
 
@@ -248,14 +248,14 @@ func TestDeleteGcStorageDeletionTasksBefore(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(2), deleted)
 
-	for _, id := range []string{oldSuccess.ID, oldFailed.ID} {
+	for _, id := range []string{string(oldSuccess.ID), string(oldFailed.ID)} {
 		var count int64
-		require.NoError(t, db.Unscoped().Model(&models.GcStorageDeletionTask{}).Where("id = ?", id).Count(&count).Error)
+		require.NoError(t, db.Unscoped().Model(&models.GcStorageDeletionTask{}).Where("id = ?", ulid.ID(id)).Count(&count).Error)
 		require.Zero(t, count)
 	}
-	for _, id := range []string{oldPending.ID, recentSuccess.ID} {
+	for _, id := range []string{string(oldPending.ID), string(recentSuccess.ID)} {
 		var count int64
-		require.NoError(t, db.Unscoped().Model(&models.GcStorageDeletionTask{}).Where("id = ?", id).Count(&count).Error)
+		require.NoError(t, db.Unscoped().Model(&models.GcStorageDeletionTask{}).Where("id = ?", ulid.ID(id)).Count(&count).Error)
 		require.Equal(t, int64(1), count)
 	}
 }

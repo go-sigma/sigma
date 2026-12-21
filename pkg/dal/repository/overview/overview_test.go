@@ -25,7 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repooverview "github.com/go-sigma/sigma/pkg/dal/repository/overview"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestNewOverviewRepository(t *testing.T) {
@@ -39,39 +39,39 @@ func TestOverviewRepository(t *testing.T) {
 	ctx := t.Context()
 	repoOverview := repooverview.NewOverview()
 
-	userID := uuid.NewV7String()
-	otherUserID := uuid.NewV7String()
+	userID := ulid.NewString()
+	otherUserID := ulid.NewString()
 
-	managed := &models.Namespace{ID: uuid.NewV7String(), Name: "managed", Visibility: enums.VisibilityPrivate, Size: 300}
-	readOnly := &models.Namespace{ID: uuid.NewV7String(), Name: "readonly", Visibility: enums.VisibilityPrivate, Size: 100}
-	unrelated := &models.Namespace{ID: uuid.NewV7String(), Name: "unrelated", Visibility: enums.VisibilityPrivate, Size: 200}
+	managed := &models.Namespace{ID: ulid.NewString(), Name: "managed", Visibility: enums.VisibilityPrivate, Size: 300}
+	readOnly := &models.Namespace{ID: ulid.NewString(), Name: "readonly", Visibility: enums.VisibilityPrivate, Size: 100}
+	unrelated := &models.Namespace{ID: ulid.NewString(), Name: "unrelated", Visibility: enums.VisibilityPrivate, Size: 200}
 	for _, namespaceObj := range []*models.Namespace{managed, readOnly, unrelated} {
 		require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(namespaceObj))
 	}
 
 	// Repositories are counted from the live table, not from the cached counters.
 	repositories := []*models.Repository{
-		{ID: uuid.NewV7String(), NamespaceID: managed.ID, Name: "api"},
-		{ID: uuid.NewV7String(), NamespaceID: managed.ID, Name: "web"},
-		{ID: uuid.NewV7String(), NamespaceID: unrelated.ID, Name: "worker"},
+		{ID: ulid.NewString(), NamespaceID: managed.ID, Name: "api"},
+		{ID: ulid.NewString(), NamespaceID: managed.ID, Name: "web"},
+		{ID: ulid.NewString(), NamespaceID: unrelated.ID, Name: "worker"},
 	}
 	for _, repositoryObj := range repositories {
 		require.NoError(t, query.Q.Repository.WithContext(ctx).Create(repositoryObj))
 	}
 
 	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
-		ID: uuid.NewV7String(), UserID: userID, NamespaceID: managed.ID, Role: enums.NamespaceRoleManager,
+		ID: ulid.NewString(), UserID: userID, NamespaceID: managed.ID, Role: enums.NamespaceRoleManager,
 	}))
 	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
-		ID: uuid.NewV7String(), UserID: userID, NamespaceID: readOnly.ID, Role: enums.NamespaceRoleReader,
+		ID: ulid.NewString(), UserID: userID, NamespaceID: readOnly.ID, Role: enums.NamespaceRoleReader,
 	}))
 	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
-		ID: uuid.NewV7String(), UserID: otherUserID, NamespaceID: unrelated.ID, Role: enums.NamespaceRoleAdmin,
+		ID: ulid.NewString(), UserID: otherUserID, NamespaceID: unrelated.ID, Role: enums.NamespaceRoleAdmin,
 	}))
 
-	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, userID)
+	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, string(userID))
 	require.NoError(t, err)
-	require.Equal(t, []string{managed.ID}, ids)
+	require.Equal(t, []string{string(managed.ID)}, ids)
 
 	all, err := repoOverview.AggregateNamespaces(ctx, nil)
 	require.NoError(t, err)
@@ -107,8 +107,8 @@ func TestOverviewRepository(t *testing.T) {
 	// and one triggered by somebody else.
 	now := time.Now().UTC().Truncate(time.Hour)
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: uuid.NewV7String(),
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.NewString(),
 		Source:       enums.BuilderSourceDockerfile,
 		CreatorID:    &userID,
 	}
@@ -117,9 +117,9 @@ func TestOverviewRepository(t *testing.T) {
 	endedAt := now.Add(2 * time.Minute).UnixMilli()
 	startedAt := now.UnixMilli()
 	runners := []*models.BuilderRunner{
-		{ID: uuid.NewV7String(), BuilderID: builderObj.ID, Status: enums.BuildStatusSuccess, StartedAt: &startedAt, EndedAt: &endedAt, TriggeredBy: &userID},
-		{ID: uuid.NewV7String(), BuilderID: builderObj.ID, Status: enums.BuildStatusFailed, StartedAt: &startedAt},
-		{ID: uuid.NewV7String(), BuilderID: builderObj.ID, Status: enums.BuildStatusSuccess, StartedAt: &startedAt, TriggeredBy: &otherUserID},
+		{ID: ulid.NewString(), BuilderID: builderObj.ID, Status: enums.BuildStatusSuccess, StartedAt: &startedAt, EndedAt: &endedAt, TriggeredBy: &userID},
+		{ID: ulid.NewString(), BuilderID: builderObj.ID, Status: enums.BuildStatusFailed, StartedAt: &startedAt},
+		{ID: ulid.NewString(), BuilderID: builderObj.ID, Status: enums.BuildStatusSuccess, StartedAt: &startedAt, TriggeredBy: &otherUserID},
 	}
 	for _, runnerObj := range runners {
 		require.NoError(t, query.Q.BuilderRunner.WithContext(ctx).Create(runnerObj))
@@ -130,11 +130,11 @@ func TestOverviewRepository(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, allRecords, 3)
 
-	mineRecords, err := repoOverview.ListBuildRecords(ctx, since, userID)
+	mineRecords, err := repoOverview.ListBuildRecords(ctx, since, string(userID))
 	require.NoError(t, err)
 	require.Len(t, mineRecords, 2)
 
-	noneRecords, err := repoOverview.ListBuildRecords(ctx, since, uuid.NewV7String())
+	noneRecords, err := repoOverview.ListBuildRecords(ctx, since, string(ulid.NewString()))
 	require.NoError(t, err)
 	require.Empty(t, noneRecords)
 }
@@ -145,35 +145,35 @@ func TestOverviewRepositorySumBlobSize(t *testing.T) {
 	ctx := t.Context()
 	repoOverview := repooverview.NewOverview()
 
-	userID := uuid.NewV7String()
-	managed := &models.Namespace{ID: uuid.NewV7String(), Name: "managed-blobs", Visibility: enums.VisibilityPrivate}
-	other := &models.Namespace{ID: uuid.NewV7String(), Name: "other-blobs", Visibility: enums.VisibilityPrivate}
+	userID := ulid.NewString()
+	managed := &models.Namespace{ID: ulid.NewString(), Name: "managed-blobs", Visibility: enums.VisibilityPrivate}
+	other := &models.Namespace{ID: ulid.NewString(), Name: "other-blobs", Visibility: enums.VisibilityPrivate}
 	for _, namespaceObj := range []*models.Namespace{managed, other} {
 		require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(namespaceObj))
 	}
 	require.NoError(t, query.Q.NamespaceMember.WithContext(ctx).Create(&models.NamespaceMember{
-		ID: uuid.NewV7String(), UserID: userID, NamespaceID: managed.ID, Role: enums.NamespaceRoleManager,
+		ID: ulid.NewString(), UserID: userID, NamespaceID: managed.ID, Role: enums.NamespaceRoleManager,
 	}))
 
-	managedRepo := &models.Repository{ID: uuid.NewV7String(), NamespaceID: managed.ID, Name: "api"}
-	otherRepo := &models.Repository{ID: uuid.NewV7String(), NamespaceID: other.ID, Name: "web"}
+	managedRepo := &models.Repository{ID: ulid.NewString(), NamespaceID: managed.ID, Name: "api"}
+	otherRepo := &models.Repository{ID: ulid.NewString(), NamespaceID: other.ID, Name: "web"}
 	for _, repositoryObj := range []*models.Repository{managedRepo, otherRepo} {
 		require.NoError(t, query.Q.Repository.WithContext(ctx).Create(repositoryObj))
 	}
 
 	// Two blobs, one of them shared by an artifact of each namespace.
-	shared := &models.Blob{ID: uuid.NewV7String(), Digest: "sha256:shared", Size: 100, ContentType: "application/octet-stream"}
-	unique := &models.Blob{ID: uuid.NewV7String(), Digest: "sha256:unique", Size: 50, ContentType: "application/octet-stream"}
+	shared := &models.Blob{ID: ulid.NewString(), Digest: "sha256:shared", Size: 100, ContentType: "application/octet-stream"}
+	unique := &models.Blob{ID: ulid.NewString(), Digest: "sha256:unique", Size: 50, ContentType: "application/octet-stream"}
 	for _, blobObj := range []*models.Blob{shared, unique} {
 		require.NoError(t, query.Q.Blob.WithContext(ctx).Create(blobObj))
 	}
 
 	managedArtifact := &models.Artifact{
-		ID: uuid.NewV7String(), NamespaceID: managed.ID, RepositoryID: managedRepo.ID,
+		ID: ulid.NewString(), NamespaceID: managed.ID, RepositoryID: managedRepo.ID,
 		Digest: "sha256:managed", ContentType: "application/vnd.oci.image.manifest.v1+json",
 	}
 	otherArtifact := &models.Artifact{
-		ID: uuid.NewV7String(), NamespaceID: other.ID, RepositoryID: otherRepo.ID,
+		ID: ulid.NewString(), NamespaceID: other.ID, RepositoryID: otherRepo.ID,
 		Digest: "sha256:other", ContentType: "application/vnd.oci.image.manifest.v1+json",
 	}
 	for _, artifactObj := range []*models.Artifact{managedArtifact, otherArtifact} {
@@ -188,7 +188,7 @@ func TestOverviewRepositorySumBlobSize(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(150), global)
 
-	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, userID)
+	ids, err := repoOverview.ListManagedNamespaceIDs(ctx, string(userID))
 	require.NoError(t, err)
 	scoped, err := repoOverview.SumBlobSize(ctx, ids)
 	require.NoError(t, err)

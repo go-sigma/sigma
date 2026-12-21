@@ -53,7 +53,7 @@ func TestDeleteRepository(t *testing.T) {
 		RepoSvc: serviceObj,
 		Authorizer: fakeAuthorizer{
 			repository: func(_ context.Context, user models.User, repositoryID string, auth enums.Auth) (bool, error) {
-				require.Equal(t, "123", user.ID)
+				require.Equal(t, "123", string(user.ID))
 				require.Equal(t, "20", repositoryID)
 				require.Equal(t, enums.AuthManage, auth)
 				return true, nil

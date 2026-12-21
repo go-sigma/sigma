@@ -59,8 +59,8 @@ func (h *handler) ListRunners(c *gin.Context, req *api.ListBuilderRunnersRequest
 	var resp = make([]any, 0, len(runnerObjs))
 	for _, runnerObj := range runnerObjs {
 		resp = append(resp, api.BuilderRunnerItem{
-			ID:        runnerObj.ID,
-			BuilderID: runnerObj.BuilderID,
+			ID:        string(runnerObj.ID),
+			BuilderID: string(runnerObj.BuilderID),
 
 			Status:        runnerObj.Status,
 			StatusMessage: runnerObj.StatusMessage,

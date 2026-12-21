@@ -25,7 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repowebhook "github.com/go-sigma/sigma/pkg/dal/repository/webhook"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestWebhookQueries(t *testing.T) {
@@ -38,7 +38,7 @@ func TestWebhookQueries(t *testing.T) {
 	require.Len(t, items, 1)
 	require.Equal(t, int64(1), total)
 
-	got, err := service.GetWebhook(t.Context(), webhook.ID)
+	got, err := service.GetWebhook(t.Context(), string(webhook.ID))
 	require.NoError(t, err)
 	require.Equal(t, webhook.ID, got.ID)
 }
@@ -66,12 +66,12 @@ func TestUpdateWebhookUpdatesDaemonGCEvent(t *testing.T) {
 	service := &service{RepoWebhook: repository}
 	enabled := true
 
-	err := service.UpdateWebhook(t.Context(), "user-1", webhook.ID, api.PutWebhookRequest{
+	err := service.UpdateWebhook(t.Context(), "user-1", string(webhook.ID), api.PutWebhookRequest{
 		EventDaemonTaskGc: &enabled,
 	})
 	require.NoError(t, err)
 
-	got, err := repository.Get(t.Context(), webhook.ID)
+	got, err := repository.Get(t.Context(), string(webhook.ID))
 	require.NoError(t, err)
 	require.True(t, got.EventDaemonTaskGc)
 }
@@ -80,7 +80,7 @@ func TestDeleteWebhookLogDeletesLog(t *testing.T) {
 	repository := newTestWebhookRepository(t)
 	webhook := createTestWebhook(t, repository)
 	log := &models.WebhookLog{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		WebhookID:    webhook.ID,
 		TraceContext: []byte("{}"),
 		ReqHeader:    []byte("{}"),
@@ -92,12 +92,12 @@ func TestDeleteWebhookLogDeletesLog(t *testing.T) {
 	service := &service{RepoWebhook: repository}
 
 	require.NoError(t, service.DeleteWebhookLog(
-		t.Context(), "user-1", webhook.ID, log.ID,
+		t.Context(), "user-1", string(webhook.ID), string(log.ID),
 	))
 
-	_, err := repository.GetLog(t.Context(), log.ID)
+	_, err := repository.GetLog(t.Context(), string(log.ID))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
-	_, err = repository.Get(t.Context(), webhook.ID)
+	_, err = repository.Get(t.Context(), string(webhook.ID))
 	require.NoError(t, err)
 }
 
@@ -114,7 +114,7 @@ func newTestWebhookRepository(t *testing.T) repowebhook.Webhook {
 func createTestWebhook(t *testing.T, repository repowebhook.Webhook) *models.Webhook {
 	t.Helper()
 	webhook := &models.Webhook{
-		ID:  uuid.NewV7String(),
+		ID:  ulid.NewString(),
 		URL: "https://example.test/hook",
 	}
 	require.NoError(t, repository.Create(t.Context(), webhook))

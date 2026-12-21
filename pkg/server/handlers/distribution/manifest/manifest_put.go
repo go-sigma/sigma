@@ -64,7 +64,7 @@ func (h *handler) PutManifest(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceObj.ID, enums.AuthRead)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthRead)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -95,7 +95,7 @@ func (h *handler) PutManifest(c *gin.Context) {
 	}
 	mediaType := c.Request.Header.Get(consts.HeaderContentType)
 
-	dgst, err := h.ManifestSvc.PutManifest(ctx, user.ID, namespaceObj.ID, repository, ref, body, mediaType)
+	dgst, err := h.ManifestSvc.PutManifest(ctx, string(user.ID), string(namespaceObj.ID), repository, ref, body, mediaType)
 	if err != nil {
 		h.dsError(c, err)
 		return

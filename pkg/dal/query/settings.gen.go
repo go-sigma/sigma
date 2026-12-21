@@ -30,7 +30,7 @@ func newSetting(db *gorm.DB, opts ...gen.DOOption) setting {
 	_setting.CreatedAt = field.NewInt64(tableName, "created_at")
 	_setting.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_setting.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_setting.ID = field.NewString(tableName, "id")
+	_setting.ID = field.NewField(tableName, "id")
 	_setting.Key = field.NewString(tableName, "key")
 	_setting.Val = field.NewBytes(tableName, "val")
 
@@ -46,7 +46,7 @@ type setting struct {
 	CreatedAt field.Int64
 	UpdatedAt field.Int64
 	DeletedAt field.Uint
-	ID        field.String
+	ID        field.Field
 	Key       field.String
 	Val       field.Bytes
 
@@ -68,7 +68,7 @@ func (s *setting) updateTableName(table string) *setting {
 	s.CreatedAt = field.NewInt64(table, "created_at")
 	s.UpdatedAt = field.NewInt64(table, "updated_at")
 	s.DeletedAt = field.NewUint(table, "deleted_at")
-	s.ID = field.NewString(table, "id")
+	s.ID = field.NewField(table, "id")
 	s.Key = field.NewString(table, "key")
 	s.Val = field.NewBytes(table, "val")
 

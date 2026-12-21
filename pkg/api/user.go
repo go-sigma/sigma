@@ -39,7 +39,7 @@ type PostUserRequest struct {
 
 // PutUserRequest is the request for updating a user.
 type PutUserRequest struct {
-	UserID string `param:"user_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	UserID string `param:"user_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 
 	Username       *string           `json:"username,omitempty" validate:"omitempty,is_valid_username,min=2,max=20" example:"sigma"`
 	Password       *string           `json:"password,omitempty" validate:"omitempty,min=5,max=20,is_valid_password" example:"Admin@123"`
@@ -123,7 +123,7 @@ type PutUserSelfResetPasswordRequest struct {
 
 // PostUserResetPasswordPasswordRequest is the request for resetting another user's password.
 type PostUserResetPasswordPasswordRequest struct {
-	ID       string `json:"id" param:"user_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID       string `json:"id" param:"user_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Password string `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"sigma2023X"`
 }
 
@@ -210,8 +210,8 @@ type GetCodeRepositoryUser3rdPartyRequest struct {
 
 // GetCodeRepositoryUser3rdPartyResponse is the response for third-party source code account sync state.
 type GetCodeRepositoryUser3rdPartyResponse struct {
-	ID                    string                 `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	AccountID             string                 `json:"account_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID                    string                 `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	AccountID             string                 `json:"account_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	CrLastUpdateTimestamp string                 `json:"cr_last_update_timestamp"`
 	CrLastUpdateStatus    enums.TaskCommonStatus `json:"cr_last_update_status"`
 	CrLastUpdateMessage   *string                `json:"cr_last_update_message"`

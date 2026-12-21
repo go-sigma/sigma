@@ -24,14 +24,14 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repocoderepo "github.com/go-sigma/sigma/pkg/dal/repository/coderepo"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // diff reconciles the stored repositories and owners of a third-party account with the
 // provider. Branches are not synced: they are fetched from the provider when a build form
 // needs them, which keeps a sync from making one API call per repository.
 func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3rdParty, newRepos []*models.CodeRepository) error {
-	oldRepos, err := cr.repoCodeRepository.ListAll(ctx, user3rdPartyObj.ID)
+	oldRepos, err := cr.repoCodeRepository.ListAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all old repositories failed", "err", err)
 		return fmt.Errorf("list all old repositories failed: %v", err)
@@ -67,7 +67,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 		}
 	}
 
-	oldOwners, err := cr.repoCodeRepository.ListOwnersAll(ctx, user3rdPartyObj.ID)
+	oldOwners, err := cr.repoCodeRepository.ListOwnersAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all old repository owners failed", "err", err)
 		return fmt.Errorf("list all old repository owners failed: %v", err)
@@ -109,7 +109,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 				continue
 			}
 			needInsertOwners = append(needInsertOwners, &models.CodeRepositoryOwner{
-				ID:             uuid.NewV7String(),
+				ID:             ulid.NewString(),
 				User3rdPartyID: user3rdPartyObj.ID,
 				OwnerID:        newRepo.OwnerID,
 				Owner:          newRepo.Owner,
@@ -138,7 +138,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 		if len(needDelRepos) > 0 {
 			var needDelRepoIDs = make([]string, 0, len(needDelRepos))
 			for _, r := range needDelRepos {
-				needDelRepoIDs = append(needDelRepoIDs, r.ID)
+				needDelRepoIDs = append(needDelRepoIDs, string(r.ID))
 			}
 			err := repoCodeRepository.DeleteInBatches(ctx, needDelRepoIDs)
 			if err != nil {
@@ -163,7 +163,7 @@ func (cr codeRepository) diff(ctx context.Context, user3rdPartyObj *models.User3
 		if len(needDelOwners) > 0 {
 			var needDelRepoOwnerIDs = make([]string, 0, len(needDelOwners))
 			for _, r := range needDelOwners {
-				needDelRepoOwnerIDs = append(needDelRepoOwnerIDs, r.ID)
+				needDelRepoOwnerIDs = append(needDelRepoOwnerIDs, string(r.ID))
 			}
 			err := repoCodeRepository.DeleteOwnerInBatches(ctx, needDelRepoOwnerIDs)
 			if err != nil {

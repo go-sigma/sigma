@@ -25,6 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 const (
@@ -80,7 +81,7 @@ func (s *quotaUsageRepository) ReserveGlobal(ctx context.Context, delta, capacit
 	}
 
 	db := s.tx.UnderlyingDB().WithContext(ctx).Table(quotaUsageTable)
-	stmt := db.Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, "")
+	stmt := db.Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, ulid.ID(""))
 	if capacity > 0 {
 		stmt = stmt.Where("size + ? <= ?", delta, capacity)
 	}
@@ -107,7 +108,7 @@ func (s *quotaUsageRepository) ReleaseGlobal(ctx context.Context, delta int64) e
 		return nil
 	}
 	db := s.tx.UnderlyingDB().WithContext(ctx).Table(quotaUsageTable)
-	result := db.Where("scope_type = ? AND scope_id = ? AND size >= ?", ScopeTypeGlobal, "", delta).
+	result := db.Where("scope_type = ? AND scope_id = ? AND size >= ?", ScopeTypeGlobal, ulid.ID(""), delta).
 		Updates(map[string]any{
 			"size":       gorm.Expr("size - ?", delta),
 			"updated_at": time.Now().UnixMilli(),
@@ -117,7 +118,7 @@ func (s *quotaUsageRepository) ReleaseGlobal(ctx context.Context, delta int64) e
 	}
 	if result.RowsAffected == 0 {
 		// Floor at zero when the recorded size is already below delta.
-		return db.Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, "").
+		return db.Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, ulid.ID("")).
 			Updates(map[string]any{
 				"size":       0,
 				"updated_at": time.Now().UnixMilli(),
@@ -131,7 +132,7 @@ func (s *quotaUsageRepository) GetGlobal(ctx context.Context) (int64, error) {
 	var usage models.QuotaUsage
 	err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table(quotaUsageTable).
-		Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, "").
+		Where("scope_type = ? AND scope_id = ?", ScopeTypeGlobal, ulid.ID("")).
 		First(&usage).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -175,12 +176,12 @@ func (s *quotaUsageRepository) SyncGlobal(ctx context.Context) (int64, error) {
 		}
 		now := time.Now().UnixMilli()
 		if _, err := tx.QuotaUsage.WithContext(ctx).
-			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq("")).
+			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq(ulid.ID(""))).
 			UpdateColumn(tx.QuotaUsage.UpdatedAt, now); err != nil {
 			return err
 		}
 		latest, err := tx.QuotaUsage.WithContext(ctx).
-			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq("")).
+			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq(ulid.ID(""))).
 			First()
 		if err != nil {
 			return err
@@ -191,7 +192,7 @@ func (s *quotaUsageRepository) SyncGlobal(ctx context.Context) (int64, error) {
 			return nil
 		}
 		_, err = tx.QuotaUsage.WithContext(ctx).
-			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq("")).
+			Where(tx.QuotaUsage.ScopeType.Eq(ScopeTypeGlobal), tx.QuotaUsage.ScopeID.Eq(ulid.ID(""))).
 			UpdateColumns(map[string]any{
 				"size":       row.Total,
 				"updated_at": now,

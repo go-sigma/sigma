@@ -35,7 +35,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockUserService -destination=mocks/users_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/users Service
@@ -146,7 +146,7 @@ func (s *service) CreateUser(ctx context.Context, req api.PostUserRequest) error
 	}
 
 	userObj := models.User{
-		ID:             uuid.NewV7String(),
+		ID:             ulid.NewString(),
 		Username:       req.Username,
 		Password:       new(pwdHash),
 		Email:          new(req.Email),
@@ -205,7 +205,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoUser := repouser.NewUser(tx)
-		err = repoUser.UpdateByID(ctx, userObj.ID, updates)
+		err = repoUser.UpdateByID(ctx, string(userObj.ID), updates)
 		if err != nil {
 			slog.Error("update user failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update user failed: %v", err))
@@ -236,7 +236,7 @@ func (s *service) Signup(ctx context.Context, req api.PostUserSignupRequest, ttl
 	}
 
 	userObj := &models.User{
-		ID:       uuid.NewV7String(),
+		ID:       ulid.NewString(),
 		Username: req.Username,
 		Password: new(pwdHash),
 		Email:    new(req.Email),
@@ -247,13 +247,13 @@ func (s *service) Signup(ctx context.Context, req api.PostUserSignupRequest, ttl
 		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
-	refreshToken, err := s.SvcToken.New(userObj.ID, refreshTTL)
+	refreshToken, err := s.SvcToken.New(string(userObj.ID), refreshTTL)
 	if err != nil {
 		slog.Error("create refresh token failed", "err", err)
 		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
-	accessToken, err := s.SvcToken.New(userObj.ID, ttl)
+	accessToken, err := s.SvcToken.New(string(userObj.ID), ttl)
 	if err != nil {
 		slog.Error("create token failed", "err", err)
 		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())

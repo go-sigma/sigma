@@ -56,7 +56,7 @@ func (h *handler) List(c *gin.Context, req *api.ListCodeRepositoryRequest) {
 		return
 	}
 
-	codeRepositoryObjs, ownerObjs, total, err := h.CodeRepoSvc.ListCodeRepositories(ctx, user.ID, req.Provider, req.Owner, req.Name, req.Pagination, req.Sortable)
+	codeRepositoryObjs, ownerObjs, total, err := h.CodeRepoSvc.ListCodeRepositories(ctx, string(user.ID), req.Provider, req.Owner, req.Name, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -69,7 +69,7 @@ func (h *handler) List(c *gin.Context, req *api.ListCodeRepositoryRequest) {
 	resp := make([]any, 0, len(codeRepositoryObjs))
 	for _, codeRepositoryObj := range codeRepositoryObjs {
 		resp = append(resp, api.CodeRepositoryItem{
-			ID:           codeRepositoryObj.ID,
+			ID:           string(codeRepositoryObj.ID),
 			RepositoryID: codeRepositoryObj.RepositoryID,
 			Provider:     enums.ScmProvider(req.Provider),
 			Name:         codeRepositoryObj.Name,
@@ -91,7 +91,7 @@ func (h *handler) List(c *gin.Context, req *api.ListCodeRepositoryRequest) {
 func getOwnerID(ownerObjs []*models.CodeRepositoryOwner, owner string) string {
 	for _, ownerObj := range ownerObjs {
 		if ownerObj.Owner == owner {
-			return ownerObj.ID
+			return string(ownerObj.ID)
 		}
 	}
 	return ""

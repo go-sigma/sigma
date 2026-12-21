@@ -26,6 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/webhook_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/webhook Webhook
@@ -79,7 +80,7 @@ func (s *webhookRepository) List(ctx context.Context, namespaceID *string, pagin
 	pagination = utils.NormalizePagination(pagination)
 	q := s.tx.Webhook.WithContext(ctx)
 	if namespaceID != nil {
-		q = q.Where(s.tx.Webhook.NamespaceID.Eq(ptr.To(namespaceID)))
+		q = q.Where(s.tx.Webhook.NamespaceID.Eq(ulid.ID(ptr.To(namespaceID))))
 	}
 	f, ok := s.tx.Webhook.GetFieldByName(ptr.To(sort.Sort))
 	if ok {
@@ -99,7 +100,7 @@ func (s *webhookRepository) List(ctx context.Context, namespaceID *string, pagin
 
 // Get gets the webhook with the specified webhook ID
 func (s *webhookRepository) Get(ctx context.Context, id string) (*models.Webhook, error) {
-	return s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(id)).First()
+	return s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(ulid.ID(id))).First()
 }
 
 // GetByFilter gets webhooks with the specified filter
@@ -110,7 +111,7 @@ func (s *webhookRepository) GetByFilter(ctx context.Context, filter map[string]a
 // ListLogs lists webhook logs with pagination and sorting
 func (s *webhookRepository) ListLogs(ctx context.Context, webhookID string, pagination api.Pagination, sort api.Sortable) ([]*models.WebhookLog, int64, error) {
 	pagination = utils.NormalizePagination(pagination)
-	q := s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.WebhookID.Eq(webhookID))
+	q := s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.WebhookID.Eq(ulid.ID(webhookID)))
 	f, ok := s.tx.WebhookLog.GetFieldByName(ptr.To(sort.Sort))
 	if ok {
 		switch ptr.To(sort.Method) {
@@ -129,7 +130,7 @@ func (s *webhookRepository) ListLogs(ctx context.Context, webhookID string, pagi
 
 // DeleteByID deletes the webhook with the specified webhook ID
 func (s *webhookRepository) DeleteByID(ctx context.Context, id string) error {
-	matched, err := s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(id)).Delete()
+	matched, err := s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(ulid.ID(id))).Delete()
 	if err != nil {
 		return err
 	}
@@ -144,7 +145,7 @@ func (s *webhookRepository) UpdateByID(ctx context.Context, id string, updates m
 	if len(updates) == 0 {
 		return nil
 	}
-	matched, err := s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(id)).Updates(updates)
+	matched, err := s.tx.Webhook.WithContext(ctx).Where(s.tx.Webhook.ID.Eq(ulid.ID(id))).Updates(updates)
 	if err != nil {
 		return err
 	}
@@ -161,11 +162,11 @@ func (s *webhookRepository) CreateLog(ctx context.Context, webhookLog *models.We
 
 // GetLog gets a webhook log with the specified log ID
 func (s *webhookRepository) GetLog(ctx context.Context, webhookLogID string) (*models.WebhookLog, error) {
-	return s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.ID.Eq(webhookLogID)).Preload(s.tx.WebhookLog.Webhook).First()
+	return s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.ID.Eq(ulid.ID(webhookLogID))).Preload(s.tx.WebhookLog.Webhook).First()
 }
 
 // DeleteLogByID deletes a webhook log by ID
 func (s *webhookRepository) DeleteLogByID(ctx context.Context, webhookLogID string) error {
-	_, err := s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.ID.Eq(webhookLogID)).Delete()
+	_, err := s.tx.WebhookLog.WithContext(ctx).Where(s.tx.WebhookLog.ID.Eq(ulid.ID(webhookLogID))).Delete()
 	return err
 }

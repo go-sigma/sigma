@@ -72,7 +72,7 @@ func (h *handler) CreateRepository(c *gin.Context, req *api.CreateRepositoryRequ
 		return
 	}
 
-	repositoryObj, err := h.RepoSvc.CreateRepository(ctx, user.ID, *req)
+	repositoryObj, err := h.RepoSvc.CreateRepository(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -82,5 +82,5 @@ func (h *handler) CreateRepository(c *gin.Context, req *api.CreateRepositoryRequ
 		return
 	}
 
-	c.JSON(http.StatusCreated, api.CreateRepositoryResponse{ID: repositoryObj.ID})
+	c.JSON(http.StatusCreated, api.CreateRepositoryResponse{ID: string(repositoryObj.ID)})
 }

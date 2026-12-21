@@ -48,7 +48,7 @@ func (h *handler) Resync(c *gin.Context, req *api.GetCodeRepositoryResyncRequest
 		return
 	}
 
-	err := h.CodeRepoSvc.ResyncCodeRepositories(ctx, user.ID, req.Provider)
+	err := h.CodeRepoSvc.ResyncCodeRepositories(ctx, string(user.ID), req.Provider)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

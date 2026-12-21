@@ -61,19 +61,19 @@ type Builder struct {
 // GetBuilderRequest represents the request to get a builder.
 type GetBuilderRequest struct {
 	Namespace    string `json:"namespace" param:"namespace" validate:"required,min=2,max=20,is_valid_namespace" example:"library"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // BuilderItem represents a builder configuration returned by the API.
 type BuilderItem struct {
-	ID string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
-	RepositoryID string `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RepositoryID string `json:"repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	Source enums.BuilderSource `json:"source" example:"Dockerfile"`
 
 	// source CodeRepository
-	CodeRepositoryID *string `json:"code_repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	CodeRepositoryID *string `json:"code_repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	// source Dockerfile
 	Dockerfile *string `json:"dockerfile" example:"xxx"`
 	// source SelfCodeRepository
@@ -112,7 +112,7 @@ type PostOrPutBuilderRequest struct {
 	ScmProvider *enums.ScmProvider  `json:"scm_provider"`
 
 	// source CodeRepository
-	CodeRepositoryID *string `json:"code_repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	CodeRepositoryID *string `json:"code_repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	// source Dockerfile
 	Dockerfile *string `json:"dockerfile" example:"xxx"`
 	// source SelfCodeRepository
@@ -146,17 +146,17 @@ type PostOrPutBuilderRequest struct {
 
 // CreateBuilderRequest is the request for creating a builder.
 type CreateBuilderRequest struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
-	RepositoryID string `json:"repository_id" param:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
+	RepositoryID string `json:"repository_id" param:"repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 
 	PostOrPutBuilderRequest
 }
 
 // UpdateBuilderRequest is the request for updating a builder.
 type UpdateBuilderRequest struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
-	RepositoryID string `json:"repository_id" param:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000" swaggerignore:"true"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
+	RepositoryID string `json:"repository_id" param:"repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV" swaggerignore:"true"`
 
 	PostOrPutBuilderRequest
 }
@@ -166,16 +166,16 @@ type ListBuilderRunnersRequest struct {
 	Pagination
 	Sortable
 
-	NamespaceID  string  `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string  `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string  `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string  `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string  `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string  `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Tag          *string `json:"tag" query:"tag"`
 }
 
 // BuilderRunnerItem represents a single build runner execution.
 type BuilderRunnerItem struct {
-	ID            string            `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID     string            `json:"builder_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID            string            `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID     string            `json:"builder_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Status        enums.BuildStatus `json:"status" example:"Success"`
 	StatusMessage *string           `json:"status_message" example:""`
 
@@ -194,9 +194,9 @@ type BuilderRunnerItem struct {
 
 // PostRunnerRun is the request for starting a builder runner.
 type PostRunnerRun struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 
 	RawTag      string  `json:"raw_tag" validate:"required,is_valid_tag_template" example:"nightly-{{ .ScmBranch }}"`
 	Description *string `json:"description,omitempty" validate:"omitempty,max=50"`
@@ -205,39 +205,39 @@ type PostRunnerRun struct {
 
 // GetRunnerRerun is the request for rerunning a builder runner.
 type GetRunnerRerun struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // RunOrRerunRunnerResponse is the response returned after starting or rerunning a runner.
 type RunOrRerunRunnerResponse struct {
-	RunnerID string `json:"runner_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RunnerID string `json:"runner_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetRunnerStop is the request for stopping a builder runner.
 type GetRunnerStop struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetRunnerLog is the request for reading a builder runner log.
 type GetRunnerLog struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetRunner is the request for getting a builder runner.
 type GetRunner struct {
-	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID  string `json:"namespace_id" param:"namespace_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string `json:"repository_id" param:"repository_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	BuilderID    string `json:"builder_id" param:"builder_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RunnerID     string `json:"runner_id" param:"runner_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // BuildTagOption contains SCM values used to render build tag templates.

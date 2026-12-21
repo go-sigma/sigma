@@ -30,9 +30,9 @@ func newCodeRepository(db *gorm.DB, opts ...gen.DOOption) codeRepository {
 	_codeRepository.CreatedAt = field.NewInt64(tableName, "created_at")
 	_codeRepository.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_codeRepository.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_codeRepository.ID = field.NewString(tableName, "id")
+	_codeRepository.ID = field.NewField(tableName, "id")
 	_codeRepository.RepositoryID = field.NewString(tableName, "repository_id")
-	_codeRepository.User3rdPartyID = field.NewString(tableName, "user_3rdparty_id")
+	_codeRepository.User3rdPartyID = field.NewField(tableName, "user_3rdparty_id")
 	_codeRepository.OwnerID = field.NewString(tableName, "owner_id")
 	_codeRepository.Owner = field.NewString(tableName, "owner")
 	_codeRepository.IsOrg = field.NewBool(tableName, "is_org")
@@ -64,9 +64,9 @@ type codeRepository struct {
 	CreatedAt      field.Int64
 	UpdatedAt      field.Int64
 	DeletedAt      field.Uint
-	ID             field.String
+	ID             field.Field
 	RepositoryID   field.String
-	User3rdPartyID field.String
+	User3rdPartyID field.Field
 	OwnerID        field.String
 	Owner          field.String
 	IsOrg          field.Bool
@@ -95,9 +95,9 @@ func (c *codeRepository) updateTableName(table string) *codeRepository {
 	c.CreatedAt = field.NewInt64(table, "created_at")
 	c.UpdatedAt = field.NewInt64(table, "updated_at")
 	c.DeletedAt = field.NewUint(table, "deleted_at")
-	c.ID = field.NewString(table, "id")
+	c.ID = field.NewField(table, "id")
 	c.RepositoryID = field.NewString(table, "repository_id")
-	c.User3rdPartyID = field.NewString(table, "user_3rdparty_id")
+	c.User3rdPartyID = field.NewField(table, "user_3rdparty_id")
 	c.OwnerID = field.NewString(table, "owner_id")
 	c.Owner = field.NewString(table, "owner")
 	c.IsOrg = field.NewBool(table, "is_org")

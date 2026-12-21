@@ -30,8 +30,8 @@ func newArtifactVulnerability(db *gorm.DB, opts ...gen.DOOption) artifactVulnera
 	_artifactVulnerability.CreatedAt = field.NewInt64(tableName, "created_at")
 	_artifactVulnerability.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_artifactVulnerability.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_artifactVulnerability.ID = field.NewString(tableName, "id")
-	_artifactVulnerability.ArtifactID = field.NewString(tableName, "artifact_id")
+	_artifactVulnerability.ID = field.NewField(tableName, "id")
+	_artifactVulnerability.ArtifactID = field.NewField(tableName, "artifact_id")
 	_artifactVulnerability.Version = field.NewInt64(tableName, "version")
 	_artifactVulnerability.Raw = field.NewBytes(tableName, "raw")
 	_artifactVulnerability.Result = field.NewBytes(tableName, "result")
@@ -293,8 +293,8 @@ type artifactVulnerability struct {
 	CreatedAt  field.Int64
 	UpdatedAt  field.Int64
 	DeletedAt  field.Uint
-	ID         field.String
-	ArtifactID field.String
+	ID         field.Field
+	ArtifactID field.Field
 	Version    field.Int64
 	Raw        field.Bytes
 	Result     field.Bytes
@@ -322,8 +322,8 @@ func (a *artifactVulnerability) updateTableName(table string) *artifactVulnerabi
 	a.CreatedAt = field.NewInt64(table, "created_at")
 	a.UpdatedAt = field.NewInt64(table, "updated_at")
 	a.DeletedAt = field.NewUint(table, "deleted_at")
-	a.ID = field.NewString(table, "id")
-	a.ArtifactID = field.NewString(table, "artifact_id")
+	a.ID = field.NewField(table, "id")
+	a.ArtifactID = field.NewField(table, "artifact_id")
 	a.Version = field.NewInt64(table, "version")
 	a.Raw = field.NewBytes(table, "raw")
 	a.Result = field.NewBytes(table, "result")

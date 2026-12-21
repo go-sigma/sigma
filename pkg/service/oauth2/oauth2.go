@@ -42,7 +42,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockOAuth2Service -destination=mocks/oauth2_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/oauth2 Service
@@ -234,12 +234,12 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				}
 			}
 			if usernameExist {
-				userInfo.Username = fmt.Sprintf("%s-%s", userInfo.Username, uuid.NewV7String())
+				userInfo.Username = fmt.Sprintf("%s-%s", userInfo.Username, ulid.NewString())
 			}
 			err = query.Q.Transaction(func(tx *query.Query) error {
 				repoTxUser := repouser.NewUser(tx)
 				userSignedObj = &models.User{
-					ID:       uuid.NewV7String(),
+					ID:       ulid.NewString(),
 					Username: userInfo.Username,
 					Email:    new(userInfo.Email),
 				}
@@ -249,7 +249,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
 				}
 				user3rdPartyObj = &models.User3rdParty{
-					ID:        uuid.NewV7String(),
+					ID:        ulid.NewString(),
 					Provider:  provider,
 					AccountID: new(userInfo.ID),
 					UserID:    userSignedObj.ID,
@@ -269,7 +269,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 			err = query.Q.Transaction(func(tx *query.Query) error {
 				repoTxUser := repouser.NewUser(tx)
 				user3rdPartyObj = &models.User3rdParty{
-					ID:        uuid.NewV7String(),
+					ID:        ulid.NewString(),
 					Provider:  provider,
 					AccountID: new(userInfo.ID),
 					UserID:    userSignedObj.ID,
@@ -288,19 +288,19 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 		}
 	}
 
-	refreshToken, err := s.SvcToken.New(user3rdPartyObj.User.ID, s.Config.Auth.Jwt.Ttl)
+	refreshToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.Ttl)
 	if err != nil {
 		slog.Error("create refresh token failed", "err", err)
 		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
-	accessToken, err := s.SvcToken.New(user3rdPartyObj.User.ID, s.Config.Auth.Jwt.RefreshTTL)
+	accessToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.RefreshTTL)
 	if err != nil {
 		slog.Error("create token failed", "err", err)
 		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
-	return user3rdPartyObj.User.ID, user3rdPartyObj.User.Username, ptr.To(user3rdPartyObj.User.Email), accessToken, refreshToken, nil
+	return string(user3rdPartyObj.User.ID), user3rdPartyObj.User.Username, ptr.To(user3rdPartyObj.User.Email), accessToken, refreshToken, nil
 }
 
 // scmBaseURL returns the base URL of a provider from the scm configuration,
@@ -344,7 +344,7 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 			slog.Error("get user by username failed", "err", err)
 			return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user by username failed: %v", err))
 		}
-		uid = user.ID
+		uid = string(user.ID)
 
 		verify := s.SvcPassword.Verify(pwd, ptr.To(user.Password))
 		if !verify {

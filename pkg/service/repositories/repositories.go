@@ -38,7 +38,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockRepositoryService -destination=mocks/repositories_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/repositories Service
@@ -99,7 +99,7 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 	}
 
 	repositoryObj := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        req.Name,
 		Description: req.Description,
@@ -109,7 +109,7 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoRegistry := reporegistry.NewRepository(tx)
-		if checkErr := s.checkRepositoryQuota(ctx, tx, namespaceObj.ID); checkErr != nil {
+		if checkErr := s.checkRepositoryQuota(ctx, tx, string(namespaceObj.ID)); checkErr != nil {
 			slog.Error("check repository quota failed", "err", checkErr, "namespace_id", namespaceObj.ID)
 			return checkErr
 		}
@@ -118,7 +118,7 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 			slog.Error("repository create failed", "err", err, "repositoryObj", repositoryObj)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create repository failed: %v", err))
 		}
-		err = s.produceRepositoryCreateWebhook(ctx, namespaceObj.ID, repositoryObj)
+		err = s.produceRepositoryCreateWebhook(ctx, string(namespaceObj.ID), repositoryObj)
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
@@ -130,7 +130,7 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 	}
 	s.seedRepositoryCache(ctx, repositoryObj)
 	if invalidator, ok := s.RepoNs.(reponamespace.NamespaceCacheInvalidator); ok {
-		if err := invalidator.InvalidateNamespaceID(ctx, namespaceObj.ID); err != nil {
+		if err := invalidator.InvalidateNamespaceID(ctx, string(namespaceObj.ID)); err != nil {
 			slog.Warn("invalidate namespace cache after repository create failed", "err", err, "namespace_id", namespaceObj.ID)
 		}
 	}
@@ -155,7 +155,7 @@ func (s *service) ListRepositories(ctx context.Context, userID string, namespace
 
 	repositoryIDs := make([]string, 0, len(repositoryObjs))
 	for _, r := range repositoryObjs {
-		repositoryIDs = append(repositoryIDs, r.ID)
+		repositoryIDs = append(repositoryIDs, string(r.ID))
 	}
 	builderMap, err := s.RepoBuilder.GetByRepositoryIDs(ctx, repositoryIDs)
 	if err != nil {
@@ -225,7 +225,7 @@ func (s *service) UpdateRepository(ctx context.Context, userID string, req api.U
 	}
 
 	if len(updates) > 0 {
-		err = s.RepoRegistry.UpdateRepository(ctx, repositoryObj.ID, updates)
+		err = s.RepoRegistry.UpdateRepository(ctx, string(repositoryObj.ID), updates)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository update failed: %v", err))
 		}
@@ -257,7 +257,7 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 		repoRegistry := reporegistry.NewRepository(tx)
 		// Mark the namespace dirty first: the push path locks namespace then
 		// repository, so doing the reverse here can deadlock.
-		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, namespaceObj.ID, map[string]any{
+		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, string(namespaceObj.ID), map[string]any{
 			"size_dirty": true,
 		}); err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Mark namespace size dirty failed: %v", err))
@@ -276,11 +276,11 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 	}
 	s.invalidateRepositoryCache(ctx, repositoryObj)
 	if invalidator, ok := s.RepoNs.(reponamespace.NamespaceCacheInvalidator); ok {
-		if err := invalidator.InvalidateNamespaceID(ctx, namespaceObj.ID); err != nil {
+		if err := invalidator.InvalidateNamespaceID(ctx, string(namespaceObj.ID)); err != nil {
 			slog.Warn("invalidate namespace cache after repository delete failed", "err", err, "namespace_id", namespaceObj.ID)
 		}
 	}
-	s.reconcileNamespaceSizeAsync(ctx, namespaceObj.ID)
+	s.reconcileNamespaceSizeAsync(ctx, string(namespaceObj.ID))
 	return nil
 }
 
@@ -353,7 +353,7 @@ func sizeLimitDecreased(oldLimit, nextLimit int64) bool {
 func (s *service) checkRepositoryQuota(ctx context.Context, tx *query.Query, namespaceID string) error {
 	namespaceObj, err := tx.Namespace.WithContext(ctx).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where(tx.Namespace.ID.Eq(namespaceID)).
+		Where(tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		First()
 	if err != nil {
 		return err

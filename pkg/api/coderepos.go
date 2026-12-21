@@ -18,11 +18,11 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // CodeRepositoryItem represents a synchronized source code repository.
 type CodeRepositoryItem struct {
-	ID           string            `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryID string            `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string            `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	RepositoryID string            `json:"repository_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Provider     enums.ScmProvider `json:"provider" example:"github"`
 	Name         string            `json:"name" example:"sigma"`
-	OwnerID      string            `json:"owner_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	OwnerID      string            `json:"owner_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Owner        string            `json:"owner" example:"go-sigma"`
 	IsOrg        bool              `json:"is_org" example:"true"`
 	CloneUrl     string            `json:"clone_url" example:"https://github.com/go-sigma/sigma.git"`
@@ -36,8 +36,8 @@ type CodeRepositoryItem struct {
 
 // CodeRepositoryOwnerItem represents a source code repository owner or organization.
 type CodeRepositoryOwnerItem struct {
-	ID        string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	OwnerID   string `json:"owner_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID        string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	OwnerID   string `json:"owner_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Owner     string `json:"owner" example:"go-sigma"`
 	IsOrg     bool   `json:"is_org" example:"true"`
 	CreatedAt string `json:"created_at" example:"2006-01-02 15:04:05"`

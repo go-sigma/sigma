@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/infra/lock"
 	"github.com/go-sigma/sigma/pkg/infra/timewheel"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestBuilderLockKey(t *testing.T) {
@@ -70,8 +70,8 @@ func TestRunBuilderClaimsScheduleOnce(t *testing.T) {
 	tagTemplate := "nightly-{{ .ScmBranch }}"
 	branch := "main"
 	builderObj := &models.Builder{
-		ID:              uuid.NewV7String(),
-		RepositoryID:    uuid.NewV7String(),
+		ID:              ulid.NewString(),
+		RepositoryID:    ulid.NewString(),
 		Source:          enums.BuilderSourceDockerfile,
 		CronRule:        &cronRule,
 		CronBranch:      &branch,

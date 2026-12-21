@@ -1,6 +1,6 @@
 -- +goose Up
 CREATE TABLE IF NOT EXISTS `users` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `username` varchar(64) NOT NULL,
   `password` varchar(256),
   `email` varchar(256),
@@ -23,8 +23,8 @@ CREATE INDEX `users_idx_role` ON `users` (`role`);
 CREATE INDEX `users_idx_last_login` ON `users` (`last_login`);
 
 CREATE TABLE IF NOT EXISTS `user_3rdparty` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_id` blob NOT NULL,
   `provider` varchar(64) NOT NULL DEFAULT 'github',
   `account_id` varchar(256),
   `cr_last_update_timestamp` integer NOT NULL,
@@ -37,8 +37,8 @@ CREATE TABLE IF NOT EXISTS `user_3rdparty` (
 );
 
 CREATE TABLE IF NOT EXISTS `code_repository_clone_credentials` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_3rdparty_id` blob NOT NULL,
   `type` varchar(64) NOT NULL DEFAULT 'none',
   `ssh_key` BLOB,
   `username` varchar(256),
@@ -51,8 +51,8 @@ CREATE TABLE IF NOT EXISTS `code_repository_clone_credentials` (
 );
 
 CREATE TABLE IF NOT EXISTS `code_repository_owners` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_3rdparty_id` blob NOT NULL,
   `is_org` integer NOT NULL DEFAULT 0,
   `owner_id` varchar(256) NOT NULL,
   `owner` varchar(256) NOT NULL,
@@ -63,8 +63,8 @@ CREATE TABLE IF NOT EXISTS `code_repository_owners` (
 );
 
 CREATE TABLE IF NOT EXISTS `code_repositories` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_3rdparty_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_3rdparty_id` blob NOT NULL,
   `repository_id` varchar(256) NOT NULL,
   `is_org` integer NOT NULL DEFAULT 0,
   `owner_id` varchar(256) NOT NULL,
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
 );
 
 CREATE TABLE IF NOT EXISTS `namespaces` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `name` varchar(64) NOT NULL,
   `description` varchar(256),
   `overview` BLOB,
@@ -105,11 +105,11 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
 );
 
 CREATE TABLE IF NOT EXISTS `audits` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_id` blob NOT NULL,
   `username` varchar(128) NOT NULL DEFAULT '',
   `user_role` varchar(64) NOT NULL DEFAULT '',
-  `namespace_id` varchar(36),
+  `namespace_id` blob,
   `method` varchar(16) NOT NULL,
   `path` varchar(512) NOT NULL,
   `route` varchar(512) NOT NULL,
@@ -128,7 +128,7 @@ CREATE INDEX `audits_idx_created_at` ON `audits` (`created_at`);
 CREATE INDEX `audits_idx_user_created_at` ON `audits` (`user_id`, `created_at`);
 
 CREATE TABLE IF NOT EXISTS `repositories` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `name` varchar(64) NOT NULL,
   `description` varchar(255),
   `overview` BLOB,
@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS `repositories` (
   `size_dirty` integer NOT NULL DEFAULT 0,
   `tag_limit` integer NOT NULL DEFAULT 0,
   `tag_count` integer NOT NULL DEFAULT 0,
-  `namespace_id` varchar(36) NOT NULL,
+  `namespace_id` blob NOT NULL,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
   `deleted_at` integer NOT NULL DEFAULT 0,
@@ -147,9 +147,9 @@ CREATE TABLE IF NOT EXISTS `repositories` (
 CREATE INDEX `repositories_idx_gc_deletable` ON `repositories` (`namespace_id`, `deleted_at`, `updated_at`, `id`);
 
 CREATE TABLE IF NOT EXISTS `artifacts` (
-  `id` varchar(36) PRIMARY KEY,
-  `namespace_id` varchar(36) NOT NULL,
-  `repository_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `namespace_id` blob NOT NULL,
+  `repository_id` blob NOT NULL,
   `digest` varchar(256) NOT NULL,
   `size` integer NOT NULL DEFAULT 0,
   `blobs_size` integer NOT NULL DEFAULT 0,
@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS `artifacts` (
   `type` varchar(64) NOT NULL DEFAULT 'Unknown',
   `pushed_at` integer NOT NULL,
   `last_pull` integer,
-  `referrer_id` varchar(36),
+  `referrer_id` blob,
   `referrer_digest` varchar(256),
   `pull_times` bigint NOT NULL DEFAULT 0,
   `created_at` integer NOT NULL,
@@ -181,8 +181,8 @@ CREATE INDEX `artifacts_idx_referrer_deleted` ON `artifacts` (`referrer_id`, `de
 CREATE INDEX `artifacts_idx_referrer_digest` ON `artifacts` (`repository_id`, `referrer_digest`, `deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `artifact_sboms` (
-  `id` varchar(36) PRIMARY KEY,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `artifact_id` blob NOT NULL,
   `raw` BLOB,
   `result` BLOB,
   `status` varchar(64) NOT NULL,
@@ -196,8 +196,8 @@ CREATE TABLE IF NOT EXISTS `artifact_sboms` (
 );
 
 CREATE TABLE IF NOT EXISTS `artifact_vulnerabilities` (
-  `id` varchar(36) PRIMARY KEY,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `artifact_id` blob NOT NULL,
   `version` integer,
   `raw` BLOB,
   `result` BLOB,
@@ -212,9 +212,9 @@ CREATE TABLE IF NOT EXISTS `artifact_vulnerabilities` (
 );
 
 CREATE TABLE IF NOT EXISTS `tags` (
-  `id` varchar(36) PRIMARY KEY,
-  `repository_id` varchar(36) NOT NULL,
-  `artifact_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `repository_id` blob NOT NULL,
+  `artifact_id` blob NOT NULL,
   `name` varchar(128) NOT NULL,
   `pushed_at` integer NOT NULL,
   `last_pull` integer,
@@ -230,7 +230,7 @@ CREATE INDEX `tags_idx_gc_deletable` ON `tags` (`repository_id`, `deleted_at`, `
 CREATE INDEX `tags_idx_artifact_deleted` ON `tags` (`artifact_id`, `deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `blobs` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `digest` varchar(256) NOT NULL UNIQUE,
   `size` integer NOT NULL,
   `content_type` varchar(256) NOT NULL,
@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS `blobs` (
 CREATE INDEX `blobs_idx_gc_deletable` ON `blobs` (`deleted_at`, `last_pull`, `updated_at`, `id`);
 
 CREATE TABLE IF NOT EXISTS `blob_uploads` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `part_number` int NOT NULL,
   `upload_id` varchar(256) NOT NULL,
   `etag` varchar(256) NOT NULL,
@@ -260,16 +260,16 @@ CREATE TABLE IF NOT EXISTS `blob_uploads` (
 );
 
 CREATE TABLE IF NOT EXISTS `artifact_artifacts` (
-  `artifact_id` varchar(36) NOT NULL,
-  `artifact_sub_id` varchar(36) NOT NULL,
+  `artifact_id` blob NOT NULL,
+  `artifact_sub_id` blob NOT NULL,
   PRIMARY KEY (`artifact_id`, `artifact_sub_id`)
 );
 
 CREATE INDEX `artifact_artifacts_idx_sub_artifact` ON `artifact_artifacts` (`artifact_sub_id`, `artifact_id`);
 
 CREATE TABLE IF NOT EXISTS `artifact_blobs` (
-  `artifact_id` varchar(36) NOT NULL,
-  `blob_id` varchar(36) NOT NULL,
+  `artifact_id` blob NOT NULL,
+  `blob_id` blob NOT NULL,
   PRIMARY KEY (`artifact_id`, `blob_id`)
 );
 
@@ -277,10 +277,10 @@ CREATE INDEX `artifact_blobs_idx_blob_artifact` ON `artifact_blobs` (`blob_id`, 
 
 CREATE TABLE IF NOT EXISTS `blob_attributions` (
   `scope_type` varchar(16) NOT NULL,
-  `scope_id` varchar(36) NOT NULL,
-  `blob_id` varchar(36) NOT NULL,
+  `scope_id` blob NOT NULL,
+  `blob_id` blob NOT NULL,
   `size` integer NOT NULL DEFAULT 0,
-  `batch_id` varchar(36) NOT NULL DEFAULT '',
+  `batch_id` blob NOT NULL DEFAULT '',
   `created_at` integer NOT NULL,
   PRIMARY KEY (`scope_type`, `scope_id`, `blob_id`)
 );
@@ -291,19 +291,19 @@ CREATE INDEX `blob_attributions_idx_blob` ON `blob_attributions` (`blob_id`);
 
 CREATE TABLE IF NOT EXISTS `quota_usages` (
   `scope_type` varchar(16) NOT NULL,
-  `scope_id` varchar(36) NOT NULL DEFAULT '',
+  `scope_id` blob NOT NULL DEFAULT '',
   `size` integer NOT NULL DEFAULT 0,
   `updated_at` integer NOT NULL,
   PRIMARY KEY (`scope_type`, `scope_id`)
 );
 
 INSERT INTO `quota_usages` (`scope_type`, `scope_id`, `size`, `updated_at`)
-VALUES ('global', '', 0, 0);
+VALUES ('global', X'00000000000000000000000000000000', 0, 0);
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_rules` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `type` varchar(64) NOT NULL,
-  `namespace_id` varchar(36),
+  `namespace_id` blob,
   `is_running` integer NOT NULL DEFAULT 0,
   `retention_day` integer NOT NULL DEFAULT 0,
   `cron_enabled` integer NOT NULL DEFAULT 0,
@@ -319,12 +319,12 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_rules` (
 );
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_runners` (
-  `id` varchar(36) PRIMARY KEY,
-  `rule_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `rule_id` blob NOT NULL,
   `message` BLOB,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
   `operate_type` varchar(64) NOT NULL DEFAULT 'Automatic',
-  `operate_user_id` varchar(36),
+  `operate_user_id` blob,
   `started_at` integer,
   `ended_at` integer,
   `duration` integer,
@@ -336,8 +336,8 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_runners` (
 );
 
 CREATE TABLE IF NOT EXISTS `daemon_gc_records` (
-  `id` varchar(36) PRIMARY KEY,
-  `runner_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `runner_id` blob NOT NULL,
   `resource` varchar(256) NOT NULL,
   `status` varchar(64) NOT NULL DEFAULT 'Success',
   `message` BLOB,
@@ -347,11 +347,11 @@ CREATE TABLE IF NOT EXISTS `daemon_gc_records` (
 );
 
 CREATE TABLE IF NOT EXISTS `gc_storage_deletion_tasks` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `daemon` varchar(64) NOT NULL,
-  `runner_id` varchar(36) NOT NULL,
+  `runner_id` blob NOT NULL,
   `resource_type` varchar(64) NOT NULL,
-  `resource_id` varchar(36) NOT NULL,
+  `resource_id` blob NOT NULL,
   `storage_path` varchar(1024) NOT NULL,
   `storage_path_hash` varchar(64) NOT NULL,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
@@ -371,9 +371,9 @@ CREATE TABLE IF NOT EXISTS `gc_storage_deletion_tasks` (
 CREATE INDEX `gc_storage_deletion_tasks_idx_status` ON `gc_storage_deletion_tasks` (`status`, `deleted_at`, `updated_at`);
 
 CREATE TABLE IF NOT EXISTS `namespace_members` (
-  `id` varchar(36) PRIMARY KEY,
-  `user_id` varchar(36) NOT NULL,
-  `namespace_id` varchar(36) NOT NULL,
+  `id` blob PRIMARY KEY,
+  `user_id` blob NOT NULL,
+  `namespace_id` blob NOT NULL,
   `role` varchar(64) NOT NULL DEFAULT 'namespace_reader',
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
@@ -382,8 +382,8 @@ CREATE TABLE IF NOT EXISTS `namespace_members` (
 );
 
 CREATE TABLE IF NOT EXISTS `webhooks` (
-  `id` varchar(36) PRIMARY KEY,
-  `namespace_id` varchar(36),
+  `id` blob PRIMARY KEY,
+  `namespace_id` blob,
   `url` varchar(128) NOT NULL,
   `secret` varchar(63),
   `enable` integer NOT NULL DEFAULT 1,
@@ -408,8 +408,8 @@ CREATE INDEX `webhooks_idx_updated_at` ON `webhooks` (`updated_at`);
 CREATE INDEX `webhooks_idx_deleted_at` ON `webhooks` (`deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `webhook_logs` (
-  `id` varchar(36) PRIMARY KEY,
-  `webhook_id` varchar(36),
+  `id` blob PRIMARY KEY,
+  `webhook_id` blob,
   `resource_type` varchar(64) NOT NULL,
   `action` varchar(64) NOT NULL,
   `status_code` integer NOT NULL,
@@ -430,9 +430,9 @@ CREATE INDEX `webhook_logs_idx_updated_at` ON `webhook_logs` (`updated_at`);
 CREATE INDEX `webhook_logs_idx_deleted_at` ON `webhook_logs` (`deleted_at`);
 
 CREATE TABLE IF NOT EXISTS `builders` (
-  `id` varchar(36) PRIMARY KEY,
-  `repository_id` varchar(36) NOT NULL,
-  `creator_id` varchar(36),
+  `id` blob PRIMARY KEY,
+  `repository_id` blob NOT NULL,
+  `creator_id` blob,
   `source` varchar(64) NOT NULL,
   -- source SelfCodeRepository
   `scm_credential_type` varchar(16),
@@ -442,7 +442,7 @@ CREATE TABLE IF NOT EXISTS `builders` (
   `scm_username` varchar(30),
   `scm_password` varchar(30),
   -- source CodeRepository
-  `code_repository_id` varchar(36),
+  `code_repository_id` blob,
   -- source Dockerfile
   `dockerfile` BLOB,
   -- common settings
@@ -474,9 +474,9 @@ CREATE TABLE IF NOT EXISTS `builders` (
 );
 
 CREATE TABLE IF NOT EXISTS `builder_runners` (
-  `id` varchar(36) PRIMARY KEY,
-  `builder_id` varchar(36) NOT NULL,
-  `triggered_by` varchar(36),
+  `id` blob PRIMARY KEY,
+  `builder_id` blob NOT NULL,
+  `triggered_by` blob,
   `log` BLOB,
   `status` varchar(64) NOT NULL DEFAULT 'Pending',
   `status_message` varchar(255),
@@ -498,7 +498,7 @@ CREATE INDEX `builder_runners_idx_builder_started` ON `builder_runners` (`builde
 CREATE INDEX `builder_runners_idx_started_at` ON `builder_runners` (`started_at`);
 
 CREATE TABLE IF NOT EXISTS `settings` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `key` varchar(256) NOT NULL UNIQUE,
   `val` BLOB,
   `created_at` integer NOT NULL,
@@ -507,9 +507,9 @@ CREATE TABLE IF NOT EXISTS `settings` (
 );
 
 CREATE TABLE IF NOT EXISTS `user_activity_hourlies` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `hour` integer NOT NULL,
-  `user_id` varchar(36) NOT NULL,
+  `user_id` blob NOT NULL,
   `push_count` integer NOT NULL DEFAULT 0,
   `pull_count` integer NOT NULL DEFAULT 0,
   `created_at` integer NOT NULL,
@@ -520,9 +520,9 @@ CREATE TABLE IF NOT EXISTS `user_activity_hourlies` (
 CREATE INDEX `user_activity_hourlies_idx_user_hour` ON `user_activity_hourlies` (`user_id`, `hour`);
 
 CREATE TABLE IF NOT EXISTS `namespace_activity_hourlies` (
-  `id` varchar(36) PRIMARY KEY,
+  `id` blob PRIMARY KEY,
   `hour` integer NOT NULL,
-  `namespace_id` varchar(36) NOT NULL,
+  `namespace_id` blob NOT NULL,
   `push_count` integer NOT NULL DEFAULT 0,
   `pull_count` integer NOT NULL DEFAULT 0,
   `size_delta` integer NOT NULL DEFAULT 0,

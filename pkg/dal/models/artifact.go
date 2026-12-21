@@ -19,6 +19,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Artifact represents an artifact
@@ -26,12 +27,12 @@ type Artifact struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	NamespaceID string
+	NamespaceID ulid.ID
 	Namespace   Namespace
 
-	RepositoryID string
+	RepositoryID ulid.ID
 	Repository   Repository
 
 	Digest          string
@@ -49,7 +50,7 @@ type Artifact struct {
 	Vulnerability ArtifactVulnerability `gorm:"foreignKey:ArtifactID;"`
 	Sbom          ArtifactSbom          `gorm:"foreignKey:ArtifactID;"`
 
-	ReferrerID *string
+	ReferrerID *ulid.ID
 	Referrer   *Artifact
 
 	// ReferrerDigest is the digest of the artifact this artifact refers to (the
@@ -68,15 +69,15 @@ type Artifact struct {
 type ArtifactSizeByNamespaceOrRepository interface {
 	// SELECT sum(blobs_size) as size FROM @@table WHERE repository_id in (
 	// SELECT id from repositories where namespace_id = @namespaceID)
-	ArtifactSizeByNamespace(namespaceID string) (gen.T, error)
+	ArtifactSizeByNamespace(namespaceID ulid.ID) (gen.T, error)
 	// SELECT sum(blobs_size) as size FROM @@table WHERE repository_id = @repositoryID
-	ArtifactSizeByRepository(repositoryID string) (gen.T, error)
+	ArtifactSizeByRepository(repositoryID ulid.ID) (gen.T, error)
 }
 
 // ArtifactAssociated defines the generated query that counts the artifacts referencing the given artifact as their sub-artifact.
 type ArtifactAssociated interface {
 	// SELECT COUNT(artifact_id) as count FROM artifact_artifacts LEFT JOIN artifacts ON artifacts.id = artifact_artifacts.artifact_id WHERE artifacts.deleted_at = 0 AND artifact_sub_id=@artifactID
-	ArtifactAssociated(artifactID string) (gen.M, error)
+	ArtifactAssociated(artifactID ulid.ID) (gen.M, error)
 }
 
 // ArtifactSbom represents an artifact sbom
@@ -84,9 +85,9 @@ type ArtifactSbom struct {
 	CreatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	ArtifactID string
+	ArtifactID ulid.ID
 	Raw        []byte
 	Result     []byte
 	Status     enums.TaskCommonStatus
@@ -102,9 +103,9 @@ type ArtifactVulnerability struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	ArtifactID string
+	ArtifactID ulid.ID
 	Version    int64 // is the vuln db built time
 	Raw        []byte
 	Result     []byte

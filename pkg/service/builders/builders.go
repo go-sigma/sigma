@@ -43,7 +43,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockBuilderService -destination=mocks/builders_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/builders Service
@@ -209,13 +209,13 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 	}
 
 	builderObj := &models.Builder{
-		ID:           uuid.NewV7String(),
-		RepositoryID: req.RepositoryID,
-		CreatorID:    &userID,
+		ID:           ulid.NewString(),
+		RepositoryID: ulid.ID(req.RepositoryID),
+		CreatorID:    ulid.Ptr(&userID),
 
 		Source: req.Source,
 
-		CodeRepositoryID: req.CodeRepositoryID,
+		CodeRepositoryID: ulid.Ptr(req.CodeRepositoryID),
 
 		Dockerfile: compressedDockerfile,
 
@@ -256,7 +256,7 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 			slog.Error("get code repository by id failed", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository by id(%s) failed: %v", ptr.To(req.CodeRepositoryID), err))
 		}
-		credentialObj, err := s.decryptedCredential(ctx, codeRepositoryObj.User3rdPartyID)
+		credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
 		if err != nil {
 			return err
 		}
@@ -328,7 +328,7 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 			slog.Error("get code repository by id failed", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository by id(%s) failed: %v", ptr.To(req.CodeRepositoryID), err))
 		}
-		credentialObj, err := s.decryptedCredential(ctx, codeRepositoryObj.User3rdPartyID)
+		credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
 		if err != nil {
 			return err
 		}
@@ -439,7 +439,7 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}
-	if builderObj.ID != req.BuilderID {
+	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
 		return "", errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
 	}
@@ -453,9 +453,9 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
 		runnerObj = &models.BuilderRunner{
-			ID:          uuid.NewV7String(),
-			BuilderID:   req.BuilderID,
-			TriggeredBy: triggeredBy(userID),
+			ID:          ulid.NewString(),
+			BuilderID:   ulid.ID(req.BuilderID),
+			TriggeredBy: ulid.Ptr(triggeredBy(userID)),
 			Tag:         &tag,
 			RawTag:      req.RawTag,
 			ScmBranch:   req.ScmBranch,
@@ -470,11 +470,11 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 	if err != nil {
 		return "", err
 	}
-	if err = s.produceBuilderStart(ctx, req.RepositoryID, req.BuilderID, runnerObj.ID); err != nil {
-		s.failRunner(ctx, req.BuilderID, runnerObj.ID, err)
+	if err = s.produceBuilderStart(ctx, req.RepositoryID, req.BuilderID, string(runnerObj.ID)); err != nil {
+		s.failRunner(ctx, req.BuilderID, string(runnerObj.ID), err)
 		return "", err
 	}
-	return runnerObj.ID, nil
+	return string(runnerObj.ID), nil
 }
 
 func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRunnerStop) (string, error) {
@@ -487,7 +487,7 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}
-	if builderObj.ID != req.BuilderID {
+	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
 		return "", errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
 	}
@@ -520,9 +520,9 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
 		newRunnerObj = &models.BuilderRunner{
-			ID:          uuid.NewV7String(),
-			BuilderID:   req.BuilderID,
-			TriggeredBy: triggeredBy(userID),
+			ID:          ulid.NewString(),
+			BuilderID:   ulid.ID(req.BuilderID),
+			TriggeredBy: ulid.Ptr(triggeredBy(userID)),
 			Tag:         &tag,
 			RawTag:      rawTag,
 			ScmBranch:   runnerObj.ScmBranch,
@@ -537,11 +537,11 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 	if err != nil {
 		return "", err
 	}
-	if err = s.produceBuilderStart(ctx, req.RepositoryID, req.BuilderID, newRunnerObj.ID); err != nil {
-		s.failRunner(ctx, req.BuilderID, newRunnerObj.ID, err)
+	if err = s.produceBuilderStart(ctx, req.RepositoryID, req.BuilderID, string(newRunnerObj.ID)); err != nil {
+		s.failRunner(ctx, req.BuilderID, string(newRunnerObj.ID), err)
 		return "", err
 	}
-	return newRunnerObj.ID, nil
+	return string(newRunnerObj.ID), nil
 }
 
 // produceBuilderStart enqueues the build of a runner. The message is produced only after the runner
@@ -580,7 +580,7 @@ func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}
-	if builderObj.ID != req.BuilderID {
+	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
 		return errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
 	}

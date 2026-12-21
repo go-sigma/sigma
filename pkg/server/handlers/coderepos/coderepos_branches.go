@@ -50,7 +50,7 @@ func (h *handler) ListBranches(c *gin.Context, req *api.ListCodeRepositoryBranch
 		return
 	}
 
-	branches, err := h.CodeRepoSvc.ListCodeRepositoryBranches(ctx, user.ID, req.Provider, req.ID)
+	branches, err := h.CodeRepoSvc.ListCodeRepositoryBranches(ctx, string(user.ID), req.Provider, req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

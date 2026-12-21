@@ -39,7 +39,7 @@ make build
 - Use dependency injection through `go.uber.org/dig` for application wiring.
 - Use `log/slog` for logging.
 - Pass `context.Context` through request and background task call chains.
-- Generate application IDs with `pkg/utils/uuid.NewV7String()`.
+- Generate application IDs with `pkg/utils/ulid.NewString()`.
 - Avoid committing generated files unless the change requires regeneration.
 - Do not commit secrets, credentials, local databases, or environment-specific
   configuration.

@@ -51,7 +51,7 @@ func (h *handler) DeleteNamespaceMember(c *gin.Context, req *api.DeleteNamespace
 		return
 	}
 
-	err := h.NsSvc.DeleteNamespaceMember(ctx, user.ID, req.NamespaceID, req.UserID)
+	err := h.NsSvc.DeleteNamespaceMember(ctx, string(user.ID), req.NamespaceID, req.UserID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

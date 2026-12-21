@@ -14,28 +14,30 @@
 
 package models
 
+import "github.com/go-sigma/sigma/pkg/utils/ulid"
+
 // UserActivityHourly stores per-user hourly push increments.
 type UserActivityHourly struct {
-	CreatedAt int64  `gorm:"autoCreateTime:milli"`
-	UpdatedAt int64  `gorm:"autoUpdateTime:milli"`
-	ID        string `gorm:"primaryKey;size:36"`
+	CreatedAt int64   `gorm:"autoCreateTime:milli"`
+	UpdatedAt int64   `gorm:"autoUpdateTime:milli"`
+	ID        ulid.ID `gorm:"primaryKey"`
 
-	Hour      int64  `gorm:"uniqueIndex:idx_user_activity_hourly_hour_user;index:idx_user_activity_hourly_user_hour"`
-	UserID    string `gorm:"uniqueIndex:idx_user_activity_hourly_hour_user;index:idx_user_activity_hourly_user_hour"`
-	PushCount int64  `gorm:"default:0"`
-	PullCount int64  `gorm:"default:0"`
+	Hour      int64   `gorm:"uniqueIndex:idx_user_activity_hourly_hour_user;index:idx_user_activity_hourly_user_hour"`
+	UserID    ulid.ID `gorm:"uniqueIndex:idx_user_activity_hourly_hour_user;index:idx_user_activity_hourly_user_hour"`
+	PushCount int64   `gorm:"default:0"`
+	PullCount int64   `gorm:"default:0"`
 }
 
 // NamespaceActivityHourly stores per-namespace hourly activity increments.
 type NamespaceActivityHourly struct {
-	CreatedAt int64  `gorm:"autoCreateTime:milli"`
-	UpdatedAt int64  `gorm:"autoUpdateTime:milli"`
-	ID        string `gorm:"primaryKey;size:36"`
+	CreatedAt int64   `gorm:"autoCreateTime:milli"`
+	UpdatedAt int64   `gorm:"autoUpdateTime:milli"`
+	ID        ulid.ID `gorm:"primaryKey"`
 
-	Hour        int64  `gorm:"uniqueIndex:idx_namespace_activity_hourly_hour_namespace;index:idx_namespace_activity_hourly_namespace_hour"`
-	NamespaceID string `gorm:"uniqueIndex:idx_namespace_activity_hourly_hour_namespace;index:idx_namespace_activity_hourly_namespace_hour"`
-	PushCount   int64  `gorm:"default:0"`
-	PullCount   int64  `gorm:"default:0"`
-	SizeDelta   int64  `gorm:"default:0"`
-	TagDelta    int64  `gorm:"default:0"`
+	Hour        int64   `gorm:"uniqueIndex:idx_namespace_activity_hourly_hour_namespace;index:idx_namespace_activity_hourly_namespace_hour"`
+	NamespaceID ulid.ID `gorm:"uniqueIndex:idx_namespace_activity_hourly_hour_namespace;index:idx_namespace_activity_hourly_namespace_hour"`
+	PushCount   int64   `gorm:"default:0"`
+	PullCount   int64   `gorm:"default:0"`
+	SizeDelta   int64   `gorm:"default:0"`
+	TagDelta    int64   `gorm:"default:0"`
 }

@@ -25,7 +25,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func (cr codeRepository) github(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential) error {
@@ -94,7 +94,7 @@ func (cr codeRepository) github(ctx context.Context, user3rdPartyObj *models.Use
 	var newRepos = make([]*models.CodeRepository, 0, len(repos))
 	for _, r := range repos {
 		repo := &models.CodeRepository{
-			ID:             uuid.NewV7String(),
+			ID:             ulid.NewString(),
 			User3rdPartyID: user3rdPartyObj.ID,
 			RepositoryID:   strconv.FormatInt(r.GetID(), 10),
 			OwnerID:        strconv.FormatInt(ptr.To(ptr.To(r.Owner).ID), 10),

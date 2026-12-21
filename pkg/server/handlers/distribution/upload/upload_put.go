@@ -70,7 +70,7 @@ func (h *handler) PutUpload(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceObj.ID, enums.AuthManage)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)

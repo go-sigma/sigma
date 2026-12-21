@@ -55,7 +55,7 @@ func (h *handler) GetUserPushHeatmap(c *gin.Context) {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "invalid user id")
 		return
 	}
-	if user.ID != userID && user.Role != enums.UserRoleAdmin && user.Role != enums.UserRoleRoot {
+	if string(user.ID) != userID && user.Role != enums.UserRoleAdmin && user.Role != enums.UserRoleRoot {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return
 	}

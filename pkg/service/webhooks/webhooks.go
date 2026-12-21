@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/infra/workq"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockWebhookService -destination=mocks/webhooks_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/webhooks Service
@@ -96,8 +96,8 @@ func (s *service) CreateWebhook(ctx context.Context, userID string, req api.Post
 			namespaceID = nil
 		}
 		webhookObj := &models.Webhook{
-			ID:                uuid.NewV7String(),
-			NamespaceID:       namespaceID,
+			ID:                ulid.NewString(),
+			NamespaceID:       ulid.Ptr(namespaceID),
 			URL:               req.URL,
 			Secret:            req.Secret,
 			SslVerify:         req.SslVerify,
@@ -232,8 +232,8 @@ func (s *service) PingWebhook(ctx context.Context, userID string, webhookID stri
 
 	return query.Q.Transaction(func(tx *query.Query) error {
 		err := s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
-			NamespaceID:  webhookObj.NamespaceID,
-			WebhookID:    webhookObj.ID,
+			NamespaceID:  ulid.StringPtr(webhookObj.NamespaceID),
+			WebhookID:    string(webhookObj.ID),
 			Type:         enums.WebhookTypePing,
 			Action:       enums.WebhookActionPing,
 			ResourceType: enums.WebhookResourceTypeWebhook,
@@ -298,8 +298,8 @@ func (s *service) ResendWebhookLog(ctx context.Context, userID string, webhookID
 
 	return query.Q.Transaction(func(tx *query.Query) error {
 		err := s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
-			NamespaceID:  webhookLogObj.Webhook.NamespaceID,
-			WebhookID:    webhookLogObj.Webhook.ID,
+			NamespaceID:  ulid.StringPtr(webhookLogObj.Webhook.NamespaceID),
+			WebhookID:    string(webhookLogObj.Webhook.ID),
 			WebhookLogID: new(webhookLogID),
 			Type:         enums.WebhookTypeResend,
 		})

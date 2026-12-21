@@ -14,13 +14,15 @@
 
 package models
 
+import "github.com/go-sigma/sigma/pkg/utils/ulid"
+
 // QuotaUsage is the aggregated usage per quota scope. The global physical
 // usage is stored in the single row with scope_type = "global" and an empty
 // scope_id; namespace/repository counters currently stay on their own tables.
 type QuotaUsage struct {
 	UpdatedAt int64 `gorm:"autoUpdateTime:milli"`
 
-	ScopeType string `gorm:"primaryKey;size:16"`
-	ScopeID   string `gorm:"primaryKey;size:36"`
-	Size      int64  `gorm:"default:0"`
+	ScopeType string  `gorm:"primaryKey;size:16"`
+	ScopeID   ulid.ID `gorm:"primaryKey"`
+	Size      int64   `gorm:"default:0"`
 }

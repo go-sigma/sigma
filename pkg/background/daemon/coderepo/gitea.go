@@ -24,7 +24,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func (cr codeRepository) gitea(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential, baseURL string) error {
@@ -84,7 +84,7 @@ func (cr codeRepository) gitea(ctx context.Context, user3rdPartyObj *models.User
 	var newRepos = make([]*models.CodeRepository, 0, len(repos))
 	for _, r := range repos {
 		newRepos = append(newRepos, &models.CodeRepository{
-			ID:             uuid.NewV7String(),
+			ID:             ulid.NewString(),
 			User3rdPartyID: user3rdPartyObj.ID,
 			RepositoryID:   strconv.FormatInt(r.ID, 10),
 			Owner:          ptr.To(r.Owner).UserName,

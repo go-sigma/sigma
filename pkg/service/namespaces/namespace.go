@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockNamespaceService -destination=mocks/namespace_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/namespaces Service
@@ -91,7 +91,7 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 	}
 
 	namespaceObj := &models.Namespace{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Name:        req.Name,
 		Description: req.Description,
 	}
@@ -122,7 +122,7 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Add namespace member failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
-			NamespaceID:  new(namespaceObj.ID),
+			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),
 			Action:       enums.WebhookActionCreate,
 			ResourceType: enums.WebhookResourceTypeNamespace,
 			Payload:      utils.MustMarshal(namespaceObj),
@@ -196,12 +196,12 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		nsRepo := reponamespace.NewNamespace(tx)
-		err = nsRepo.UpdateByID(ctx, namespaceObj.ID, updates)
+		err = nsRepo.UpdateByID(ctx, string(namespaceObj.ID), updates)
 		if err != nil {
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
-			NamespaceID:  new(namespaceObj.ID),
+			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),
 			Action:       enums.WebhookActionUpdate,
 			ResourceType: enums.WebhookResourceTypeNamespace,
 			Payload:      utils.MustMarshal(req),
@@ -250,7 +250,7 @@ func (s *service) DeleteNamespace(ctx context.Context, userID string, id string)
 			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) delete failed: %v", id, err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
-			NamespaceID:  new(namespaceObj.ID),
+			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),
 			Action:       enums.WebhookActionDelete,
 			ResourceType: enums.WebhookResourceTypeNamespace,
 			Payload:      utils.MustMarshal(namespaceObj),

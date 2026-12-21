@@ -18,7 +18,7 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // PostWebhookRequest is the request for creating a webhook.
 type PostWebhookRequest struct {
-	NamespaceID       *string `json:"namespace_id,omitempty" validate:"omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID       *string `json:"namespace_id,omitempty" validate:"omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	URL               string  `json:"url" validate:"required,url,max=128" example:"http://example.com/webhook"`
 	Secret            *string `json:"secret,omitempty" validate:"omitempty,max=63" example:"secret"`
 	SslVerify         bool    `json:"ssl_verify" example:"true"`
@@ -53,18 +53,18 @@ type PutWebhookRequest struct {
 
 // DeleteWebhookRequest is the request for deleting a webhook.
 type DeleteWebhookRequest struct {
-	ID string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetWebhookRequest is the request for getting a webhook.
 type GetWebhookRequest struct {
-	ID string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // WebhookItem represents a webhook configuration returned by the API.
 type WebhookItem struct {
-	ID                string  `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	NamespaceID       *string `json:"namespace_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID                string  `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	NamespaceID       *string `json:"namespace_id,omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	URL               string  `json:"url" example:"http://example.com/webhook"`
 	Secret            *string `json:"secret,omitempty" example:"secret"`
 	SslVerify         bool    `json:"ssl_verify" example:"true"`
@@ -86,7 +86,7 @@ type ListWebhookRequest struct {
 	Pagination
 	Sortable
 
-	NamespaceID *string `json:"namespace_id,omitempty" query:"namespace_id" validate:"omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	NamespaceID *string `json:"namespace_id,omitempty" query:"namespace_id" validate:"omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // ListWebhookLogRequest is the request for listing webhook delivery logs.
@@ -94,12 +94,12 @@ type ListWebhookLogRequest struct {
 	Pagination
 	Sortable
 
-	WebhookID string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	WebhookID string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // WebhookLogItem represents a webhook delivery log entry.
 type WebhookLogItem struct {
-	ID           string                    `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string                    `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Action       enums.WebhookAction       `json:"action" example:"action"`
 	ResourceType enums.WebhookResourceType `json:"resource_type" example:"event"`
 	StatusCode   int                       `json:"status_code" example:"200"`
@@ -115,30 +115,30 @@ type WebhookLogItem struct {
 
 // GetWebhookLogRequest is the request for getting a webhook delivery log.
 type GetWebhookLogRequest struct {
-	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetWebhookLogResendRequest is the request for resending a webhook delivery log.
 type GetWebhookLogResendRequest struct {
-	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // DeleteWebhookLogRequest is the request for deleting a webhook delivery log.
 type DeleteWebhookLogRequest struct {
-	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	WebhookID    string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	WebhookLogID string `json:"webhook_log_id" param:"webhook_log_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // GetWebhookPingRequest is the request for sending a webhook ping event.
 type GetWebhookPingRequest struct {
-	WebhookID string `json:"webhook_id" param:"webhook_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	WebhookID string `json:"webhook_id" param:"webhook_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }
 
 // DaemonWebhookNamespace represents namespace data embedded in webhook payloads.
 type DaemonWebhookNamespace struct {
-	ID              string           `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID              string           `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name            string           `json:"name" example:"test"`
 	Description     *string          `json:"description,omitempty" example:"i am just description"`
 	Overview        *string          `json:"overview,omitempty" example:"i am just overview"`
@@ -156,8 +156,8 @@ type DaemonWebhookNamespace struct {
 
 // DaemonWebhookRepository represents repository data embedded in webhook payloads.
 type DaemonWebhookRepository struct {
-	ID          string           `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	NamespaceID string           `json:"namespace_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID          string           `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	NamespaceID string           `json:"namespace_id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name        string           `json:"name" example:"busybox"`
 	Description *string          `json:"description,omitempty" example:"i am just description"`
 	Overview    *string          `json:"overview,omitempty" example:"i am just overview"`

@@ -50,7 +50,7 @@ func (h *handler) ListNamespaces(c *gin.Context, req *api.ListNamespaceRequest) 
 		user = &models.User{}
 	}
 
-	namespaceObjs, total, err := h.NsSvc.ListNamespaces(ctx, user.ID, req.Name, req.Pagination, req.Sortable)
+	namespaceObjs, total, err := h.NsSvc.ListNamespaces(ctx, string(user.ID), req.Name, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -63,7 +63,7 @@ func (h *handler) ListNamespaces(c *gin.Context, req *api.ListNamespaceRequest) 
 	var resp = make([]any, 0, len(namespaceObjs))
 	for _, namespaceObj := range namespaceObjs {
 		resp = append(resp, api.NamespaceItem{
-			ID:              namespaceObj.ID,
+			ID:              string(namespaceObj.ID),
 			Name:            namespaceObj.Name,
 			Description:     namespaceObj.Description,
 			Visibility:      namespaceObj.Visibility,

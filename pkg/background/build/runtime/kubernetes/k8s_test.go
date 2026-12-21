@@ -26,7 +26,7 @@ import (
 
 func TestBuilderPodName(t *testing.T) {
 	pod := &corev1.Pod{
-		Labels: runtime.BuilderLabels("01a283bf-5d57-7bcf-9579-0cd5d0a0948e", "01a283bf-c2a9-78bb-b79d-286fcdf277da"),
+		Labels: runtime.BuilderLabels("01J9X8Y7Z6W5V4T3S2R1Q0P9N8", "01J9X8Y7Z6W5V4T3S2R1Q0P9N9"),
 		Spec: corev1.PodSpec{
 			Containers: []corev1.Container{{
 				Name:  "builder",

@@ -99,7 +99,7 @@ func TestAuditRecordsCompletedRequest(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, rec.Code)
 	records := repo.all()
 	require.Len(t, records, 1)
-	require.Equal(t, "user-1", records[0].UserID)
+	require.Equal(t, "user-1", string(records[0].UserID))
 	require.Equal(t, "sigma", records[0].Username)
 	require.Equal(t, enums.UserRoleAdmin.String(), records[0].UserRole)
 	require.Equal(t, http.MethodGet, records[0].Method)
@@ -109,7 +109,7 @@ func TestAuditRecordsCompletedRequest(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, records[0].StatusCode)
 	require.Equal(t, "audit-test", records[0].UserAgent)
 	require.NotNil(t, records[0].NamespaceID)
-	require.Equal(t, "ns-1", *records[0].NamespaceID)
+	require.Equal(t, "ns-1", string(*records[0].NamespaceID))
 }
 
 func TestAuditRecordsErrorStatus(t *testing.T) {

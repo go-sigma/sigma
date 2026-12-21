@@ -50,7 +50,7 @@ func (h *handler) ListOwners(c *gin.Context, req *api.ListCodeRepositoryOwnerReq
 		return
 	}
 
-	codeRepositoryOwnerObjs, total, err := h.CodeRepoSvc.ListCodeRepositoryOwners(ctx, user.ID, req.Provider, req.Name)
+	codeRepositoryOwnerObjs, total, err := h.CodeRepoSvc.ListCodeRepositoryOwners(ctx, string(user.ID), req.Provider, req.Name)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -62,7 +62,7 @@ func (h *handler) ListOwners(c *gin.Context, req *api.ListCodeRepositoryOwnerReq
 	resp := make([]any, 0, len(codeRepositoryOwnerObjs))
 	for _, codeRepositoryOwnerObj := range codeRepositoryOwnerObjs {
 		resp = append(resp, api.CodeRepositoryOwnerItem{
-			ID:        codeRepositoryOwnerObj.ID,
+			ID:        string(codeRepositoryOwnerObj.ID),
 			OwnerID:   codeRepositoryOwnerObj.OwnerID,
 			Owner:     codeRepositoryOwnerObj.Owner,
 			IsOrg:     codeRepositoryOwnerObj.IsOrg,

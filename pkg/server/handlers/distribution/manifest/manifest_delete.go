@@ -64,7 +64,7 @@ func (h *handler) DeleteManifest(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceObj.ID, enums.AuthManage)
+	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -87,7 +87,7 @@ func (h *handler) DeleteManifest(c *gin.Context) {
 		return
 	}
 
-	if err := h.ManifestSvc.DeleteManifest(ctx, namespaceObj.ID, repository, ref, user.ID); err != nil {
+	if err := h.ManifestSvc.DeleteManifest(ctx, string(namespaceObj.ID), repository, ref, string(user.ID)); err != nil {
 		h.dsError(c, err)
 		return
 	}

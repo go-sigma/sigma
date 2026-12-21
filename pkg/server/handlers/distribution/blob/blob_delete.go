@@ -62,7 +62,7 @@ func (h *handler) DeleteBlob(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Repository(ctx, *user, namespaceObj.ID, enums.AuthManage)
+	authChecked, err := h.Authorizer.Repository(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -85,7 +85,7 @@ func (h *handler) DeleteBlob(c *gin.Context) {
 		return
 	}
 
-	err = h.BlobSvc.DeleteBlob(ctx, namespaceObj.ID, dgest.String(), user.ID)
+	err = h.BlobSvc.DeleteBlob(ctx, string(namespaceObj.ID), dgest.String(), string(user.ID))
 	if err != nil {
 		h.dsError(c, err)
 		return

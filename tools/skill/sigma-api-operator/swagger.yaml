@@ -7,13 +7,13 @@ definitions:
         - $ref: '#/definitions/enums.NamespaceRole'
         example: NamespaceReader
       user_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
   api.AddNamespaceMemberResponse:
     properties:
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
   api.ArtifactItem:
@@ -79,7 +79,7 @@ definitions:
         example: alpine 3.18.2
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       layers:
         items:
@@ -265,7 +265,7 @@ definitions:
         type: array
       code_repository_id:
         description: source CodeRepository
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       cron_branch:
         example: main
@@ -281,10 +281,10 @@ definitions:
         example: xxx
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       repository_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       scm_branch:
         example: main
@@ -336,7 +336,7 @@ definitions:
   api.BuilderRunnerItem:
     properties:
       builder_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       created_at:
         example: "2006-01-02 15:04:05"
@@ -348,7 +348,7 @@ definitions:
         example: 1702128050507
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       raw_tag:
         example: v1.0
@@ -390,7 +390,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       is_org:
         example: true
@@ -405,7 +405,7 @@ definitions:
         example: go-sigma
         type: string
       owner_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       provider:
         allOf:
@@ -416,7 +416,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       repository_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       ssh_url:
         example: git@github.com:go-sigma/sigma.git
@@ -431,7 +431,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       is_org:
         example: true
@@ -440,7 +440,7 @@ definitions:
         example: go-sigma
         type: string
       owner_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       updated_at:
         example: "2006-01-02 15:04:05"
@@ -489,7 +489,7 @@ definitions:
         type: array
       code_repository_id:
         description: source CodeRepository
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       cron_branch:
         example: main
@@ -603,7 +603,7 @@ definitions:
   api.CreateRepositoryResponse:
     properties:
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
   api.DaemonGcLatestRunner:
@@ -618,7 +618,7 @@ definitions:
         example: 1
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       started_at:
         example: "2006-01-02 15:04:05"
@@ -708,7 +708,7 @@ definitions:
         example: sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -736,7 +736,7 @@ definitions:
         example: 1
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -767,7 +767,7 @@ definitions:
         example: sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -795,7 +795,7 @@ definitions:
         example: 1
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -823,7 +823,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -854,7 +854,7 @@ definitions:
         example: 1
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -885,7 +885,7 @@ definitions:
         example: sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -913,7 +913,7 @@ definitions:
         example: 1
         type: integer
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       message:
         example: log
@@ -961,7 +961,7 @@ definitions:
   api.GetCodeRepositoryUser3rdPartyResponse:
     properties:
       account_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       cr_last_update_message:
         type: string
@@ -973,7 +973,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       updated_at:
         example: "2006-01-02 15:04:05"
@@ -1125,7 +1125,7 @@ definitions:
         example: i am just description
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       name:
         example: test
@@ -1165,7 +1165,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       role:
         allOf:
@@ -1175,7 +1175,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       user_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       username:
         example: admin
@@ -1187,7 +1187,7 @@ definitions:
         example: test@email.com
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       refresh_token:
         example: sample-refresh-token
@@ -1317,25 +1317,25 @@ definitions:
   api.PostNamespaceResponse:
     properties:
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
   api.PostRunnerRun:
     properties:
       builder_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       description:
         maxLength: 50
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       raw_tag:
         example: nightly-{{ .ScmBranch }}
         type: string
       repository_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       scm_branch:
         example: main
@@ -1426,7 +1426,7 @@ definitions:
   api.PostUserResetPasswordPasswordRequest:
     properties:
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       password:
         example: sigma2023X
@@ -1493,7 +1493,7 @@ definitions:
         example: true
         type: boolean
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retry_duration:
         example: 5
@@ -1618,13 +1618,13 @@ definitions:
         example: i am just description
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       name:
         example: busybox
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       overview:
         example: i am just overview
@@ -1652,7 +1652,7 @@ definitions:
   api.RunOrRerunRunnerResponse:
     properties:
       runner_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
   api.TagItem:
@@ -1667,7 +1667,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       name:
         example: latest
@@ -1704,7 +1704,7 @@ definitions:
         example: sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       last_pull:
         example: "2006-01-02 15:04:05"
@@ -1787,7 +1787,7 @@ definitions:
         type: array
       code_repository_id:
         description: source CodeRepository
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       cron_branch:
         example: main
@@ -1885,7 +1885,7 @@ definitions:
         example: 0 0 * * 6
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retention_day:
         example: 7
@@ -1902,7 +1902,7 @@ definitions:
         example: 0 0 * * 6
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retention_day:
         example: 7
@@ -1919,7 +1919,7 @@ definitions:
         example: 0 0 * * 6
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retention_day:
         example: 7
@@ -1936,7 +1936,7 @@ definitions:
         example: 0 0 * * 6
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retention_pattern:
         example: v*,1.*
@@ -2098,10 +2098,10 @@ definitions:
         example: true
         type: boolean
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       namespace_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       retry_duration:
         example: 5
@@ -2132,7 +2132,7 @@ definitions:
         example: "2006-01-02 15:04:05"
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
       req_body:
         example: ""

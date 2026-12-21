@@ -16,6 +16,8 @@ package models
 
 import (
 	"gorm.io/plugin/soft_delete"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Repository represents a repository
@@ -23,9 +25,9 @@ type Repository struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	NamespaceID string
+	NamespaceID ulid.ID
 	Name        string
 	Description *string
 	Overview    []byte

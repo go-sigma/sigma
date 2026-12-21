@@ -57,9 +57,9 @@ func (h *handler) ListNamespaceMembers(c *gin.Context, req *api.ListNamespaceMem
 	var resp = make([]any, 0, len(namespaceMemberObjs))
 	for _, namespaceMemberObj := range namespaceMemberObjs {
 		resp = append(resp, api.NamespaceMemberItem{
-			ID:        namespaceMemberObj.ID,
+			ID:        string(namespaceMemberObj.ID),
 			Username:  namespaceMemberObj.User.Username,
-			UserID:    namespaceMemberObj.User.ID,
+			UserID:    string(namespaceMemberObj.User.ID),
 			Role:      namespaceMemberObj.Role,
 			CreatedAt: time.Unix(0, int64(time.Millisecond)*namespaceMemberObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 			UpdatedAt: time.Unix(0, int64(time.Millisecond)*namespaceMemberObj.UpdatedAt).UTC().Format(consts.DefaultTimePattern),

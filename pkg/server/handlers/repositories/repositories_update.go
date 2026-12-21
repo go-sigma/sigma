@@ -72,7 +72,7 @@ func (h *handler) UpdateRepository(c *gin.Context, req *api.UpdateRepositoryRequ
 		return
 	}
 
-	err = h.RepoSvc.UpdateRepository(ctx, user.ID, *req)
+	err = h.RepoSvc.UpdateRepository(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

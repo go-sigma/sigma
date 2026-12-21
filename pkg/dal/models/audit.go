@@ -16,6 +16,8 @@ package models
 
 import (
 	"gorm.io/plugin/soft_delete"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Audit represents an audit record
@@ -23,12 +25,12 @@ type Audit struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	UserID      string
+	UserID      ulid.ID
 	Username    string
 	UserRole    string
-	NamespaceID *string
+	NamespaceID *ulid.ID
 	Method      string
 	Path        string
 	Route       string

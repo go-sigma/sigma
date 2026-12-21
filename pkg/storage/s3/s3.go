@@ -36,7 +36,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type awss3 struct {
@@ -370,7 +370,7 @@ func (a *awss3) Redirect(ctx context.Context, path string) (string, error) {
 // probe object. A random suffix avoids collisions under multi-replica setups.
 // Delete failures are intentionally ignored.
 func (a *awss3) Ping(ctx context.Context) error {
-	probePath := path.Join(".sigma-healthz", "probe-"+uuid.NewV7String())
+	probePath := path.Join(".sigma-healthz", "probe-"+ulid.NewString().String())
 	if err := a.Upload(ctx, probePath, strings.NewReader("ping")); err != nil {
 		return fmt.Errorf("s3 ping upload: %w", err)
 	}

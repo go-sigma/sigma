@@ -262,7 +262,7 @@ func (r *cachedRepositoryRepository) SeedRepository(ctx context.Context, reposit
 	if repositoryObj == nil {
 		return nil
 	}
-	if err := r.byID.Set(ctx, repositoryObj.ID, repositoryObj); err != nil {
+	if err := r.byID.Set(ctx, string(repositoryObj.ID), repositoryObj); err != nil {
 		return err
 	}
 	return r.byName.Set(ctx, repositoryObj.Name, repositoryObj)
@@ -272,7 +272,7 @@ func (r *cachedRepositoryRepository) InvalidateRepository(ctx context.Context, r
 	if repositoryObj == nil {
 		return nil
 	}
-	if err := r.byID.Del(ctx, repositoryObj.ID); err != nil {
+	if err := r.byID.Del(ctx, string(repositoryObj.ID)); err != nil {
 		return err
 	}
 	return r.byName.Del(ctx, repositoryObj.Name)

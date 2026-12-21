@@ -83,7 +83,7 @@ func (s *service) ListTags(ctx context.Context, namespaceID, repositoryID string
 		return nil, 0, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
 	}
 
-	tags, total, err := s.RepoTag.ListTag(ctx, repositoryObj.ID, name, artifactTypes, pagination, sort)
+	tags, total, err := s.RepoTag.ListTag(ctx, string(repositoryObj.ID), name, artifactTypes, pagination, sort)
 	if err != nil {
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List tag from db failed: %v", err))
 	}
@@ -148,12 +148,12 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete tag failed: %v", err))
 	}
 	if invalidator, ok := s.RepoRegistry.(reporegistry.RepositoryCacheInvalidator); ok {
-		if err = invalidator.InvalidateRepositoryID(ctx, repositoryObj.ID); err != nil {
+		if err = invalidator.InvalidateRepositoryID(ctx, string(repositoryObj.ID)); err != nil {
 			slog.Warn("invalidate repository cache after tag delete failed", "err", err, "repository_id", repositoryObj.ID)
 		}
 	}
 	if invalidator, ok := s.RepoNs.(reponamespace.NamespaceCacheInvalidator); ok {
-		if err = invalidator.InvalidateNamespaceID(ctx, namespaceObj.ID); err != nil {
+		if err = invalidator.InvalidateNamespaceID(ctx, string(namespaceObj.ID)); err != nil {
 			slog.Warn("invalidate namespace cache after tag delete failed", "err", err, "namespace_id", namespaceObj.ID)
 		}
 	}

@@ -16,13 +16,15 @@ package models
 
 import (
 	"gorm.io/plugin/soft_delete"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type BlobUpload struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	PartNumber int32
 	UploadID   string

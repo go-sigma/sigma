@@ -26,7 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestDeleteRepositoriesInNamespaceSkipsStaleCandidateWithArtifact(t *testing.T) {
@@ -34,15 +34,15 @@ func TestDeleteRepositoriesInNamespaceSkipsStaleCandidateWithArtifact(t *testing
 	ctx := t.Context()
 	before := time.Now().UnixMilli()
 
-	namespaceObj := &models.Namespace{ID: uuid.NewV7String(), Name: "gc-repository-stale"}
+	namespaceObj := &models.Namespace{ID: ulid.NewString(), Name: "gc-repository-stale"}
 	repositoryObj := &models.Repository{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		NamespaceID: namespaceObj.ID,
 		Name:        "gc-repository-stale/artifact",
 		UpdatedAt:   before - 1,
 	}
 	artifactObj := &models.Artifact{
-		ID:           uuid.NewV7String(),
+		ID:           ulid.NewString(),
 		NamespaceID:  namespaceObj.ID,
 		RepositoryID: repositoryObj.ID,
 		Digest:       "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -53,7 +53,7 @@ func TestDeleteRepositoriesInNamespaceSkipsStaleCandidateWithArtifact(t *testing
 
 	repoRepository := reporegistrymocks.NewMockRepository(gomock.NewController(t))
 	repoRepository.EXPECT().
-		FindDeletableWithCursor(ctx, namespaceObj.ID, before, "", int64(100)).
+		FindDeletableWithCursor(ctx, string(namespaceObj.ID), before, "", int64(100)).
 		Return([]*models.Repository{repositoryObj}, nil)
 
 	gc := &gcRepository{
@@ -66,7 +66,7 @@ func TestDeleteRepositoriesInNamespaceSkipsStaleCandidateWithArtifact(t *testing
 			},
 		},
 	}
-	require.NoError(t, gc.deleteRepositoriesInNamespace(ctx, nil, repoRepository, namespaceObj.ID, before))
+	require.NoError(t, gc.deleteRepositoriesInNamespace(ctx, nil, repoRepository, string(namespaceObj.ID), before))
 
 	_, err := query.Q.Repository.WithContext(ctx).
 		Where(query.Repository.ID.Eq(repositoryObj.ID)).

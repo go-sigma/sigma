@@ -108,7 +108,7 @@ func (h *handler) ListTag(c *gin.Context, req *api.ListTagRequest) {
 				return
 			}
 			artifacts = append(artifacts, api.TagItemArtifact{
-				ID:              item.ID,
+				ID:              string(item.ID),
 				Digest:          item.Digest,
 				MediaType:       item.ContentType,
 				Raw:             string(raw),
@@ -135,10 +135,10 @@ func (h *handler) ListTag(c *gin.Context, req *api.ListTagRequest) {
 			return
 		}
 		resp = append(resp, api.TagItem{
-			ID:   tag.ID,
+			ID:   string(tag.ID),
 			Name: tag.Name,
 			Artifact: api.TagItemArtifact{
-				ID:              tag.Artifact.ID,
+				ID:              string(tag.Artifact.ID),
 				Digest:          tag.Artifact.Digest,
 				MediaType:       tag.Artifact.ContentType,
 				Raw:             string(raw),

@@ -66,7 +66,7 @@ func TestPostWebhookWithNamespace(t *testing.T) {
 
 	authorizer := fakeAuthorizer{
 		namespace: func(ctx context.Context, user models.User, namespaceID string, auth enums.Auth) (bool, error) {
-			require.Equal(t, "10", user.ID)
+			require.Equal(t, "10", string(user.ID))
 			require.Equal(t, "1", namespaceID)
 			require.Equal(t, enums.AuthManage, auth)
 			return true, nil

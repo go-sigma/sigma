@@ -18,6 +18,7 @@ import (
 	"gorm.io/plugin/soft_delete"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // DaemonGcRule defines retention configuration for one garbage collection type.
@@ -25,10 +26,10 @@ type DaemonGcRule struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	Type        enums.Daemon
-	NamespaceID *string
+	NamespaceID *ulid.ID
 	Namespace   *Namespace
 
 	IsRunning           bool `gorm:"default:false"`
@@ -46,16 +47,16 @@ type DaemonGcRunner struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	RuleID string
+	RuleID ulid.ID
 	Rule   DaemonGcRule
 
 	Message []byte
 	Status  enums.TaskCommonStatus
 
 	OperateType   enums.OperateType
-	OperateUserID *string
+	OperateUserID *ulid.ID
 	OperateUser   *User
 
 	StartedAt    *int64
@@ -70,9 +71,9 @@ type DaemonGcRecord struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	RunnerID string
+	RunnerID ulid.ID
 	Runner   DaemonGcRunner
 
 	Resource string
@@ -102,12 +103,12 @@ type GcStorageDeletionTask struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	Daemon          enums.Daemon
-	RunnerID        string
+	RunnerID        ulid.ID
 	ResourceType    string
-	ResourceID      string
+	ResourceID      ulid.ID
 	StoragePath     string
 	StoragePathHash string
 	Status          enums.TaskCommonStatus `gorm:"default:Pending"`

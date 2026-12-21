@@ -70,7 +70,7 @@ func (h *handler) DeleteRepository(c *gin.Context, req *api.DeleteRepositoryRequ
 		return
 	}
 
-	err = h.RepoSvc.DeleteRepository(ctx, user.ID, req.NamespaceID, req.ID)
+	err = h.RepoSvc.DeleteRepository(ctx, string(user.ID), req.NamespaceID, req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

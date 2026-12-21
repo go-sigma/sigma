@@ -28,6 +28,7 @@ import (
 	repoanalytics "github.com/go-sigma/sigma/pkg/dal/repository/analytics"
 	"github.com/go-sigma/sigma/pkg/infra/counter"
 	"github.com/go-sigma/sigma/pkg/infra/lock"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestRecordPushAndFlush(t *testing.T) {
@@ -242,7 +243,7 @@ func newFakeAnalyticsRepository() *fakeAnalyticsRepository {
 func (repo *fakeAnalyticsRepository) IncrUser(_ context.Context, hour int64, userID string, pushDelta, pullDelta int64) error {
 	row := repo.userRows[hour]
 	if row == nil {
-		row = &models.UserActivityHourly{Hour: hour, UserID: userID}
+		row = &models.UserActivityHourly{Hour: hour, UserID: ulid.ID(userID)}
 		repo.userRows[hour] = row
 	}
 	row.PushCount += pushDelta
@@ -259,7 +260,7 @@ func (repo *fakeAnalyticsRepository) IncrNamespace(
 
 	row := repo.namespaceRows[hour]
 	if row == nil {
-		row = &models.NamespaceActivityHourly{Hour: hour, NamespaceID: namespaceID}
+		row = &models.NamespaceActivityHourly{Hour: hour, NamespaceID: ulid.ID(namespaceID)}
 		repo.namespaceRows[hour] = row
 	}
 	row.PushCount += pushDelta
@@ -277,7 +278,7 @@ func (repo *fakeAnalyticsRepository) ListUserPush(
 
 	rows := make([]*models.UserActivityHourly, 0, len(repo.userRows))
 	for _, row := range repo.userRows {
-		if row.UserID == userID && row.Hour >= startHour && row.Hour <= endHour {
+		if string(row.UserID) == userID && row.Hour >= startHour && row.Hour <= endHour {
 			rows = append(rows, row)
 		}
 	}
@@ -292,7 +293,7 @@ func (repo *fakeAnalyticsRepository) ListNamespaceActivity(
 
 	rows := make([]*models.NamespaceActivityHourly, 0, len(repo.namespaceRows))
 	for _, row := range repo.namespaceRows {
-		if row.NamespaceID == namespaceID && row.Hour >= startHour && row.Hour <= endHour {
+		if string(row.NamespaceID) == namespaceID && row.Hour >= startHour && row.Hour <= endHour {
 			rows = append(rows, row)
 		}
 	}

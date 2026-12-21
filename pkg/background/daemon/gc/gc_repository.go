@@ -32,7 +32,7 @@ import (
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/infra/lock"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type gcRepository struct {
@@ -63,7 +63,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("get gc repository runner failed: %w", err)
 	}
 
-	lockCtx, cancel, err := acquireRuleLock(ctx, g.locker, g.config.Daemon.GC.LockExpire, g.config.Daemon.GC.LockWaitTimeout, enums.DaemonGcRepository, g.runnerObj.RuleID)
+	lockCtx, cancel, err := acquireRuleLock(ctx, g.locker, g.config.Daemon.GC.LockExpire, g.config.Daemon.GC.LockWaitTimeout, enums.DaemonGcRepository, string(g.runnerObj.RuleID))
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("acquire gc repository lock failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("acquire gc repository lock failed: %w", err)
@@ -78,7 +78,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 	timeTarget := time.Now().Add(-24 * time.Hour * time.Duration(g.runnerObj.Rule.RetentionDay)).UTC().UnixMilli()
 
 	if g.runnerObj.Rule.NamespaceID != nil {
-		if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, ptr.To(g.runnerObj.Rule.NamespaceID), timeTarget); err != nil {
+		if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, string(ptr.To(g.runnerObj.Rule.NamespaceID)), timeTarget); err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 			return err
 		}
@@ -91,7 +91,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 				return fmt.Errorf("get namespace with cursor failed: %w", err)
 			}
 			for _, nsObj := range namespaceObjs {
-				if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, nsObj.ID, timeTarget); err != nil {
+				if err := g.deleteRepositoriesInNamespace(lockCtx, g.repoDaemon, g.repoRepository, string(nsObj.ID), timeTarget); err != nil {
 					_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 					return err
 				}
@@ -99,7 +99,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 			if len(namespaceObjs) < g.config.Daemon.GC.BatchSize {
 				break
 			}
-			namespaceCurIndex = namespaceObjs[len(namespaceObjs)-1].ID
+			namespaceCurIndex = string(namespaceObjs[len(namespaceObjs)-1].ID)
 		}
 	}
 
@@ -123,7 +123,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 			deleted := false
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
 				_, lockedRepositoryObj, err := reporegistry.LockRepositoryForUpdate(
-					ctx, tx, namespaceID, repositoryObj.ID,
+					ctx, tx, namespaceID, string(repositoryObj.ID),
 				)
 				if err != nil {
 					return err
@@ -153,7 +153,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 				}); err != nil {
 					return err
 				}
-				if err := reporegistry.NewRepository(tx).DeleteByID(ctx, lockedRepositoryObj.ID); err != nil {
+				if err := reporegistry.NewRepository(tx).DeleteByID(ctx, string(lockedRepositoryObj.ID)); err != nil {
 					return err
 				}
 				deleted = true
@@ -164,7 +164,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 			}
 
 			record := &models.DaemonGcRecord{
-				ID:       uuid.NewV7String(),
+				ID:       ulid.NewString(),
 				RunnerID: g.runnerObj.ID,
 				Resource: repositoryObj.Name,
 				Status:   enums.GcRecordStatusSuccess,
@@ -199,7 +199,7 @@ func (g *gcRepository) deleteRepositoriesInNamespace(ctx context.Context, repoDa
 		if len(repositories) < g.config.Daemon.GC.BatchSize {
 			return nil
 		}
-		curIndex = repositories[len(repositories)-1].ID
+		curIndex = string(repositories[len(repositories)-1].ID)
 	}
 }
 
@@ -236,7 +236,7 @@ func (g *gcRepository) packWebhookObj(action enums.WebhookAction) api.WebhookPay
 	}
 	if g.runnerObj.OperateType == enums.OperateTypeManual && g.runnerObj.OperateUser != nil {
 		payload.OperateUser = &api.WebhookPayloadUser{
-			ID:        g.runnerObj.OperateUser.ID,
+			ID:        string(g.runnerObj.OperateUser.ID),
 			Username:  g.runnerObj.OperateUser.Username,
 			Email:     ptr.To(g.runnerObj.OperateUser.Email),
 			Status:    g.runnerObj.OperateUser.Status,

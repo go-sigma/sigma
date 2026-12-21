@@ -33,7 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // maxLoginRateLimitDelay caps the delay applied to throttled login attempts.
@@ -108,7 +108,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 		authorization := requestAuthorization(req)
 
 		var uid string
-		var jti = uuid.NewV7String()
+		var jti = ulid.NewString().String()
 		var err error
 
 		repoUser := config.UserRepository
@@ -143,7 +143,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				c.Abort()
 				return
 			}
-			uid = user.ID
+			uid = string(user.ID)
 
 			verify := config.PasswordSvc.Verify(pwd, ptr.To(user.Password))
 			if !verify {
@@ -196,7 +196,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				c.Abort()
 				return
 			}
-			uid = userObj.ID
+			uid = string(userObj.ID)
 		}
 
 		userObj, err := repoUser.Get(ctx, uid)

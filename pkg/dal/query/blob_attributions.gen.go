@@ -29,10 +29,10 @@ func newBlobAttribution(db *gorm.DB, opts ...gen.DOOption) blobAttribution {
 	_blobAttribution.ALL = field.NewAsterisk(tableName)
 	_blobAttribution.CreatedAt = field.NewInt64(tableName, "created_at")
 	_blobAttribution.ScopeType = field.NewString(tableName, "scope_type")
-	_blobAttribution.ScopeID = field.NewString(tableName, "scope_id")
-	_blobAttribution.BlobID = field.NewString(tableName, "blob_id")
+	_blobAttribution.ScopeID = field.NewField(tableName, "scope_id")
+	_blobAttribution.BlobID = field.NewField(tableName, "blob_id")
 	_blobAttribution.Size = field.NewInt64(tableName, "size")
-	_blobAttribution.BatchID = field.NewString(tableName, "batch_id")
+	_blobAttribution.BatchID = field.NewField(tableName, "batch_id")
 
 	_blobAttribution.fillFieldMap()
 
@@ -45,10 +45,10 @@ type blobAttribution struct {
 	ALL       field.Asterisk
 	CreatedAt field.Int64
 	ScopeType field.String
-	ScopeID   field.String
-	BlobID    field.String
+	ScopeID   field.Field
+	BlobID    field.Field
 	Size      field.Int64
-	BatchID   field.String
+	BatchID   field.Field
 
 	fieldMap map[string]field.Expr
 }
@@ -67,10 +67,10 @@ func (b *blobAttribution) updateTableName(table string) *blobAttribution {
 	b.ALL = field.NewAsterisk(table)
 	b.CreatedAt = field.NewInt64(table, "created_at")
 	b.ScopeType = field.NewString(table, "scope_type")
-	b.ScopeID = field.NewString(table, "scope_id")
-	b.BlobID = field.NewString(table, "blob_id")
+	b.ScopeID = field.NewField(table, "scope_id")
+	b.BlobID = field.NewField(table, "blob_id")
 	b.Size = field.NewInt64(table, "size")
-	b.BatchID = field.NewString(table, "batch_id")
+	b.BatchID = field.NewField(table, "batch_id")
 
 	b.fillFieldMap()
 

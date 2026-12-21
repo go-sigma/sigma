@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/audit_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/audit Audit
@@ -65,7 +66,7 @@ func (s *auditRepository) SoftDeleteBefore(ctx context.Context, createdBefore in
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	matched, err := s.tx.Audit.WithContext(ctx).Where(s.tx.Audit.ID.In(ids...)).Delete()
+	matched, err := s.tx.Audit.WithContext(ctx).Where(s.tx.Audit.ID.In(ulid.Values(ids)...)).Delete()
 	if err != nil {
 		return 0, err
 	}
@@ -84,7 +85,7 @@ func (s *auditRepository) HardDeleteBefore(ctx context.Context, createdBefore in
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	matched, err := s.tx.Audit.WithContext(ctx).Unscoped().Where(s.tx.Audit.ID.In(ids...)).Delete()
+	matched, err := s.tx.Audit.WithContext(ctx).Unscoped().Where(s.tx.Audit.ID.In(ulid.Values(ids)...)).Delete()
 	if err != nil {
 		return 0, err
 	}
@@ -103,7 +104,7 @@ func (s *auditRepository) findIDsForSoftDelete(ctx context.Context, createdBefor
 	}
 	ids := make([]string, 0, len(auditObjs))
 	for _, auditObj := range auditObjs {
-		ids = append(ids, auditObj.ID)
+		ids = append(ids, string(auditObj.ID))
 	}
 	return ids, nil
 }
@@ -121,7 +122,7 @@ func (s *auditRepository) findIDsForHardDelete(ctx context.Context, createdBefor
 	}
 	ids := make([]string, 0, len(auditObjs))
 	for _, auditObj := range auditObjs {
-		ids = append(ids, auditObj.ID)
+		ids = append(ids, string(auditObj.ID))
 	}
 	return ids, nil
 }

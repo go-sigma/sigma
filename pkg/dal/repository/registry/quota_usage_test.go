@@ -23,7 +23,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestQuotaUsageRepositoryReserveAndRelease(t *testing.T) {
@@ -59,13 +59,13 @@ func TestQuotaUsageRepositorySyncGlobal(t *testing.T) {
 	repoQuotaUsage := reporegistry.NewQuotaUsage()
 
 	blobOne := &models.Blob{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Digest:      "sha256:quota-usage-one",
 		Size:        120,
 		ContentType: "application/octet-stream",
 	}
 	blobTwo := &models.Blob{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Digest:      "sha256:quota-usage-two",
 		Size:        30,
 		ContentType: "application/octet-stream",

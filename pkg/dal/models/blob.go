@@ -17,6 +17,8 @@ package models
 import (
 	"gorm.io/gen"
 	"gorm.io/plugin/soft_delete"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Blob represents a blob
@@ -24,7 +26,7 @@ type Blob struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
 	Digest      string
 	Size        int64
@@ -40,5 +42,5 @@ type Blob struct {
 // BlobAssociateWithArtifact defines the generated query that returns which of the given blob IDs are still referenced by at least one artifact.
 type BlobAssociateWithArtifact interface {
 	// SELECT blob_id FROM artifact_blobs WHERE blob_id in (@ids)
-	BlobAssociateWithArtifact(ids []string) (gen.M, error)
+	BlobAssociateWithArtifact(ids []ulid.ID) (gen.M, error)
 }

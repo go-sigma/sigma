@@ -30,7 +30,7 @@ func newBlobUpload(db *gorm.DB, opts ...gen.DOOption) blobUpload {
 	_blobUpload.CreatedAt = field.NewInt64(tableName, "created_at")
 	_blobUpload.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_blobUpload.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_blobUpload.ID = field.NewString(tableName, "id")
+	_blobUpload.ID = field.NewField(tableName, "id")
 	_blobUpload.PartNumber = field.NewInt32(tableName, "part_number")
 	_blobUpload.UploadID = field.NewString(tableName, "upload_id")
 	_blobUpload.Etag = field.NewString(tableName, "etag")
@@ -50,7 +50,7 @@ type blobUpload struct {
 	CreatedAt  field.Int64
 	UpdatedAt  field.Int64
 	DeletedAt  field.Uint
-	ID         field.String
+	ID         field.Field
 	PartNumber field.Int32
 	UploadID   field.String
 	Etag       field.String
@@ -76,7 +76,7 @@ func (b *blobUpload) updateTableName(table string) *blobUpload {
 	b.CreatedAt = field.NewInt64(table, "created_at")
 	b.UpdatedAt = field.NewInt64(table, "updated_at")
 	b.DeletedAt = field.NewUint(table, "deleted_at")
-	b.ID = field.NewString(table, "id")
+	b.ID = field.NewField(table, "id")
 	b.PartNumber = field.NewInt32(table, "part_number")
 	b.UploadID = field.NewString(table, "upload_id")
 	b.Etag = field.NewString(table, "etag")

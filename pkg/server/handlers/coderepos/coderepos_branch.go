@@ -51,7 +51,7 @@ func (h *handler) GetBranch(c *gin.Context, req *api.GetCodeRepositoryBranchRequ
 		return
 	}
 
-	branch, err := h.CodeRepoSvc.GetCodeRepositoryBranch(ctx, user.ID, req.Provider, req.ID, req.Name)
+	branch, err := h.CodeRepoSvc.GetCodeRepositoryBranch(ctx, string(user.ID), req.Provider, req.ID, req.Name)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/server/validators"
 	namespacesmocks "github.com/go-sigma/sigma/pkg/service/namespaces/mocks"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestGetNamespace(t *testing.T) {
@@ -45,7 +46,7 @@ func TestGetNamespace(t *testing.T) {
 		DoAndReturn(func(_ context.Context, id string) (*models.Namespace, int64, int64, error) {
 			require.Equal(t, "1", id)
 			return &models.Namespace{
-				ID:              id,
+				ID:              ulid.ID(id),
 				Name:            "test",
 				Overview:        []byte("overview"),
 				Visibility:      enums.VisibilityPrivate,

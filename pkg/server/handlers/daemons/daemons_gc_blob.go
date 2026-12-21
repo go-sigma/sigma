@@ -85,7 +85,7 @@ func (h *handler) CreateGcBlobRunner(c *gin.Context, req *api.CreateGcBlobRunner
 		return
 	}
 
-	err := h.DaemonSvc.CreateGcBlobRunner(ctx, user.ID, *req)
+	err := h.DaemonSvc.CreateGcBlobRunner(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -140,7 +140,7 @@ func (h *handler) ListGcBlobRunners(c *gin.Context, req *api.ListGcBlobRunnersRe
 			duration = new(durafmt.ParseShort(time.Millisecond * time.Duration(ptr.To(runnerObj.Duration))).String())
 		}
 		resp = append(resp, api.GcBlobRunnerItem{
-			ID:           runnerObj.ID,
+			ID:           string(runnerObj.ID),
 			Status:       runnerObj.Status,
 			Message:      string(runnerObj.Message),
 			SuccessCount: runnerObj.SuccessCount,
@@ -189,7 +189,7 @@ func (h *handler) ListGcBlobRecords(c *gin.Context, req *api.ListGcBlobRecordsRe
 	var resp = make([]any, 0, len(recordObjs))
 	for _, recordObj := range recordObjs {
 		resp = append(resp, api.GcBlobRecordItem{
-			ID:        recordObj.ID,
+			ID:        string(recordObj.ID),
 			Digest:    recordObj.Resource,
 			Status:    recordObj.Status,
 			Message:   string(recordObj.Message),

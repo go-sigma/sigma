@@ -188,7 +188,7 @@ Use this only when `sigma-cli` has no matching command.
   by the OpenAPI document.
 - Set `Accept: application/json` for API calls.
 - Set `Content-Type: application/json` when sending a JSON request body.
-- Preserve UUID, digest, namespace, repository, tag, and artifact values exactly
+- Preserve ULID, digest, namespace, repository, tag, and artifact values exactly
   as provided by the user or returned by Sigma.
 - For paginated list APIs, include explicit `page` and `limit` values unless the
   user asks for server defaults.

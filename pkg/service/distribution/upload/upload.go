@@ -40,7 +40,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/counter"
 	"github.com/go-sigma/sigma/pkg/utils/hash"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -mock_names Service=MockDistributionUploadService -destination=mocks/upload_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/distribution/upload Service
@@ -156,13 +156,13 @@ func (s *service) CanMountBlob(ctx context.Context, sourceRepository, digestStr 
 		}
 		return false, err
 	}
-	return s.RepoBlob.ExistsInRepository(ctx, repositoryObj.ID, digestStr)
+	return s.RepoBlob.ExistsInRepository(ctx, string(repositoryObj.ID), digestStr)
 }
 
 // PostUpload starts a new upload session. If digestStr is non-empty, performs a single-shot upload.
 func (s *service) PostUpload(ctx context.Context, repositoryName string, digestStr string, body io.Reader, contentType string) (string, error) {
 	// fileID is the filename that upload to the blob_uploads
-	fileID := uuid.NewV7String()
+	fileID := ulid.NewString()
 
 	// according to the docker registry api, if the digest is provided, the upload is complete
 	if digestStr != "" {
@@ -200,7 +200,7 @@ func (s *service) PostUpload(ctx context.Context, repositoryName string, digestS
 				return "", err
 			}
 			blobObj := &models.Blob{
-				ID:          uuid.NewV7String(),
+				ID:          ulid.NewString(),
 				Digest:      dgest.String(),
 				Size:        size,
 				ContentType: contentType,
@@ -235,12 +235,12 @@ func (s *service) PostUpload(ctx context.Context, repositoryName string, digestS
 	}
 
 	err = s.RepoBlob.UploadCreate(ctx, &models.BlobUpload{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		PartNumber: 0,
 		UploadID:   uploadID,
 		Etag:       "fake",
 		Repository: repositoryName,
-		FileID:     fileID,
+		FileID:     string(fileID),
 	})
 	if err != nil {
 		slog.Error("save blob upload record failed", "err", err)
@@ -275,7 +275,7 @@ func (s *service) PatchUpload(ctx context.Context, uploadID string, body io.Read
 
 	size := counterReader.Count()
 	err = s.RepoBlob.UploadCreate(ctx, &models.BlobUpload{
-		ID:         uuid.NewV7String(),
+		ID:         ulid.NewString(),
 		PartNumber: uploadObj.PartNumber + 1,
 		UploadID:   uploadID,
 		Etag:       strings.Trim(etag, "\""),
@@ -353,7 +353,7 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 		size := counterReader.Count()
 		etags = append(etags, strings.Trim(etag, "\""))
 		err = s.RepoBlob.UploadCreate(ctx, &models.BlobUpload{
-			ID:         uuid.NewV7String(),
+			ID:         ulid.NewString(),
 			PartNumber: uploadObj.PartNumber + 1,
 			UploadID:   uploadID,
 			Etag:       strings.Trim(etag, "\""),
@@ -378,7 +378,7 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 		return 0, 0, err
 	}
 	blobObj := &models.Blob{
-		ID:          uuid.NewV7String(),
+		ID:          ulid.NewString(),
 		Digest:      dgest.String(),
 		Size:        totalSize,
 		ContentType: contentType,

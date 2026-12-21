@@ -62,7 +62,7 @@ func (r runnerTag) run(ctx context.Context, payload api.DaemonTagPushedPayload) 
 		slog.Error("get tag by name failed", "err", err, "repository_id", payload.RepositoryID, "tag", payload.Tag)
 		return fmt.Errorf("get tag by name failed: %v", err)
 	}
-	artifactObj, err := r.repoArtifact.Get(ctx, tagObj.ArtifactID)
+	artifactObj, err := r.repoArtifact.Get(ctx, string(tagObj.ArtifactID))
 	if err != nil {
 		slog.Error("get artifact by id failed", "err", err, "artifact_id", tagObj.ArtifactID)
 		return fmt.Errorf("get artifact by id failed: %v", err)

@@ -79,7 +79,7 @@ func (h *handler) ListTags(c *gin.Context) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Repository(ctx, *user, repositoryObj.ID, enums.AuthRead)
+	authChecked, err := h.Authorizer.Repository(ctx, *user, string(repositoryObj.ID), enums.AuthRead)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err)
@@ -99,7 +99,7 @@ func (h *handler) ListTags(c *gin.Context) {
 	limit := n
 	sortField := "id"
 	sortMethod := enums.SortMethodAsc
-	tags, _, err := h.TagSvc.ListTags(ctx, repositoryObj.NamespaceID, repositoryObj.ID, nil, nil,
+	tags, _, err := h.TagSvc.ListTags(ctx, string(repositoryObj.NamespaceID), string(repositoryObj.ID), nil, nil,
 		api.Pagination{Page: &page, Limit: &limit},
 		api.Sortable{Sort: &sortField, Method: &sortMethod})
 	if err != nil {

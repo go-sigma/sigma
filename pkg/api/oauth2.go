@@ -45,7 +45,7 @@ type Oauth2UserInfo struct {
 type Oauth2CallbackResponse struct {
 	RefreshToken string `json:"refresh_token" example:"sample-refresh-token"`
 	Token        string `json:"token" example:"sample-access-token"`
-	ID           string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Email        string `json:"email" example:"test@email.com"`
 	Username     string `json:"username" example:"sigma"`
 }

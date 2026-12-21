@@ -118,7 +118,7 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	authorization, err := tokenSvc.New(userObj.ID, config.Auth.Jwt.Ttl)
+	authorization, err := tokenSvc.New(string(userObj.ID), config.Auth.Jwt.Ttl)
 	if err != nil {
 		return nil, err
 	}

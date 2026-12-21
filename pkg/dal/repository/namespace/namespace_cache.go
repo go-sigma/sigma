@@ -240,7 +240,7 @@ func (r *cachedNamespaceRepository) SeedNamespace(ctx context.Context, namespace
 	if namespaceObj == nil {
 		return nil
 	}
-	if err := r.byID.Set(ctx, namespaceObj.ID, namespaceObj); err != nil {
+	if err := r.byID.Set(ctx, string(namespaceObj.ID), namespaceObj); err != nil {
 		return err
 	}
 	return r.byName.Set(ctx, namespaceObj.Name, namespaceObj)
@@ -250,7 +250,7 @@ func (r *cachedNamespaceRepository) InvalidateNamespace(ctx context.Context, nam
 	if namespaceObj == nil {
 		return nil
 	}
-	if err := r.byID.Del(ctx, namespaceObj.ID); err != nil {
+	if err := r.byID.Del(ctx, string(namespaceObj.ID)); err != nil {
 		return err
 	}
 	return r.byName.Del(ctx, namespaceObj.Name)

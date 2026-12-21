@@ -66,7 +66,7 @@ func TestListGcRules(t *testing.T) {
 		got, err := (&service{RepoDaemon: repo}).ListGcRules(ctx, testNamespace)
 		require.NoError(t, err)
 		require.Len(t, got, 2)
-		require.Equal(t, "runner-1", got[0].Latest.ID)
+		require.Equal(t, "runner-1", string(got[0].Latest.ID))
 		require.Nil(t, got[1].Latest)
 	})
 

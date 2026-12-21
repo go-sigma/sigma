@@ -27,6 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // ListRepositories handles the list repositories request
@@ -56,7 +57,7 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 
 	req.Pagination = utils.NormalizePagination(req.Pagination)
 
-	repositoryObjs, builderMap, total, err := h.RepoSvc.ListRepositories(ctx, user.ID, req.NamespaceID, req.Name, req.Pagination, req.Sortable)
+	repositoryObjs, builderMap, total, err := h.RepoSvc.ListRepositories(ctx, string(user.ID), req.NamespaceID, req.Name, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
@@ -69,8 +70,8 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 	var resp = make([]any, 0, len(repositoryObjs))
 	for _, repository := range repositoryObjs {
 		repositoryObj := api.RepositoryItem{
-			ID:          repository.ID,
-			NamespaceID: repository.NamespaceID,
+			ID:          string(repository.ID),
+			NamespaceID: string(repository.NamespaceID),
 			Name:        repository.Name,
 			Description: repository.Description,
 			Overview:    new(string(repository.Overview)),
@@ -81,8 +82,8 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 			CreatedAt:   time.Unix(0, int64(time.Millisecond)*repository.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 			UpdatedAt:   time.Unix(0, int64(time.Millisecond)*repository.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 		}
-		if builderMap != nil && builderMap[repository.ID] != nil {
-			builderObj := builderMap[repository.ID]
+		if builderMap != nil && builderMap[string(repository.ID)] != nil {
+			builderObj := builderMap[string(repository.ID)]
 			platforms := []enums.OciPlatform{}
 			for p := range strings.SplitSeq(builderObj.BuildkitPlatforms, ",") {
 				platforms = append(platforms, enums.OciPlatform(p))
@@ -92,12 +93,12 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 				scmProvider = new(enums.ScmProvider(repository.Builder.CodeRepository.User3rdParty.Provider.String()))
 			}
 			repositoryObj.Builder = &api.BuilderItem{
-				ID:           builderObj.ID,
-				RepositoryID: builderObj.RepositoryID,
+				ID:           string(builderObj.ID),
+				RepositoryID: string(builderObj.RepositoryID),
 
 				Source: builderObj.Source,
 
-				CodeRepositoryID: builderObj.CodeRepositoryID,
+				CodeRepositoryID: ulid.StringPtr(builderObj.CodeRepositoryID),
 
 				Dockerfile: new(string(builderObj.Dockerfile)),
 

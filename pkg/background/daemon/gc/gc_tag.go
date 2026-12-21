@@ -33,7 +33,7 @@ import (
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/infra/lock"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
-	"github.com/go-sigma/sigma/pkg/utils/uuid"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 type gcTag struct {
@@ -66,7 +66,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 		return fmt.Errorf("get gc tag runner failed: %w", err)
 	}
 
-	lockCtx, cancel, err := acquireRuleLock(ctx, g.locker, g.config.Daemon.GC.LockExpire, g.config.Daemon.GC.LockWaitTimeout, enums.DaemonGcTag, g.runnerObj.RuleID)
+	lockCtx, cancel, err := acquireRuleLock(ctx, g.locker, g.config.Daemon.GC.LockExpire, g.config.Daemon.GC.LockWaitTimeout, enums.DaemonGcTag, string(g.runnerObj.RuleID))
 	if err != nil {
 		_ = runner.finish(enums.TaskCommonStatusFailed, fmt.Sprintf("acquire gc tag lock failed: %v", err), g.successCount, g.failedCount)
 		return fmt.Errorf("acquire gc tag lock failed: %w", err)
@@ -93,7 +93,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 	}
 
 	if g.runnerObj.Rule.NamespaceID != nil {
-		if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, ptr.To(g.runnerObj.Rule.NamespaceID), pattern); err != nil {
+		if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, string(ptr.To(g.runnerObj.Rule.NamespaceID)), pattern); err != nil {
 			_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 			return err
 		}
@@ -106,7 +106,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 				return fmt.Errorf("get namespace with cursor failed: %w", err)
 			}
 			for _, nsObj := range namespaceObjs {
-				if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, nsObj.ID, pattern); err != nil {
+				if err := g.deleteTagsInNamespace(lockCtx, g.repoDaemon, g.repoRepository, g.repoTag, string(nsObj.ID), pattern); err != nil {
 					_ = g.finalize(runner, enums.TaskCommonStatusFailed, err.Error())
 					return err
 				}
@@ -114,7 +114,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 			if len(namespaceObjs) < g.config.Daemon.GC.BatchSize {
 				break
 			}
-			namespaceCurIndex = namespaceObjs[len(namespaceObjs)-1].ID
+			namespaceCurIndex = string(namespaceObjs[len(namespaceObjs)-1].ID)
 		}
 	}
 	if err := g.finalize(runner, enums.TaskCommonStatusSuccess, ""); err != nil {
@@ -132,14 +132,14 @@ func (g *gcTag) deleteTagsInNamespace(ctx context.Context, repoDaemon repodaemon
 			return fmt.Errorf("list repository failed: %w", err)
 		}
 		for _, repositoryObj := range repositories {
-			if err := g.deleteTagsInRepository(ctx, repoDaemon, repoTag, namespaceID, repositoryObj.ID, pattern); err != nil {
+			if err := g.deleteTagsInRepository(ctx, repoDaemon, repoTag, namespaceID, string(repositoryObj.ID), pattern); err != nil {
 				return err
 			}
 		}
 		if len(repositories) < g.config.Daemon.GC.BatchSize {
 			return nil
 		}
-		repositoryCurIndex = repositories[len(repositories)-1].ID
+		repositoryCurIndex = string(repositories[len(repositories)-1].ID)
 	}
 }
 
@@ -163,7 +163,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 			if pattern != nil && !pattern.MatchString(tagObj.Name) {
 				return nil
 			}
-			record := &models.DaemonGcRecord{ID: uuid.NewV7String(), RunnerID: g.runnerObj.ID, Resource: tagObj.Name, Status: enums.GcRecordStatusSuccess}
+			record := &models.DaemonGcRecord{ID: ulid.NewString(), RunnerID: g.runnerObj.ID, Resource: tagObj.Name, Status: enums.GcRecordStatusSuccess}
 			deleted := false
 			deleteErr := query.Q.Transaction(func(tx *query.Query) error {
 				_, _, err := reporegistry.LockRepositoryForUpdate(ctx, tx, namespaceID, repositoryID)
@@ -174,7 +174,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 					ctx,
 					tx,
 					repositoryID,
-					tagObj.ID,
+					string(tagObj.ID),
 					g.runnerObj.Rule.RetentionRuleType,
 					int(g.runnerObj.Rule.RetentionRuleAmount),
 				)
@@ -184,7 +184,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 				if deletable == nil {
 					return nil
 				}
-				if err := reporegistry.NewTag(tx).DeleteByID(ctx, deletable.ID); err != nil {
+				if err := reporegistry.NewTag(tx).DeleteByID(ctx, string(deletable.ID)); err != nil {
 					return err
 				}
 				deleted = true
@@ -230,7 +230,7 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 		if len(tags) < g.config.Daemon.GC.BatchSize {
 			return nil
 		}
-		tagCurIndex = tags[len(tags)-1].ID
+		tagCurIndex = string(tags[len(tags)-1].ID)
 	}
 }
 
@@ -251,7 +251,7 @@ func (g *gcTag) packWebhookObj(action enums.WebhookAction) api.WebhookPayloadGcT
 	}
 	if g.runnerObj.OperateType == enums.OperateTypeManual && g.runnerObj.OperateUser != nil {
 		payload.OperateUser = &api.WebhookPayloadUser{
-			ID:        g.runnerObj.OperateUser.ID,
+			ID:        string(g.runnerObj.OperateUser.ID),
 			Username:  g.runnerObj.OperateUser.Username,
 			Email:     ptr.To(g.runnerObj.OperateUser.Email),
 			Status:    g.runnerObj.OperateUser.Status,

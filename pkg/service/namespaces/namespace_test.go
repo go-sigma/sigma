@@ -53,7 +53,7 @@ func TestGetNamespace(t *testing.T) {
 
 	namespace, repositoryCount, tagCount, err := service.GetNamespace(t.Context(), "namespace-1")
 	require.NoError(t, err)
-	require.Equal(t, "namespace-1", namespace.ID)
+	require.Equal(t, "namespace-1", string(namespace.ID))
 	require.Equal(t, int64(2), repositoryCount)
 	require.Equal(t, int64(3), tagCount)
 }
@@ -113,7 +113,7 @@ func TestNamespaceMemberQueries(t *testing.T) {
 		Return(members[0], nil)
 	member, err := service.GetNamespaceMember(t.Context(), "namespace-1", "user-1")
 	require.NoError(t, err)
-	require.Equal(t, "member-1", member.ID)
+	require.Equal(t, "member-1", string(member.ID))
 }
 
 func TestSizeLimitDecreased(t *testing.T) {

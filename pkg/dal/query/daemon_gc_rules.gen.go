@@ -30,9 +30,9 @@ func newDaemonGcRule(db *gorm.DB, opts ...gen.DOOption) daemonGcRule {
 	_daemonGcRule.CreatedAt = field.NewInt64(tableName, "created_at")
 	_daemonGcRule.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_daemonGcRule.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_daemonGcRule.ID = field.NewString(tableName, "id")
+	_daemonGcRule.ID = field.NewField(tableName, "id")
 	_daemonGcRule.Type = field.NewField(tableName, "type")
-	_daemonGcRule.NamespaceID = field.NewString(tableName, "namespace_id")
+	_daemonGcRule.NamespaceID = field.NewField(tableName, "namespace_id")
 	_daemonGcRule.IsRunning = field.NewBool(tableName, "is_running")
 	_daemonGcRule.RetentionDay = field.NewInt(tableName, "retention_day")
 	_daemonGcRule.CronEnabled = field.NewBool(tableName, "cron_enabled")
@@ -59,9 +59,9 @@ type daemonGcRule struct {
 	CreatedAt           field.Int64
 	UpdatedAt           field.Int64
 	DeletedAt           field.Uint
-	ID                  field.String
+	ID                  field.Field
 	Type                field.Field
-	NamespaceID         field.String
+	NamespaceID         field.Field
 	IsRunning           field.Bool
 	RetentionDay        field.Int
 	CronEnabled         field.Bool
@@ -90,9 +90,9 @@ func (d *daemonGcRule) updateTableName(table string) *daemonGcRule {
 	d.CreatedAt = field.NewInt64(table, "created_at")
 	d.UpdatedAt = field.NewInt64(table, "updated_at")
 	d.DeletedAt = field.NewUint(table, "deleted_at")
-	d.ID = field.NewString(table, "id")
+	d.ID = field.NewField(table, "id")
 	d.Type = field.NewField(table, "type")
-	d.NamespaceID = field.NewString(table, "namespace_id")
+	d.NamespaceID = field.NewField(table, "namespace_id")
 	d.IsRunning = field.NewBool(table, "is_running")
 	d.RetentionDay = field.NewInt(table, "retention_day")
 	d.CronEnabled = field.NewBool(table, "cron_enabled")

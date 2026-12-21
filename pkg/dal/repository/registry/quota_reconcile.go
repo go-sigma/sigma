@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // ReconcileScopeSize repairs the blob attributions for a scope and writes the
@@ -36,7 +37,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 		switch scopeType {
 		case ScopeTypeNamespace:
 			if _, err := tx.Namespace.WithContext(ctx).
-				Where(tx.Namespace.ID.Eq(scopeID)).
+				Where(tx.Namespace.ID.Eq(ulid.ID(scopeID))).
 				UpdateColumns(map[string]any{"size_dirty": true}); err != nil {
 				return err
 			}
@@ -46,7 +47,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 			}
 			size = actual
 			_, err = tx.Namespace.WithContext(ctx).
-				Where(tx.Namespace.ID.Eq(scopeID)).
+				Where(tx.Namespace.ID.Eq(ulid.ID(scopeID))).
 				UpdateColumns(map[string]any{
 					"size":       actual,
 					"size_dirty": false,
@@ -54,7 +55,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 			return err
 		case ScopeTypeRepository:
 			if _, err := tx.Repository.WithContext(ctx).
-				Where(tx.Repository.ID.Eq(scopeID)).
+				Where(tx.Repository.ID.Eq(ulid.ID(scopeID))).
 				UpdateColumns(map[string]any{"size_dirty": true}); err != nil {
 				return err
 			}
@@ -64,7 +65,7 @@ func ReconcileScopeSize(ctx context.Context, scopeType, scopeID string) (int64, 
 			}
 			size = actual
 			_, err = tx.Repository.WithContext(ctx).
-				Where(tx.Repository.ID.Eq(scopeID)).
+				Where(tx.Repository.ID.Eq(ulid.ID(scopeID))).
 				UpdateColumns(map[string]any{
 					"size":       actual,
 					"size_dirty": false,

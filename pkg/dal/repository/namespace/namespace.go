@@ -29,6 +29,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 //go:generate go tool mockgen -destination=mocks/namespace_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/dal/repository/namespace Namespace
@@ -99,7 +100,7 @@ func (s *namespaceRepository) FindAll(ctx context.Context) ([]*models.Namespace,
 
 // FindWithCursor finds namespaces with cursor pagination
 func (s *namespaceRepository) FindWithCursor(ctx context.Context, limit int64, last string) ([]*models.Namespace, error) {
-	return s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Gt(last)).Limit(int(limit)).Order(s.tx.Namespace.ID).Find()
+	return s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Gt(ulid.ID(last))).Limit(int(limit)).Order(s.tx.Namespace.ID).Find()
 }
 
 // FindRecentlyUpdated finds recently updated namespaces for cache prewarming.
@@ -109,7 +110,7 @@ func (s *namespaceRepository) FindRecentlyUpdated(ctx context.Context, limit int
 
 // UpdateQuota updates the namespace quota
 func (s *namespaceRepository) UpdateQuota(ctx context.Context, namespaceID string, limit int64) error {
-	result, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(namespaceID)).Update(s.tx.Namespace.SizeLimit, limit)
+	result, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).Update(s.tx.Namespace.SizeLimit, limit)
 	if result.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
 	}
@@ -118,7 +119,7 @@ func (s *namespaceRepository) UpdateQuota(ctx context.Context, namespaceID strin
 
 // Get gets the namespace with the specified namespace ID
 func (s *namespaceRepository) Get(ctx context.Context, id string) (*models.Namespace, error) {
-	return s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(id)).First()
+	return s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(id))).First()
 }
 
 // GetByName gets the namespace with the specified namespace name
@@ -160,12 +161,12 @@ func (s *namespaceRepository) ListNamespaceWithAuth(ctx context.Context, userID 
 	if userID == "" { // find the public namespace
 		q = q.Where(s.tx.Namespace.Visibility.Eq(enums.VisibilityPublic))
 	} else { // find user id authenticated namespace
-		userObj, err := s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(userID)).First()
+		userObj, err := s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(ulid.ID(userID))).First()
 		if err != nil {
 			return nil, 0, err
 		}
 		if !(userObj.Role == enums.UserRoleAdmin || userObj.Role == enums.UserRoleRoot) { // nolint: staticcheck
-			q = q.LeftJoin(s.tx.NamespaceMember, s.tx.Namespace.ID.EqCol(s.tx.NamespaceMember.NamespaceID), s.tx.NamespaceMember.UserID.Eq(userID)).
+			q = q.LeftJoin(s.tx.NamespaceMember, s.tx.Namespace.ID.EqCol(s.tx.NamespaceMember.NamespaceID), s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID))).
 				Where(field.Or(s.tx.NamespaceMember.ID.IsNotNull(), s.tx.Namespace.Visibility.Eq(enums.VisibilityPublic)))
 		}
 	}
@@ -196,7 +197,7 @@ func (s *namespaceRepository) CountNamespace(ctx context.Context, name *string) 
 
 // DeleteByID deletes the namespace with the specified namespace ID
 func (s *namespaceRepository) DeleteByID(ctx context.Context, id string) error {
-	matched, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(id)).Delete()
+	matched, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(id))).Delete()
 	if err != nil {
 		return err
 	}
@@ -211,7 +212,7 @@ func (s *namespaceRepository) UpdateByID(ctx context.Context, id string, updates
 	if len(updates) == 0 {
 		return nil
 	}
-	_, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(id)).Updates(updates)
+	_, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(id))).Updates(updates)
 	return err
 }
 
@@ -220,7 +221,7 @@ func (s *namespaceRepository) UpdateByID(ctx context.Context, id string, updates
 // Also sets size_dirty = true to mark for reconciliation.
 func (s *namespaceRepository) IncrementSize(ctx context.Context, namespaceID string, delta int64) error {
 	result, err := s.tx.Namespace.WithContext(ctx).
-		Where(s.tx.Namespace.ID.Eq(namespaceID)).
+		Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		Where(field.Or(s.tx.Namespace.SizeLimit.Eq(0), s.tx.Namespace.Size.Add(delta).LteCol(s.tx.Namespace.SizeLimit))).
 		UpdateColumns(map[string]any{
 			"size":       gorm.Expr("size + ?", delta),
@@ -230,7 +231,7 @@ func (s *namespaceRepository) IncrementSize(ctx context.Context, namespaceID str
 		return err
 	}
 	if result.RowsAffected == 0 {
-		ns, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(namespaceID)).First()
+		ns, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).First()
 		if err != nil {
 			return err
 		}
@@ -249,7 +250,7 @@ func (s *namespaceRepository) DecrementSize(ctx context.Context, namespaceID str
 		return nil
 	}
 	result, err := s.tx.Namespace.WithContext(ctx).
-		Where(s.tx.Namespace.ID.Eq(namespaceID)).
+		Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		Where(s.tx.Namespace.Size.Gte(delta)).
 		UpdateColumns(map[string]any{
 			"size":       gorm.Expr("size - ?", delta),
@@ -261,13 +262,13 @@ func (s *namespaceRepository) DecrementSize(ctx context.Context, namespaceID str
 	if result.RowsAffected == 0 {
 		// Either namespace not found, or size < delta (already near zero).
 		// Floor the size at 0 to avoid negative drift.
-		ns, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(namespaceID)).First()
+		ns, err := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).First()
 		if err != nil {
 			return err
 		}
 		if ns.Size > 0 {
 			_, err = s.tx.Namespace.WithContext(ctx).
-				Where(s.tx.Namespace.ID.Eq(namespaceID)).
+				Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 				UpdateColumns(map[string]any{
 					"size":       0,
 					"size_dirty": true,
@@ -284,7 +285,7 @@ func (s *namespaceRepository) DecrementSize(ctx context.Context, namespaceID str
 func (s *namespaceRepository) FindWithCursorDirty(ctx context.Context, limit int64, last string) ([]*models.Namespace, error) {
 	q := s.tx.Namespace.WithContext(ctx).Where(s.tx.Namespace.SizeDirty.Eq(true))
 	if last != "" {
-		q = q.Where(s.tx.Namespace.ID.Gt(last))
+		q = q.Where(s.tx.Namespace.ID.Gt(ulid.ID(last)))
 	}
 	return q.Order(s.tx.Namespace.ID.Asc()).Limit(int(limit)).Find()
 }
@@ -292,7 +293,7 @@ func (s *namespaceRepository) FindWithCursorDirty(ctx context.Context, limit int
 // UpdateSizeAndClearDirty updates size and clears the dirty flag.
 func (s *namespaceRepository) UpdateSizeAndClearDirty(ctx context.Context, namespaceID string, size int64) error {
 	_, err := s.tx.Namespace.WithContext(ctx).
-		Where(s.tx.Namespace.ID.Eq(namespaceID)).
+		Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		UpdateColumns(map[string]any{
 			"size":       size,
 			"size_dirty": false,
@@ -303,7 +304,7 @@ func (s *namespaceRepository) UpdateSizeAndClearDirty(ctx context.Context, names
 // ClearSizeDirty clears only the size_dirty flag.
 func (s *namespaceRepository) ClearSizeDirty(ctx context.Context, namespaceID string) error {
 	_, err := s.tx.Namespace.WithContext(ctx).
-		Where(s.tx.Namespace.ID.Eq(namespaceID)).
+		Where(s.tx.Namespace.ID.Eq(ulid.ID(namespaceID))).
 		UpdateColumn(s.tx.Namespace.SizeDirty, false)
 	return err
 }

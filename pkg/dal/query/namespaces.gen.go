@@ -30,7 +30,7 @@ func newNamespace(db *gorm.DB, opts ...gen.DOOption) namespace {
 	_namespace.CreatedAt = field.NewInt64(tableName, "created_at")
 	_namespace.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_namespace.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_namespace.ID = field.NewString(tableName, "id")
+	_namespace.ID = field.NewField(tableName, "id")
 	_namespace.Name = field.NewString(tableName, "name")
 	_namespace.Description = field.NewString(tableName, "description")
 	_namespace.Overview = field.NewBytes(tableName, "overview")
@@ -55,7 +55,7 @@ type namespace struct {
 	CreatedAt       field.Int64
 	UpdatedAt       field.Int64
 	DeletedAt       field.Uint
-	ID              field.String
+	ID              field.Field
 	Name            field.String
 	Description     field.String
 	Overview        field.Bytes
@@ -86,7 +86,7 @@ func (n *namespace) updateTableName(table string) *namespace {
 	n.CreatedAt = field.NewInt64(table, "created_at")
 	n.UpdatedAt = field.NewInt64(table, "updated_at")
 	n.DeletedAt = field.NewUint(table, "deleted_at")
-	n.ID = field.NewString(table, "id")
+	n.ID = field.NewField(table, "id")
 	n.Name = field.NewString(table, "name")
 	n.Description = field.NewString(table, "description")
 	n.Overview = field.NewBytes(table, "overview")

@@ -70,7 +70,7 @@ func (h *handler) DeleteNamespace(c *gin.Context, req *api.DeleteNamespaceReques
 		return
 	}
 
-	err = h.NsSvc.DeleteNamespace(ctx, user.ID, req.ID)
+	err = h.NsSvc.DeleteNamespace(ctx, string(user.ID), req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

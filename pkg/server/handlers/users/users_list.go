@@ -62,7 +62,7 @@ func (h *handler) List(c *gin.Context, req *api.GetUserListRequest) {
 	var resp = make([]any, 0, len(userObjs))
 	for _, userObj := range userObjs {
 		resp = append(resp, api.UserItem{
-			ID:             userObj.ID,
+			ID:             string(userObj.ID),
 			Username:       userObj.Username,
 			Email:          ptr.To(userObj.Email),
 			Status:         userObj.Status,

@@ -129,7 +129,7 @@ func (h *handler) ListGcRepositoryRunners(c *gin.Context, req *api.ListGcReposit
 			duration = new(durafmt.ParseShort(time.Millisecond * time.Duration(ptr.To(runnerObj.Duration))).String())
 		}
 		resp = append(resp, api.GcRepositoryRunnerItem{
-			ID:           runnerObj.ID,
+			ID:           string(runnerObj.ID),
 			Status:       runnerObj.Status,
 			Message:      string(runnerObj.Message),
 			SuccessCount: runnerObj.SuccessCount,
@@ -178,7 +178,7 @@ func (h *handler) ListGcRepositoryRecords(c *gin.Context, req *api.ListGcReposit
 	var resp = make([]any, 0, len(recordObjs))
 	for _, recordObj := range recordObjs {
 		resp = append(resp, api.GcRepositoryRecordItem{
-			ID:         recordObj.ID,
+			ID:         string(recordObj.ID),
 			Repository: recordObj.Resource,
 			Status:     recordObj.Status,
 			Message:    string(recordObj.Message),

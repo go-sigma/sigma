@@ -53,7 +53,7 @@ func (h *handler) CreateBuilder(c *gin.Context, req *api.CreateBuilderRequest) {
 		return
 	}
 
-	err := h.BuilderSvc.CreateBuilder(ctx, user.ID, *req)
+	err := h.BuilderSvc.CreateBuilder(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

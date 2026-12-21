@@ -16,6 +16,8 @@ package models
 
 import (
 	"gorm.io/plugin/soft_delete"
+
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // Tag represents a tag
@@ -23,10 +25,10 @@ type Tag struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
-	ID        string                `gorm:"primaryKey;size:36"`
+	ID        ulid.ID               `gorm:"primaryKey"`
 
-	RepositoryID string
-	ArtifactID   string
+	RepositoryID ulid.ID
+	ArtifactID   ulid.ID
 	Name         string
 
 	LastPull  int64

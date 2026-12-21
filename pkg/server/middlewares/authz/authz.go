@@ -138,7 +138,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		}
 
 		isAnonymous := user.Role == enums.UserRoleAnonymous
-		passed, err := config.Authorizer.Authorize(c.Request.Context(), user.ID, isAnonymous, requestUri, requestMethod)
+		passed, err := config.Authorizer.Authorize(c.Request.Context(), string(user.ID), isAnonymous, requestUri, requestMethod)
 		if err != nil {
 			slog.Error("authorize failed", "err", err)
 			if isDistribution {

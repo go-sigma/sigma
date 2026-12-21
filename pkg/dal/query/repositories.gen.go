@@ -30,8 +30,8 @@ func newRepository(db *gorm.DB, opts ...gen.DOOption) repository {
 	_repository.CreatedAt = field.NewInt64(tableName, "created_at")
 	_repository.UpdatedAt = field.NewInt64(tableName, "updated_at")
 	_repository.DeletedAt = field.NewUint(tableName, "deleted_at")
-	_repository.ID = field.NewString(tableName, "id")
-	_repository.NamespaceID = field.NewString(tableName, "namespace_id")
+	_repository.ID = field.NewField(tableName, "id")
+	_repository.NamespaceID = field.NewField(tableName, "namespace_id")
 	_repository.Name = field.NewString(tableName, "name")
 	_repository.Description = field.NewString(tableName, "description")
 	_repository.Overview = field.NewBytes(tableName, "overview")
@@ -109,8 +109,8 @@ type repository struct {
 	CreatedAt   field.Int64
 	UpdatedAt   field.Int64
 	DeletedAt   field.Uint
-	ID          field.String
-	NamespaceID field.String
+	ID          field.Field
+	NamespaceID field.Field
 	Name        field.String
 	Description field.String
 	Overview    field.Bytes
@@ -141,8 +141,8 @@ func (r *repository) updateTableName(table string) *repository {
 	r.CreatedAt = field.NewInt64(table, "created_at")
 	r.UpdatedAt = field.NewInt64(table, "updated_at")
 	r.DeletedAt = field.NewUint(table, "deleted_at")
-	r.ID = field.NewString(table, "id")
-	r.NamespaceID = field.NewString(table, "namespace_id")
+	r.ID = field.NewField(table, "id")
+	r.NamespaceID = field.NewField(table, "namespace_id")
 	r.Name = field.NewString(table, "name")
 	r.Description = field.NewString(table, "description")
 	r.Overview = field.NewBytes(table, "overview")

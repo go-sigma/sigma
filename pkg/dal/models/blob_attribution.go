@@ -14,6 +14,8 @@
 
 package models
 
+import "github.com/go-sigma/sigma/pkg/utils/ulid"
+
 // BlobAttribution records which blob is charged to which quota scope.
 //
 // A blob can be shared by multiple namespaces and repositories, so the
@@ -22,9 +24,9 @@ package models
 type BlobAttribution struct {
 	CreatedAt int64 `gorm:"autoCreateTime:milli"`
 
-	ScopeType string `gorm:"primaryKey;size:16"` // namespace / repository
-	ScopeID   string `gorm:"primaryKey;size:36"`
-	BlobID    string `gorm:"primaryKey;size:36"`
-	Size      int64  `gorm:"default:0"`
-	BatchID   string `gorm:"size:36;default:''"`
+	ScopeType string  `gorm:"primaryKey;size:16"` // namespace / repository
+	ScopeID   ulid.ID `gorm:"primaryKey"`
+	BlobID    ulid.ID `gorm:"primaryKey"`
+	Size      int64   `gorm:"default:0"`
+	BatchID   ulid.ID `gorm:"default:''"`
 }
