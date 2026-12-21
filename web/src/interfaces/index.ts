@@ -83,6 +83,8 @@ export interface INamespaceItem {
   tag_limit: number;
   visibility: string;
   role?: NamespaceRole;
+  proxy_enabled?: boolean;
+  proxy_upstreams?: Array<{ upstream_id: string; prefix?: string }>;
   created_at: string;
   updated_at: string;
 }
@@ -743,4 +745,29 @@ export interface IBuildSummary {
 export interface IDailyBuildList {
   items: IDailyBuildCount[];
   summary: IBuildSummary;
+}
+
+export interface IProxyUpstreamItem {
+  id: string;
+  name: string;
+  endpoint: string;
+  username?: string;
+  has_password: boolean;
+  has_token: boolean;
+  tls_verify: boolean;
+  retry_count: number;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IProxyUpstreamList {
+  total: number;
+  items: IProxyUpstreamItem[];
+}
+
+export interface IProxyUpstreamAvailable {
+  id: string;
+  name: string;
+  endpoint: string;
 }

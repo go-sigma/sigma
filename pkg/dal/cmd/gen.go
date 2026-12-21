@@ -55,6 +55,8 @@ func main() {
 		models.DaemonGcRunner{},
 		models.DaemonGcRecord{},
 		models.NamespaceMember{},
+		models.ProxyUpstream{},
+		models.NamespaceProxyUpstream{},
 	)
 
 	g.ApplyInterface(func(models.ArtifactSizeByNamespaceOrRepository) {}, models.Artifact{})

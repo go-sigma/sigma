@@ -82,6 +82,32 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
   )
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
+  `id` binary(16) PRIMARY KEY,
+  `name` varchar(64) NOT NULL,
+  `endpoint` varchar(512) NOT NULL,
+  `username` varchar(256),
+  `password` varchar(1024),
+  `token` varchar(2048),
+  `tls_verify` tinyint(1) NOT NULL DEFAULT 1,
+  `retry_count` int NOT NULL DEFAULT 3,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  `deleted_at` bigint NOT NULL DEFAULT 0,
+  CONSTRAINT `proxy_upstreams_unique_with_name` UNIQUE (`name`, `deleted_at`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `namespace_proxy_upstreams` (
+  `id` binary(16) PRIMARY KEY,
+  `namespace_id` binary(16) NOT NULL,
+  `upstream_id` binary(16) NOT NULL,
+  `prefix` varchar(256) NOT NULL DEFAULT '',
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  CONSTRAINT `namespace_proxy_upstreams_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `namespaces` (
   `id` binary(16) PRIMARY KEY,
   `name` varchar(64) NOT NULL,
@@ -95,11 +121,14 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
   `repository_count` bigint NOT NULL DEFAULT 0,
   `tag_limit` bigint NOT NULL DEFAULT 0,
   `tag_count` bigint NOT NULL DEFAULT 0,
+  `proxy_enabled` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
   `deleted_at` bigint NOT NULL DEFAULT 0,
   CONSTRAINT `namespaces_unique_with_name` UNIQUE (`name`, `deleted_at`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE INDEX `namespace_proxy_upstreams_idx_upstream` ON `namespace_proxy_upstreams` (`upstream_id`);
 
 CREATE TABLE IF NOT EXISTS `audits` (
   `id` binary(16) PRIMARY KEY,

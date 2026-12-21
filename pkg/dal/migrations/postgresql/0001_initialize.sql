@@ -105,6 +105,32 @@ CREATE INDEX "code_repositories_idx_updated_at" ON "code_repositories" ("updated
 
 CREATE INDEX "code_repositories_idx_deleted_at" ON "code_repositories" ("deleted_at");
 
+CREATE TABLE IF NOT EXISTS "proxy_upstreams" (
+  "id" bytea PRIMARY KEY,
+  "name" varchar(64) NOT NULL,
+  "endpoint" varchar(512) NOT NULL,
+  "username" varchar(256),
+  "password" varchar(1024),
+  "token" varchar(2048),
+  "tls_verify" boolean NOT NULL DEFAULT TRUE,
+  "retry_count" integer NOT NULL DEFAULT 3,
+  "enabled" boolean NOT NULL DEFAULT TRUE,
+  "created_at" bigint NOT NULL,
+  "updated_at" bigint NOT NULL,
+  "deleted_at" bigint NOT NULL DEFAULT 0,
+  CONSTRAINT "proxy_upstreams_unique_with_name" UNIQUE ("name", "deleted_at")
+);
+
+CREATE TABLE IF NOT EXISTS "namespace_proxy_upstreams" (
+  "id" bytea PRIMARY KEY,
+  "namespace_id" bytea NOT NULL,
+  "upstream_id" bytea NOT NULL,
+  "prefix" varchar(256) NOT NULL DEFAULT '',
+  "created_at" bigint NOT NULL,
+  "updated_at" bigint NOT NULL,
+  CONSTRAINT "namespace_proxy_upstreams_unique_prefix" UNIQUE ("namespace_id", "prefix")
+);
+
 CREATE TABLE IF NOT EXISTS "namespaces" (
   "id" bytea PRIMARY KEY,
   "name" varchar(64) NOT NULL,
@@ -118,6 +144,7 @@ CREATE TABLE IF NOT EXISTS "namespaces" (
   "repository_count" bigint NOT NULL DEFAULT 0,
   "tag_limit" bigint NOT NULL DEFAULT 0,
   "tag_count" bigint NOT NULL DEFAULT 0,
+  "proxy_enabled" boolean NOT NULL DEFAULT FALSE,
   "created_at" bigint NOT NULL,
   "updated_at" bigint NOT NULL,
   "deleted_at" bigint NOT NULL DEFAULT 0,
@@ -129,6 +156,8 @@ CREATE INDEX "namespaces_idx_created_at" ON "namespaces" ("created_at");
 CREATE INDEX "namespaces_idx_updated_at" ON "namespaces" ("updated_at");
 
 CREATE INDEX "namespaces_idx_deleted_at" ON "namespaces" ("deleted_at");
+
+CREATE INDEX "namespace_proxy_upstreams_idx_upstream" ON "namespace_proxy_upstreams" ("upstream_id");
 
 CREATE TABLE IF NOT EXISTS "audits" (
   "id" bytea PRIMARY KEY,

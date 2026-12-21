@@ -58,6 +58,8 @@ func (h *handler) GetNamespace(c *gin.Context, req *api.GetNamespaceRequest) {
 		Visibility:      namespaceObj.Visibility,
 		Size:            namespaceObj.Size,
 		SizeLimit:       namespaceObj.SizeLimit,
+		ProxyEnabled:    namespaceObj.ProxyEnabled,
+		ProxyUpstreams:  toAPINamespaceProxyUpstreams(namespaceObj.ProxyUpstreams),
 		RepositoryCount: repoCount,
 		RepositoryLimit: namespaceObj.RepositoryLimit,
 		TagCount:        tagCount,

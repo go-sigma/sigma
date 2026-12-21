@@ -21,6 +21,7 @@ import {
   List,
   House,
   Server,
+  Network,
   Settings,
   Users,
   FileText,
@@ -170,7 +171,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const locale = useUiStore((state) => state.locale);
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
-  const settingsGroupActive = item === "settings" || item === "users" || item === "daemon-tasks" || item === "webhooks" || item === "coderepos";
+  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "daemon-tasks" || item === "webhooks" || item === "coderepos";
   const codeRepositoryActive = item === "coderepos";
   const homeActive = item === "home";
   const navigate = useNavigate();
@@ -431,6 +432,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <SidebarSubLink to="/settings/users" active={item === "users"}>
                         <Users />
                         <span>{t("common.users")}</span>
+                      </SidebarSubLink>
+                      <SidebarSubLink to="/settings/proxy" active={item === "proxy"}>
+                        <Network />
+                        <span>{t("menu.proxy")}</span>
                       </SidebarSubLink>
                       <SidebarSubLink to="/settings/daemon-tasks?namespace_id=0" active={item === "daemon-tasks"}>
                         <FileText />

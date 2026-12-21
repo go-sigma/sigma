@@ -21,6 +21,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server"
 	"github.com/go-sigma/sigma/pkg/service/namespaces"
 )
@@ -79,4 +80,15 @@ func Initialize(e *gin.Engine, h handler) error {
 	namespaceGroup.DELETE("/:namespace_id/members/:user_id", server.WrapRequest(h.DeleteNamespaceMember))
 
 	return nil
+}
+
+func toAPINamespaceProxyUpstreams(items []*models.NamespaceProxyUpstream) []api.NamespaceProxyUpstream {
+	result := make([]api.NamespaceProxyUpstream, 0, len(items))
+	for _, item := range items {
+		result = append(result, api.NamespaceProxyUpstream{
+			UpstreamID: string(item.UpstreamID),
+			Prefix:     item.Prefix,
+		})
+	}
+	return result
 }

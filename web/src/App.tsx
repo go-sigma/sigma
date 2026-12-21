@@ -34,6 +34,7 @@ import Namespaces from "./pages/Namespace";
 import NamespaceMember from "./pages/Namespace/Member";
 import Repositories from "./pages/Repository";
 import Setting from './pages/Setting';
+import SettingProxy from './pages/Setting/Proxy';
 import SettingUsers from './pages/Setting/Users';
 import Tag from "./pages/Tag";
 import NamespaceWebhooks from "./pages/Webhook/List";
@@ -82,6 +83,9 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
     }
     if (namespace === "users") {
       return { item: "users" };
+    }
+    if (namespace === "proxy") {
+      return { item: "proxy" };
     }
     return { item: "settings" };
   }
@@ -189,6 +193,7 @@ export default function App() {
 
             <Route path="/settings" element={<Setting localServer={apiBaseURL} />} />
             <Route path="/settings/users" element={<SettingUsers localServer={apiBaseURL} />} />
+            <Route path="/settings/proxy" element={<SettingProxy localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
             <Route path="/settings/daemon-tasks" element={<DaemonTasks localServer={apiBaseURL} />} />
