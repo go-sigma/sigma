@@ -17,7 +17,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 
-import { mockAxios, renderWithProviders } from "@/test/helpers";
+import { flushAsyncUpdates, mockAxios, renderWithProviders } from "@/test/helpers";
 
 import RunnerList from "./RunnerList";
 import Setup from "./Setup";
@@ -116,6 +116,7 @@ test("Setup renders the builder configuration form", async () => {
     route: "/builders/setup",
     path: "/builders/setup",
   });
+  await flushAsyncUpdates();
   expect(screen.getByRole("heading", { name: "Setup builder" })).toBeTruthy();
   expect(screen.getByText("OCI Repository")).toBeTruthy();
   expect(screen.getByText("Build Options")).toBeTruthy();

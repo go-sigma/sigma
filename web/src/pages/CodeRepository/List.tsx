@@ -254,12 +254,14 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
               <div className="px-4">
                 <Tooltip>
-                  <TooltipTrigger>
-                    <Button onClick={crResync}>
-                      <RefreshCw data-icon="inline-start" />
-                      Sync
-                    </Button>
-                  </TooltipTrigger>
+                  <TooltipTrigger
+                    render={
+                      <Button onClick={crResync}>
+                        <RefreshCw data-icon="inline-start" />
+                        Sync
+                      </Button>
+                    }
+                  />
                   <TooltipContent>
                     {providerItem?.cr_last_update_status || ""}
                     {providerItem?.cr_last_update_status == "Failed" &&

@@ -118,7 +118,27 @@ jobs:
             echo "### Web Test Coverage"
             echo ""
             echo '```text'
-            cat ../test-results/web-test.log
+            # Keep only the coverage table and drop the "Uncovered Line #s" column.
+            awk '
+              /^-+[|]-+[|]-+[|]-+$/ {
+                sep_count++
+                n = split($0, cols, "|")
+                printf "%s|%s|%s\n", cols[1], cols[2], cols[3]
+                if (sep_count == 3) exit
+                next
+              }
+              sep_count == 1 && /^File[[:space:]]+[|]/ {
+                n = split($0, cols, "|")
+                printf "%s|%s|%s\n", cols[1], cols[2], cols[3]
+                next
+              }
+              sep_count == 2 {
+                n = split($0, cols, "|")
+                if (n >= 3) {
+                  printf "%s|%s|%s\n", cols[1], cols[2], cols[3]
+                }
+              }
+            ' ../test-results/web-test.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       # pkg/storage/s3 writes to the shared "sigma" bucket without creating it,
