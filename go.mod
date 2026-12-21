@@ -53,7 +53,7 @@ require (
 	github.com/sethvargo/go-password v0.4.0
 	github.com/sigstore/cosign/v3 v3.1.5
 	github.com/smartystreets/goconvey v1.8.1
-	github.com/spf13/cast v1.10.0
+	github.com/spf13/cast v1.11.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	github.com/tencentyun/cos-go-sdk-v5 v0.7.77
