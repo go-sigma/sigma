@@ -41,7 +41,6 @@ func TestProxyRepository(t *testing.T) {
 		Endpoint:   "https://registry-1.docker.io",
 		TLSVerify:  true,
 		RetryCount: 3,
-		Enabled:    true,
 	}
 	require.NoError(t, repo.Create(ctx, upstream))
 
@@ -59,16 +58,16 @@ func TestProxyRepository(t *testing.T) {
 	require.Equal(t, int64(1), total)
 	require.Len(t, items, 1)
 
-	enabled, err := repo.ListEnabled(ctx)
+	upstreams, err := repo.ListAll(ctx)
 	require.NoError(t, err)
-	require.Len(t, enabled, 1)
+	require.Len(t, upstreams, 1)
 
 	require.NoError(t, repo.UpdateByID(ctx, string(upstream.ID), map[string]any{
-		query.ProxyUpstream.Enabled.ColumnName().String(): false,
+		query.ProxyUpstream.RetryCount.ColumnName().String(): 5,
 	}))
-	enabled, err = repo.ListEnabled(ctx)
+	got, err = repo.Get(ctx, string(upstream.ID))
 	require.NoError(t, err)
-	require.Empty(t, enabled)
+	require.Equal(t, 5, got.RetryCount)
 
 	ns := &models.Namespace{
 		ID:           ulid.NewString(),

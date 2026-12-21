@@ -91,7 +91,6 @@ func TestProxyHandlerListAndCreate(t *testing.T) {
 		Endpoint:   "https://registry-1.docker.io",
 		TLSVerify:  true,
 		RetryCount: 3,
-		Enabled:    true,
 	}
 	svc.EXPECT().ListUpstreams(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return([]*models.ProxyUpstream{upstream}, int64(1), nil)
 	svc.EXPECT().CreateUpstream(gomock.Any(), gomock.Any()).Return(upstream, nil)

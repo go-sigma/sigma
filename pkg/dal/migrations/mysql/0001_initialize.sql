@@ -91,7 +91,6 @@ CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
   `token` varchar(2048),
   `tls_verify` tinyint(1) NOT NULL DEFAULT 1,
   `retry_count` int NOT NULL DEFAULT 3,
-  `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
   `deleted_at` bigint NOT NULL DEFAULT 0,

@@ -1346,9 +1346,6 @@ definitions:
     type: object
   api.PostProxyUpstreamRequest:
     properties:
-      enabled:
-        example: true
-        type: boolean
       endpoint:
         example: https://registry-1.docker.io
         maxLength: 512
@@ -1595,9 +1592,6 @@ definitions:
       created_at:
         example: "2006-01-02 15:04:05"
         type: string
-      enabled:
-        example: true
-        type: boolean
       endpoint:
         example: https://registry-1.docker.io
         type: string
@@ -1637,8 +1631,6 @@ definitions:
     type: object
   api.PutProxyUpstreamRequest:
     properties:
-      enabled:
-        type: boolean
       endpoint:
         maxLength: 512
         type: string
@@ -5743,8 +5735,16 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/errcode.ErrCode'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
         "404":
           description: Not Found
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "502":
+          description: Bad Gateway
           schema:
             $ref: '#/definitions/errcode.ErrCode'
       summary: Test proxy upstream

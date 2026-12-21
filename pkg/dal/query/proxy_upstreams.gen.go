@@ -38,7 +38,6 @@ func newProxyUpstream(db *gorm.DB, opts ...gen.DOOption) proxyUpstream {
 	_proxyUpstream.Token = field.NewString(tableName, "token")
 	_proxyUpstream.TLSVerify = field.NewBool(tableName, "tls_verify")
 	_proxyUpstream.RetryCount = field.NewInt(tableName, "retry_count")
-	_proxyUpstream.Enabled = field.NewBool(tableName, "enabled")
 
 	_proxyUpstream.fillFieldMap()
 
@@ -60,7 +59,6 @@ type proxyUpstream struct {
 	Token      field.String
 	TLSVerify  field.Bool
 	RetryCount field.Int
-	Enabled    field.Bool
 
 	fieldMap map[string]field.Expr
 }
@@ -88,7 +86,6 @@ func (p *proxyUpstream) updateTableName(table string) *proxyUpstream {
 	p.Token = field.NewString(table, "token")
 	p.TLSVerify = field.NewBool(table, "tls_verify")
 	p.RetryCount = field.NewInt(table, "retry_count")
-	p.Enabled = field.NewBool(table, "enabled")
 
 	p.fillFieldMap()
 
@@ -117,7 +114,7 @@ func (p *proxyUpstream) GetFieldByName(fieldName string) (field.OrderExpr, bool)
 }
 
 func (p *proxyUpstream) fillFieldMap() {
-	p.fieldMap = make(map[string]field.Expr, 12)
+	p.fieldMap = make(map[string]field.Expr, 11)
 	p.fieldMap["created_at"] = p.CreatedAt
 	p.fieldMap["updated_at"] = p.UpdatedAt
 	p.fieldMap["deleted_at"] = p.DeletedAt
@@ -129,7 +126,6 @@ func (p *proxyUpstream) fillFieldMap() {
 	p.fieldMap["token"] = p.Token
 	p.fieldMap["tls_verify"] = p.TLSVerify
 	p.fieldMap["retry_count"] = p.RetryCount
-	p.fieldMap["enabled"] = p.Enabled
 }
 
 func (p proxyUpstream) clone(db *gorm.DB) proxyUpstream {

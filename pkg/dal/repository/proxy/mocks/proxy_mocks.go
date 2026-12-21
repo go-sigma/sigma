@@ -71,6 +71,20 @@ func (mr *MockProxyMockRecorder) Create(ctx, upstream any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockProxy)(nil).Create), ctx, upstream)
 }
 
+// CreateNamespaceUpstreams mocks base method.
+func (m *MockProxy) CreateNamespaceUpstreams(ctx context.Context, items []*models.NamespaceProxyUpstream) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateNamespaceUpstreams", ctx, items)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateNamespaceUpstreams indicates an expected call of CreateNamespaceUpstreams.
+func (mr *MockProxyMockRecorder) CreateNamespaceUpstreams(ctx, items any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateNamespaceUpstreams", reflect.TypeOf((*MockProxy)(nil).CreateNamespaceUpstreams), ctx, items)
+}
+
 // DeleteByID mocks base method.
 func (m *MockProxy) DeleteByID(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()
@@ -83,6 +97,20 @@ func (m *MockProxy) DeleteByID(ctx context.Context, id string) error {
 func (mr *MockProxyMockRecorder) DeleteByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteByID", reflect.TypeOf((*MockProxy)(nil).DeleteByID), ctx, id)
+}
+
+// DeleteNamespaceUpstreams mocks base method.
+func (m *MockProxy) DeleteNamespaceUpstreams(ctx context.Context, namespaceID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteNamespaceUpstreams", ctx, namespaceID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteNamespaceUpstreams indicates an expected call of DeleteNamespaceUpstreams.
+func (mr *MockProxyMockRecorder) DeleteNamespaceUpstreams(ctx, namespaceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNamespaceUpstreams", reflect.TypeOf((*MockProxy)(nil).DeleteNamespaceUpstreams), ctx, namespaceID)
 }
 
 // Get mocks base method.
@@ -131,19 +159,49 @@ func (mr *MockProxyMockRecorder) List(ctx, name, pagination, sort any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockProxy)(nil).List), ctx, name, pagination, sort)
 }
 
-// ListEnabled mocks base method.
-func (m *MockProxy) ListEnabled(ctx context.Context) ([]*models.ProxyUpstream, error) {
+// ListAll mocks base method.
+func (m *MockProxy) ListAll(ctx context.Context) ([]*models.ProxyUpstream, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListEnabled", ctx)
+	ret := m.ctrl.Call(m, "ListAll", ctx)
 	ret0, _ := ret[0].([]*models.ProxyUpstream)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListEnabled indicates an expected call of ListEnabled.
-func (mr *MockProxyMockRecorder) ListEnabled(ctx any) *gomock.Call {
+// ListAll indicates an expected call of ListAll.
+func (mr *MockProxyMockRecorder) ListAll(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEnabled", reflect.TypeOf((*MockProxy)(nil).ListEnabled), ctx)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockProxy)(nil).ListAll), ctx)
+}
+
+// ListNamespaceUpstreams mocks base method.
+func (m *MockProxy) ListNamespaceUpstreams(ctx context.Context, namespaceID string) ([]*models.NamespaceProxyUpstream, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListNamespaceUpstreams", ctx, namespaceID)
+	ret0, _ := ret[0].([]*models.NamespaceProxyUpstream)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListNamespaceUpstreams indicates an expected call of ListNamespaceUpstreams.
+func (mr *MockProxyMockRecorder) ListNamespaceUpstreams(ctx, namespaceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNamespaceUpstreams", reflect.TypeOf((*MockProxy)(nil).ListNamespaceUpstreams), ctx, namespaceID)
+}
+
+// ListNamespaceUpstreamsByNamespaceIDs mocks base method.
+func (m *MockProxy) ListNamespaceUpstreamsByNamespaceIDs(ctx context.Context, namespaceIDs []string) (map[string][]*models.NamespaceProxyUpstream, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListNamespaceUpstreamsByNamespaceIDs", ctx, namespaceIDs)
+	ret0, _ := ret[0].(map[string][]*models.NamespaceProxyUpstream)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListNamespaceUpstreamsByNamespaceIDs indicates an expected call of ListNamespaceUpstreamsByNamespaceIDs.
+func (mr *MockProxyMockRecorder) ListNamespaceUpstreamsByNamespaceIDs(ctx, namespaceIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNamespaceUpstreamsByNamespaceIDs", reflect.TypeOf((*MockProxy)(nil).ListNamespaceUpstreamsByNamespaceIDs), ctx, namespaceIDs)
 }
 
 // UpdateByID mocks base method.

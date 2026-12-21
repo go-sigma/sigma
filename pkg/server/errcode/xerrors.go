@@ -49,6 +49,8 @@ var (
 	HTTPErrCodeConflict = ErrCode{HTTPStatusCode: http.StatusConflict, Code: "CONFLICT", Title: "Conflict"}
 	// HTTPErrCodePaginationInvalid is a pagination invalid error.
 	HTTPErrCodePaginationInvalid = ErrCode{HTTPStatusCode: http.StatusBadRequest, Code: "PAGINATION_INVALID", Title: "Pagination invalid"}
+	// HTTPErrCodeBadGateway is a bad gateway error.
+	HTTPErrCodeBadGateway = ErrCode{HTTPStatusCode: http.StatusBadGateway, Code: "BAD_GATEWAY", Title: "Bad gateway"}
 	// HTTPErrCodeInternalError is an internal error.
 	HTTPErrCodeInternalError = ErrCode{HTTPStatusCode: http.StatusInternalServerError, Code: "INTERNAL_ERROR", Title: "Internal server error"}
 	// HTTPErrCodeVerificationCodeInvalid is a verification code error.

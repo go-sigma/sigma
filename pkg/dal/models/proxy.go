@@ -34,7 +34,6 @@ type ProxyUpstream struct {
 	Token      *string
 	TLSVerify  bool
 	RetryCount int
-	Enabled    bool
 }
 
 // NamespaceProxyUpstream binds a namespace proxy route prefix to a proxy upstream.

@@ -86,7 +86,6 @@ func toProxyUpstreamItem(upstream *models.ProxyUpstream) api.ProxyUpstreamItem {
 		HasToken:    upstream.Token != nil && *upstream.Token != "",
 		TLSVerify:   upstream.TLSVerify,
 		RetryCount:  upstream.RetryCount,
-		Enabled:     upstream.Enabled,
 		CreatedAt:   time.Unix(0, upstream.CreatedAt*int64(time.Millisecond)).UTC().Format(consts.DefaultTimePattern),
 		UpdatedAt:   time.Unix(0, upstream.UpdatedAt*int64(time.Millisecond)).UTC().Format(consts.DefaultTimePattern),
 	}
@@ -104,7 +103,7 @@ func handleError(c *gin.Context, err error) {
 	errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError)
 }
 
-// ListAvailable lists enabled proxy upstreams for namespace configuration.
+// ListAvailable lists proxy upstreams for namespace configuration.
 //
 //	@Summary	List available proxy upstreams
 //	@Tags		Proxy
@@ -234,7 +233,9 @@ func (h *handler) Delete(c *gin.Context, req *api.DeleteProxyUpstreamRequest) {
 //	@Param		id	path	string	true	"Upstream ID"
 //	@Success	204
 //	@Failure	400	{object}	errcode.ErrCode
+//	@Failure	401	{object}	errcode.ErrCode
 //	@Failure	404	{object}	errcode.ErrCode
+//	@Failure	502	{object}	errcode.ErrCode
 func (h *handler) Test(c *gin.Context, req *api.TestProxyUpstreamRequest) {
 	if !requireAdmin(c) {
 		return

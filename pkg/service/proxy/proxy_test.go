@@ -69,14 +69,12 @@ func TestProxyServiceCRUDAndResolve(t *testing.T) {
 
 	// Partial update keeps unchanged fields.
 	require.NoError(t, svc.UpdateUpstream(ctx, string(upstream.ID), api.PutProxyUpstreamRequest{
-		Enabled: new(false),
+		RetryCount: new(7),
 	}))
 	updated, err := svc.GetUpstream(ctx, string(upstream.ID))
 	require.NoError(t, err)
-	require.False(t, updated.Enabled)
+	require.Equal(t, 7, updated.RetryCount)
 	require.Equal(t, "sealed-password", ptr.To(updated.Password))
-
-	require.NoError(t, svc.UpdateUpstream(ctx, string(upstream.ID), api.PutProxyUpstreamRequest{Enabled: new(true)}))
 
 	ns := &models.Namespace{
 		ID:           ulid.NewString(),

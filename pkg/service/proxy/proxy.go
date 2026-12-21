@@ -79,9 +79,9 @@ func (s *service) ListUpstreams(ctx context.Context, name *string, pagination ap
 	return s.RepoProxy.List(ctx, name, pagination, sort)
 }
 
-// ListAvailableUpstreams lists enabled proxy upstreams.
+// ListAvailableUpstreams lists proxy upstreams available for namespace configuration.
 func (s *service) ListAvailableUpstreams(ctx context.Context) ([]*models.ProxyUpstream, error) {
-	return s.RepoProxy.ListEnabled(ctx)
+	return s.RepoProxy.ListAll(ctx)
 }
 
 // GetUpstream gets a proxy upstream.
@@ -144,16 +144,12 @@ func (s *service) CreateUpstream(ctx context.Context, req api.PostProxyUpstreamR
 		Token:      token,
 		TLSVerify:  true,
 		RetryCount: 3,
-		Enabled:    true,
 	}
 	if req.TLSVerify != nil {
 		upstream.TLSVerify = *req.TLSVerify
 	}
 	if req.RetryCount != nil {
 		upstream.RetryCount = *req.RetryCount
-	}
-	if req.Enabled != nil {
-		upstream.Enabled = *req.Enabled
 	}
 	if err := s.RepoProxy.Create(ctx, upstream); err != nil {
 		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create proxy upstream failed: %v", err))
@@ -221,9 +217,6 @@ func (s *service) UpdateUpstream(ctx context.Context, id string, req api.PutProx
 	if req.RetryCount != nil {
 		updates[query.ProxyUpstream.RetryCount.ColumnName().String()] = *req.RetryCount
 	}
-	if req.Enabled != nil {
-		updates[query.ProxyUpstream.Enabled.ColumnName().String()] = *req.Enabled
-	}
 	if err := s.RepoProxy.UpdateByID(ctx, id, updates); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errcode.HTTPErrCodeNotFound.Detail("proxy upstream not found")
@@ -254,16 +247,10 @@ func (s *service) DeleteUpstream(ctx context.Context, id string) error {
 	return nil
 }
 
-// ValidateUpstream verifies the upstream exists and is enabled.
+// ValidateUpstream verifies the upstream exists.
 func (s *service) ValidateUpstream(ctx context.Context, id string) error {
-	upstream, err := s.GetUpstream(ctx, id)
-	if err != nil {
-		return err
-	}
-	if !upstream.Enabled {
-		return errcode.HTTPErrCodeBadRequest.Detail("proxy upstream is disabled")
-	}
-	return nil
+	_, err := s.GetUpstream(ctx, id)
+	return err
 }
 
 func (s *service) toProxyConfig(upstream *models.ProxyUpstream) (*config.ConfigurationProxy, error) {
@@ -306,7 +293,10 @@ func (s *service) TestUpstream(ctx context.Context, id string) error {
 	cfgCopy := *s.Config
 	cfgCopy.Proxy = *cfg
 	if _, err := clients.NewClientsFactory().New(ctx, &cfgCopy); err != nil {
-		return errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("test proxy upstream failed: %v", err))
+		if errors.Is(err, clients.ErrAuth) {
+			return errcode.HTTPErrCodeUnauthorized.Detail(fmt.Sprintf("test proxy upstream failed: %v", err))
+		}
+		return errcode.HTTPErrCodeBadGateway.Detail(fmt.Sprintf("test proxy upstream failed: %v", err))
 	}
 	return nil
 }
@@ -359,9 +349,6 @@ func (s *service) Resolve(ctx context.Context, namespaceID string, repository st
 			return nil, errcode.HTTPErrCodeBadRequest.Detail("namespace proxy upstream not found")
 		}
 		return nil, err
-	}
-	if !upstream.Enabled {
-		return nil, errcode.HTTPErrCodeBadRequest.Detail("namespace proxy upstream is disabled")
 	}
 	cfg, err := s.toProxyConfig(upstream)
 	if err != nil {

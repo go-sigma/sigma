@@ -24,7 +24,6 @@ type ProxyUpstreamItem struct {
 	HasToken    bool   `json:"has_token" example:"false"`
 	TLSVerify   bool   `json:"tls_verify" example:"true"`
 	RetryCount  int    `json:"retry_count" example:"3"`
-	Enabled     bool   `json:"enabled" example:"true"`
 	CreatedAt   string `json:"created_at" example:"2006-01-02 15:04:05"`
 	UpdatedAt   string `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
@@ -59,7 +58,6 @@ type PostProxyUpstreamRequest struct {
 	Token      *string `json:"token,omitempty" validate:"omitempty,max=2048"`
 	TLSVerify  *bool   `json:"tls_verify,omitempty" example:"true"`
 	RetryCount *int    `json:"retry_count,omitempty" validate:"omitempty,gte=0,lte=10" example:"3"`
-	Enabled    *bool   `json:"enabled,omitempty" example:"true"`
 }
 
 // PostProxyUpstreamResponse is the response returned after creating a proxy upstream.
@@ -78,7 +76,6 @@ type PutProxyUpstreamRequest struct {
 	Token      *string `json:"token,omitempty" validate:"omitempty,max=2048"`
 	TLSVerify  *bool   `json:"tls_verify,omitempty"`
 	RetryCount *int    `json:"retry_count,omitempty" validate:"omitempty,gte=0,lte=10"`
-	Enabled    *bool   `json:"enabled,omitempty"`
 }
 
 // DeleteProxyUpstreamRequest is the request for deleting a proxy upstream.
