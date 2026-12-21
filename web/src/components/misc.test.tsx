@@ -32,9 +32,10 @@ test("CardTitleWithHint renders title and accessible hint", () => {
   expect(screen.getByText("Used bytes")).toBeTruthy();
 });
 
-test("ShikiDockerfileEditor emits changes and inserts spaces on Tab", () => {
+test("ShikiDockerfileEditor emits changes and inserts spaces on Tab", async () => {
   const onChange = mock(() => {});
-  render(<ShikiDockerfileEditor value="FROM alpine" onChange={onChange} />);
+  const { container } = render(<ShikiDockerfileEditor value="FROM alpine" onChange={onChange} />);
+  await waitFor(() => expect(container.querySelector("pre")).toBeTruthy());
   const editor = screen.getByLabelText("Dockerfile editor") as HTMLTextAreaElement;
   expect(editor.value).toBe("FROM alpine");
 

@@ -40,6 +40,9 @@ export default function QuickStart({ localServer }: { localServer: string }) {
   const [endpoint, setEndpoint] = useState("");
 
   useEffect(() => {
+    if (dismissed) {
+      return;
+    }
     let cancelled = false;
     axios.get(`${localServer}/api/v1/systems/version`).then(response => {
       if (!cancelled && response.status === 200) {
@@ -54,7 +57,7 @@ export default function QuickStart({ localServer }: { localServer: string }) {
     return () => {
       cancelled = true;
     };
-  }, [localServer]);
+  }, [dismissed, localServer]);
 
   const registry = useMemo(() => {
     const base = endpoint !== "" ? endpoint : localServer === "" ? window.location.origin : localServer;

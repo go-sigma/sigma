@@ -18,7 +18,7 @@ import { spyOn } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import axios from "axios";
 import { type ReactNode } from "react";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -73,4 +73,12 @@ export function renderWithProviders(ui: ReactNode, { route = "/", path }: { rout
       </TooltipProvider>
     </QueryClientProvider>,
   );
+}
+
+// flushAsyncUpdates waits for promise-driven effects (data fetches, async setup)
+// to finish inside act so they do not leak into the next test.
+export async function flushAsyncUpdates() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }

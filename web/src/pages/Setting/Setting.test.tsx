@@ -17,14 +17,15 @@
 import { expect, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 
-import { mockAxios, renderWithProviders } from "@/test/helpers";
+import { flushAsyncUpdates, mockAxios, renderWithProviders } from "@/test/helpers";
 
 import Setting from "./index";
 import Users from "./Users";
 
-test("Setting renders the settings landing card", () => {
+test("Setting renders the settings landing card", async () => {
   mockAxios();
   renderWithProviders(<Setting localServer="http://localhost:3000" />, { route: "/settings" });
+  await flushAsyncUpdates();
   expect(screen.getAllByText("Setting").length).toBeGreaterThan(0);
   expect(screen.getByText("Select a setting from the sidebar.")).toBeTruthy();
 });
@@ -53,4 +54,5 @@ test("Setting Users renders the fetched user list", async () => {
   await waitFor(() => expect(screen.getByText("alice")).toBeTruthy());
   expect(screen.getByText("alice@example.test")).toBeTruthy();
   expect(screen.getByText(/Showing 1 to 1 of 1 result/)).toBeTruthy();
+  await flushAsyncUpdates();
 });
