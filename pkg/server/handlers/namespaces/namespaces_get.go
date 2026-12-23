@@ -23,6 +23,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
 // GetNamespace handles the get namespace request
@@ -54,6 +55,7 @@ func (h *handler) GetNamespace(c *gin.Context, req *api.GetNamespaceRequest) {
 		ID:              string(namespaceObj.ID),
 		Name:            namespaceObj.Name,
 		Description:     namespaceObj.Description,
+		Avatar:          ptr.To(namespaceObj.Avatar),
 		Overview:        new(string(namespaceObj.Overview)),
 		Visibility:      namespaceObj.Visibility,
 		Size:            namespaceObj.Size,

@@ -145,11 +145,16 @@ func (s *service) CreateUser(ctx context.Context, req api.PostUserRequest) error
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
+	var avatar *string
+	if req.Avatar != nil && *req.Avatar != "" {
+		avatar = req.Avatar
+	}
 	userObj := models.User{
 		ID:             ulid.NewString(),
 		Username:       req.Username,
 		Password:       new(pwdHash),
 		Email:          new(req.Email),
+		Avatar:         avatar,
 		Role:           req.Role,
 		NamespaceLimit: ptr.To(req.NamespaceLimit),
 	}
@@ -185,6 +190,13 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 	}
 	if req.Email != nil {
 		updates[query.User.Email.ColumnName().String()] = ptr.To(req.Email)
+	}
+	if req.Avatar != nil {
+		if *req.Avatar == "" {
+			updates[query.User.Avatar.ColumnName().String()] = nil
+		} else {
+			updates[query.User.Avatar.ColumnName().String()] = *req.Avatar
+		}
 	}
 	if req.Status != nil {
 		updates[query.User.Status.ColumnName().String()] = req.Status
@@ -288,6 +300,13 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 	}
 	if req.Email != nil {
 		updates[query.User.Email.ColumnName().String()] = ptr.To(req.Email)
+	}
+	if req.Avatar != nil {
+		if *req.Avatar == "" {
+			updates[query.User.Avatar.ColumnName().String()] = nil
+		} else {
+			updates[query.User.Avatar.ColumnName().String()] = *req.Avatar
+		}
 	}
 	return query.Q.Transaction(func(tx *query.Query) error {
 		repoUser := repouser.NewUser(tx)

@@ -34,6 +34,7 @@ func newUser(db *gorm.DB, opts ...gen.DOOption) user {
 	_user.Username = field.NewString(tableName, "username")
 	_user.Password = field.NewString(tableName, "password")
 	_user.Email = field.NewString(tableName, "email")
+	_user.Avatar = field.NewString(tableName, "avatar")
 	_user.PasswordChangeRequired = field.NewBool(tableName, "password_change_required")
 	_user.LastLogin = field.NewInt64(tableName, "last_login")
 	_user.Status = field.NewField(tableName, "status")
@@ -57,6 +58,7 @@ type user struct {
 	Username               field.String
 	Password               field.String
 	Email                  field.String
+	Avatar                 field.String
 	PasswordChangeRequired field.Bool
 	LastLogin              field.Int64
 	Status                 field.Field
@@ -86,6 +88,7 @@ func (u *user) updateTableName(table string) *user {
 	u.Username = field.NewString(table, "username")
 	u.Password = field.NewString(table, "password")
 	u.Email = field.NewString(table, "email")
+	u.Avatar = field.NewString(table, "avatar")
 	u.PasswordChangeRequired = field.NewBool(table, "password_change_required")
 	u.LastLogin = field.NewInt64(table, "last_login")
 	u.Status = field.NewField(table, "status")
@@ -116,7 +119,7 @@ func (u *user) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (u *user) fillFieldMap() {
-	u.fieldMap = make(map[string]field.Expr, 13)
+	u.fieldMap = make(map[string]field.Expr, 14)
 	u.fieldMap["created_at"] = u.CreatedAt
 	u.fieldMap["updated_at"] = u.UpdatedAt
 	u.fieldMap["deleted_at"] = u.DeletedAt
@@ -124,6 +127,7 @@ func (u *user) fillFieldMap() {
 	u.fieldMap["username"] = u.Username
 	u.fieldMap["password"] = u.Password
 	u.fieldMap["email"] = u.Email
+	u.fieldMap["avatar"] = u.Avatar
 	u.fieldMap["password_change_required"] = u.PasswordChangeRequired
 	u.fieldMap["last_login"] = u.LastLogin
 	u.fieldMap["status"] = u.Status

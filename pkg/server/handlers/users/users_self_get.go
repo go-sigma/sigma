@@ -50,6 +50,7 @@ func (h *handler) SelfGet(c *gin.Context) {
 		ID:                     string(user.ID),
 		Username:               user.Username,
 		Email:                  ptr.To(user.Email),
+		Avatar:                 ptr.To(user.Avatar),
 		Role:                   user.Role,
 		PasswordChangeRequired: user.PasswordChangeRequired,
 	})

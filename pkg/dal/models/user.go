@@ -31,6 +31,7 @@ type User struct {
 	Username string
 	Password *string
 	Email    *string
+	Avatar   *string
 	// PasswordChangeRequired marks an account created with an auto-generated password: the login
 	// page asks the user to choose a new one before entering the app.
 	PasswordChangeRequired bool             `gorm:"default:false"`
