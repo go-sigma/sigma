@@ -14,18 +14,17 @@
  * limitations under the License.
  */
 
-import {
-  EllipsisVerticalIcon,
-  ExclamationTriangleIcon,
-} from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import axios from "axios";
 import dayjs from "dayjs";
+import { EllipsisVertical, SquarePen, Trash2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import {
   useSearchParams,
   useLocation,
   useNavigate,
+  useParams,
 } from "react-router-dom";
 
 import Header from "@/components/Header";
@@ -51,6 +50,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   IHTTPError,
@@ -67,6 +74,7 @@ import { Tooltip } from "@/utils";
 export default function ({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const { namespace } = useParams<{ namespace: string }>();
   const [searchParams] = useSearchParams();
   const namespaceId = searchParams.get("namespace_id");
   const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>(
@@ -334,6 +342,8 @@ export default function ({ localServer }: { localServer: string }) {
               ? "webhooks"
               : "repositories"
           }
+          namespace={namespace}
+          namespace_id={namespaceId || ""}
         />
         <div className="flex flex-col flex-1 h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
@@ -346,21 +356,15 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
           </main>
-          <div className="flex-1 flex overflow-y-auto">
-            <div className="align-middle inline-block min-w-full">
-              <table className="min-w-full flex-1">
-                <thead>
-                  <tr className="border-b">
-                    <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-left text-sm font-normal text-muted-foreground whitespace-nowrap">
-                      <span className="lg:pl-2">URL</span>
-                    </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                      <span className="lg:pl-2">Enable</span>
-                    </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                      <span className="lg:pl-2">SSL Verify</span>
-                    </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
+          <div className="flex flex-1 overflow-y-auto">
+            <div className="w-full">
+              <Table>
+                <TableHeader className="[&_th]:font-normal">
+                  <TableRow>
+                    <TableHead>URL</TableHead>
+                    <TableHead className="text-right">Enable</TableHead>
+                    <TableHead className="text-right">SSL Verify</TableHead>
+                    <TableHead className="text-right">
                       <OrderHeader
                         text={"Created at"}
                         orderStatus={createdAtOrder}
@@ -371,8 +375,8 @@ export default function ({ localServer }: { localServer: string }) {
                           setSortName("created_at");
                         }}
                       />
-                    </th>
-                    <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="text-right">
                       <OrderHeader
                         text={"Updated at"}
                         orderStatus={updatedAtOrder}
@@ -383,13 +387,11 @@ export default function ({ localServer }: { localServer: string }) {
                           setSortName("updated_at");
                         }}
                       />
-                    </th>
-                    <th className="sticky top-0 z-10 pr-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-100 max-h-max">
+                    </TableHead>
+                    <TableHead className="text-center">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {webhookList.items?.map((webhook) => {
                     return (
                       <TableItem
@@ -402,8 +404,8 @@ export default function ({ localServer }: { localServer: string }) {
                       />
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
           <Pagination
@@ -609,6 +611,7 @@ function TableItem({
   webhookObj: IWebhookItem;
   setRefresh: (param: any) => void;
 }) {
+  const { t } = useTranslation();
   const canManageWebhook =
     userObj.role == UserRole.Admin ||
     userObj.role == UserRole.Root ||
@@ -746,9 +749,9 @@ function TableItem({
   };
 
   return (
-    <tr className="align-middle">
-      <td
-        className="px-6 py-4 w-5/6 whitespace-nowrap text-sm font-medium text-gray-900 cursor-pointer"
+    <TableRow>
+      <TableCell
+        className="cursor-pointer"
         onClick={() => {
           if (location.pathname.startsWith("/settings")) {
             navigate(`/settings/webhooks/${webhookObj.id}`);
@@ -757,35 +760,32 @@ function TableItem({
               `/namespaces/${namespaceObj.name}/webhooks/${webhookObj.id}?namespace_id=${namespaceObj.id}`,
             );
           }
-          // navigate(`/namespaces/${namespaceObj.name}/webhooks/${webhookObj.id}?namespace_id=${namespaceObj.id}`);
         }}
       >
-        <div className="items-center space-x-3 lg:pl-2">
-          <div className="truncate hover:text-gray-600">
-            <span>{webhookObj.url}</span>
-          </div>
+        <div className="truncate">
+          <span>{webhookObj.url}</span>
         </div>
-      </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center cursor-pointer">
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
         {webhookObj.enable ? "Active" : "Inactive"}
-      </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center cursor-pointer">
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
         {webhookObj.ssl_verify ? "Enable" : "Disable"}
-      </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
         {dayjs
           .utc(webhookObj.created_at)
           .tz(dayjs.tz.guess())
           .format("YYYY-MM-DD HH:mm:ss")}
-      </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
         {dayjs
           .utc(webhookObj.updated_at)
           .tz(dayjs.tz.guess())
           .format("YYYY-MM-DD HH:mm:ss")}
-      </td>
-      <td
-        className="pr-3 whitespace-nowrap text-center"
+      </TableCell>
+      <TableCell
+        className="text-center"
         onClick={(e) => {
           e.stopPropagation();
         }}
@@ -793,30 +793,36 @@ function TableItem({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className="text-gray-500">
-                <span className="sr-only">Open options</span>
-                <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="size-8 text-muted-foreground data-popup-open:bg-muted"
+              >
+                <EllipsisVertical />
+                <span className="sr-only">{t("common.openOptions")}</span>
               </Button>
             }
           />
-          <DropdownMenuContent align="end" className="w-28">
+          <DropdownMenuContent align="end" className="w-32">
             <DropdownMenuItem
               disabled={!canManageWebhook}
               onClick={() => setUpdateWebhookModal(true)}
             >
-              Update
+              <SquarePen />
+              <span>{t("common.update")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
               disabled={!canManageWebhook}
               onClick={() => setDeleteWebhookModal(true)}
             >
-              Delete
+              <Trash2 />
+              <span>{t("common.delete")}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </td>
-      <td
+      </TableCell>
+      <TableCell
         className="absolute hidden"
         onClick={(e) => {
           e.preventDefault();
@@ -1115,8 +1121,8 @@ function TableItem({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </td>
-      <td
+      </TableCell>
+      <TableCell
         className="absolute hidden"
         onClick={(e) => {
           e.preventDefault();
@@ -1160,7 +1166,7 @@ function TableItem({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

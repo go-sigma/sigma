@@ -16,10 +16,14 @@
 
 import axios from "axios";
 import {
+  Boxes,
   ChevronRight,
+  ChevronsUpDown,
   ChevronUp,
   List,
   House,
+  LayoutGrid,
+  Search,
   Server,
   Network,
   Settings,
@@ -32,7 +36,6 @@ import {
   Info,
   LogIn,
   LogOut,
-  Circle,
   Languages,
   Monitor,
   Moon,
@@ -92,7 +95,7 @@ import type { MessageKey } from "@/i18n/types";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IEndpoint, IHTTPError, INamespaceItem, INamespaceList, ISystemConfig, IUserSelf, IVersion } from "@/interfaces";
 import { Locale, ThemeMode, useUiStore } from "@/stores";
-import { isEmail, Regex } from "@/utils";
+import { formatBytes, isEmail, Regex } from "@/utils";
 import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request";
 
 import { AppLayoutMenuContext } from "./context";
@@ -119,6 +122,25 @@ const namespaceSections: { key: MenuSection; path: string; labelKey: MessageKey 
   { key: "daemon-tasks", path: "daemon-tasks", labelKey: "common.daemonTask" },
   { key: "webhooks", path: "webhooks", labelKey: "common.webhook" },
 ];
+
+const namespaceSectionIcons: Record<MenuSection, typeof House> = {
+  summary: LayoutGrid,
+  repositories: Boxes,
+  members: Users,
+  "daemon-tasks": FileText,
+  webhooks: Webhook,
+};
+
+function switcherNamespaceMeta(ns: { repositoryCount?: number; size?: number }, t: (key: MessageKey) => string) {
+  const parts: string[] = [];
+  if (ns.repositoryCount != null) {
+    parts.push(`${ns.repositoryCount} ${ns.repositoryCount === 1 ? t("menu.repository") : t("menu.repositories")}`);
+  }
+  if (ns.size != null) {
+    parts.push(formatBytes(ns.size));
+  }
+  return parts.join(" · ");
+}
 
 function SidebarSubLink({ to, active, children }: { to: string; active?: boolean; children: ReactNode }) {
   const location = useLocation();
@@ -253,24 +275,46 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
     });
   }, [localServer]);
 
-  const [hotNamespaceList, setHotNamespaceList] = useState<INamespaceItem[]>([]);
+  const [sidebarNamespaceList, setSidebarNamespaceList] = useState<INamespaceItem[]>([]);
 
   useEffect(() => {
     if (!userResolved || isAnonymous) {
       return;
     }
-    axios.get(localServer + "/api/v1/namespaces/hot").then(response => {
-      if (response.status === 200) {
-        setHotNamespaceList((response.data as INamespaceList).items);
-      } else {
+    let cancelled = false;
+    axios.get(`${localServer}/api/v1/namespaces/?limit=100&page=1`).then(response => {
+      if (cancelled) {
+        return;
+      }
+      if (response.status !== 200) {
         const errorcode = response.data as IHTTPError;
         Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+        return;
+      }
+      const items = (response.data as INamespaceList).items ?? [];
+      setSidebarNamespaceList(items);
+      if (namespace && !items.some(ns => ns.name === namespace)) {
+        axios.get(`${localServer}/api/v1/namespaces/?limit=100&name=${encodeURIComponent(namespace)}`).then(detailResponse => {
+          if (cancelled || detailResponse.status !== 200) {
+            return;
+          }
+          const match = (detailResponse.data as INamespaceList).items?.find(ns => ns.name === namespace);
+          if (match) {
+            setSidebarNamespaceList(previous => previous.some(ns => ns.name === match.name) ? previous : [...previous, match]);
+          }
+        }).catch(() => {});
       }
     }).catch(error => {
+      if (cancelled) {
+        return;
+      }
       const errorcode = error.response?.data as IHTTPError;
       Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
     });
-  }, [isAnonymous, userResolved, localServer]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isAnonymous, userResolved, localServer, namespace]);
 
   const [endpoint, setEndpoint] = useState("");
 
@@ -282,16 +326,34 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
     }).catch(() => {});
   }, [localServer]);
 
-  // The sidebar namespace list is driven by the hot namespaces endpoint; the
-  // namespace currently in the route is always included (even when it is not
-  // hot) so the active branch is never hidden.
-  const namespaceItems = useMemo(() => {
-    const items = isAnonymous ? [] : hotNamespaceList.map(ns => ({ id: ns.id, name: ns.name }));
+  // The switcher lists the namespaces returned by the namespace list endpoint;
+  // the namespace currently in the route is always included so the active one
+  // is never hidden.
+  const [namespaceSearch, setNamespaceSearch] = useState("");
+
+  const switcherNamespaces = useMemo(() => {
+    const items: { id: string; name: string; repositoryCount?: number; size?: number }[] = sidebarNamespaceList.map(ns => ({
+      id: ns.id,
+      name: ns.name,
+      repositoryCount: ns.repository_count,
+      size: ns.size,
+    }));
     if (namespace && !items.some(ns => ns.name === namespace)) {
       items.unshift({ id: namespace_id || "", name: namespace });
     }
     return items;
-  }, [hotNamespaceList, namespace, namespace_id, isAnonymous]);
+  }, [sidebarNamespaceList, namespace, namespace_id]);
+
+  const currentSwitcherNamespace = switcherNamespaces.find(ns => ns.name === namespace);
+  const currentNamespaceMeta = currentSwitcherNamespace ? switcherNamespaceMeta(currentSwitcherNamespace, t) : "";
+
+  const filteredSwitcherNamespaces = useMemo(() => {
+    const query = namespaceSearch.trim().toLowerCase();
+    if (query === "") {
+      return switcherNamespaces;
+    }
+    return switcherNamespaces.filter(ns => ns.name.toLowerCase().includes(query));
+  }, [switcherNamespaces, namespaceSearch]);
 
   const [updateProfileModal, setUpdateProfileModal] = useState(false);
   const [updatePasswordModal, setUpdatePasswordModal] = useState(false);
@@ -336,125 +398,110 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                 </SidebarMenuItem>
               )}
 
-              <Collapsible
-                open={namespacesActive}
-                render={<SidebarMenuItem />}
-                className="group/collapsible"
-              >
-                <CollapsibleTrigger
-                  nativeButton={false}
-                  render={
-                    <SidebarMenuButton render={<Link to="/namespaces" />} />
-                  }
-                >
+              <SidebarMenuItem>
+                <SidebarMenuButton render={<Link to="/namespaces" />} isActive={namespacesActive}>
                   <List />
                   <span>{t("menu.namespaces")}</span>
-                  <ChevronRight className={`ml-auto transition-transform duration-200 ${namespacesActive ? "rotate-90" : ""}`} />
-                </CollapsibleTrigger>
-                <CollapsiblePanel>
-                  <SidebarMenuSub>
-                    <SidebarSubLink to="/namespaces" active={namespacesActive && !namespace}>
-                      <span>{t("menu.allNamespaces")}</span>
-                    </SidebarSubLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
-                    {namespaceItems.map((ns, index) => (
-                      ns.name === namespace ? (
-                        <Collapsible
-                          key={ns.name}
-                          open
-                          render={<SidebarMenuSubItem />}
-                          className="group/collapsible"
-                        >
-                          <CollapsibleTrigger
-                            nativeButton={false}
-                            render={
-                              <SidebarMenuSubButton
-                                render={<Link to={`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`} />}
-                              />
-                            }
-                          >
-                            <span className="truncate">{ns.name}</span>
-                            <ChevronRight className="ml-auto transition-transform duration-200 rotate-90" />
-                          </CollapsibleTrigger>
-                          <CollapsiblePanel>
-                            <SidebarMenuSub>
-                              {namespaceSections.map((sectionItem) => (
-                                <SidebarSubLink
-                                  key={sectionItem.key}
-                                  to={`/namespaces/${namespace}/${sectionItem.path}${namespace_id ? `?namespace_id=${namespace_id}` : ""}`}
-                                  active={section === sectionItem.key}
-                                >
-                                  <span>{t(sectionItem.labelKey)}</span>
-                                </SidebarSubLink>
-                              ))}
-                            </SidebarMenuSub>
-                          </CollapsiblePanel>
-                        </Collapsible>
-                      ) : (
-                        <SidebarSubLink
-                          key={ns.name}
-                          to={`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`}
-                        >
-                          <Circle
-                            className={`size-2.5 fill-current ${
-                              index === 0 ? "text-red-500" : index === 1 ? "text-amber-500" : index === 2 ? "text-indigo-500" : "text-sidebar-foreground/40"
-                            }`}
-                          />
-                          <span className="truncate">{ns.name}</span>
-                        </SidebarSubLink>
-                      )
-                    ))}
-                  </SidebarMenuSub>
-                </CollapsiblePanel>
-              </Collapsible>
-
-              {!isAnonymous && (
-                <Collapsible
-                  open={settingsGroupActive}
-                  render={<SidebarMenuItem />}
-                  className="group/collapsible"
-                >
-                  <CollapsibleTrigger
-                    nativeButton={false}
-                    render={
-                      <SidebarMenuButton
-                        render={<Link to="/settings/users" />}
-                        isActive={item === "settings"}
+              {namespace && (
+                <>
+                  <SidebarMenuItem aria-hidden="true" className="pointer-events-none my-2 h-px w-auto bg-sidebar-border" />
+                  <SidebarMenuItem className="pointer-events-none px-2 pb-1">
+                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                      {t("menu.currentNamespace")}
+                    </span>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <SidebarMenuButton className="h-auto border border-transparent data-[state=open]:border-sidebar-border data-[state=open]:bg-background data-[state=open]:text-sidebar-accent-foreground">
+                            <Avatar className="size-6 rounded-md">
+                              <AvatarFallback className="rounded-md text-xs">{namespace.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <span className="flex min-w-0 flex-1 flex-col text-left">
+                              <span className="truncate text-sm/tight">{namespace}</span>
+                              <span className="mt-0.5 truncate text-[11px]/tight text-muted-foreground">
+                                {currentNamespaceMeta}
+                              </span>
+                            </span>
+                            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                          </SidebarMenuButton>
+                        }
                       />
-                    }
-                  >
-                    <Settings />
-                    <span>{t("menu.setting")}</span>
-                    <ChevronRight className={`ml-auto transition-transform duration-200 ${settingsGroupActive ? "rotate-90" : ""}`} />
-                  </CollapsibleTrigger>
-                  <CollapsiblePanel>
+                      <DropdownMenuContent align="start" side="bottom" sideOffset={4} className="min-w-60">
+                        <div className="p-1.5 pb-1">
+                          <div className="relative">
+                            <Search className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              value={namespaceSearch}
+                              onChange={(e) => setNamespaceSearch(e.target.value)}
+                              placeholder={t("menu.searchNamespaces")}
+                              className="h-8 pl-8"
+                            />
+                          </div>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto p-1">
+                          {filteredSwitcherNamespaces.length === 0 ? (
+                            <div className="px-2 py-6 text-center text-xs text-muted-foreground">
+                              {t("menu.noNamespaces")}
+                            </div>
+                          ) : (
+                            filteredSwitcherNamespaces.map(ns => {
+                              const meta = switcherNamespaceMeta(ns, t);
+                              return (
+                                <DropdownMenuItem
+                                  key={ns.id || ns.name}
+                                  onClick={() => navigate(`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`)}
+                                  className={`h-auto py-1.5 ${ns.name === namespace ? "bg-accent" : ""}`}
+                                >
+                                  <span className="flex min-w-0 flex-1 flex-col text-left">
+                                    <span className="flex min-w-0 items-center gap-2">
+                                      <Avatar className="size-5 rounded-md">
+                                        <AvatarFallback className="rounded-md text-[10px]">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                      </Avatar>
+                                      <span className="truncate">{ns.name}</span>
+                                    </span>
+                                    {meta && (
+                                      <span className="mt-0.5 truncate pl-7 text-[11px] text-muted-foreground">
+                                        {meta}
+                                      </span>
+                                    )}
+                                  </span>
+                                </DropdownMenuItem>
+                              );
+                            })
+                          )}
+                        </div>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => navigate("/namespaces")}>
+                          <List />
+                          <span>{t("menu.viewAllNamespaces")}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+
                     <SidebarMenuSub>
-                      <SidebarSubLink to="/settings/users" active={item === "users"}>
-                        <Users />
-                        <span>{t("common.users")}</span>
-                      </SidebarSubLink>
-                      <SidebarSubLink to="/settings/proxy" active={item === "proxy"}>
-                        <Network />
-                        <span>{t("menu.proxy")}</span>
-                      </SidebarSubLink>
-                      <SidebarSubLink to="/settings/daemon-tasks?namespace_id=0" active={item === "daemon-tasks"}>
-                        <FileText />
-                        <span>{t("menu.daemonTask")}</span>
-                      </SidebarSubLink>
-                      <SidebarSubLink to="/settings/webhooks?namespace_id=0" active={item === "webhooks"}>
-                        <Webhook />
-                        <span>{t("menu.webhook")}</span>
-                      </SidebarSubLink>
-                      {config.daemon?.builder && (
-                        <SidebarSubLink to="/coderepos" active={codeRepositoryActive}>
-                          <Server />
-                          <span>{t("menu.codeRepository")}</span>
-                        </SidebarSubLink>
-                      )}
+                      {namespaceSections.map((sectionItem) => {
+                        const SectionIcon = namespaceSectionIcons[sectionItem.key];
+                        return (
+                          <SidebarSubLink
+                            key={sectionItem.key}
+                            to={`/namespaces/${namespace}/${sectionItem.path}${namespace_id ? `?namespace_id=${namespace_id}` : ""}`}
+                            active={section === sectionItem.key}
+                          >
+                            <SectionIcon />
+                            <span>{t(sectionItem.labelKey)}</span>
+                          </SidebarSubLink>
+                        );
+                      })}
                     </SidebarMenuSub>
-                  </CollapsiblePanel>
-                </Collapsible>
+                  </SidebarMenuItem>
+                </>
               )}
+
             </SidebarMenu>
           </SidebarGroup>
 
@@ -462,6 +509,53 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
 
         <SidebarFooter>
           <SidebarMenu>
+            {!isAnonymous && (
+              <Collapsible
+                open={settingsGroupActive}
+                render={<SidebarMenuItem />}
+                className="group/collapsible"
+              >
+                <CollapsibleTrigger
+                  nativeButton={false}
+                  render={
+                    <SidebarMenuButton
+                      render={<Link to="/settings/users" />}
+                      isActive={item === "settings"}
+                    />
+                  }
+                >
+                  <Settings />
+                  <span>{t("menu.setting")}</span>
+                  <ChevronRight className={`ml-auto transition-transform duration-200 ${settingsGroupActive ? "rotate-90" : ""}`} />
+                </CollapsibleTrigger>
+                <CollapsiblePanel>
+                  <SidebarMenuSub>
+                    <SidebarSubLink to="/settings/users" active={item === "users"}>
+                      <Users />
+                      <span>{t("common.users")}</span>
+                    </SidebarSubLink>
+                    <SidebarSubLink to="/settings/proxy" active={item === "proxy"}>
+                      <Network />
+                      <span>{t("menu.proxy")}</span>
+                    </SidebarSubLink>
+                    <SidebarSubLink to="/settings/daemon-tasks?namespace_id=0" active={item === "daemon-tasks"}>
+                      <FileText />
+                      <span>{t("menu.daemonTask")}</span>
+                    </SidebarSubLink>
+                    <SidebarSubLink to="/settings/webhooks?namespace_id=0" active={item === "webhooks"}>
+                      <Webhook />
+                      <span>{t("menu.webhook")}</span>
+                    </SidebarSubLink>
+                    {config.daemon?.builder && (
+                      <SidebarSubLink to="/coderepos" active={codeRepositoryActive}>
+                        <Server />
+                        <span>{t("menu.codeRepository")}</span>
+                      </SidebarSubLink>
+                    )}
+                  </SidebarMenuSub>
+                </CollapsiblePanel>
+              </Collapsible>
+            )}
             <SidebarMenuItem>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" />}>
@@ -471,7 +565,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                   <span>{username || "sigma"}</span>
                   <ChevronUp className="ml-auto" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" className="w-(--sidebar-width) min-w-56">
+                <DropdownMenuContent side="top" className="min-w-56">
                   {loggedIn ? (
                     <>
                       <DropdownMenuGroup>
@@ -505,7 +599,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <Sun />
                       <span>{t("preferences.theme")}</span>
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="w-40">
+                    <DropdownMenuSubContent sideOffset={6} className="w-40">
                       <DropdownMenuRadioGroup value={themeMode} onValueChange={(value) => setThemeMode(value as ThemeMode)}>
                         <DropdownMenuRadioItem value="light">
                           <Sun />
@@ -527,7 +621,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <Languages />
                       <span>{t("preferences.language")}</span>
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="w-40">
+                    <DropdownMenuSubContent sideOffset={6} className="w-40">
                       <DropdownMenuRadioGroup value={locale} onValueChange={(value) => setLocale(value as Locale)}>
                         <DropdownMenuRadioItem value="en-US">
                           <span>{t("preferences.locale.english")}</span>
