@@ -471,31 +471,19 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                               {t("menu.noNamespaces")}
                             </div>
                           ) : (
-                            filteredSwitcherNamespaces.map(ns => {
-                              const meta = switcherNamespaceMeta(ns, t);
-                              return (
-                                <DropdownMenuItem
-                                  key={ns.id || ns.name}
-                                  onClick={() => navigate(`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`)}
-                                  className={`h-auto py-1.5 ${ns.name === namespace ? "bg-accent" : ""}`}
-                                >
-                                  <span className="flex min-w-0 flex-1 flex-col text-left">
-                                    <span className="flex min-w-0 items-center gap-2">
-                                      <Avatar className="size-5 rounded-md after:rounded-md">
-                                        {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-md" />}
-                                        <AvatarFallback className="rounded-md text-[10px]">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
-                                      </Avatar>
-                                      <span className="truncate">{ns.name}</span>
-                                    </span>
-                                    {meta && (
-                                      <span className="mt-0.5 truncate pl-7 text-[11px] text-muted-foreground">
-                                        {meta}
-                                      </span>
-                                    )}
-                                  </span>
-                                </DropdownMenuItem>
-                              );
-                            })
+                            filteredSwitcherNamespaces.map(ns => (
+                              <DropdownMenuItem
+                                key={ns.id || ns.name}
+                                onClick={() => navigate(`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`)}
+                                className={ns.name === namespace ? "bg-accent" : ""}
+                              >
+                                <Avatar className="size-5 rounded-md after:rounded-md">
+                                  {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-md" />}
+                                  <AvatarFallback className="rounded-md text-[10px]">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                                <span className="truncate">{ns.name}</span>
+                              </DropdownMenuItem>
+                            ))
                           )}
                         </div>
                         <DropdownMenuSeparator />
