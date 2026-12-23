@@ -200,6 +200,9 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
   const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "daemon-tasks" || item === "webhooks" || item === "coderepos";
+  const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(null);
+  const settingsScope = settingsGroupActive ? "settings" : namespace ? `namespace:${namespace}` : "other";
+  const settingsOpen = settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
   const codeRepositoryActive = item === "coderepos";
   const homeActive = item === "home";
   const navigate = useNavigate();
@@ -531,7 +534,8 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
           <SidebarMenu>
             {!isAnonymous && (
               <Collapsible
-                open={settingsGroupActive}
+                open={settingsOpen}
+                onOpenChange={(open) => setSettingsOverride({ scope: settingsScope, open })}
                 render={<SidebarMenuItem />}
                 className="group/collapsible"
               >
@@ -539,14 +543,23 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                   nativeButton={false}
                   render={
                     <SidebarMenuButton
-                      render={<Link to="/settings/users" />}
+                      render={
+                        <Link
+                          to="/settings/users"
+                          onClick={(event) => {
+                            if (namespace) {
+                              event.preventDefault();
+                            }
+                          }}
+                        />
+                      }
                       isActive={item === "settings"}
                     />
                   }
                 >
                   <Settings />
                   <span>{t("menu.setting")}</span>
-                  <ChevronRight className={`ml-auto transition-transform duration-200 ${settingsGroupActive ? "rotate-90" : ""}`} />
+                  <ChevronRight className={`ml-auto transition-transform duration-200 ${settingsOpen ? "rotate-90" : ""}`} />
                 </CollapsibleTrigger>
                 <CollapsiblePanel>
                   <SidebarMenuSub>
@@ -578,13 +591,13 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
             )}
             <SidebarMenuItem>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" />}>
+                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground" />}>
                   <Avatar className="size-6">
                     {avatar && <AvatarImage src={avatar} alt={username || "sigma"} />}
                     <AvatarFallback className="text-xs">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <span>{username || "sigma"}</span>
-                  <ChevronUp className="ml-auto" />
+                  <ChevronUp className="ml-auto transition-transform duration-200 group-data-popup-open/menu-button:rotate-180" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" className="min-w-56">
                   {loggedIn ? (
