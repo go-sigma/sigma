@@ -44,9 +44,10 @@ import {
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
+import AvatarUpload from "@/components/AvatarUpload";
 import Toast from "@/components/Notification";
 import PasswordInput from "@/components/PasswordInput";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -77,6 +78,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   Sidebar,
   SidebarContent,
@@ -204,6 +210,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [, setUserID] = useState(0);
   const [username, setUsername] = useState(() => localStorage.getItem("username") || "");
   const [email, setEmail] = useState(() => localStorage.getItem("email") || "");
+  const [avatar, setAvatar] = useState(() => localStorage.getItem("avatar") || "");
 
   const logout = useCallback(() => {
     let tokens: string[] = [localStorage.getItem("token") || "", localStorage.getItem("refresh_token") || ""];
@@ -212,6 +219,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       localStorage.removeItem("refresh_token");
       localStorage.removeItem("username");
       localStorage.removeItem("email");
+      localStorage.removeItem("avatar");
       setLoggedIn(false);
       navigate("/login");
     }).catch(error => {
@@ -224,11 +232,18 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
     axios.get(localServer + "/api/v1/users/self").then(response => {
       if (response.status === 200) {
         const user = response.data as IUserSelf;
+        const avatarUrl = user.avatar || "";
         setUsername(user.username);
         setEmail(user.email);
+        setAvatar(avatarUrl);
         setUserID(user.id);
         localStorage.setItem("username", user.username);
         localStorage.setItem("email", user.email);
+        if (avatarUrl) {
+          localStorage.setItem("avatar", avatarUrl);
+        } else {
+          localStorage.removeItem("avatar");
+        }
         if (user.role === "Anonymous") {
           setIsAnonymous(true);
         }
@@ -332,9 +347,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [namespaceSearch, setNamespaceSearch] = useState("");
 
   const switcherNamespaces = useMemo(() => {
-    const items: { id: string; name: string; repositoryCount?: number; size?: number }[] = sidebarNamespaceList.map(ns => ({
+    const items: { id: string; name: string; avatar?: string; repositoryCount?: number; size?: number }[] = sidebarNamespaceList.map(ns => ({
       id: ns.id,
       name: ns.name,
+      avatar: ns.avatar,
       repositoryCount: ns.repository_count,
       size: ns.size,
     }));
@@ -418,7 +434,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <DropdownMenuTrigger
                         render={
                           <SidebarMenuButton className="h-auto border border-transparent data-[state=open]:border-sidebar-border data-[state=open]:bg-background data-[state=open]:text-sidebar-accent-foreground">
-                            <Avatar className="size-6 rounded-md">
+                            <Avatar className="size-6 rounded-md after:rounded-md">
+                              {currentSwitcherNamespace?.avatar && (
+                                <AvatarImage src={currentSwitcherNamespace.avatar} alt={namespace} className="rounded-md" />
+                              )}
                               <AvatarFallback className="rounded-md text-xs">{namespace.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <span className="flex min-w-0 flex-1 flex-col text-left">
@@ -459,7 +478,8 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                                 >
                                   <span className="flex min-w-0 flex-1 flex-col text-left">
                                     <span className="flex min-w-0 items-center gap-2">
-                                      <Avatar className="size-5 rounded-md">
+                                      <Avatar className="size-5 rounded-md after:rounded-md">
+                                        {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-md" />}
                                         <AvatarFallback className="rounded-md text-[10px]">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
                                       </Avatar>
                                       <span className="truncate">{ns.name}</span>
@@ -560,6 +580,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
               <DropdownMenu>
                 <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" />}>
                   <Avatar className="size-6">
+                    {avatar && <AvatarImage src={avatar} alt={username || "sigma"} />}
                     <AvatarFallback className="text-xs">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <span>{username || "sigma"}</span>
@@ -657,7 +678,20 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
         localServer={localServer}
         username={username}
         email={email}
-        onUpdated={() => setupAutoRefreshToken(localServer, logout)}
+        avatar={avatar}
+        onUpdated={(profile) => {
+          setUsername(profile.username);
+          setEmail(profile.email);
+          setAvatar(profile.avatar);
+          localStorage.setItem("username", profile.username);
+          localStorage.setItem("email", profile.email);
+          if (profile.avatar) {
+            localStorage.setItem("avatar", profile.avatar);
+          } else {
+            localStorage.removeItem("avatar");
+          }
+          setupAutoRefreshToken(localServer, logout);
+        }}
       />
 
       {/* Update Password Modal */}
@@ -682,13 +716,14 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   );
 }
 
-function UpdateProfileModal({ open, onOpenChange, localServer, username: initialUsername, email: initialEmail, onUpdated }: {
+function UpdateProfileModal({ open, onOpenChange, localServer, username: initialUsername, email: initialEmail, avatar: initialAvatar, onUpdated }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   localServer: string;
   username: string;
   email: string;
-  onUpdated: () => void;
+  avatar: string;
+  onUpdated: (profile: { username: string; email: string; avatar: string }) => void;
 }) {
   const { t } = useTranslation();
   // The profile arrives asynchronously: keep local edits in an override state
@@ -699,6 +734,8 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
   const [emailOverride, setEmailInput] = useState<string | null>(null);
   const emailInput = emailOverride ?? initialEmail;
   const emailInputValid = emailInput.length === 0 || isEmail(emailInput);
+  const [avatarOverride, setAvatarInput] = useState<string | null>(null);
+  const avatarInput = avatarOverride ?? initialAvatar;
 
   const updateUser = () => {
     if (!(usernameInputValid && emailInputValid)) {
@@ -708,12 +745,20 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
     const data: { [key: string]: any } = {};
     if (usernameInput.length > 0) data.username = usernameInput;
     if (emailInput.length > 0) data.email = emailInput;
+    if (avatarInput !== initialAvatar) data.avatar = avatarInput;
     if (Object.keys(data).length > 0) {
       axios.put(`${localServer}/api/v1/users/self`, data).then(response => {
         if (response?.status === 204) {
           Toast({ level: "success", title: t("common.success"), message: t("menu.profileUpdated") });
           onOpenChange(false);
-          onUpdated();
+          onUpdated({
+            username: usernameInput || initialUsername,
+            email: emailInput || initialEmail,
+            avatar: avatarInput,
+          });
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
         }
       }).catch(error => {
         const errorcode = error.response?.data as IHTTPError;
@@ -729,6 +774,16 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
           <DialogTitle>{t("menu.updateProfile")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label className="flex items-center gap-1">
+              Avatar
+              <Tooltip>
+                <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                <TooltipContent>{t("avatar.hint")}</TooltipContent>
+              </Tooltip>
+            </Label>
+            <AvatarUpload value={avatarInput} fallback={usernameInput || initialUsername} onChange={setAvatarInput} />
+          </div>
           <div className="grid gap-2">
             <Label htmlFor="usernameInput">{t("common.username")}</Label>
             <Input
