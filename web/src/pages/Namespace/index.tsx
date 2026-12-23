@@ -18,6 +18,7 @@ import axios from "axios";
 import {
   CornerDownLeft,
   EllipsisVertical,
+  Info,
   SquarePen,
   Trash2,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 
+import AvatarUpload from "@/components/AvatarUpload";
 import Header from "@/components/Header";
 import IMenu from "@/components/Menu";
 import Notification from "@/components/Notification";
@@ -43,6 +45,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +78,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   IHTTPError,
@@ -89,7 +97,18 @@ import Settings from "@/Settings";
 import { calcUnit } from "@/utils";
 
 
-type ProxyRoute = { upstream_id: string; prefix: string };
+type ProxyRoute = { key: string; upstream_id: string; prefix: string };
+
+let proxyRouteKeyCounter = 0;
+
+function newProxyRoute(upstream_id = "", prefix = ""): ProxyRoute {
+  proxyRouteKeyCounter += 1;
+  return { key: `proxy-route-${proxyRouteKeyCounter}`, upstream_id, prefix };
+}
+
+function toProxyUpstreams(routes: ProxyRoute[]) {
+  return routes.map(({ upstream_id, prefix }) => ({ upstream_id, prefix }));
+}
 
 function ProxyRouteEditor({
   routes,
@@ -104,7 +123,7 @@ function ProxyRouteEditor({
     <div className="grid gap-2">
       <Label>Proxy Upstreams</Label>
       {routes.map((route, index) => (
-        <div key={index} className="grid gap-2 rounded-md border p-2">
+        <div key={route.key} className="grid gap-2 rounded-md border p-2">
           <div className="flex gap-2">
             <Select
               value={route.upstream_id}
@@ -139,7 +158,7 @@ function ProxyRouteEditor({
           />
         </div>
       ))}
-      <Button type="button" variant="outline" onClick={() => setRoutes([...routes, { upstream_id: "", prefix: "" }])}>
+      <Button type="button" variant="outline" onClick={() => setRoutes([...routes, newProxyRoute()])}>
         Add upstream route
       </Button>
     </div>
@@ -155,6 +174,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
   const [namespaceText, setNamespaceText] = useState("");
   const namespaceTextValid =
     namespaceText === "" || /^[a-z][0-9a-z-]{0,20}$/.test(namespaceText);
+  const [namespaceAvatar, setNamespaceAvatar] = useState("");
   const [descriptionText, setDescriptionText] = useState("");
   const descriptionTextValid =
     descriptionText === "" || /^.{0,30}$/.test(descriptionText);
@@ -286,16 +306,18 @@ export default function Namespace({ localServer }: { localServer: string }) {
       .post(localServer + "/api/v1/namespaces/", {
         name: namespaceText,
         description: descriptionText,
+        avatar: namespaceAvatar,
         size_limit: realSizeLimit,
         repository_limit: repositoryCountLimit,
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
         proxy_enabled: proxyEnabled,
-        proxy_upstreams: proxyEnabled ? proxyRoutes : [],
+        proxy_upstreams: proxyEnabled ? toProxyUpstreams(proxyRoutes) : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 201) {
           setNamespaceText("");
+          setNamespaceAvatar("");
           setDescriptionText("");
           setNamespaceVisibility("private");
           setRepositoryCountLimit(0);
@@ -473,6 +495,16 @@ export default function Namespace({ localServer }: { localServer: string }) {
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
+              <Label className="flex items-center gap-1">
+                Avatar
+                <Tooltip>
+                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipContent>{t("avatar.hint")}</TooltipContent>
+                </Tooltip>
+              </Label>
+              <AvatarUpload value={namespaceAvatar} fallback={namespaceText} onChange={setNamespaceAvatar} />
+            </div>
+            <div className="grid gap-2">
               <Label>
                 <span className="text-destructive">*</span>Name
               </Label>
@@ -530,7 +562,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                     if (!enabled) {
                       setProxyRoutes([]);
                     } else if (proxyRoutes.length === 0) {
-                      setProxyRoutes([{ upstream_id: "", prefix: "" }]);
+                      setProxyRoutes([newProxyRoute()]);
                     }
                   }
                 }}
@@ -670,6 +702,7 @@ function TableItem({
   const [deleteNamespaceModal, setDeleteNamespaceModal] = useState(false);
 
   const [descriptionText, setDescriptionText] = useState(ns.description);
+  const [avatarText, setAvatarText] = useState(ns.avatar ?? "");
   const descriptionTextValid =
     descriptionText === "" || /^.{0,30}$/.test(descriptionText);
   useEffect(() => {
@@ -702,7 +735,7 @@ function TableItem({
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
   const [proxyEnabled, setProxyEnabled] = useState(ns.proxy_enabled ?? false);
   const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>(
-    (ns.proxy_upstreams ?? []).map((item) => ({ upstream_id: item.upstream_id, prefix: item.prefix ?? "" })),
+    (ns.proxy_upstreams ?? []).map((item) => newProxyRoute(item.upstream_id, item.prefix ?? "")),
   );
 
   const canManage =
@@ -724,12 +757,13 @@ function TableItem({
     axios
       .put(localServer + `/api/v1/namespaces/${ns.id}`, {
         description: descriptionText,
+        avatar: avatarText,
         size_limit: realSizeLimit,
         repository_limit: repositoryCountLimit,
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
         proxy_enabled: proxyEnabled,
-        proxy_upstreams: proxyEnabled ? proxyRoutes : [],
+        proxy_upstreams: proxyEnabled ? toProxyUpstreams(proxyRoutes) : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 204) {
@@ -775,14 +809,20 @@ function TableItem({
             )
           }
         >
-          <div className="truncate">
-            <span>{ns.name}</span>
-            <span className="text-muted-foreground font-normal ml-4">
-              {ns.description}
-            </span>
-            {ns.proxy_enabled && (
-              <Badge variant="outline" className="ml-2">Proxy</Badge>
-            )}
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar className="size-8 rounded-lg after:rounded-lg">
+              {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-lg" />}
+              <AvatarFallback className="rounded-lg text-xs">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="truncate">
+              <span>{ns.name}</span>
+              <span className="text-muted-foreground font-normal ml-4">
+                {ns.description}
+              </span>
+              {ns.proxy_enabled && (
+                <Badge variant="outline" className="ml-2">Proxy</Badge>
+              )}
+            </div>
           </div>
         </TableCell>
         <TableCell className="text-right">
@@ -829,7 +869,7 @@ function TableItem({
                     setUpdateNamespaceModal(true);
                     setNamespaceVisibility(ns.visibility);
                     setProxyEnabled(ns.proxy_enabled ?? false);
-                    setProxyRoutes((ns.proxy_upstreams ?? []).map((item) => ({ upstream_id: item.upstream_id, prefix: item.prefix ?? "" })));
+                    setProxyRoutes((ns.proxy_upstreams ?? []).map((item) => newProxyRoute(item.upstream_id, item.prefix ?? "")));
                   }}
                 >
                   <SquarePen />
@@ -861,6 +901,16 @@ function TableItem({
             <div className="grid gap-2">
               <Label>Name</Label>
               <Input value={ns.name} disabled />
+            </div>
+            <div className="grid gap-2">
+              <Label className="flex items-center gap-1">
+                Avatar
+                <Tooltip>
+                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipContent>{t("avatar.hint")}</TooltipContent>
+                </Tooltip>
+              </Label>
+              <AvatarUpload value={avatarText} fallback={ns.name} onChange={setAvatarText} />
             </div>
             <div className="grid gap-2">
               <Label>Description</Label>
@@ -904,7 +954,7 @@ function TableItem({
                     if (!enabled) {
                       setProxyRoutes([]);
                     } else if (proxyRoutes.length === 0) {
-                      setProxyRoutes([{ upstream_id: "", prefix: "" }]);
+                      setProxyRoutes([newProxyRoute()]);
                     }
                   }
                 }}

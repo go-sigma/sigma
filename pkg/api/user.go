@@ -33,6 +33,7 @@ type PostUserRequest struct {
 	Username       string         `json:"username" validate:"required,is_valid_username,min=2,max=20" example:"sigma"`
 	Password       string         `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"Admin@123"`
 	Email          string         `json:"email" validate:"required,is_valid_email" example:"test@gmail.com"`
+	Avatar         *string        `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
 	NamespaceLimit *int64         `json:"namespace_limit,omitempty" validate:"omitempty,min=0" example:"10"`
 	Role           enums.UserRole `json:"role" validate:"omitempty,is_valid_user_role" example:"Admin"`
 }
@@ -44,6 +45,7 @@ type PutUserRequest struct {
 	Username       *string           `json:"username,omitempty" validate:"omitempty,is_valid_username,min=2,max=20" example:"sigma"`
 	Password       *string           `json:"password,omitempty" validate:"omitempty,min=5,max=20,is_valid_password" example:"Admin@123"`
 	Email          *string           `json:"email,omitempty" validate:"omitempty,is_valid_email" example:"test@gmail.com"`
+	Avatar         *string           `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
 	Status         *enums.UserStatus `json:"status,omitempty" validate:"omitempty,is_valid_user_status" example:"Active"`
 	NamespaceLimit *int64            `json:"namespace_limit,omitempty" validate:"omitempty,min=0" example:"10"`
 	Role           *enums.UserRole   `json:"role,omitempty" validate:"omitempty,is_valid_user_role" example:"Admin"`
@@ -54,6 +56,7 @@ type UserItem struct {
 	ID             string           `json:"id"`
 	Username       string           `json:"username"`
 	Email          string           `json:"email"`
+	Avatar         string           `json:"avatar"`
 	Status         enums.UserStatus `json:"status"`
 	LastLogin      string           `json:"last_login"`
 	Role           enums.UserRole   `json:"role"`
@@ -107,6 +110,7 @@ type GetUserSelfResponse struct {
 	ID                     string         `json:"id"`
 	Email                  string         `json:"email"`
 	Username               string         `json:"username"`
+	Avatar                 string         `json:"avatar"`
 	Role                   enums.UserRole `json:"role"`
 	PasswordChangeRequired bool           `json:"password_change_required"`
 }
@@ -131,6 +135,7 @@ type PostUserResetPasswordPasswordRequest struct {
 type PutUserSelfRequest struct {
 	Username *string `json:"username,omitempty" validate:"omitempty,is_valid_username,min=2,max=20" example:"sigma"`
 	Email    *string `json:"email,omitempty" validate:"omitempty,is_valid_email" example:"test@mail.com"`
+	Avatar   *string `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
 }
 
 // ListCodeRepositoryProvidersResponse describes one source code provider together with the

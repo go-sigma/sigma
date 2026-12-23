@@ -15,6 +15,8 @@
 package validators
 
 import (
+	"encoding/base64"
+	"net/http"
 	"regexp"
 	"strings"
 
@@ -32,7 +34,8 @@ import (
 )
 
 const (
-	maxNamespace = 20
+	maxNamespace  = 20
+	maxAvatarSize = 2 * 1024 * 1024
 )
 
 var (
@@ -96,6 +99,7 @@ func newValidator() (*validator.Validate, error) {
 		{"is_valid_provider", ValidateProvider},
 		{"is_valid_scm_credential_type", ValidateScmCredentialType},
 		{"is_valid_oci_platforms", ValidateOciPlatforms},
+		{"is_valid_avatar", ValidateAvatar},
 	} {
 		if err := v.RegisterValidation(item.tag, item.validate); err != nil {
 			return nil, err
@@ -264,6 +268,33 @@ func ValidateBuilderSource(field validator.FieldLevel) bool {
 	v := field.Field().String()
 	_, err := enums.ParseBuilderSource(v)
 	return err == nil
+}
+
+// ValidateAvatar validates a base64 encoded image data URL.
+func ValidateAvatar(field validator.FieldLevel) bool {
+	return ValidateAvatarRaw(field.Field().String())
+}
+
+// ValidateAvatarRaw reports whether avatar is a supported base64 image data URL
+// no larger than 2 MB decoded.
+func ValidateAvatarRaw(avatar string) bool {
+	if avatar == "" {
+		return true
+	}
+	meta, payload, ok := strings.Cut(avatar, ",")
+	if !ok || !strings.HasPrefix(meta, "data:image/") || !strings.HasSuffix(meta, ";base64") {
+		return false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil || len(decoded) > maxAvatarSize {
+		return false
+	}
+	switch http.DetectContentType(decoded) {
+	case "image/png", "image/jpeg", "image/webp":
+		return true
+	default:
+		return false
+	}
 }
 
 // ValidateOciPlatforms validates oci platforms

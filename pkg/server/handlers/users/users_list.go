@@ -65,6 +65,7 @@ func (h *handler) List(c *gin.Context, req *api.GetUserListRequest) {
 			ID:             string(userObj.ID),
 			Username:       userObj.Username,
 			Email:          ptr.To(userObj.Email),
+			Avatar:         ptr.To(userObj.Avatar),
 			Status:         userObj.Status,
 			Role:           userObj.Role,
 			LastLogin:      time.Unix(0, int64(time.Millisecond)*userObj.LastLogin).UTC().Format(consts.DefaultTimePattern),

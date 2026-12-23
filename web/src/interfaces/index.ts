@@ -33,6 +33,7 @@ export interface IUserItem {
   id: number;
   username: string;
   email: string;
+  avatar?: string;
   status: string;
   last_login: string;
   namespace_count: number;
@@ -51,6 +52,7 @@ export interface IUserSelf {
   id: number;
   username: string;
   email: string;
+  avatar?: string;
   role: UserRole;
   password_change_required?: boolean;
 }
@@ -74,6 +76,7 @@ export interface INamespaceItem {
   id: string;
   name: string;
   description: string;
+  avatar?: string;
   overview: string;
   size: number;
   size_limit: number;

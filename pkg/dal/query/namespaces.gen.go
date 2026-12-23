@@ -33,6 +33,7 @@ func newNamespace(db *gorm.DB, opts ...gen.DOOption) namespace {
 	_namespace.ID = field.NewField(tableName, "id")
 	_namespace.Name = field.NewString(tableName, "name")
 	_namespace.Description = field.NewString(tableName, "description")
+	_namespace.Avatar = field.NewString(tableName, "avatar")
 	_namespace.Overview = field.NewBytes(tableName, "overview")
 	_namespace.Visibility = field.NewField(tableName, "visibility")
 	_namespace.TagLimit = field.NewInt64(tableName, "tag_limit")
@@ -59,6 +60,7 @@ type namespace struct {
 	ID              field.Field
 	Name            field.String
 	Description     field.String
+	Avatar          field.String
 	Overview        field.Bytes
 	Visibility      field.Field
 	TagLimit        field.Int64
@@ -91,6 +93,7 @@ func (n *namespace) updateTableName(table string) *namespace {
 	n.ID = field.NewField(table, "id")
 	n.Name = field.NewString(table, "name")
 	n.Description = field.NewString(table, "description")
+	n.Avatar = field.NewString(table, "avatar")
 	n.Overview = field.NewBytes(table, "overview")
 	n.Visibility = field.NewField(table, "visibility")
 	n.TagLimit = field.NewInt64(table, "tag_limit")
@@ -127,13 +130,14 @@ func (n *namespace) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (n *namespace) fillFieldMap() {
-	n.fieldMap = make(map[string]field.Expr, 16)
+	n.fieldMap = make(map[string]field.Expr, 17)
 	n.fieldMap["created_at"] = n.CreatedAt
 	n.fieldMap["updated_at"] = n.UpdatedAt
 	n.fieldMap["deleted_at"] = n.DeletedAt
 	n.fieldMap["id"] = n.ID
 	n.fieldMap["name"] = n.Name
 	n.fieldMap["description"] = n.Description
+	n.fieldMap["avatar"] = n.Avatar
 	n.fieldMap["overview"] = n.Overview
 	n.fieldMap["visibility"] = n.Visibility
 	n.fieldMap["tag_limit"] = n.TagLimit

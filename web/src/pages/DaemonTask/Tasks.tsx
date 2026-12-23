@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-import { EllipsisVerticalIcon } from '@heroicons/react/20/solid';
 import axios from "axios";
 import { CronExpressionParser } from 'cron-parser';
 import dayjs from 'dayjs';
-import { Play, SquarePen } from 'lucide-react';
+import { EllipsisVertical, Play, SquarePen } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import Toast from 'react-hot-toast';
@@ -47,6 +46,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   IDaemonGcLatestRunner,
@@ -64,6 +71,70 @@ const retentionAmountType = [
   { id: 1, name: 'Day' },
   { id: 2, name: 'Quantity' },
 ];
+
+function TaskRow({
+  title,
+  running,
+  lastRun,
+  nextRun,
+  onOpen,
+  onUpdate,
+  onRun,
+  runDisabled,
+}: {
+  title: string;
+  running: boolean;
+  lastRun?: string;
+  nextRun?: string;
+  onOpen?: () => void;
+  onUpdate: () => void;
+  onRun: () => void;
+  runDisabled: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <TableRow>
+      <TableCell className={onOpen ? "cursor-pointer" : undefined} onClick={onOpen}>
+        <span>{title}</span>
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
+        {running ? "true" : "false"}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
+        {lastRun ?? "-"}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground">
+        {nextRun ?? "-"}
+      </TableCell>
+      <TableCell className="text-center">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="size-8 text-muted-foreground data-popup-open:bg-muted"
+              >
+                <EllipsisVertical />
+                <span className="sr-only">{t("common.openOptions")}</span>
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-32">
+            <DropdownMenuItem onClick={onUpdate}>
+              <SquarePen />
+              <span>{t("common.update")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={runDisabled} onClick={onRun}>
+              <Play />
+              <span>{t("common.run")}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 export default function ({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
@@ -531,256 +602,101 @@ export default function ({ localServer }: { localServer: string }) {
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
-        <IMenu localServer={localServer} item={location.pathname.startsWith("/settings") ? "daemon-tasks" : "repositories"} namespace={namespace} />
+        <IMenu
+          localServer={localServer}
+          item={isSettings ? "daemon-tasks" : "repositories"}
+          namespace={namespace}
+          namespace_id={namespaceId || ""}
+        />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
-          <main className="relative z-0 flex min-h-0 flex-1 flex-col focus:outline-none" tabIndex={0}>
+          <main className="relative z-0 focus:outline-none">
             <Header title={t("common.daemonTask")} />
-            <div className="flex min-h-0 flex-1 overflow-auto">
-              <div className="align-middle inline-block min-w-full border-border">
-                <table className="min-w-full flex-1 overflow-visible">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-left text-sm font-normal text-muted-foreground whitespace-nowrap">
-                        <span className="lg:pl-2">{t("common.task")}</span>
-                      </th>
-                      <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                        <span className="lg:pl-2">{t("common.running")}</span>
-                      </th>
-                      <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                        <span className="lg:pl-2">{t("daemon.lastTrigger")}</span>
-                      </th>
-                      <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-right text-sm font-normal text-muted-foreground whitespace-nowrap">
-                        <span className="lg:pl-2">{t("daemon.nextTrigger")}</span>
-                      </th>
-                      <th className="sticky top-0 z-10 px-6 py-3 bg-muted text-center text-sm font-normal text-muted-foreground whitespace-nowrap">
-                        <span className="lg:pl-2">{t("common.action")}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {!isSettings && (
-                      <>
-                        <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (!gcRepositoryRuleExist) {
-                                return;
-                              }
-                              navigate(`/namespaces/${namespace}/daemon-tasks/gc-repository?namespace_id=${namespaceId}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-3 lg:pl-2">
-                              Garbage collect the empty repositories
-                            </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcRepositoryRuleExist && gcRepositoryRule.is_running ? "true" : "false"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcRepositoryRuleExist && gcRepositoryLatestRunner.started_at != undefined ? gcRepositoryLatestRunner.started_at : "-"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcRepositoryRuleExist && gcRepositoryRule.cron_enabled && gcRepositoryRule.cron_next_trigger != undefined ? gcRepositoryRule.cron_next_trigger : "-"}
-                          </td>
-                          <td className="px-6 text-center whitespace-nowrap">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
-                                    <span className="sr-only">Open options</span>
-                                    <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end" className="w-30">
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setGcRepositoryRuleRetentionDays(gcRepositoryRuleExist ? gcRepositoryRule.retention_day : 0);
-                                    setGcRepositoryRuleCronEnabled(gcRepositoryRuleExist ? gcRepositoryRule.cron_enabled : false);
-                                    setGcRepositoryRuleCronRule(gcRepositoryRuleExist ? gcRepositoryRule.cron_rule ?? "" : "");
-                                    setGcRepositoryRuleConfigModal(true);
-                                  }}
-                                >
-                                  <SquarePen />
-                                  <span>Update</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={!gcRepositoryRuleExist} onClick={() => createGcRepositoryRunner()}>
-                                  <Play />
-                                  <span>Run</span>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </td>
-                        </tr>
-                        <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (!gcTagRuleExist) {
-                                return;
-                              }
-                              navigate(`/namespaces/${namespace}/daemon-tasks/gc-tag?namespace_id=${namespaceId}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-3 lg:pl-2">
-                              Garbage collect the tags
-                            </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcTagRuleExist && gcTagRule.is_running ? "true" : "false"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcTagRuleExist && gcTagLatestRunner.started_at != undefined ? gcTagLatestRunner.started_at : "-"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcTagRuleExist && gcTagRule.cron_enabled && gcTagRule.cron_next_trigger != undefined ? gcTagRule.cron_next_trigger : "-"}
-                          </td>
-                          <td className="px-6 text-center whitespace-nowrap">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
-                                    <span className="sr-only">Open options</span>
-                                    <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end" className="w-30">
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setGcTagRuleRetentionType(gcTagRuleExist ? gcTagRule.retention_rule_type : "Day");
-                                    setGcTagRuleRetentionAmount(gcTagRuleExist ? gcTagRule.retention_rule_amount : 1);
-                                    setGcTagRuleRetentionPattern(gcTagRuleExist ? gcTagRule.retention_pattern ?? "" : "");
-                                    setGcTagRuleCronEnabled(gcTagRuleExist ? gcTagRule.cron_enabled : false);
-                                    setGcTagRuleCronRule(gcTagRuleExist ? gcTagRule.cron_rule ?? "" : "");
-                                    setGcTagRuleConfigModal(true);
-                                  }}
-                                >
-                                  <SquarePen />
-                                  <span>Update</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={!gcTagRuleExist} onClick={() => createGcTagRunner()}>
-                                  <Play />
-                                  <span>Run</span>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </td>
-                        </tr>
-                        <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (!gcArtifactRuleExist) {
-                                return;
-                              }
-                              navigate(`/namespaces/${namespace}/daemon-tasks/gc-artifact?namespace_id=${namespaceId}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-3 lg:pl-2">
-                              Garbage collect the artifacts
-                            </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcArtifactRuleExist && gcArtifactRule.is_running ? "true" : "false"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcArtifactRuleExist && gcArtifactLatestRunner.started_at != undefined ? gcArtifactLatestRunner.started_at : "-"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcArtifactRuleExist && gcArtifactRule.cron_enabled && gcArtifactRule.cron_next_trigger != undefined ? gcArtifactRule.cron_next_trigger : "-"}
-                          </td>
-                          <td className="px-6 text-center whitespace-nowrap">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
-                                    <span className="sr-only">Open options</span>
-                                    <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end" className="w-30">
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setGcArtifactRuleRetentionDays(gcArtifactRuleExist ? gcArtifactRule.retention_day : 0);
-                                    setGcArtifactCronEnabled(gcArtifactRuleExist ? gcArtifactRule.cron_enabled : false);
-                                    setGcArtifactRuleCronRule(gcArtifactRuleExist ? gcArtifactRule.cron_rule ?? "" : "");
-                                    setGcArtifactRuleConfigModal(true);
-                                  }}
-                                >
-                                  <SquarePen />
-                                  <span>Update</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={!gcArtifactRuleExist} onClick={() => createGcArtifactRunner()}>
-                                  <Play />
-                                  <span>Run</span>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </td>
-                        </tr>
-                      </>
-                    )}
-                    {
-                      isSettings && (
-                        <tr className="border-b">
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (!gcBlobRuleExist) {
-                                return;
-                              }
-                              navigate(`/settings/daemon-tasks/gc-blob?namespace_id=${namespaceId}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-3 lg:pl-2">
-                              Garbage collect the blobs
-                            </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcBlobRuleExist && gcBlobRule.is_running ? "true" : "false"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcBlobRuleExist && gcBlobLatestRunner.started_at != undefined ? gcBlobLatestRunner.started_at : "-"}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {gcBlobRuleExist && gcBlobRule.cron_enabled && gcBlobRule.cron_next_trigger != undefined ? gcBlobRule.cron_next_trigger : "-"}
-                          </td>
-                          <td className="px-6 text-center whitespace-nowrap">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
-                                    <span className="sr-only">Open options</span>
-                                    <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end" className="w-30">
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setGcBlobRuleRetentionDays(gcBlobRuleExist ? gcBlobRule.retention_day : 3);
-                                    setGcBlobRuleCronEnabled(gcBlobRuleExist ? gcBlobRule.cron_enabled : false);
-                                    setGcBlobRuleCronRule(gcBlobRuleExist ? gcBlobRule.cron_rule ?? "" : "");
-                                    setGcBlobRuleConfigModal(true);
-                                  }}
-                                >
-                                  <SquarePen />
-                                  <span>Update</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem disabled={!gcBlobRuleExist} onClick={() => createGcBlobRunner()}>
-                                  <Play />
-                                  <span>Run</span>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </td>
-                        </tr>
-                      )
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </main>
+          <div className="flex flex-1 overflow-y-auto">
+            <div className="w-full">
+              <Table>
+                <TableHeader className="[&_th]:font-normal">
+                  <TableRow style={{ borderTopWidth: 0 }}>
+                    <TableHead>{t("common.task")}</TableHead>
+                    <TableHead className="text-right">{t("common.running")}</TableHead>
+                    <TableHead className="text-right">{t("daemon.lastTrigger")}</TableHead>
+                    <TableHead className="text-right">{t("daemon.nextTrigger")}</TableHead>
+                    <TableHead className="text-center">{t("common.action")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {!isSettings && (
+                    <>
+                      <TaskRow
+                        title="Garbage collect the empty repositories"
+                        running={gcRepositoryRuleExist && !!gcRepositoryRule.is_running}
+                        lastRun={gcRepositoryRuleExist && gcRepositoryLatestRunner.started_at != undefined ? gcRepositoryLatestRunner.started_at : "-"}
+                        nextRun={gcRepositoryRuleExist && gcRepositoryRule.cron_enabled && gcRepositoryRule.cron_next_trigger != undefined ? gcRepositoryRule.cron_next_trigger : "-"}
+                        onOpen={gcRepositoryRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-repository?namespace_id=${namespaceId}`) : undefined}
+                        onUpdate={() => {
+                          setGcRepositoryRuleRetentionDays(gcRepositoryRuleExist ? gcRepositoryRule.retention_day : 0);
+                          setGcRepositoryRuleCronEnabled(gcRepositoryRuleExist ? gcRepositoryRule.cron_enabled : false);
+                          setGcRepositoryRuleCronRule(gcRepositoryRuleExist ? gcRepositoryRule.cron_rule ?? "" : "");
+                          setGcRepositoryRuleConfigModal(true);
+                        }}
+                        onRun={createGcRepositoryRunner}
+                        runDisabled={!gcRepositoryRuleExist}
+                      />
+                      <TaskRow
+                        title="Garbage collect the tags"
+                        running={gcTagRuleExist && !!gcTagRule.is_running}
+                        lastRun={gcTagRuleExist && gcTagLatestRunner.started_at != undefined ? gcTagLatestRunner.started_at : "-"}
+                        nextRun={gcTagRuleExist && gcTagRule.cron_enabled && gcTagRule.cron_next_trigger != undefined ? gcTagRule.cron_next_trigger : "-"}
+                        onOpen={gcTagRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-tag?namespace_id=${namespaceId}`) : undefined}
+                        onUpdate={() => {
+                          setGcTagRuleRetentionType(gcTagRuleExist ? gcTagRule.retention_rule_type : "Day");
+                          setGcTagRuleRetentionAmount(gcTagRuleExist ? gcTagRule.retention_rule_amount : 1);
+                          setGcTagRuleRetentionPattern(gcTagRuleExist ? gcTagRule.retention_pattern ?? "" : "");
+                          setGcTagRuleCronEnabled(gcTagRuleExist ? gcTagRule.cron_enabled : false);
+                          setGcTagRuleCronRule(gcTagRuleExist ? gcTagRule.cron_rule ?? "" : "");
+                          setGcTagRuleConfigModal(true);
+                        }}
+                        onRun={createGcTagRunner}
+                        runDisabled={!gcTagRuleExist}
+                      />
+                      <TaskRow
+                        title="Garbage collect the artifacts"
+                        running={gcArtifactRuleExist && !!gcArtifactRule.is_running}
+                        lastRun={gcArtifactRuleExist && gcArtifactLatestRunner.started_at != undefined ? gcArtifactLatestRunner.started_at : "-"}
+                        nextRun={gcArtifactRuleExist && gcArtifactRule.cron_enabled && gcArtifactRule.cron_next_trigger != undefined ? gcArtifactRule.cron_next_trigger : "-"}
+                        onOpen={gcArtifactRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-artifact?namespace_id=${namespaceId}`) : undefined}
+                        onUpdate={() => {
+                          setGcArtifactRuleRetentionDays(gcArtifactRuleExist ? gcArtifactRule.retention_day : 0);
+                          setGcArtifactCronEnabled(gcArtifactRuleExist ? gcArtifactRule.cron_enabled : false);
+                          setGcArtifactRuleCronRule(gcArtifactRuleExist ? gcArtifactRule.cron_rule ?? "" : "");
+                          setGcArtifactRuleConfigModal(true);
+                        }}
+                        onRun={createGcArtifactRunner}
+                        runDisabled={!gcArtifactRuleExist}
+                      />
+                    </>
+                  )}
+                  {isSettings && (
+                    <TaskRow
+                      title="Garbage collect the blobs"
+                      running={gcBlobRuleExist && !!gcBlobRule.is_running}
+                      lastRun={gcBlobRuleExist && gcBlobLatestRunner.started_at != undefined ? gcBlobLatestRunner.started_at : "-"}
+                      nextRun={gcBlobRuleExist && gcBlobRule.cron_enabled && gcBlobRule.cron_next_trigger != undefined ? gcBlobRule.cron_next_trigger : "-"}
+                      onOpen={gcBlobRuleExist ? () => navigate(`/settings/daemon-tasks/gc-blob?namespace_id=${namespaceId}`) : undefined}
+                      onUpdate={() => {
+                        setGcBlobRuleRetentionDays(gcBlobRuleExist ? gcBlobRule.retention_day : 3);
+                        setGcBlobRuleCronEnabled(gcBlobRuleExist ? gcBlobRule.cron_enabled : false);
+                        setGcBlobRuleCronRule(gcBlobRuleExist ? gcBlobRule.cron_rule ?? "" : "");
+                        setGcBlobRuleConfigModal(true);
+                      }}
+                      onRun={createGcBlobRunner}
+                      runDisabled={!gcBlobRuleExist}
+                    />
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         </div>
       </div>
       <div

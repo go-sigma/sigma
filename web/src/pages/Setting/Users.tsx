@@ -19,6 +19,7 @@ import { Ban, CornerDownLeft, EllipsisVertical, Info, SquarePen } from "lucide-r
 import { Fragment, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 
+import AvatarUpload from "@/components/AvatarUpload";
 import Header from "@/components/Header";
 import Menu from "@/components/Menu";
 import Toast from "@/components/Notification";
@@ -27,6 +28,7 @@ import Pagination from "@/components/Pagination";
 import PasswordInput from "@/components/PasswordInput";
 import QuotaSimple from "@/components/QuotaSimple";
 import RelativeTime from "@/components/RelativeTime";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,6 +79,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   const [usernameText, setUsernameText] = useState("");
   const usernameTextValid = usernameText.length === 0 || Regex.Username.test(usernameText);
+  const [avatar, setAvatar] = useState("");
   const [passwordText, setPasswordText] = useState("");
   const [passwordTextValid, setPasswordTextValid] = useState(true);
   useEffect(() => {
@@ -141,14 +144,14 @@ export default function ({ localServer }: { localServer: string }) {
       return;
     }
     axios.post(localServer + `/api/v1/users/`, {
-      username: usernameText, password: passwordText, email: emailInput,
+      username: usernameText, password: passwordText, email: emailInput, avatar: avatar,
       namespace_limit: namespaceCountLimit, role: role,
     }).then(response => {
       if (response?.status === 201) {
         Toast({ level: "success", title: t("common.success"), message: t("setting.createUserSuccess") });
         setCreateUserModal(false);
         setRefresh({});
-        setUsernameText(""); setPasswordText(""); setEmailInput(""); setNamespaceCountLimit(0); setRole("User");
+        setUsernameText(""); setPasswordText(""); setEmailInput(""); setAvatar(""); setNamespaceCountLimit(0); setRole("User");
       }
     }).catch(error => {
       const errorcode = error.response?.data as IHTTPError;
@@ -211,6 +214,16 @@ export default function ({ localServer }: { localServer: string }) {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader><DialogTitle>Create User</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="flex items-center gap-1">
+                Avatar
+                <Tooltip>
+                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipContent>{t("avatar.hint")}</TooltipContent>
+                </Tooltip>
+              </Label>
+              <AvatarUpload value={avatar} fallback={usernameText} onChange={setAvatar} />
+            </div>
             <div className="grid gap-2">
               <Label><span className="text-destructive">*</span>Username</Label>
               <Input placeholder="username" value={usernameText} onChange={e => setUsernameText(e.target.value)} data-invalid={!usernameTextValid ? true : undefined} />
@@ -282,11 +295,12 @@ function TableItemRow({ localServer, user, setRefresh, selfUsername }: { localSe
   const [namespaceCountLimit, setNamespaceCountLimit] = useState<string | number>(user.namespace_limit);
   const [emailInput, setEmailInput] = useState(user.email);
   const emailInputValid = emailInput.length === 0 || isEmail(emailInput);
+  const [avatarText, setAvatarText] = useState(user.avatar ?? "");
 
   const [updateUserModal, setUpdateUserModal] = useState(false);
 
   const updateUser = () => {
-    const data: { [key: string]: any } = { email: emailInput, username: usernameText, namespace_limit: namespaceCountLimit };
+    const data: { [key: string]: any } = { email: emailInput, username: usernameText, namespace_limit: namespaceCountLimit, avatar: avatarText };
     // A user is not allowed to update their own role.
     if (!isSelf) data["role"] = role;
     if (passwordText.length != 0) data["password"] = passwordText;
@@ -307,9 +321,15 @@ function TableItemRow({ localServer, user, setRefresh, selfUsername }: { localSe
     <>
       <TableRow className="align-middle">
         <TableCell>
-          <div className="truncate">
-            <span>{user.username}</span>
-            <span className="text-muted-foreground font-normal ml-4">{user.email}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar className="size-8 rounded-lg after:rounded-lg">
+              {user.avatar && <AvatarImage src={user.avatar} alt={user.username} className="rounded-lg" />}
+              <AvatarFallback className="rounded-lg text-xs">{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="truncate">
+              <span>{user.username}</span>
+              <span className="text-muted-foreground font-normal ml-4">{user.email}</span>
+            </div>
           </div>
         </TableCell>
         <TableCell className="text-right"><QuotaSimple current={user.namespace_count} limit={user.namespace_limit} /></TableCell>
@@ -361,6 +381,16 @@ function TableItemRow({ localServer, user, setRefresh, selfUsername }: { localSe
         <DialogContent className="sm:max-w-lg">
           <DialogHeader><DialogTitle>Update User</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="flex items-center gap-1">
+                Avatar
+                <Tooltip>
+                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipContent>{t("avatar.hint")}</TooltipContent>
+                </Tooltip>
+              </Label>
+              <AvatarUpload value={avatarText} fallback={usernameText} onChange={setAvatarText} />
+            </div>
             <div className="grid gap-2">
               <Label><span className="text-destructive">*</span>Username</Label>
               <Input value={usernameText} onChange={e => setUsernameText(e.target.value)} data-invalid={!usernameTextValid ? true : undefined} />

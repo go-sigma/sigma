@@ -1024,6 +1024,8 @@ definitions:
     type: object
   api.GetUserSelfResponse:
     properties:
+      avatar:
+        type: string
       email:
         type: string
       id:
@@ -1118,6 +1120,8 @@ definitions:
     type: object
   api.NamespaceItem:
     properties:
+      avatar:
+        type: string
       created_at:
         example: "2006-01-02 15:04:05"
         type: string
@@ -1307,6 +1311,8 @@ definitions:
     type: object
   api.PostNamespaceRequest:
     properties:
+      avatar:
+        type: string
       description:
         example: i am just description
         maxLength: 30
@@ -1458,6 +1464,8 @@ definitions:
     type: object
   api.PostUserRequest:
     properties:
+      avatar:
+        type: string
       email:
         example: test@gmail.com
         type: string
@@ -1656,6 +1664,8 @@ definitions:
     type: object
   api.PutUserRequest:
     properties:
+      avatar:
+        type: string
       email:
         example: test@gmail.com
         type: string
@@ -1684,6 +1694,8 @@ definitions:
     type: object
   api.PutUserSelfRequest:
     properties:
+      avatar:
+        type: string
       email:
         example: test@mail.com
         type: string
@@ -2097,6 +2109,8 @@ definitions:
     type: object
   api.UpdateNamespaceRequest:
     properties:
+      avatar:
+        type: string
       description:
         example: i am just description
         maxLength: 30
@@ -2144,6 +2158,8 @@ definitions:
     type: object
   api.UserItem:
     properties:
+      avatar:
+        type: string
       created_at:
         example: "2006-01-02 15:04:05"
         type: string

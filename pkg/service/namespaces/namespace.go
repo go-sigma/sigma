@@ -150,11 +150,15 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 	if err == nil {
 		return nil, errcode.HTTPErrCodeConflict.Detail("Namespace already exists")
 	}
-
+	var avatar *string
+	if req.Avatar != nil && *req.Avatar != "" {
+		avatar = req.Avatar
+	}
 	namespaceObj := &models.Namespace{
 		ID:          ulid.NewString(),
 		Name:        req.Name,
 		Description: req.Description,
+		Avatar:      avatar,
 	}
 	if req.Visibility != nil {
 		namespaceObj.Visibility = ptr.To(req.Visibility)
@@ -270,6 +274,13 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 	}
 	if req.Description != nil {
 		updates[query.Namespace.Description.ColumnName().String()] = ptr.To(req.Description)
+	}
+	if req.Avatar != nil {
+		if *req.Avatar == "" {
+			updates[query.Namespace.Avatar.ColumnName().String()] = nil
+		} else {
+			updates[query.Namespace.Avatar.ColumnName().String()] = *req.Avatar
+		}
 	}
 	if req.Visibility != nil {
 		updates[query.Namespace.Visibility.ColumnName().String()] = ptr.To(req.Visibility)

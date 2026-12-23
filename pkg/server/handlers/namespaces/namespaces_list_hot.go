@@ -26,6 +26,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
 // HotNamespace handles the hot namespace request
@@ -65,6 +66,7 @@ func (h *handler) HotNamespace(c *gin.Context) {
 			ID:              string(namespaceObj.ID),
 			Name:            namespaceObj.Name,
 			Description:     namespaceObj.Description,
+			Avatar:          ptr.To(namespaceObj.Avatar),
 			Visibility:      namespaceObj.Visibility,
 			Size:            namespaceObj.Size,
 			SizeLimit:       namespaceObj.SizeLimit,

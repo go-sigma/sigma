@@ -15,6 +15,10 @@
 package validators
 
 import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	"image/png"
 	"testing"
 
 	"github.com/gin-gonic/gin/binding"
@@ -25,6 +29,30 @@ import (
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 )
+
+func TestValidateAvatar(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1, 1))))
+	valid := "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+
+	type Test struct {
+		Avatar   string `validate:"is_valid_avatar"`
+		Expected bool
+	}
+	validator, err := newValidator()
+	require.NoError(t, err)
+
+	for _, test := range []Test{
+		{valid, true},
+		{"not-an-image", false},
+		{"data:image/png;base64,!!!", false},
+		{"data:image/gif;base64," + base64.StdEncoding.EncodeToString([]byte("GIF89a")), false},
+		{"data:image/png;base64," + base64.StdEncoding.EncodeToString(make([]byte, maxAvatarSize+1)), false},
+	} {
+		err := validator.Struct(test)
+		assert.Equal(t, test.Expected, err == nil)
+	}
+}
 
 func TestValidateOCIPlatforms(t *testing.T) {
 	type Test struct {

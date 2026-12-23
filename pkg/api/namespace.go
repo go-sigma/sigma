@@ -21,6 +21,7 @@ type NamespaceItem struct {
 	ID              string                   `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name            string                   `json:"name" example:"test"`
 	Description     *string                  `json:"description,omitempty" example:"i am just description"`
+	Avatar          string                   `json:"avatar,omitempty"`
 	Overview        *string                  `json:"overview,omitempty" example:"i am just overview"`
 	Visibility      enums.Visibility         `json:"visibility" example:"private"`
 	RepositoryLimit int64                    `json:"repository_limit" example:"1000"`
@@ -49,6 +50,7 @@ type ListNamespaceRequest struct {
 type PostNamespaceRequest struct {
 	Name            string                   `json:"name" validate:"required,min=2,max=20,is_valid_namespace" example:"test"`
 	Description     *string                  `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
+	Avatar          *string                  `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
 	SizeLimit       *int64                   `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`
 	RepositoryLimit *int64                   `json:"repository_limit,omitempty" validate:"omitempty" example:"10000"`
 	TagLimit        *int64                   `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
@@ -87,6 +89,7 @@ type UpdateNamespaceRequest struct {
 	TagLimit        *int64                   `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
 	Visibility      *enums.Visibility        `json:"visibility,omitempty" validate:"omitempty,is_valid_visibility" example:"public"`
 	Description     *string                  `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
+	Avatar          *string                  `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
 	Overview        *string                  `json:"overview,omitempty" validate:"omitempty,max=100000" example:"i am just overview"`
 	ProxyEnabled    *bool                    `json:"proxy_enabled,omitempty"`
 	ProxyUpstreams  []NamespaceProxyUpstream `json:"proxy_upstreams,omitempty" validate:"omitempty,dive"`

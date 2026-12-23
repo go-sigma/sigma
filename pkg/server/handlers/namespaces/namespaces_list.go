@@ -25,6 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
 // ListNamespaces handles the list namespace request
@@ -66,6 +67,7 @@ func (h *handler) ListNamespaces(c *gin.Context, req *api.ListNamespaceRequest) 
 			ID:              string(namespaceObj.ID),
 			Name:            namespaceObj.Name,
 			Description:     namespaceObj.Description,
+			Avatar:          ptr.To(namespaceObj.Avatar),
 			Visibility:      namespaceObj.Visibility,
 			Size:            namespaceObj.Size,
 			SizeLimit:       namespaceObj.SizeLimit,
