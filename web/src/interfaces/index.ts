@@ -774,3 +774,78 @@ export interface IRegistryEndpointAvailable {
   endpoint: string;
 }
 
+export type ReplicationTriggerMode = "manual" | "scheduled" | "event";
+
+export type ReplicationRunStatus =
+  | "Pending"
+  | "Doing"
+  | "Success"
+  | "PartialFailed"
+  | "Failed";
+
+export type ReplicationAction = "push" | "delete";
+
+export interface IReplicationRuleItem {
+  id: string;
+  name: string;
+  namespace_id: string;
+  source_endpoint_id?: string;
+  dest_endpoint_id: string;
+  trigger_mode: ReplicationTriggerMode;
+  cron?: string;
+  filter_repo?: string;
+  filter_tag?: string;
+  filter_labels?: string;
+  override: boolean;
+  prune: boolean;
+  enabled: boolean;
+  last_run_id?: string;
+  last_run_at?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IReplicationRuleList {
+  total: number;
+  items: IReplicationRuleItem[];
+}
+
+export interface IReplicationRunItem {
+  id: string;
+  rule_id: string;
+  trigger: ReplicationTriggerMode;
+  status: ReplicationRunStatus;
+  message?: string;
+  operator?: string;
+  started_at?: number;
+  ended_at?: number;
+  duration?: number;
+  success_count: number;
+  failed_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IReplicationRunList {
+  total: number;
+  items: IReplicationRunItem[];
+}
+
+export interface IReplicationTaskItem {
+  id: string;
+  run_id: string;
+  action: ReplicationAction;
+  repository: string;
+  digest: string;
+  tag: string;
+  status: "Pending" | "Doing" | "Success" | "Failed";
+  message?: string;
+  attempts: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IReplicationTaskList {
+  total: number;
+  items: IReplicationTaskItem[];
+}
