@@ -32,14 +32,14 @@ type Namespace struct {
 	Description     *string
 	Avatar          *string
 	Overview        []byte
-	Visibility      enums.Visibility          `gorm:"default:public"`
-	TagLimit        int64                     `gorm:"default:0"`
-	TagCount        int64                     `gorm:"default:0"`
-	RepositoryLimit int64                     `gorm:"default:0"`
-	RepositoryCount int64                     `gorm:"default:0"`
-	SizeLimit       int64                     `gorm:"default:0"`
-	Size            int64                     `gorm:"default:0"`
-	SizeDirty       bool                      `gorm:"default:false;index"`
-	ProxyEnabled    bool                      `gorm:"default:false"`
-	ProxyUpstreams  []*NamespaceProxyUpstream `gorm:"-"`
+	Visibility      enums.Visibility             `gorm:"default:public"`
+	TagLimit        int64                        `gorm:"default:0"`
+	TagCount        int64                        `gorm:"default:0"`
+	RepositoryLimit int64                        `gorm:"default:0"`
+	RepositoryCount int64                        `gorm:"default:0"`
+	SizeLimit       int64                        `gorm:"default:0"`
+	Size            int64                        `gorm:"default:0"`
+	SizeDirty       bool                         `gorm:"default:false;index"`
+	ProxyEnabled    bool                         `gorm:"default:false"`
+	ProxyEndpoints  []*NamespaceRegistryEndpoint `gorm:"-"`
 }

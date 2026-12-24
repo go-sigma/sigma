@@ -13,8 +13,6 @@ import (
 	context "context"
 	reflect "reflect"
 
-	api "github.com/go-sigma/sigma/pkg/api"
-	models "github.com/go-sigma/sigma/pkg/dal/models"
 	proxy "github.com/go-sigma/sigma/pkg/service/proxy"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,81 +41,6 @@ func (m *MockProxyService) EXPECT() *MockProxyServiceMockRecorder {
 	return m.recorder
 }
 
-// CreateUpstream mocks base method.
-func (m *MockProxyService) CreateUpstream(ctx context.Context, req api.PostProxyUpstreamRequest) (*models.ProxyUpstream, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateUpstream", ctx, req)
-	ret0, _ := ret[0].(*models.ProxyUpstream)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// CreateUpstream indicates an expected call of CreateUpstream.
-func (mr *MockProxyServiceMockRecorder) CreateUpstream(ctx, req any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUpstream", reflect.TypeOf((*MockProxyService)(nil).CreateUpstream), ctx, req)
-}
-
-// DeleteUpstream mocks base method.
-func (m *MockProxyService) DeleteUpstream(ctx context.Context, id string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteUpstream", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteUpstream indicates an expected call of DeleteUpstream.
-func (mr *MockProxyServiceMockRecorder) DeleteUpstream(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUpstream", reflect.TypeOf((*MockProxyService)(nil).DeleteUpstream), ctx, id)
-}
-
-// GetUpstream mocks base method.
-func (m *MockProxyService) GetUpstream(ctx context.Context, id string) (*models.ProxyUpstream, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUpstream", ctx, id)
-	ret0, _ := ret[0].(*models.ProxyUpstream)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetUpstream indicates an expected call of GetUpstream.
-func (mr *MockProxyServiceMockRecorder) GetUpstream(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUpstream", reflect.TypeOf((*MockProxyService)(nil).GetUpstream), ctx, id)
-}
-
-// ListAvailableUpstreams mocks base method.
-func (m *MockProxyService) ListAvailableUpstreams(ctx context.Context) ([]*models.ProxyUpstream, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListAvailableUpstreams", ctx)
-	ret0, _ := ret[0].([]*models.ProxyUpstream)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListAvailableUpstreams indicates an expected call of ListAvailableUpstreams.
-func (mr *MockProxyServiceMockRecorder) ListAvailableUpstreams(ctx any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAvailableUpstreams", reflect.TypeOf((*MockProxyService)(nil).ListAvailableUpstreams), ctx)
-}
-
-// ListUpstreams mocks base method.
-func (m *MockProxyService) ListUpstreams(ctx context.Context, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.ProxyUpstream, int64, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListUpstreams", ctx, name, pagination, sort)
-	ret0, _ := ret[0].([]*models.ProxyUpstream)
-	ret1, _ := ret[1].(int64)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// ListUpstreams indicates an expected call of ListUpstreams.
-func (mr *MockProxyServiceMockRecorder) ListUpstreams(ctx, name, pagination, sort any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUpstreams", reflect.TypeOf((*MockProxyService)(nil).ListUpstreams), ctx, name, pagination, sort)
-}
-
 // Resolve mocks base method.
 func (m *MockProxyService) Resolve(ctx context.Context, namespaceID, repository string) (*proxy.Resolved, error) {
 	m.ctrl.T.Helper()
@@ -131,46 +54,4 @@ func (m *MockProxyService) Resolve(ctx context.Context, namespaceID, repository 
 func (mr *MockProxyServiceMockRecorder) Resolve(ctx, namespaceID, repository any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Resolve", reflect.TypeOf((*MockProxyService)(nil).Resolve), ctx, namespaceID, repository)
-}
-
-// TestUpstream mocks base method.
-func (m *MockProxyService) TestUpstream(ctx context.Context, id string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TestUpstream", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// TestUpstream indicates an expected call of TestUpstream.
-func (mr *MockProxyServiceMockRecorder) TestUpstream(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TestUpstream", reflect.TypeOf((*MockProxyService)(nil).TestUpstream), ctx, id)
-}
-
-// UpdateUpstream mocks base method.
-func (m *MockProxyService) UpdateUpstream(ctx context.Context, id string, req api.PutProxyUpstreamRequest) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateUpstream", ctx, id, req)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateUpstream indicates an expected call of UpdateUpstream.
-func (mr *MockProxyServiceMockRecorder) UpdateUpstream(ctx, id, req any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUpstream", reflect.TypeOf((*MockProxyService)(nil).UpdateUpstream), ctx, id, req)
-}
-
-// ValidateUpstream mocks base method.
-func (m *MockProxyService) ValidateUpstream(ctx context.Context, id string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ValidateUpstream", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// ValidateUpstream indicates an expected call of ValidateUpstream.
-func (mr *MockProxyServiceMockRecorder) ValidateUpstream(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateUpstream", reflect.TypeOf((*MockProxyService)(nil).ValidateUpstream), ctx, id)
 }

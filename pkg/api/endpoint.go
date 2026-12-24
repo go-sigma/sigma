@@ -14,8 +14,8 @@
 
 package api
 
-// ProxyUpstreamItem is a proxy upstream returned by the admin API.
-type ProxyUpstreamItem struct {
+// RegistryEndpointItem is a registry endpoint returned by the admin API.
+type RegistryEndpointItem struct {
 	ID          string `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Name        string `json:"name" example:"dockerhub"`
 	Endpoint    string `json:"endpoint" example:"https://registry-1.docker.io"`
@@ -28,29 +28,29 @@ type ProxyUpstreamItem struct {
 	UpdatedAt   string `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
 
-// ProxyUpstreamListResponse is the response for listing proxy upstreams.
-type ProxyUpstreamListResponse struct {
-	Total int64               `json:"total"`
-	Items []ProxyUpstreamItem `json:"items"`
+// RegistryEndpointListResponse is the response for listing registry endpoints.
+type RegistryEndpointListResponse struct {
+	Total int64                  `json:"total"`
+	Items []RegistryEndpointItem `json:"items"`
 }
 
-// ProxyUpstreamAvailableItem is the sanitized upstream entry used when configuring a namespace.
-type ProxyUpstreamAvailableItem struct {
+// RegistryEndpointAvailableItem is the sanitized endpoint entry used when configuring namespace proxy or replication.
+type RegistryEndpointAvailableItem struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Endpoint string `json:"endpoint"`
 }
 
-// ListProxyUpstreamRequest is the request for listing proxy upstreams.
-type ListProxyUpstreamRequest struct {
+// ListRegistryEndpointRequest is the request for listing registry endpoints.
+type ListRegistryEndpointRequest struct {
 	Pagination
 	Sortable
 
 	Name *string `json:"name" query:"name" example:"docker"`
 }
 
-// PostProxyUpstreamRequest is the request for creating a proxy upstream.
-type PostProxyUpstreamRequest struct {
+// PostRegistryEndpointRequest is the request for creating a registry endpoint.
+type PostRegistryEndpointRequest struct {
 	Name       string  `json:"name" validate:"required,min=2,max=64" example:"dockerhub"`
 	Endpoint   string  `json:"endpoint" validate:"required,max=512" example:"https://registry-1.docker.io"`
 	Username   *string `json:"username,omitempty" validate:"omitempty,max=256"`
@@ -60,13 +60,13 @@ type PostProxyUpstreamRequest struct {
 	RetryCount *int    `json:"retry_count,omitempty" validate:"omitempty,gte=0,lte=10" example:"3"`
 }
 
-// PostProxyUpstreamResponse is the response returned after creating a proxy upstream.
-type PostProxyUpstreamResponse struct {
+// PostRegistryEndpointResponse is the response returned after creating a registry endpoint.
+type PostRegistryEndpointResponse struct {
 	ID string `json:"id"`
 }
 
-// PutProxyUpstreamRequest is the request for updating a proxy upstream.
-type PutProxyUpstreamRequest struct {
+// PutRegistryEndpointRequest is the request for updating a registry endpoint.
+type PutRegistryEndpointRequest struct {
 	ID string `json:"id" param:"id" validate:"required" swaggerignore:"true"`
 
 	Name       *string `json:"name,omitempty" validate:"omitempty,min=2,max=64"`
@@ -78,12 +78,12 @@ type PutProxyUpstreamRequest struct {
 	RetryCount *int    `json:"retry_count,omitempty" validate:"omitempty,gte=0,lte=10"`
 }
 
-// DeleteProxyUpstreamRequest is the request for deleting a proxy upstream.
-type DeleteProxyUpstreamRequest struct {
+// DeleteRegistryEndpointRequest is the request for deleting a registry endpoint.
+type DeleteRegistryEndpointRequest struct {
 	ID string `json:"id" param:"id" validate:"required"`
 }
 
-// TestProxyUpstreamRequest is the request for testing a proxy upstream connection.
-type TestProxyUpstreamRequest struct {
+// TestRegistryEndpointRequest is the request for testing a registry endpoint connection.
+type TestRegistryEndpointRequest struct {
 	ID string `json:"id" param:"id" validate:"required"`
 }

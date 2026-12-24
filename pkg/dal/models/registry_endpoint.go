@@ -20,8 +20,8 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
-// ProxyUpstream is a remote OCI registry that namespaces can proxy pull from.
-type ProxyUpstream struct {
+// RegistryEndpoint is a remote OCI registry used by proxy cache and replication.
+type RegistryEndpoint struct {
 	CreatedAt int64                 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64                 `gorm:"autoUpdateTime:milli"`
 	DeletedAt soft_delete.DeletedAt `gorm:"softDelete:milli"`
@@ -36,13 +36,13 @@ type ProxyUpstream struct {
 	RetryCount int
 }
 
-// NamespaceProxyUpstream binds a namespace proxy route prefix to a proxy upstream.
-type NamespaceProxyUpstream struct {
+// NamespaceRegistryEndpoint binds a namespace proxy route prefix to a registry endpoint.
+type NamespaceRegistryEndpoint struct {
 	CreatedAt int64 `gorm:"autoCreateTime:milli"`
 	UpdatedAt int64 `gorm:"autoUpdateTime:milli"`
 
 	ID          ulid.ID `gorm:"primaryKey"`
-	NamespaceID ulid.ID `gorm:"uniqueIndex:namespace_proxy_upstreams_unique_prefix,priority:1;index"`
-	UpstreamID  ulid.ID `gorm:"index"`
-	Prefix      string  `gorm:"size:256;uniqueIndex:namespace_proxy_upstreams_unique_prefix,priority:2"`
+	NamespaceID ulid.ID `gorm:"uniqueIndex:namespace_registry_endpoints_unique_prefix,priority:1;index"`
+	EndpointID  ulid.ID `gorm:"index"`
+	Prefix      string  `gorm:"size:256;uniqueIndex:namespace_registry_endpoints_unique_prefix,priority:2"`
 }

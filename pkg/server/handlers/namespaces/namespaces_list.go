@@ -64,21 +64,21 @@ func (h *handler) ListNamespaces(c *gin.Context, req *api.ListNamespaceRequest) 
 	var resp = make([]any, 0, len(namespaceObjs))
 	for _, namespaceObj := range namespaceObjs {
 		resp = append(resp, api.NamespaceItem{
-			ID:              string(namespaceObj.ID),
-			Name:            namespaceObj.Name,
-			Description:     namespaceObj.Description,
-			Avatar:          ptr.To(namespaceObj.Avatar),
-			Visibility:      namespaceObj.Visibility,
-			Size:            namespaceObj.Size,
-			SizeLimit:       namespaceObj.SizeLimit,
-			ProxyEnabled:    namespaceObj.ProxyEnabled,
-			ProxyUpstreams:  toAPINamespaceProxyUpstreams(namespaceObj.ProxyUpstreams),
-			RepositoryLimit: namespaceObj.RepositoryLimit,
-			RepositoryCount: namespaceObj.RepositoryCount,
-			TagLimit:        namespaceObj.TagLimit,
-			TagCount:        namespaceObj.TagCount,
-			CreatedAt:       time.Unix(0, int64(time.Millisecond)*namespaceObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
-			UpdatedAt:       time.Unix(0, int64(time.Millisecond)*namespaceObj.UpdatedAt).UTC().Format(consts.DefaultTimePattern),
+			ID:                string(namespaceObj.ID),
+			Name:              namespaceObj.Name,
+			Description:       namespaceObj.Description,
+			Avatar:            ptr.To(namespaceObj.Avatar),
+			Visibility:        namespaceObj.Visibility,
+			Size:              namespaceObj.Size,
+			SizeLimit:         namespaceObj.SizeLimit,
+			ProxyEnabled:      namespaceObj.ProxyEnabled,
+			RegistryEndpoints: toAPINamespaceRegistryEndpoints(namespaceObj.ProxyEndpoints),
+			RepositoryLimit:   namespaceObj.RepositoryLimit,
+			RepositoryCount:   namespaceObj.RepositoryCount,
+			TagLimit:          namespaceObj.TagLimit,
+			TagCount:          namespaceObj.TagCount,
+			CreatedAt:         time.Unix(0, int64(time.Millisecond)*namespaceObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
+			UpdatedAt:         time.Unix(0, int64(time.Millisecond)*namespaceObj.UpdatedAt).UTC().Format(consts.DefaultTimePattern),
 		})
 	}
 

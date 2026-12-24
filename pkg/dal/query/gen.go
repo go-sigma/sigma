@@ -35,9 +35,9 @@ var (
 	Namespace                     *namespace
 	NamespaceActivityHourly       *namespaceActivityHourly
 	NamespaceMember               *namespaceMember
-	NamespaceProxyUpstream        *namespaceProxyUpstream
-	ProxyUpstream                 *proxyUpstream
+	NamespaceRegistryEndpoint     *namespaceRegistryEndpoint
 	QuotaUsage                    *quotaUsage
+	RegistryEndpoint              *registryEndpoint
 	Repository                    *repository
 	Setting                       *setting
 	Tag                           *tag
@@ -68,9 +68,9 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	Namespace = &Q.Namespace
 	NamespaceActivityHourly = &Q.NamespaceActivityHourly
 	NamespaceMember = &Q.NamespaceMember
-	NamespaceProxyUpstream = &Q.NamespaceProxyUpstream
-	ProxyUpstream = &Q.ProxyUpstream
+	NamespaceRegistryEndpoint = &Q.NamespaceRegistryEndpoint
 	QuotaUsage = &Q.QuotaUsage
+	RegistryEndpoint = &Q.RegistryEndpoint
 	Repository = &Q.Repository
 	Setting = &Q.Setting
 	Tag = &Q.Tag
@@ -102,9 +102,9 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		Namespace:                     newNamespace(db, opts...),
 		NamespaceActivityHourly:       newNamespaceActivityHourly(db, opts...),
 		NamespaceMember:               newNamespaceMember(db, opts...),
-		NamespaceProxyUpstream:        newNamespaceProxyUpstream(db, opts...),
-		ProxyUpstream:                 newProxyUpstream(db, opts...),
+		NamespaceRegistryEndpoint:     newNamespaceRegistryEndpoint(db, opts...),
 		QuotaUsage:                    newQuotaUsage(db, opts...),
+		RegistryEndpoint:              newRegistryEndpoint(db, opts...),
 		Repository:                    newRepository(db, opts...),
 		Setting:                       newSetting(db, opts...),
 		Tag:                           newTag(db, opts...),
@@ -137,9 +137,9 @@ type Query struct {
 	Namespace                     namespace
 	NamespaceActivityHourly       namespaceActivityHourly
 	NamespaceMember               namespaceMember
-	NamespaceProxyUpstream        namespaceProxyUpstream
-	ProxyUpstream                 proxyUpstream
+	NamespaceRegistryEndpoint     namespaceRegistryEndpoint
 	QuotaUsage                    quotaUsage
+	RegistryEndpoint              registryEndpoint
 	Repository                    repository
 	Setting                       setting
 	Tag                           tag
@@ -175,9 +175,9 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		Namespace:                     q.Namespace.clone(db),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.clone(db),
 		NamespaceMember:               q.NamespaceMember.clone(db),
-		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.clone(db),
-		ProxyUpstream:                 q.ProxyUpstream.clone(db),
+		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.clone(db),
 		QuotaUsage:                    q.QuotaUsage.clone(db),
+		RegistryEndpoint:              q.RegistryEndpoint.clone(db),
 		Repository:                    q.Repository.clone(db),
 		Setting:                       q.Setting.clone(db),
 		Tag:                           q.Tag.clone(db),
@@ -218,9 +218,9 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		Namespace:                     q.Namespace.replaceDB(db),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.replaceDB(db),
 		NamespaceMember:               q.NamespaceMember.replaceDB(db),
-		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.replaceDB(db),
-		ProxyUpstream:                 q.ProxyUpstream.replaceDB(db),
+		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.replaceDB(db),
 		QuotaUsage:                    q.QuotaUsage.replaceDB(db),
+		RegistryEndpoint:              q.RegistryEndpoint.replaceDB(db),
 		Repository:                    q.Repository.replaceDB(db),
 		Setting:                       q.Setting.replaceDB(db),
 		Tag:                           q.Tag.replaceDB(db),
@@ -251,9 +251,9 @@ type queryCtx struct {
 	Namespace                     *namespaceDo
 	NamespaceActivityHourly       *namespaceActivityHourlyDo
 	NamespaceMember               *namespaceMemberDo
-	NamespaceProxyUpstream        *namespaceProxyUpstreamDo
-	ProxyUpstream                 *proxyUpstreamDo
+	NamespaceRegistryEndpoint     *namespaceRegistryEndpointDo
 	QuotaUsage                    *quotaUsageDo
+	RegistryEndpoint              *registryEndpointDo
 	Repository                    *repositoryDo
 	Setting                       *settingDo
 	Tag                           *tagDo
@@ -284,9 +284,9 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		Namespace:                     q.Namespace.WithContext(ctx),
 		NamespaceActivityHourly:       q.NamespaceActivityHourly.WithContext(ctx),
 		NamespaceMember:               q.NamespaceMember.WithContext(ctx),
-		NamespaceProxyUpstream:        q.NamespaceProxyUpstream.WithContext(ctx),
-		ProxyUpstream:                 q.ProxyUpstream.WithContext(ctx),
+		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.WithContext(ctx),
 		QuotaUsage:                    q.QuotaUsage.WithContext(ctx),
+		RegistryEndpoint:              q.RegistryEndpoint.WithContext(ctx),
 		Repository:                    q.Repository.WithContext(ctx),
 		Setting:                       q.Setting.WithContext(ctx),
 		Tag:                           q.Tag.WithContext(ctx),

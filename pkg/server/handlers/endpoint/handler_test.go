@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package proxy
+package endpoint
 
 import (
 	"net/http"
@@ -30,22 +30,22 @@ import (
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/validators"
-	svcproxy "github.com/go-sigma/sigma/pkg/service/proxy"
-	proxymocks "github.com/go-sigma/sigma/pkg/service/proxy/mocks"
+	svcendpoint "github.com/go-sigma/sigma/pkg/service/endpoint"
+	endpointmocks "github.com/go-sigma/sigma/pkg/service/endpoint/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestInitialize(t *testing.T) {
 	digCon := dig.New()
-	require.NoError(t, digCon.Provide(func() svcproxy.Service { return nil }))
+	require.NoError(t, digCon.Provide(func() svcendpoint.Service { return nil }))
 	require.NoError(t, digCon.Provide(testkit.NewGin))
 	require.NoError(t, digCon.Invoke(Initialize))
 	require.NoError(t, digCon.Invoke(func(engine *gin.Engine) {
 		routes := engine.Routes()
 		require.Len(t, routes, 6)
-		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/systems/proxy/upstreams/available"))
-		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/systems/proxy/upstreams/:id/test"))
+		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/endpoints/available"))
+		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/endpoints/:id/test"))
 	}))
 }
 
@@ -58,61 +58,59 @@ func hasRoute(routes gin.RoutesInfo, method, path string) bool {
 	return false
 }
 
-func TestProxyHandlerRequiresAdmin(t *testing.T) {
+func TestEndpointHandlerRequiresAdmin(t *testing.T) {
 	require.NoError(t, validators.Initialize())
 	ctrl := gomock.NewController(t)
-	svc := proxymocks.NewMockProxyService(ctrl)
-	h := handler{ProxySvc: svc}
+	svc := endpointmocks.NewMockEndpointService(ctrl)
+	h := handler{EndpointSvc: svc}
 
 	router := testkit.NewGin()
 	router.Use(func(c *gin.Context) {
 		c.Set(consts.ContextUser, &models.User{ID: "u1", Role: enums.UserRoleUser})
 	})
-	group := router.Group(consts.APIV1 + "/systems/proxy/upstreams")
-	group.GET("/", func(c *gin.Context) {
-		req := &api.ListProxyUpstreamRequest{}
-		h.List(c, req)
+	router.GET(consts.APIV1+"/endpoints/", func(c *gin.Context) {
+		h.List(c, &api.ListRegistryEndpointRequest{})
 	})
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, consts.APIV1+"/systems/proxy/upstreams/", nil)
+	req := httptest.NewRequest(http.MethodGet, consts.APIV1+"/endpoints/", nil)
 	router.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }
 
-func TestProxyHandlerListAndCreate(t *testing.T) {
+func TestEndpointHandlerListAndCreate(t *testing.T) {
 	require.NoError(t, validators.Initialize())
 	ctrl := gomock.NewController(t)
-	svc := proxymocks.NewMockProxyService(ctrl)
-	h := handler{ProxySvc: svc}
+	svc := endpointmocks.NewMockEndpointService(ctrl)
+	h := handler{EndpointSvc: svc}
 
-	upstream := &models.ProxyUpstream{
+	endpoint := &models.RegistryEndpoint{
 		ID:         ulid.NewString(),
 		Name:       "dockerhub",
 		Endpoint:   "https://registry-1.docker.io",
 		TLSVerify:  true,
 		RetryCount: 3,
 	}
-	svc.EXPECT().ListUpstreams(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return([]*models.ProxyUpstream{upstream}, int64(1), nil)
-	svc.EXPECT().CreateUpstream(gomock.Any(), gomock.Any()).Return(upstream, nil)
+	svc.EXPECT().ListEndpoints(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return([]*models.RegistryEndpoint{endpoint}, int64(1), nil)
+	svc.EXPECT().CreateEndpoint(gomock.Any(), gomock.Any()).Return(endpoint, nil)
 
 	router := testkit.NewGin()
 	router.Use(func(c *gin.Context) {
 		c.Set(consts.ContextUser, &models.User{ID: "u1", Role: enums.UserRoleAdmin})
 	})
-	router.GET(consts.APIV1+"/systems/proxy/upstreams/", func(c *gin.Context) { h.List(c, &api.ListProxyUpstreamRequest{}) })
-	router.POST(consts.APIV1+"/systems/proxy/upstreams/", func(c *gin.Context) {
-		h.Create(c, &api.PostProxyUpstreamRequest{Name: "dockerhub", Endpoint: "https://registry-1.docker.io"})
+	router.GET(consts.APIV1+"/endpoints/", func(c *gin.Context) { h.List(c, &api.ListRegistryEndpointRequest{}) })
+	router.POST(consts.APIV1+"/endpoints/", func(c *gin.Context) {
+		h.Create(c, &api.PostRegistryEndpointRequest{Name: "dockerhub", Endpoint: "https://registry-1.docker.io"})
 	})
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, consts.APIV1+"/systems/proxy/upstreams/", nil)
+	req := httptest.NewRequest(http.MethodGet, consts.APIV1+"/endpoints/", nil)
 	router.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), "dockerhub")
 
 	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, consts.APIV1+"/systems/proxy/upstreams/", strings.NewReader(`{}`))
+	req = httptest.NewRequest(http.MethodPost, consts.APIV1+"/endpoints/", strings.NewReader(`{}`))
 	router.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusCreated, rec.Code)
-	require.Contains(t, rec.Body.String(), string(upstream.ID))
+	require.Contains(t, rec.Body.String(), string(endpoint.ID))
 }

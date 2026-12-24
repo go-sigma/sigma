@@ -87,7 +87,7 @@ export interface INamespaceItem {
   visibility: string;
   role?: NamespaceRole;
   proxy_enabled?: boolean;
-  proxy_upstreams?: Array<{ upstream_id: string; prefix?: string }>;
+  registry_endpoints?: Array<{ endpoint_id: string; prefix?: string }>;
   created_at: string;
   updated_at: string;
 }
@@ -750,7 +750,7 @@ export interface IDailyBuildList {
   summary: IBuildSummary;
 }
 
-export interface IProxyUpstreamItem {
+export interface IRegistryEndpointItem {
   id: string;
   name: string;
   endpoint: string;
@@ -763,13 +763,14 @@ export interface IProxyUpstreamItem {
   updated_at: string;
 }
 
-export interface IProxyUpstreamList {
+export interface IRegistryEndpointList {
   total: number;
-  items: IProxyUpstreamItem[];
+  items: IRegistryEndpointItem[];
 }
 
-export interface IProxyUpstreamAvailable {
+export interface IRegistryEndpointAvailable {
   id: string;
   name: string;
   endpoint: string;
 }
+
