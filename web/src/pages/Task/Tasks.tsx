@@ -17,7 +17,7 @@
 import axios from "axios";
 import { CronExpressionParser } from 'cron-parser';
 import dayjs from 'dayjs';
-import { EllipsisVertical, Play, SquarePen } from 'lucide-react';
+import { EllipsisVertical, Info, Play, SquarePen } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import Toast from 'react-hot-toast';
@@ -27,6 +27,7 @@ import Header from "@/components/Header";
 import IMenu from "@/components/Menu";
 import Notification from "@/components/Notification";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +55,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip as UITooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   IDaemonGcLatestRunner,
@@ -65,12 +71,41 @@ import {
   IGcTagRule,
   IHTTPError
 } from "@/interfaces";
-import { Tooltip } from '@/utils';
 
 const retentionAmountType = [
   { id: 1, name: 'Day' },
   { id: 2, name: 'Quantity' },
 ];
+
+function FieldInfoLabel({
+  children,
+  hint,
+  required = false,
+}: {
+  children: React.ReactNode;
+  hint?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="block text-sm/6 font-medium text-foreground my-auto">
+      <span className="flex items-center gap-1.5">
+        <span className="inline-flex w-3 shrink-0 justify-center text-red-600">
+          {required ? "*" : null}
+        </span>
+        <span className="whitespace-nowrap leading-6">{children}</span>
+        {hint && (
+          <UITooltip>
+            <TooltipTrigger className="inline-flex shrink-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground">
+              <Info className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{hint}</span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm">{hint}</TooltipContent>
+          </UITooltip>
+        )}
+      </span>
+    </label>
+  );
+}
 
 function TaskRow({
   title,
@@ -699,99 +734,22 @@ export default function ({ localServer }: { localServer: string }) {
           </div>
         </div>
       </div>
-      <div
-        id="tooltip-gc-repository-retention-days"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700 w-87.5">
-        Retention the empty repository for specific days,
-        0 means delete immediately, available 0-180
-      </div>
-      <div
-        id="tooltip-gc-repository-cron-rule"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
-        '0 0 * * 6' means run at 00:00 every Saturday
-      </div>
-      <div
-        id="tooltip-gc-blob-retention-days"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700 w-87.5">
-        Retention the blob for specific days,
-        0 means delete immediately, available 0-180
-      </div>
-      <div
-        id="tooltip-gc-blob-cron-rule"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
-        '0 0 * * 6' means run at 00:00 every Saturday
-      </div>
-      <div
-        id="tooltip-gc-artifact-retention-days"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700 w-87.5">
-        Retention the artifact for specific days,
-        0 means delete immediately, available 0-180
-      </div>
-      <div
-        id="tooltip-gc-artifact-cron-rule"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
-        '0 0 * * 6' means run at 00:00 every Saturday
-      </div>
-      <div
-        id="tooltip-gc-tag-retention-amount"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700 w-87.5">
-        Retention the tag for specific days or quantity,
-        available 1-180
-      </div>
-      <div
-        id="tooltip-gc-tag-retention-pattern"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700 w-87.5">
-        Retention the tag for specific regexp,
-        please try 'v.*'
-      </div>
-      <div
-        id="tooltip-gc-tag-cron-rule"
-        role="tooltip"
-        className="absolute z-50 invisible inline-block px-3 py-2 text-sm font-medium text-white transition-opacity duration-300 bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
-        '0 0 * * 6' means run at 00:00 every Saturday
-      </div>
       <Dialog open={gcBlobRuleConfigModal} onOpenChange={setGcBlobRuleConfigModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogTitle className="border-b pb-4">Garbage collect blob config</DialogTitle>
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Retention Days</span>
-                    <div className="flex flex-row cursor-pointer"
-                      id="gcBlobRetentionDaysHelp"
-                      onClick={() => {
-                        let tooltip = new Tooltip(document.getElementById("tooltip-gc-blob-retention-days"),
-                          document.getElementById("gcBlobRetentionDaysHelp"), { triggerType: "click" });
-                        tooltip.show();
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                      </svg>
-                    </div>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required hint="Retention the blob for specific days, 0 means delete immediately, available 0-180.">Retention Days:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
-                <div className="relative rounded-md shadow-sm">
-                  <input
+                <div className="relative">
+                  <Input
                     type="text"
                     id="namespace_count_limit"
                     name="namespace_count_limit"
                     placeholder="0 means no limit"
-                    className={(gcBlobRuleRetentionDaysValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                    className={gcBlobRuleRetentionDaysValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                     value={gcBlobRuleRetentionDays}
                     onChange={e => setGcBlobRuleRetentionDays(Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value))}
                   />
@@ -823,13 +781,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Cron Enabled</span>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required>Cron Enabled:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
                 <div className="mt-0.5 flex flex-row items-center h-9">
@@ -847,35 +799,17 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                        <div className="flex">
-                          <span className="text-red-600">*</span>
-                          <span className="leading-6">Cron Rule</span>
-                          <div className="flex flex-row cursor-pointer"
-                            id="gcBlobRuleHelp"
-                            onClick={() => {
-                              let tooltip = new Tooltip(document.getElementById("tooltip-gc-blob-cron-rule"),
-                                document.getElementById("gcBlobRuleHelp"), { triggerType: "click" });
-                              tooltip.show();
-                            }}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                            </svg>
-                          </div>
-                          <span>:</span>
-                        </div>
-                      </label>
+                      <FieldInfoLabel required hint="'0 0 * * 6' means run at 00:00 every Saturday.">Cron Rule:</FieldInfoLabel>
                     </div>
 
                     <div className="col-span-4">
-                      <div className="relative rounded-md shadow-sm">
-                        <input
+                      <div className="relative">
+                        <Input
                           type="text"
                           id="gc_repository_cron_rule"
                           name="gc_repository_cron_rule"
                           placeholder="cron rule"
-                          className={(gcBlobRuleCronRuleValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                          className={gcBlobRuleCronRuleValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                           value={gcBlobRuleCronRule}
                           onChange={e => setGcBlobRuleCronRule(e.target.value)}
                         />
@@ -932,34 +866,16 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Retention Days</span>
-                    <div className="flex flex-row cursor-pointer"
-                      id="gcRepositoryRetentionDaysHelp"
-                      onClick={() => {
-                        let tooltip = new Tooltip(document.getElementById("tooltip-gc-repository-retention-days"),
-                          document.getElementById("gcRepositoryRetentionDaysHelp"), { triggerType: "click" });
-                        tooltip.show();
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                      </svg>
-                    </div>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required hint="Retention the empty repository for specific days, 0 means delete immediately, available 0-180.">Retention Days:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
-                <div className="relative rounded-md shadow-sm">
-                  <input
+                <div className="relative">
+                  <Input
                     type="text"
                     id="namespace_count_limit"
                     name="namespace_count_limit"
                     placeholder="0 means no limit"
-                    className={(gcRepositoryRuleRetentionDaysValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                    className={gcRepositoryRuleRetentionDaysValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                     value={gcRepositoryRuleRetentionDays}
                     onChange={e => setGcRepositoryRuleRetentionDays(Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value))}
                   />
@@ -991,13 +907,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Cron Enabled</span>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required>Cron Enabled:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
                 <div className="mt-0.5 flex flex-row items-center h-9">
@@ -1015,35 +925,17 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                        <div className="flex">
-                          <span className="text-red-600">*</span>
-                          <span className="leading-6">Cron Rule</span>
-                          <div className="flex flex-row cursor-pointer"
-                            id="gcRepositoryRuleHelp"
-                            onClick={() => {
-                              let tooltip = new Tooltip(document.getElementById("tooltip-gc-repository-cron-rule"),
-                                document.getElementById("gcRepositoryRuleHelp"), { triggerType: "click" });
-                              tooltip.show();
-                            }}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                            </svg>
-                          </div>
-                          <span>:</span>
-                        </div>
-                      </label>
+                      <FieldInfoLabel required hint="'0 0 * * 6' means run at 00:00 every Saturday.">Cron Rule:</FieldInfoLabel>
                     </div>
 
                     <div className="col-span-4">
-                      <div className="relative rounded-md shadow-sm">
-                        <input
+                      <div className="relative">
+                        <Input
                           type="text"
                           id="gc_repository_cron_rule"
                           name="gc_repository_cron_rule"
                           placeholder="cron rule"
-                          className={(gcRepositoryRuleCronRuleValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                          className={gcRepositoryRuleCronRuleValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                           value={gcRepositoryRuleCronRule}
                           onChange={e => setGcRepositoryRuleCronRule(e.target.value)}
                         />
@@ -1101,34 +993,16 @@ export default function ({ localServer }: { localServer: string }) {
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-6 gap-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Retention Days</span>
-                    <div className="flex flex-row cursor-pointer"
-                      id="gcArtifactRetentionDaysHelp"
-                      onClick={() => {
-                        let tooltip = new Tooltip(document.getElementById("tooltip-gc-artifact-retention-days"),
-                          document.getElementById("gcArtifactRetentionDaysHelp"), { triggerType: "click" });
-                        tooltip.show();
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                      </svg>
-                    </div>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required hint="Retention the artifact for specific days, 0 means delete immediately, available 0-180.">Retention Days:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
-                <div className="relative rounded-md shadow-sm">
-                  <input
+                <div className="relative">
+                  <Input
                     type="text"
-                    id="namespace_count_limit"
-                    name="namespace_count_limit"
+                    id="gcArtifactRetentionDays"
+                    name="gcArtifactRetentionDays"
                     placeholder="0 means no limit"
-                    className={(gcArtifactRuleRetentionDaysValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                    className={gcArtifactRuleRetentionDaysValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                     value={gcArtifactRuleRetentionDays}
                     onChange={e => setGcArtifactRuleRetentionDays(Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value))}
                   />
@@ -1160,13 +1034,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="grid grid-cols-6 gap-4 mt-4">
               <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Cron Enabled</span>
-                    <span>:</span>
-                  </div>
-                </label>
+                <FieldInfoLabel required>Cron Enabled:</FieldInfoLabel>
               </div>
               <div className="col-span-4">
                 <div className="mt-0.5 flex flex-row items-center h-9">
@@ -1184,34 +1052,16 @@ export default function ({ localServer }: { localServer: string }) {
                 <>
                   <div className="grid grid-cols-6 gap-4 mt-4">
                     <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                        <div className="flex">
-                          <span className="text-red-600">*</span>
-                          <span className="leading-6">Cron Rule</span>
-                          <div className="flex flex-row cursor-pointer"
-                            id="gcArtifactRuleHelp"
-                            onClick={() => {
-                              let tooltip = new Tooltip(document.getElementById("tooltip-gc-artifact-cron-rule"),
-                                document.getElementById("gcArtifactRuleHelp"), { triggerType: "click" });
-                              tooltip.show();
-                            }}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                            </svg>
-                          </div>
-                          <span>:</span>
-                        </div>
-                      </label>
+                      <FieldInfoLabel required hint="'0 0 * * 6' means run at 00:00 every Saturday.">Cron Rule:</FieldInfoLabel>
                     </div>
                     <div className="col-span-4">
-                      <div className="relative rounded-md shadow-sm">
-                        <input
+                      <div className="relative">
+                        <Input
                           type="text"
                           id="gc_repository_cron_rule"
                           name="gc_repository_cron_rule"
                           placeholder="cron rule"
-                          className={(gcArtifactRuleCronRuleValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                          className={gcArtifactRuleCronRuleValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                           value={gcArtifactRuleCronRule}
                           onChange={e => setGcArtifactRuleCronRule(e.target.value)}
                         />
@@ -1267,26 +1117,8 @@ export default function ({ localServer }: { localServer: string }) {
           <DialogTitle className="border-b pb-4">Garbage collect tag config</DialogTitle>
           <div className="flex flex-col gap-0 mt-4">
             <div className="grid grid-cols-8 gap-4">
-              <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Retention Amount</span>
-                    <div className="flex flex-row cursor-pointer"
-                      id="gcTagRetentionAmountHelp"
-                      onClick={() => {
-                        let tooltip = new Tooltip(document.getElementById("tooltip-gc-tag-retention-amount"),
-                          document.getElementById("gcTagRetentionAmountHelp"), { triggerType: "click" });
-                        tooltip.show();
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                      </svg>
-                    </div>
-                    <span>:</span>
-                  </div>
-                </label>
+              <div className="col-span-3 flex flex-row">
+                <FieldInfoLabel required hint="Retention the tag for specific days or quantity, available 1-180.">Retention Amount:</FieldInfoLabel>
               </div>
               <div className="col-span-2">
                 <Select
@@ -1305,14 +1137,14 @@ export default function ({ localServer }: { localServer: string }) {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="col-span-4">
-                <div className="relative rounded-md shadow-sm">
-                  <input
+              <div className="col-span-3">
+                <div className="relative">
+                  <Input
                     type="text"
                     id="namespace_count_limit"
                     name="namespace_count_limit"
                     placeholder="0 means no limit"
-                    className={(gcTagRuleRetentionAmountValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                    className={gcTagRuleRetentionAmountValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                     value={gcTagRuleRetentionAmount}
                     onChange={e => setGcTagRuleRetentionAmount(Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value))}
                   />
@@ -1329,9 +1161,9 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
             <div className="grid grid-cols-8 gap-4">
+              <div className="col-span-3"></div>
               <div className="col-span-2"></div>
-              <div className="col-span-2"></div>
-              <div className="col-span-4">
+              <div className="col-span-3">
                 {
                   gcTagRuleRetentionAmountValid ? null : (
                     <p className="mt-1 text-xs text-red-600">
@@ -1344,35 +1176,17 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
-              <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    {/* <span className="text-red-600">*</span> */}
-                    <span className="leading-6">Retention Regex</span>
-                    <div className="flex flex-row cursor-pointer"
-                      id="gcTagRetentionPatternHelp"
-                      onClick={() => {
-                        let tooltip = new Tooltip(document.getElementById("tooltip-gc-tag-retention-pattern"),
-                          document.getElementById("gcTagRetentionPatternHelp"), { triggerType: "click" });
-                        tooltip.show();
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                      </svg>
-                    </div>
-                    <span>:</span>
-                  </div>
-                </label>
+              <div className="col-span-3 flex flex-row">
+                <FieldInfoLabel hint="Retention the tag for specific regexp, please try 'v.*'.">Retention Regex:</FieldInfoLabel>
               </div>
-              <div className="col-span-6">
-                <div className="relative rounded-md shadow-sm">
-                  <input
+              <div className="col-span-5">
+                <div className="relative">
+                  <Input
                     type="text"
                     id="namespace_count_limit"
                     name="namespace_count_limit"
                     placeholder="regexp"
-                    className={(gcTagRuleRetentionPatternValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                    className={gcTagRuleRetentionPatternValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                     value={gcTagRuleRetentionPattern}
                     onChange={e => setGcTagRuleRetentionPattern(e.target.value)}
                   />
@@ -1389,8 +1203,8 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
             <div className="grid grid-cols-8 gap-4">
-              <div className="col-span-2"></div>
-              <div className="col-span-6">
+              <div className="col-span-3"></div>
+              <div className="col-span-5">
                 {
                   gcTagRuleRetentionPatternValid ? null : (
                     <p className="mt-1 text-xs text-red-600">
@@ -1403,16 +1217,10 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
             <div className="grid grid-cols-8 mt-4 gap-4">
-              <div className="col-span-2 flex flex-row">
-                <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                  <div className="flex">
-                    <span className="text-red-600">*</span>
-                    <span className="leading-6">Cron Enabled</span>
-                    <span>:</span>
-                  </div>
-                </label>
+              <div className="col-span-3 flex flex-row">
+                <FieldInfoLabel required>Cron Enabled:</FieldInfoLabel>
               </div>
-              <div className="col-span-6">
+              <div className="col-span-5">
                 <div className="mt-0.5 flex flex-row items-center h-9">
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input type="checkbox" checked={gcTagRuleCronEnabled} className="sr-only peer" onChange={e => {
@@ -1427,35 +1235,17 @@ export default function ({ localServer }: { localServer: string }) {
               !gcTagRuleCronEnabled ? null : (
                 <>
                   <div className="grid grid-cols-8 gap-4 mt-4">
-                    <div className="col-span-2 flex flex-row">
-                      <label htmlFor="usernameText" className="block text-sm/6 font-medium text-foreground my-auto">
-                        <div className="flex">
-                          <span className="text-red-600">*</span>
-                          <span className="leading-6">Cron Rule</span>
-                          <div className="flex flex-row cursor-pointer"
-                            id="gcTagRuleHelp"
-                            onClick={() => {
-                              let tooltip = new Tooltip(document.getElementById("tooltip-gc-tag-cron-rule"),
-                                document.getElementById("gcTagRuleHelp"), { triggerType: "click" });
-                              tooltip.show();
-                            }}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block my-auto ml-0.5">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                            </svg>
-                          </div>
-                          <span>:</span>
-                        </div>
-                      </label>
+                    <div className="col-span-3 flex flex-row">
+                      <FieldInfoLabel required hint="'0 0 * * 6' means run at 00:00 every Saturday.">Cron Rule:</FieldInfoLabel>
                     </div>
-                    <div className="col-span-6">
-                      <div className="relative rounded-md shadow-sm">
-                        <input
+                    <div className="col-span-5">
+                      <div className="relative">
+                        <Input
                           type="text"
                           id="gc_repository_cron_rule"
                           name="gc_repository_cron_rule"
                           placeholder="cron rule"
-                          className={(gcTagRuleCronRuleValid ? "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30" : "h-9 w-full min-w-0 rounded-lg border border-destructive bg-transparent px-3 py-1 pr-10 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-destructive focus-visible:ring-3 focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30")}
+                          className={gcTagRuleCronRuleValid ? undefined : "border-destructive pr-10 focus-visible:border-destructive focus-visible:ring-destructive/20"}
                           value={gcTagRuleCronRule}
                           onChange={e => setGcTagRuleCronRule(e.target.value)}
                         />
@@ -1472,9 +1262,9 @@ export default function ({ localServer }: { localServer: string }) {
                     </div>
                   </div>
                   <div className="grid grid-cols-8 gap-4">
-                    <div className="col-span-2">
+                    <div className="col-span-3">
                     </div>
-                    <div className="col-span-6">
+                    <div className="col-span-5">
                       {
                         !gcTagRuleCronRuleValid ? (
                           <p className="mt-1 text-xs text-red-600">
