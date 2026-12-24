@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -501,4 +502,273 @@ func TestExecuteRemoteSourceCopiesReferrers(t *testing.T) {
 	require.Contains(t, dest.manifests, referrerDigest)
 	require.Contains(t, dest.tags, env.tag.Name)
 	require.Equal(t, "sigma.local", dest.putHeaders.Get(consts.HeaderReplicationOrigin))
+}
+
+func TestRuleListGetUpdateDelete(t *testing.T) {
+	require.NotNil(t, NewService(service{}))
+	env := newTestEnv(t)
+	ctx := t.Context()
+	env.endpointConfig()
+	r1, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "alpha", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID), TriggerMode: enums.ReplicationTriggerModeManual,
+	})
+	require.NoError(t, err)
+	r2, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "beta", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID), TriggerMode: enums.ReplicationTriggerModeManual,
+	})
+	require.NoError(t, err)
+	// Duplicate name is rejected.
+	_, err = env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{Name: "alpha", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID), TriggerMode: enums.ReplicationTriggerModeManual})
+	require.Error(t, err)
+	// Unknown namespace and endpoint are rejected.
+	_, err = env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{Name: "missing-ns", NamespaceID: string(ulid.NewString()), DestEndpointID: string(env.endpoint.ID), TriggerMode: enums.ReplicationTriggerModeManual})
+	require.Error(t, err)
+	_, err = env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{Name: "missing-ep", NamespaceID: string(env.ns.ID), DestEndpointID: string(ulid.NewString()), TriggerMode: enums.ReplicationTriggerModeManual})
+	require.Error(t, err)
+
+	rules, total, err := env.svc.ListRules(ctx, new("alp"), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	require.Len(t, rules, 1)
+	got, err := env.svc.GetRule(ctx, string(r1.ID))
+	require.NoError(t, err)
+	require.Equal(t, r1.Name, got.Name)
+	_, err = env.svc.GetRule(ctx, string(ulid.NewString()))
+	require.Error(t, err)
+
+	otherEndpoint := &models.RegistryEndpoint{ID: ulid.NewString(), Name: "other", Endpoint: "https://other.example.com", TLSVerify: true, RetryCount: 1}
+	require.NoError(t, repoendpoint.NewEndpoint().Create(ctx, otherEndpoint))
+	// Rename to an existing rule name is rejected.
+	err = env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{Name: new("beta")})
+	require.Error(t, err)
+	// Invalid source equal to destination is rejected.
+	err = env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{SourceEndpointID: new(string(env.endpoint.ID))})
+	require.Error(t, err)
+	// Invalid trigger mode and filters are rejected.
+	err = env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{TriggerMode: new(enums.ReplicationTriggerMode("bad"))})
+	require.Error(t, err)
+	err = env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{FilterTag: new("[")})
+	require.Error(t, err)
+	err = env.svc.UpdateRule(ctx, string(ulid.NewString()), api.PutReplicationRuleRequest{Name: new("x")})
+	require.Error(t, err)
+
+	require.NoError(t, env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{
+		Name: new("alpha-renamed"), NamespaceID: new(string(env.ns.ID)),
+		SourceEndpointID: new(string(otherEndpoint.ID)), DestEndpointID: new(string(env.endpoint.ID)),
+		TriggerMode: new(enums.ReplicationTriggerModeScheduled), Cron: new("*/5 * * * *"),
+		FilterRepo: new("^mirror/"), FilterTag: new("^v"), FilterLabels: new("k=v"),
+		Override: new(false), Prune: new(true), Enabled: new(false),
+	}))
+	updated, err := env.svc.GetRule(ctx, string(r1.ID))
+	require.NoError(t, err)
+	require.Equal(t, "alpha-renamed", updated.Name)
+	require.NotNil(t, updated.SourceEndpointID)
+	require.Equal(t, otherEndpoint.ID, *updated.SourceEndpointID)
+	require.Equal(t, enums.ReplicationTriggerModeScheduled, updated.TriggerMode)
+	require.Equal(t, "*/5 * * * *", *updated.Cron)
+	require.Equal(t, "^mirror/", *updated.FilterRepo)
+	require.Equal(t, "^v", *updated.FilterTag)
+	require.Equal(t, "k=v", *updated.FilterLabels)
+	require.False(t, updated.Override)
+	require.True(t, updated.Prune)
+	require.False(t, updated.Enabled)
+
+	// Switching back to the local source accepts event triggers.
+	require.NoError(t, env.svc.UpdateRule(ctx, string(r1.ID), api.PutReplicationRuleRequest{
+		SourceEndpointID: new(""), TriggerMode: new(enums.ReplicationTriggerModeEvent),
+	}))
+	updated, err = env.svc.GetRule(ctx, string(r1.ID))
+	require.NoError(t, err)
+	require.Nil(t, updated.SourceEndpointID)
+	require.Equal(t, enums.ReplicationTriggerModeEvent, updated.TriggerMode)
+
+	require.NoError(t, env.svc.DeleteRule(ctx, string(r2.ID)))
+	_, err = env.svc.GetRule(ctx, string(r2.ID))
+	require.Error(t, err)
+	require.Error(t, env.svc.DeleteRule(ctx, string(r2.ID)))
+}
+
+func TestTriggerScheduledRemoteAndErrors(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := t.Context()
+	// Scheduled rule with no matching tags succeeds without tasks.
+	rule, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "empty-scheduled", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID),
+		TriggerMode: enums.ReplicationTriggerModeScheduled, Cron: new("* * * * *"), FilterRepo: new("^nomatch$"),
+	})
+	require.NoError(t, err)
+	require.NoError(t, env.svc.TriggerScheduledRule(ctx, string(rule.ID)))
+	runs, total, err := env.svc.ListRuns(ctx, new(string(rule.ID)), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	require.Equal(t, enums.ReplicationRunStatusSuccess, runs[0].Status)
+	require.Error(t, env.svc.TriggerScheduledRule(ctx, string(ulid.NewString())))
+
+	// Event rules cannot be triggered manually.
+	eventRule := env.createRule(enums.ReplicationTriggerModeEvent, nil, env.endpoint.ID)
+	_, err = env.svc.TriggerRule(ctx, string(eventRule.ID), "")
+	require.Error(t, err)
+	_, err = env.svc.TriggerRule(ctx, string(ulid.NewString()), "")
+	require.Error(t, err)
+
+	// Manual trigger records operator and rejects producer failures into failed tasks.
+	env.producer.EXPECT().Produce(gomock.Any(), enums.DaemonReplicationTask, gomock.Any()).Return(errors.New("queue down"))
+	manualRule, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "manual-producer-fail", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID),
+		TriggerMode: enums.ReplicationTriggerModeManual,
+	})
+	require.NoError(t, err)
+	operatorID := string(ulid.NewString())
+	run, err := env.svc.TriggerRule(ctx, string(manualRule.ID), operatorID)
+	require.NoError(t, err)
+	require.NotNil(t, run.Operator)
+	require.Equal(t, ulid.ID(operatorID), *run.Operator)
+	tasks, _, err := env.svc.ListTasks(ctx, string(run.ID), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.Equal(t, enums.TaskCommonStatusFailed, tasks[0].Status)
+	require.NotNil(t, tasks[0].Message)
+	require.Contains(t, *tasks[0].Message, "enqueue task failed")
+
+	// Remote sources cannot enumerate manually/scheduled yet.
+	remoteEndpoint := &models.RegistryEndpoint{ID: ulid.NewString(), Name: "remote-src", Endpoint: "https://remote.example.com", TLSVerify: true, RetryCount: 1}
+	require.NoError(t, repoendpoint.NewEndpoint().Create(ctx, remoteEndpoint))
+	remoteRule, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "remote", NamespaceID: string(env.ns.ID), SourceEndpointID: new(string(remoteEndpoint.ID)),
+		DestEndpointID: string(env.endpoint.ID), TriggerMode: enums.ReplicationTriggerModeManual,
+	})
+	require.NoError(t, err)
+	_, err = env.svc.TriggerRule(ctx, string(remoteRule.ID), "")
+	require.Error(t, err)
+	remoteRuns, total, err := env.svc.ListRuns(ctx, new(string(remoteRule.ID)), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	gotRemoteRun, err := env.svc.GetRun(ctx, string(remoteRuns[0].ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.ReplicationRunStatusFailed, gotRemoteRun.Status)
+	require.NotNil(t, gotRemoteRun.Message)
+}
+
+func TestRetryTaskAndMissingTask(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := t.Context()
+	rule := env.createRule(enums.ReplicationTriggerModeManual, nil, env.endpoint.ID)
+	run := &models.ReplicationRun{ID: ulid.NewString(), RuleID: rule.ID, Trigger: enums.ReplicationTriggerModeManual, Status: enums.ReplicationRunStatusFailed}
+	require.NoError(t, replicationrepo.NewReplication().CreateRun(ctx, run))
+	task := &models.ReplicationTask{ID: ulid.NewString(), RunID: run.ID, Action: enums.ReplicationActionPush, Repository: env.repo.Name, Tag: env.tag.Name, Status: enums.TaskCommonStatusFailed, Message: new("failed")}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, task))
+	env.producer.EXPECT().Produce(gomock.Any(), enums.DaemonReplicationTask, api.DaemonReplicationTaskPayload{TaskID: string(task.ID)}).Return(nil)
+	require.NoError(t, env.svc.RetryTask(ctx, string(task.ID)))
+	got, err := env.svc.(*service).RepoReplication.GetTask(ctx, string(task.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.TaskCommonStatusPending, got.Status)
+	require.Nil(t, got.Message)
+	require.Error(t, env.svc.RetryTask(ctx, string(ulid.NewString())))
+	_, err = env.svc.GetRun(ctx, string(ulid.NewString()))
+	require.Error(t, err)
+}
+
+func TestHandleEventVariants(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := t.Context()
+	// No rules for the namespace is a no-op.
+	require.NoError(t, env.svc.HandleEvent(ctx, api.DaemonReplicationEventPayload{Action: enums.ReplicationActionPush, RepositoryID: string(env.repo.ID), Tag: "latest"}))
+	require.Error(t, env.svc.HandleEvent(ctx, api.DaemonReplicationEventPayload{RepositoryID: string(ulid.NewString())}))
+
+	// Filters and delete events.
+	rule, err := env.svc.CreateRule(ctx, api.PostReplicationRuleRequest{
+		Name: "event-filtered", NamespaceID: string(env.ns.ID), DestEndpointID: string(env.endpoint.ID),
+		TriggerMode: enums.ReplicationTriggerModeEvent, FilterRepo: new("^mirror/app$"), FilterTag: new("^latest$"),
+	})
+	require.NoError(t, err)
+	// Non-matching repo/tag are ignored.
+	require.NoError(t, env.svc.HandleEvent(ctx, api.DaemonReplicationEventPayload{Action: enums.ReplicationActionPush, RepositoryID: string(env.repo.ID), Tag: "other"}))
+	// Different origin host triggers replication.
+	env.producer.EXPECT().Produce(gomock.Any(), enums.DaemonReplicationTask, gomock.Any()).Return(nil)
+	require.NoError(t, env.svc.HandleEvent(ctx, api.DaemonReplicationEventPayload{Action: enums.ReplicationActionDelete, RepositoryID: string(env.repo.ID), Tag: "latest", OriginHost: "other.example.com"}))
+	runs, total, err := env.svc.ListRuns(ctx, new(string(rule.ID)), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	tasks, _, err := env.svc.ListTasks(ctx, string(runs[0].ID), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.Equal(t, enums.ReplicationActionDelete, tasks[0].Action)
+	require.Equal(t, env.artifact.Digest, tasks[0].Digest)
+
+	// Producer failure marks the task failed.
+	env.producer.EXPECT().Produce(gomock.Any(), enums.DaemonReplicationTask, gomock.Any()).Return(errors.New("queue down"))
+	require.NoError(t, env.svc.HandleEvent(ctx, api.DaemonReplicationEventPayload{Action: enums.ReplicationActionPush, RepositoryID: string(env.repo.ID), Tag: "latest", Digest: env.artifact.Digest}))
+	_, total, err = env.svc.ListRuns(ctx, new(string(rule.ID)), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 2, total)
+}
+
+func TestExecuteTaskFailureAndStatusAggregation(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := t.Context()
+	registry, srv := newFakeRegistry(t)
+	defer srv.Close()
+	endpoint := &models.RegistryEndpoint{ID: ulid.NewString(), Name: "dest-local-2", Endpoint: srv.URL, TLSVerify: true, RetryCount: 1}
+	require.NoError(t, repoendpoint.NewEndpoint().Create(ctx, endpoint))
+	env.endpointConfig()
+	rule := env.createRule(enums.ReplicationTriggerModeManual, nil, endpoint.ID)
+	run := &models.ReplicationRun{ID: ulid.NewString(), RuleID: rule.ID, Trigger: enums.ReplicationTriggerModeManual, Status: enums.ReplicationRunStatusDoing}
+	require.NoError(t, replicationrepo.NewReplication().CreateRun(ctx, run))
+
+	// Override disabled fails when destination already has the tag with another digest.
+	registry.tags[env.tag.Name] = true
+	registry.manifests[env.tag.Name] = []byte("other")
+	taskOverride := &models.ReplicationTask{ID: ulid.NewString(), RunID: run.ID, Action: enums.ReplicationActionPush, Repository: env.repo.Name, Digest: env.artifact.Digest, Tag: env.tag.Name, Status: enums.TaskCommonStatusPending}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, taskOverride))
+	rule.Override = false
+	require.NoError(t, replicationrepo.NewReplication().UpdateRule(ctx, string(rule.ID), map[string]any{"override": false}))
+	require.NoError(t, env.svc.ExecuteTask(ctx, string(taskOverride.ID)))
+	gotTask, err := replicationrepo.NewReplication().GetTask(ctx, string(taskOverride.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.TaskCommonStatusFailed, gotTask.Status)
+	require.Contains(t, *gotTask.Message, "exists with a different digest")
+	gotRun, err := env.svc.GetRun(ctx, string(run.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.ReplicationRunStatusFailed, gotRun.Status)
+
+	// Override enabled overwrites destination tag; partial failure aggregation.
+	require.NoError(t, replicationrepo.NewReplication().UpdateRule(ctx, string(rule.ID), map[string]any{"override": true}))
+	taskOK := &models.ReplicationTask{ID: ulid.NewString(), RunID: run.ID, Action: enums.ReplicationActionPush, Repository: env.repo.Name, Digest: env.artifact.Digest, Tag: env.tag.Name, Status: enums.TaskCommonStatusPending}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, taskOK))
+	require.NoError(t, env.svc.ExecuteTask(ctx, string(taskOK.ID)))
+	gotTask, err = replicationrepo.NewReplication().GetTask(ctx, string(taskOK.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.TaskCommonStatusSuccess, gotTask.Status)
+	gotRun, err = env.svc.GetRun(ctx, string(run.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.ReplicationRunStatusPartialFailed, gotRun.Status)
+
+	// Executing an already successful task is a no-op.
+	require.NoError(t, env.svc.ExecuteTask(ctx, string(taskOK.ID)))
+
+	// Missing task/run errors.
+	require.Error(t, env.svc.ExecuteTask(ctx, string(ulid.NewString())))
+	missingRunTask := &models.ReplicationTask{ID: ulid.NewString(), RunID: ulid.NewString(), Action: enums.ReplicationActionPush, Repository: env.repo.Name, Tag: "v1", Status: enums.TaskCommonStatusPending}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, missingRunTask))
+	require.Error(t, env.svc.ExecuteTask(ctx, string(missingRunTask.ID)))
+
+	// Unknown repository fails during manifest read.
+	taskBadRepo := &models.ReplicationTask{ID: ulid.NewString(), RunID: run.ID, Action: enums.ReplicationActionPush, Repository: "missing/repo", Digest: env.artifact.Digest, Tag: "v2", Status: enums.TaskCommonStatusPending}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, taskBadRepo))
+	require.NoError(t, env.svc.ExecuteTask(ctx, string(taskBadRepo.ID)))
+	gotTask, err = replicationrepo.NewReplication().GetTask(ctx, string(taskBadRepo.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.TaskCommonStatusFailed, gotTask.Status)
+
+	// Pending sibling keeps run in Doing state.
+	run2 := &models.ReplicationRun{ID: ulid.NewString(), RuleID: rule.ID, Trigger: enums.ReplicationTriggerModeManual, Status: enums.ReplicationRunStatusDoing}
+	require.NoError(t, replicationrepo.NewReplication().CreateRun(ctx, run2))
+	taskA := &models.ReplicationTask{ID: ulid.NewString(), RunID: run2.ID, Action: enums.ReplicationActionPush, Repository: env.repo.Name, Digest: env.artifact.Digest, Tag: env.tag.Name, Status: enums.TaskCommonStatusPending}
+	taskB := &models.ReplicationTask{ID: ulid.NewString(), RunID: run2.ID, Action: enums.ReplicationActionPush, Repository: env.repo.Name, Digest: env.artifact.Digest, Tag: env.tag.Name, Status: enums.TaskCommonStatusPending}
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, taskA))
+	require.NoError(t, replicationrepo.NewReplication().CreateTask(ctx, taskB))
+	require.NoError(t, env.svc.ExecuteTask(ctx, string(taskA.ID)))
+	gotRun, err = env.svc.GetRun(ctx, string(run2.ID))
+	require.NoError(t, err)
+	require.Equal(t, enums.ReplicationRunStatusDoing, gotRun.Status)
 }
