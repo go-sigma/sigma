@@ -84,7 +84,7 @@ func (c *clients) initUpload(ctx context.Context, repository string) (*url.URL, 
 	if err != nil {
 		return nil, err
 	}
-	if statusCode != http.StatusOK {
+	if statusCode != http.StatusOK && statusCode != http.StatusAccepted {
 		return nil, fmt.Errorf("response status code: %d", statusCode)
 	}
 	location := respHeader.Get(consts.HeaderLocation)

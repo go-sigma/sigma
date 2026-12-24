@@ -59,6 +59,20 @@ func (mr *MockClientsMockRecorder) AuthToken(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthToken", reflect.TypeOf((*MockClients)(nil).AuthToken), ctx)
 }
 
+// DeleteManifest mocks base method.
+func (m *MockClients) DeleteManifest(ctx context.Context, repository, reference string, headers http.Header) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteManifest", ctx, repository, reference, headers)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteManifest indicates an expected call of DeleteManifest.
+func (mr *MockClientsMockRecorder) DeleteManifest(ctx, repository, reference, headers any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteManifest", reflect.TypeOf((*MockClients)(nil).DeleteManifest), ctx, repository, reference, headers)
+}
+
 // DoRequest mocks base method.
 func (m *MockClients) DoRequest(ctx context.Context, method, path string, headers http.Header, bodyReaders ...io.Reader) (int, http.Header, io.ReadCloser, error) {
 	m.ctrl.T.Helper()
@@ -113,6 +127,37 @@ func (mr *MockClientsMockRecorder) GetManifest(ctx, repository, reference any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetManifest", reflect.TypeOf((*MockClients)(nil).GetManifest), ctx, repository, reference)
 }
 
+// GetManifestRaw mocks base method.
+func (m *MockClients) GetManifestRaw(ctx context.Context, repository, reference string) ([]byte, string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetManifestRaw", ctx, repository, reference)
+	ret0, _ := ret[0].([]byte)
+	ret1, _ := ret[1].(string)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetManifestRaw indicates an expected call of GetManifestRaw.
+func (mr *MockClientsMockRecorder) GetManifestRaw(ctx, repository, reference any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetManifestRaw", reflect.TypeOf((*MockClients)(nil).GetManifestRaw), ctx, repository, reference)
+}
+
+// GetReferrers mocks base method.
+func (m *MockClients) GetReferrers(ctx context.Context, repository, arg2 string) ([]distribution.Descriptor, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetReferrers", ctx, repository, arg2)
+	ret0, _ := ret[0].([]distribution.Descriptor)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetReferrers indicates an expected call of GetReferrers.
+func (mr *MockClientsMockRecorder) GetReferrers(ctx, repository, arg2 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReferrers", reflect.TypeOf((*MockClients)(nil).GetReferrers), ctx, repository, arg2)
+}
+
 // HeadBlob mocks base method.
 func (m *MockClients) HeadBlob(ctx context.Context, repository string, arg2 digest.Digest) (distribution.Descriptor, error) {
 	m.ctrl.T.Helper()
@@ -155,6 +200,20 @@ func (m *MockClients) PutBlob(ctx context.Context, repository string, arg2 diges
 func (mr *MockClientsMockRecorder) PutBlob(ctx, repository, arg2, content any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PutBlob", reflect.TypeOf((*MockClients)(nil).PutBlob), ctx, repository, arg2, content)
+}
+
+// PutManifest mocks base method.
+func (m *MockClients) PutManifest(ctx context.Context, repository, reference, mediaType string, raw []byte, headers http.Header) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PutManifest", ctx, repository, reference, mediaType, raw, headers)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PutManifest indicates an expected call of PutManifest.
+func (mr *MockClientsMockRecorder) PutManifest(ctx, repository, reference, mediaType, raw, headers any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PutManifest", reflect.TypeOf((*MockClients)(nil).PutManifest), ctx, repository, reference, mediaType, raw, headers)
 }
 
 // MockClientsFactory is a mock of ClientsFactory interface.

@@ -25,6 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repoendpoint "github.com/go-sigma/sigma/pkg/dal/repository/endpoint"
+	replicationrepo "github.com/go-sigma/sigma/pkg/dal/repository/replication"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	credentialmocks "github.com/go-sigma/sigma/pkg/service/credential/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
@@ -106,4 +107,19 @@ func TestEndpointServiceDeleteRejectsReferences(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, errcode.HTTPErrCodeConflict.Code, code.Code)
 	require.NoError(t, repoendpoint.NewEndpoint().DeleteNamespaceEndpoints(ctx, string(ns.ID)))
+
+	rule := &models.ReplicationRule{
+		ID:             ulid.NewString(),
+		Name:           "rule",
+		NamespaceID:    ns.ID,
+		DestEndpointID: endpoint.ID,
+		TriggerMode:    enums.ReplicationTriggerModeManual,
+		Enabled:        true,
+	}
+	require.NoError(t, replicationrepo.NewReplication().CreateRule(ctx, rule))
+	err = svc.DeleteEndpoint(ctx, string(endpoint.ID))
+	require.Error(t, err)
+	code, ok = errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeConflict.Code, code.Code)
 }

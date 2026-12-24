@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/handlers/namespaces"
 	"github.com/go-sigma/sigma/pkg/server/handlers/oauth2"
 	"github.com/go-sigma/sigma/pkg/server/handlers/overview"
+	"github.com/go-sigma/sigma/pkg/server/handlers/replication"
 	"github.com/go-sigma/sigma/pkg/server/handlers/repositories"
 	"github.com/go-sigma/sigma/pkg/server/handlers/systems"
 	"github.com/go-sigma/sigma/pkg/server/handlers/tags"
@@ -60,6 +61,7 @@ func Initialize(digCon *dig.Container) error {
 		{name: "namespaces", initialize: namespaces.Initialize},
 		{name: "oauth2", initialize: oauth2.Initialize},
 		{name: "overview", initialize: overview.Initialize},
+		{name: "replication", initialize: replication.Initialize},
 		{name: "endpoint", initialize: endpoint.Initialize},
 		{name: "repositories", initialize: repositories.Initialize},
 		{name: "systems", initialize: systems.Initialize},

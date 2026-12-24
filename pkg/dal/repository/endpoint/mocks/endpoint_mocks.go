@@ -57,6 +57,21 @@ func (mr *MockEndpointMockRecorder) CountNamespaceReferences(ctx, endpointID any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountNamespaceReferences", reflect.TypeOf((*MockEndpoint)(nil).CountNamespaceReferences), ctx, endpointID)
 }
 
+// CountReplicationReferences mocks base method.
+func (m *MockEndpoint) CountReplicationReferences(ctx context.Context, endpointID string) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountReplicationReferences", ctx, endpointID)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountReplicationReferences indicates an expected call of CountReplicationReferences.
+func (mr *MockEndpointMockRecorder) CountReplicationReferences(ctx, endpointID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountReplicationReferences", reflect.TypeOf((*MockEndpoint)(nil).CountReplicationReferences), ctx, endpointID)
+}
+
 // Create mocks base method.
 func (m *MockEndpoint) Create(ctx context.Context, endpoint *models.RegistryEndpoint) error {
 	m.ctrl.T.Helper()
