@@ -23,6 +23,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/server/handlers/analytics"
 	"github.com/go-sigma/sigma/pkg/server/handlers/artifacts"
+	"github.com/go-sigma/sigma/pkg/server/handlers/audits"
 	"github.com/go-sigma/sigma/pkg/server/handlers/builders"
 	"github.com/go-sigma/sigma/pkg/server/handlers/coderepos"
 	"github.com/go-sigma/sigma/pkg/server/handlers/daemons"
@@ -55,6 +56,7 @@ func Initialize(digCon *dig.Container) error {
 	}{
 		{name: "analytics", initialize: analytics.Initialize},
 		{name: "artifacts", initialize: artifacts.Initialize},
+		{name: "audits", initialize: audits.Initialize},
 		{name: "builders", initialize: builders.Initialize},
 		{name: "coderepos", initialize: coderepos.Initialize},
 		{name: "daemons", initialize: daemons.Initialize},

@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	api "github.com/go-sigma/sigma/pkg/api"
 	models "github.com/go-sigma/sigma/pkg/dal/models"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -68,6 +69,37 @@ func (m *MockAudit) HardDeleteBefore(ctx context.Context, createdBefore int64, l
 func (mr *MockAuditMockRecorder) HardDeleteBefore(ctx, createdBefore, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HardDeleteBefore", reflect.TypeOf((*MockAudit)(nil).HardDeleteBefore), ctx, createdBefore, limit)
+}
+
+// List mocks base method.
+func (m *MockAudit) List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, filter, namespaceID, pagination, sort)
+	ret0, _ := ret[0].([]*models.Audit)
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// List indicates an expected call of List.
+func (mr *MockAuditMockRecorder) List(ctx, filter, namespaceID, pagination, sort any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockAudit)(nil).List), ctx, filter, namespaceID, pagination, sort)
+}
+
+// ListAll mocks base method.
+func (m *MockAudit) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAll", ctx, filter, namespaceID)
+	ret0, _ := ret[0].([]*models.Audit)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAll indicates an expected call of ListAll.
+func (mr *MockAuditMockRecorder) ListAll(ctx, filter, namespaceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockAudit)(nil).ListAll), ctx, filter, namespaceID)
 }
 
 // SoftDeleteBefore mocks base method.

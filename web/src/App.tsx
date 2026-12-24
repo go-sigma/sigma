@@ -21,6 +21,7 @@ import { apiBaseURL } from './app/config';
 import Menu from './components/Menu';
 import { AppLayoutMenuContext } from './components/Menu/context';
 import Artifact from './pages/Artifact';
+import AuditList from './pages/Audit/List';
 import RepositoryBuilder from './pages/Builder';
 import CodeRepositoryHome from './pages/CodeRepository';
 import CodeRepositoryList from './pages/CodeRepository/List';
@@ -79,6 +80,9 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
     if (namespace === "webhooks") {
       return { item: "webhooks" };
     }
+    if (namespace === "audits") {
+      return { item: "audits" };
+    }
     if (namespace === "tasks") {
       return { item: "tasks" };
     }
@@ -118,6 +122,9 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
     }
     if (detail === "webhooks") {
       return { ...base, section: "webhooks" };
+    }
+    if (detail === "audits") {
+      return { ...base, section: "audits" };
     }
 
     return { ...base, section: "repositories" };
@@ -176,6 +183,7 @@ export default function App() {
             <Route path="/namespaces/:namespace/members" element={<NamespaceMember localServer={apiBaseURL} />} />
             <Route path="/namespaces/:namespace/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
             <Route path="/namespaces/:namespace/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
+            <Route path="/namespaces/:namespace/audits" element={<AuditList localServer={apiBaseURL} />} />
 
             <Route path="/namespaces/:namespace/tasks" element={<Tasks localServer={apiBaseURL} />} />
             <Route path="/namespaces/:namespace/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
@@ -201,6 +209,7 @@ export default function App() {
             <Route path="/settings/replication" element={<SettingReplication localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
+            <Route path="/settings/audits" element={<AuditList localServer={apiBaseURL} />} />
             <Route path="/settings/tasks" element={<Tasks localServer={apiBaseURL} />} />
             <Route path="/settings/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
             <Route path="/settings/tasks/:resource/:runner_id/records" element={<TaskRecords localServer={apiBaseURL} />} />

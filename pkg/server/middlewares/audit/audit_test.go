@@ -25,6 +25,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
@@ -56,6 +57,14 @@ func (r *recordingAuditRepository) HardDeleteBefore(_ context.Context, _ int64, 
 	return 0, nil
 }
 
+func (r *recordingAuditRepository) List(_ context.Context, _ api.AuditFilter, _ *string, _ api.Pagination, _ api.Sortable) ([]*models.Audit, int64, error) {
+	return nil, 0, nil
+}
+
+func (r *recordingAuditRepository) ListAll(_ context.Context, _ api.AuditFilter, _ *string) ([]*models.Audit, error) {
+	return nil, nil
+}
+
 func (r *recordingAuditRepository) all() []*models.Audit {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -77,6 +86,18 @@ func newRouter(repo *recordingAuditRepository, recordListGet bool) *gin.Engine {
 	})
 	router.GET(consts.APIV1+"/namespaces/", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"items": []string{}})
+	})
+	router.GET(consts.APIV1+"/audits/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"items": []string{}})
+	})
+	router.GET(consts.APIV1+"/audits/export", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+	router.GET(consts.APIV1+"/namespaces/:namespace_id/audits/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"items": []string{}})
+	})
+	router.GET(consts.APIV1+"/namespaces/:namespace_id/audits/export", func(c *gin.Context) {
+		c.Status(http.StatusOK)
 	})
 	router.GET(consts.APIV1+"/fail", func(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
@@ -188,4 +209,21 @@ func TestAuditCreateErrorDoesNotChangeResponse(t *testing.T) {
 
 	require.Equal(t, http.StatusNoContent, rec.Code)
 	require.Len(t, repo.all(), 1)
+}
+
+func TestAuditSkipsAuditQueryRoutes(t *testing.T) {
+	repo := &recordingAuditRepository{}
+	router := newRouter(repo, true)
+	for _, path := range []string{
+		consts.APIV1 + "/audits/",
+		consts.APIV1 + "/audits/export",
+		consts.APIV1 + "/namespaces/ns-1/audits/",
+		consts.APIV1 + "/namespaces/ns-1/audits/export",
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		router.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code, path)
+	}
+	require.Empty(t, repo.all())
 }
