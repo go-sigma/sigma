@@ -221,6 +221,13 @@ func (s *service) DeleteEndpoint(ctx context.Context, id string) error {
 	if count > 0 {
 		return errcode.HTTPErrCodeConflict.Detail("registry endpoint is still referenced by one or more namespaces")
 	}
+	count, err = s.RepoEndpoint.CountReplicationReferences(ctx, id)
+	if err != nil {
+		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
+	}
+	if count > 0 {
+		return errcode.HTTPErrCodeConflict.Detail("registry endpoint is still referenced by one or more replication rules")
+	}
 	if err := s.RepoEndpoint.DeleteByID(ctx, id); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errcode.HTTPErrCodeNotFound.Detail("registry endpoint not found")

@@ -564,6 +564,66 @@ CREATE TABLE IF NOT EXISTS `namespace_activity_hourlies` (
 
 CREATE INDEX `namespace_activity_hourlies_idx_namespace_hour` ON `namespace_activity_hourlies` (`namespace_id`, `hour`);
 
+CREATE TABLE IF NOT EXISTS `replication_rules` (
+  `id` blob PRIMARY KEY,
+  `name` varchar(64) NOT NULL,
+  `namespace_id` blob NOT NULL,
+  `source_endpoint_id` blob,
+  `dest_endpoint_id` blob NOT NULL,
+  `trigger_mode` varchar(64) NOT NULL DEFAULT 'manual',
+  `cron` varchar(128),
+  `filter_repo` varchar(512),
+  `filter_tag` varchar(512),
+  `filter_labels` text,
+  `override` integer NOT NULL DEFAULT 0,
+  `prune` integer NOT NULL DEFAULT 0,
+  `enabled` integer NOT NULL DEFAULT 1,
+  `last_run_id` blob,
+  `last_run_at` integer,
+  `created_at` integer NOT NULL,
+  `updated_at` integer NOT NULL,
+  `deleted_at` integer NOT NULL DEFAULT 0,
+  CONSTRAINT `replication_rules_unique_with_name` UNIQUE (`name`, `deleted_at`)
+);
+
+CREATE INDEX `replication_rules_idx_namespace` ON `replication_rules` (`namespace_id`);
+
+CREATE TABLE IF NOT EXISTS `replication_runs` (
+  `id` blob PRIMARY KEY,
+  `rule_id` blob NOT NULL,
+  `trigger` varchar(64) NOT NULL,
+  `status` varchar(64) NOT NULL DEFAULT 'Pending',
+  `message` text,
+  `operator` blob,
+  `started_at` integer,
+  `ended_at` integer,
+  `duration` integer,
+  `success_count` integer NOT NULL DEFAULT 0,
+  `failed_count` integer NOT NULL DEFAULT 0,
+  `created_at` integer NOT NULL,
+  `updated_at` integer NOT NULL,
+  `deleted_at` integer NOT NULL DEFAULT 0
+);
+
+CREATE INDEX `replication_runs_idx_rule` ON `replication_runs` (`rule_id`);
+
+CREATE TABLE IF NOT EXISTS `replication_tasks` (
+  `id` blob PRIMARY KEY,
+  `run_id` blob NOT NULL,
+  `action` varchar(64) NOT NULL,
+  `repository` varchar(512) NOT NULL,
+  `digest` varchar(256) NOT NULL DEFAULT '',
+  `tag` varchar(256) NOT NULL DEFAULT '',
+  `status` varchar(64) NOT NULL DEFAULT 'Pending',
+  `message` text,
+  `attempts` integer NOT NULL DEFAULT 0,
+  `created_at` integer NOT NULL,
+  `updated_at` integer NOT NULL,
+  `deleted_at` integer NOT NULL DEFAULT 0
+);
+
+CREATE INDEX `replication_tasks_idx_run` ON `replication_tasks` (`run_id`);
+
 -- +goose Down
 DROP TABLE IF EXISTS `namespace_activity_hourlies`;
 
@@ -627,5 +687,8 @@ DROP TABLE IF EXISTS `daemon_gc_runners`;
 
 DROP TABLE IF EXISTS `daemon_gc_rules`;
 
+DROP TABLE IF EXISTS `replication_tasks`;
 
+DROP TABLE IF EXISTS `replication_runs`;
 
+DROP TABLE IF EXISTS `replication_rules`;

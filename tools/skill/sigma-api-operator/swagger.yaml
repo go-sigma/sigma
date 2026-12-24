@@ -1387,6 +1387,11 @@ definitions:
       id:
         type: string
     type: object
+  api.PostReplicationRuleResponse:
+    properties:
+      id:
+        type: string
+    type: object
   api.PostRunnerRun:
     properties:
       builder_id:
@@ -1752,6 +1757,124 @@ definitions:
       items:
         items:
           $ref: '#/definitions/api.RegistryEndpointItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  api.ReplicationRuleItem:
+    properties:
+      created_at:
+        type: string
+      cron:
+        type: string
+      dest_endpoint_id:
+        type: string
+      enabled:
+        type: boolean
+      filter_labels:
+        type: string
+      filter_repo:
+        type: string
+      filter_tag:
+        type: string
+      id:
+        type: string
+      last_run_at:
+        type: integer
+      last_run_id:
+        type: string
+      name:
+        type: string
+      namespace_id:
+        type: string
+      override:
+        type: boolean
+      prune:
+        type: boolean
+      source_endpoint_id:
+        type: string
+      trigger_mode:
+        $ref: '#/definitions/enums.ReplicationTriggerMode'
+      updated_at:
+        type: string
+    type: object
+  api.ReplicationRuleListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.ReplicationRuleItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  api.ReplicationRunItem:
+    properties:
+      created_at:
+        type: string
+      duration:
+        type: integer
+      ended_at:
+        type: integer
+      failed_count:
+        type: integer
+      id:
+        type: string
+      message:
+        type: string
+      operator:
+        type: string
+      rule_id:
+        type: string
+      started_at:
+        type: integer
+      status:
+        $ref: '#/definitions/enums.ReplicationRunStatus'
+      success_count:
+        type: integer
+      trigger:
+        $ref: '#/definitions/enums.ReplicationTriggerMode'
+      updated_at:
+        type: string
+    type: object
+  api.ReplicationRunListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.ReplicationRunItem'
+        type: array
+      total:
+        type: integer
+    type: object
+  api.ReplicationTaskItem:
+    properties:
+      action:
+        $ref: '#/definitions/enums.ReplicationAction'
+      attempts:
+        type: integer
+      created_at:
+        type: string
+      digest:
+        type: string
+      id:
+        type: string
+      message:
+        type: string
+      repository:
+        type: string
+      run_id:
+        type: string
+      status:
+        $ref: '#/definitions/enums.TaskCommonStatus'
+      tag:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  api.ReplicationTaskListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.ReplicationTaskItem'
         type: array
       total:
         type: integer
@@ -2364,6 +2487,8 @@ definitions:
     - CodeRepository
     - TagPushed
     - ArtifactPushed
+    - ReplicationEvent
+    - ReplicationTask
     type: string
     x-enum-varnames:
     - DaemonVulnerability
@@ -2378,6 +2503,8 @@ definitions:
     - DaemonCodeRepository
     - DaemonTagPushed
     - DaemonArtifactPushed
+    - DaemonReplicationEvent
+    - DaemonReplicationTask
   enums.GcRecordStatus:
     enum:
     - Success
@@ -2436,6 +2563,38 @@ definitions:
     - ProviderGithub
     - ProviderGitlab
     - ProviderGitea
+  enums.ReplicationAction:
+    enum:
+    - push
+    - delete
+    type: string
+    x-enum-varnames:
+    - ReplicationActionPush
+    - ReplicationActionDelete
+  enums.ReplicationRunStatus:
+    enum:
+    - Pending
+    - Doing
+    - Success
+    - PartialFailed
+    - Failed
+    type: string
+    x-enum-varnames:
+    - ReplicationRunStatusPending
+    - ReplicationRunStatusDoing
+    - ReplicationRunStatusSuccess
+    - ReplicationRunStatusPartialFailed
+    - ReplicationRunStatusFailed
+  enums.ReplicationTriggerMode:
+    enum:
+    - manual
+    - scheduled
+    - event
+    type: string
+    x-enum-varnames:
+    - ReplicationTriggerModeManual
+    - ReplicationTriggerModeScheduled
+    - ReplicationTriggerModeEvent
   enums.RetentionRuleType:
     enum:
     - Day
@@ -5758,6 +5917,88 @@ paths:
       summary: Get the home dashboard of the current user
       tags:
       - Overview
+  /replication/rules/:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ReplicationRuleListResponse'
+      summary: List replication rules
+      tags:
+      - Replication
+    post:
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.PostReplicationRuleResponse'
+      summary: Create replication rule
+      tags:
+      - Replication
+  /replication/rules/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      summary: Delete replication rule
+      tags:
+      - Replication
+    put:
+      responses:
+        "204":
+          description: No Content
+      summary: Update replication rule
+      tags:
+      - Replication
+  /replication/rules/{id}/trigger:
+    post:
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.ReplicationRunItem'
+      summary: Trigger replication rule
+      tags:
+      - Replication
+  /replication/runs/:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ReplicationRunListResponse'
+      summary: List replication runs
+      tags:
+      - Replication
+  /replication/runs/{id}:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ReplicationRunItem'
+      summary: Get replication run
+      tags:
+      - Replication
+  /replication/runs/{id}/tasks/:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.ReplicationTaskListResponse'
+      summary: List replication tasks
+      tags:
+      - Replication
+  /replication/tasks/{id}/retry:
+    post:
+      responses:
+        "204":
+          description: No Content
+      summary: Retry replication task
+      tags:
+      - Replication
   /systems/config:
     get:
       consumes:

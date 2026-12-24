@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
+	"github.com/go-sigma/sigma/pkg/infra/workq"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
@@ -57,6 +58,7 @@ type service struct {
 	RepoRegistry reporegistry.Repository
 	RepoTag      reporegistry.Tag
 	Storage      storage.StorageDriver
+	Producer     workq.Producer
 }
 
 func NewService(params service) Service {
@@ -141,6 +143,13 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 		return errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
 	}
 
+	tagObj, err := s.RepoTag.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Tag(%s) not found: %v", id, err))
+		}
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get tag from db failed: %v", err))
+	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		return reporegistry.NewTag(tx).DeleteByID(ctx, id)
 	})
@@ -155,6 +164,21 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 	if invalidator, ok := s.RepoNs.(reponamespace.NamespaceCacheInvalidator); ok {
 		if err = invalidator.InvalidateNamespaceID(ctx, string(namespaceObj.ID)); err != nil {
 			slog.Warn("invalidate namespace cache after tag delete failed", "err", err, "namespace_id", namespaceObj.ID)
+		}
+	}
+	if s.Producer != nil && repositoryObj != nil && tagObj != nil {
+		digestStr := ""
+		if tagObj.Artifact != nil {
+			digestStr = tagObj.Artifact.Digest
+		}
+		if err = s.Producer.Produce(ctx, enums.DaemonReplicationEvent, api.DaemonReplicationEventPayload{
+			Action:       enums.ReplicationActionDelete,
+			RepositoryID: string(repositoryObj.ID),
+			Tag:          tagObj.Name,
+			Digest:       digestStr,
+			OriginHost:   utils.ReplicationOrigin(ctx),
+		}); err != nil {
+			slog.Error("enqueue replication event failed", "err", err, "repository_id", repositoryObj.ID, "tag", tagObj.Name)
 		}
 	}
 	return nil

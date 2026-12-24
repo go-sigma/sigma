@@ -27,6 +27,7 @@ import (
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
 	repooverview "github.com/go-sigma/sigma/pkg/dal/repository/overview"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
+	reporeplication "github.com/go-sigma/sigma/pkg/dal/repository/replication"
 	reposetting "github.com/go-sigma/sigma/pkg/dal/repository/setting"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	repowebhook "github.com/go-sigma/sigma/pkg/dal/repository/webhook"
@@ -47,6 +48,7 @@ func initDigContainer(digCon *dig.Container) error {
 		digCon.Provide(reponamespace.NewCachedNamespace),
 		digCon.Provide(repooverview.NewOverview),
 		digCon.Provide(repoendpoint.NewEndpoint),
+		digCon.Provide(reporeplication.NewReplication),
 		digCon.Provide(reporegistry.NewCachedRepository),
 		digCon.Provide(reposetting.NewSetting),
 		digCon.Provide(reporegistry.NewTag),

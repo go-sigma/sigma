@@ -41,6 +41,8 @@ const (
 	HeaderETag = "ETag"
 	// HeaderIfNoneMatch is the canonical "If-None-Match" header.
 	HeaderIfNoneMatch = "If-None-Match"
+	// HeaderReplicationOrigin carries the host of the Sigma instance that originated a replication push or delete.
+	HeaderReplicationOrigin = "X-Sigma-Replication-Origin"
 	// HeaderUserAgent is the canonical "User-Agent" header.
 	HeaderUserAgent = "User-Agent"
 )

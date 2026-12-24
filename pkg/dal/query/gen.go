@@ -38,6 +38,9 @@ var (
 	NamespaceRegistryEndpoint     *namespaceRegistryEndpoint
 	QuotaUsage                    *quotaUsage
 	RegistryEndpoint              *registryEndpoint
+	ReplicationRule               *replicationRule
+	ReplicationRun                *replicationRun
+	ReplicationTask               *replicationTask
 	Repository                    *repository
 	Setting                       *setting
 	Tag                           *tag
@@ -71,6 +74,9 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	NamespaceRegistryEndpoint = &Q.NamespaceRegistryEndpoint
 	QuotaUsage = &Q.QuotaUsage
 	RegistryEndpoint = &Q.RegistryEndpoint
+	ReplicationRule = &Q.ReplicationRule
+	ReplicationRun = &Q.ReplicationRun
+	ReplicationTask = &Q.ReplicationTask
 	Repository = &Q.Repository
 	Setting = &Q.Setting
 	Tag = &Q.Tag
@@ -105,6 +111,9 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		NamespaceRegistryEndpoint:     newNamespaceRegistryEndpoint(db, opts...),
 		QuotaUsage:                    newQuotaUsage(db, opts...),
 		RegistryEndpoint:              newRegistryEndpoint(db, opts...),
+		ReplicationRule:               newReplicationRule(db, opts...),
+		ReplicationRun:                newReplicationRun(db, opts...),
+		ReplicationTask:               newReplicationTask(db, opts...),
 		Repository:                    newRepository(db, opts...),
 		Setting:                       newSetting(db, opts...),
 		Tag:                           newTag(db, opts...),
@@ -140,6 +149,9 @@ type Query struct {
 	NamespaceRegistryEndpoint     namespaceRegistryEndpoint
 	QuotaUsage                    quotaUsage
 	RegistryEndpoint              registryEndpoint
+	ReplicationRule               replicationRule
+	ReplicationRun                replicationRun
+	ReplicationTask               replicationTask
 	Repository                    repository
 	Setting                       setting
 	Tag                           tag
@@ -178,6 +190,9 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.clone(db),
 		QuotaUsage:                    q.QuotaUsage.clone(db),
 		RegistryEndpoint:              q.RegistryEndpoint.clone(db),
+		ReplicationRule:               q.ReplicationRule.clone(db),
+		ReplicationRun:                q.ReplicationRun.clone(db),
+		ReplicationTask:               q.ReplicationTask.clone(db),
 		Repository:                    q.Repository.clone(db),
 		Setting:                       q.Setting.clone(db),
 		Tag:                           q.Tag.clone(db),
@@ -221,6 +236,9 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.replaceDB(db),
 		QuotaUsage:                    q.QuotaUsage.replaceDB(db),
 		RegistryEndpoint:              q.RegistryEndpoint.replaceDB(db),
+		ReplicationRule:               q.ReplicationRule.replaceDB(db),
+		ReplicationRun:                q.ReplicationRun.replaceDB(db),
+		ReplicationTask:               q.ReplicationTask.replaceDB(db),
 		Repository:                    q.Repository.replaceDB(db),
 		Setting:                       q.Setting.replaceDB(db),
 		Tag:                           q.Tag.replaceDB(db),
@@ -254,6 +272,9 @@ type queryCtx struct {
 	NamespaceRegistryEndpoint     *namespaceRegistryEndpointDo
 	QuotaUsage                    *quotaUsageDo
 	RegistryEndpoint              *registryEndpointDo
+	ReplicationRule               *replicationRuleDo
+	ReplicationRun                *replicationRunDo
+	ReplicationTask               *replicationTaskDo
 	Repository                    *repositoryDo
 	Setting                       *settingDo
 	Tag                           *tagDo
@@ -287,6 +308,9 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		NamespaceRegistryEndpoint:     q.NamespaceRegistryEndpoint.WithContext(ctx),
 		QuotaUsage:                    q.QuotaUsage.WithContext(ctx),
 		RegistryEndpoint:              q.RegistryEndpoint.WithContext(ctx),
+		ReplicationRule:               q.ReplicationRule.WithContext(ctx),
+		ReplicationRun:                q.ReplicationRun.WithContext(ctx),
+		ReplicationTask:               q.ReplicationTask.WithContext(ctx),
 		Repository:                    q.Repository.WithContext(ctx),
 		Setting:                       q.Setting.WithContext(ctx),
 		Tag:                           q.Tag.WithContext(ctx),

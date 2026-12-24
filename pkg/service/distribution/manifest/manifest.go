@@ -552,6 +552,9 @@ func (s *service) putManifestManifest(ctx context.Context, digests []string, rep
 	if isNewArtifact || isNewTag {
 		s.invalidateMetadataCache(ctx, repositoryObj)
 	}
+	if refs.Tag != "" {
+		s.produceReplicationEvent(ctx, enums.ReplicationActionPush, repositoryObj, refs.Tag, refs.Digest.String())
+	}
 
 	if needScan(manifest, descriptor) {
 		s.putManifestAsyncTask(ctx, artifactObj, isNewArtifact)
@@ -805,6 +808,9 @@ func (s *service) putManifestIndex(ctx context.Context, digests []string, reposi
 	if isNewArtifact || isNewTag {
 		s.invalidateMetadataCache(ctx, repositoryObj)
 	}
+	if refs.Tag != "" {
+		s.produceReplicationEvent(ctx, enums.ReplicationActionPush, repositoryObj, refs.Tag, refs.Digest.String())
+	}
 
 	return nil
 }
@@ -1001,7 +1007,7 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 	tagName, refDigest := parseManifestRef(reference)
 
 	if tagName != "" {
-		_, err = s.RepoTag.GetByName(ctx, string(repositoryObj.ID), tagName)
+		tagObj, err := s.RepoTag.GetByName(ctx, string(repositoryObj.ID), tagName)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("cannot find tag", "err", err, "repository", repository, "tag", tagName)
@@ -1015,7 +1021,12 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 			slog.Error("delete tag failed", "err", err, "Tag", tagName)
 			return errcode.DSErrCodeUnknown
 		}
+		digestStr := ""
+		if tagObj.Artifact != nil {
+			digestStr = tagObj.Artifact.Digest
+		}
 		s.invalidateMetadataCache(ctx, repositoryObj)
+		s.produceReplicationEvent(ctx, enums.ReplicationActionDelete, repositoryObj, tagName, digestStr)
 		return nil
 	}
 
@@ -1082,6 +1093,22 @@ func (s *service) DeleteManifest(ctx context.Context, namespaceID string, reposi
 		return errcode.DSErrCodeUnknown
 	}
 	return nil
+}
+
+func (s *service) produceReplicationEvent(ctx context.Context, action enums.ReplicationAction, repositoryObj *models.Repository, tag, digestStr string) {
+	if s.Producer == nil || repositoryObj == nil || tag == "" {
+		return
+	}
+	err := s.Producer.Produce(ctx, enums.DaemonReplicationEvent, api.DaemonReplicationEventPayload{
+		Action:       action,
+		RepositoryID: string(repositoryObj.ID),
+		Tag:          tag,
+		Digest:       digestStr,
+		OriginHost:   utils.ReplicationOrigin(ctx),
+	})
+	if err != nil {
+		slog.Error("enqueue replication event failed", "err", err, "repository_id", repositoryObj.ID, "tag", tag)
+	}
 }
 
 func (s *service) invalidateMetadataCache(ctx context.Context, repositoryObj *models.Repository) {

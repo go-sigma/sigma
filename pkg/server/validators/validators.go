@@ -96,6 +96,7 @@ func newValidator() (*validator.Validate, error) {
 		{"is_valid_tag_template", ValidateTagTemplate},
 		{"is_valid_buildkit_build_args", ValidateBuildkitBuildArgs},
 		{"is_valid_visibility", ValidateVisibility},
+		{"is_valid_replication_trigger_mode", ValidateReplicationTriggerMode},
 		{"is_valid_provider", ValidateProvider},
 		{"is_valid_scm_credential_type", ValidateScmCredentialType},
 		{"is_valid_oci_platforms", ValidateOciPlatforms},
@@ -307,4 +308,10 @@ func ValidateOciPlatforms(field validator.FieldLevel) bool {
 		}
 	}
 	return true
+}
+
+// ValidateReplicationTriggerMode validates replication trigger mode.
+func ValidateReplicationTriggerMode(fl validator.FieldLevel) bool {
+	v := fl.Field().String()
+	return v == string(enums.ReplicationTriggerModeManual) || v == string(enums.ReplicationTriggerModeScheduled) || v == string(enums.ReplicationTriggerModeEvent)
 }
