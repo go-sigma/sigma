@@ -187,7 +187,7 @@ func TestListWebhook(t *testing.T) {
 				EventTag:          true,
 				EventArtifact:     true,
 				EventMember:       true,
-				EventDaemonTaskGc: true,
+				EventTaskGc: true,
 				CreatedAt:         1,
 				UpdatedAt:         1,
 			}}, 1, nil
@@ -262,7 +262,7 @@ func TestGetWebhook(t *testing.T) {
 			EventTag:          true,
 			EventArtifact:     true,
 			EventMember:       true,
-			EventDaemonTaskGc: true,
+			EventTaskGc: true,
 			CreatedAt:         1,
 			UpdatedAt:         1,
 		}, nil)

@@ -160,14 +160,14 @@ type AuditResourceType string
 // Tag,
 // Artifact,
 // Member,
-// DaemonTaskGcRepositoryRule,
-// DaemonTaskGcTagRule,
-// DaemonTaskGcArtifactRule,
-// DaemonTaskGcBlobRule,
-// DaemonTaskGcRepositoryRunner,
-// DaemonTaskGcTagRunner,
-// DaemonTaskGcArtifactRunner,
-// DaemonTaskGcBlobRunner,
+// TaskGcRepositoryRule,
+// TaskGcTagRule,
+// TaskGcArtifactRule,
+// TaskGcBlobRule,
+// TaskGcRepositoryRunner,
+// TaskGcTagRunner,
+// TaskGcArtifactRunner,
+// TaskGcBlobRunner,
 // )
 type WebhookResourceType string
 

@@ -198,7 +198,7 @@ func (s *service) UpdateGcArtifactRule(ctx context.Context, req api.UpdateGcArti
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionUpdate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcArtifactRule,
+			ResourceType: enums.WebhookResourceTypeTaskGcArtifactRule,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -244,7 +244,7 @@ func (s *service) CreateGcArtifactRunner(ctx context.Context, req api.CreateGcAr
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionCreate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcArtifactRunner,
+			ResourceType: enums.WebhookResourceTypeTaskGcArtifactRunner,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -342,7 +342,7 @@ func (s *service) UpdateGcRepositoryRule(ctx context.Context, req api.UpdateGcRe
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionUpdate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcRepositoryRule,
+			ResourceType: enums.WebhookResourceTypeTaskGcRepositoryRule,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -388,7 +388,7 @@ func (s *service) CreateGcRepositoryRunner(ctx context.Context, req api.CreateGc
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionCreate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcRepositoryRunner,
+			ResourceType: enums.WebhookResourceTypeTaskGcRepositoryRunner,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -494,7 +494,7 @@ func (s *service) UpdateGcTagRule(ctx context.Context, req api.UpdateGcTagRuleRe
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionUpdate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcTagRule,
+			ResourceType: enums.WebhookResourceTypeTaskGcTagRule,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -540,7 +540,7 @@ func (s *service) CreateGcTagRunner(ctx context.Context, req api.CreateGcTagRunn
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  namespaceID,
 			Action:       enums.WebhookActionCreate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcTagRule,
+			ResourceType: enums.WebhookResourceTypeTaskGcTagRule,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -642,7 +642,7 @@ func (s *service) UpdateGcBlobRule(ctx context.Context, req api.UpdateGcBlobRule
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			Action:       enums.WebhookActionUpdate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcBlobRule,
+			ResourceType: enums.WebhookResourceTypeTaskGcBlobRule,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
@@ -685,7 +685,7 @@ func (s *service) CreateGcBlobRunner(ctx context.Context, userID string, req api
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			Action:       enums.WebhookActionCreate,
-			ResourceType: enums.WebhookResourceTypeDaemonTaskGcBlobRunner,
+			ResourceType: enums.WebhookResourceTypeTaskGcBlobRunner,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {

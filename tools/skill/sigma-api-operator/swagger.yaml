@@ -1546,9 +1546,6 @@ definitions:
       event_artifact:
         example: true
         type: boolean
-      event_daemon_task_gc:
-        example: true
-        type: boolean
       event_member:
         example: true
         type: boolean
@@ -1559,6 +1556,9 @@ definitions:
         example: true
         type: boolean
       event_tag:
+        example: true
+        type: boolean
+      event_task_gc:
         example: true
         type: boolean
       namespace_id:
@@ -1723,9 +1723,6 @@ definitions:
       event_artifact:
         example: true
         type: boolean
-      event_daemon_task_gc:
-        example: true
-        type: boolean
       event_member:
         example: true
         type: boolean
@@ -1736,6 +1733,9 @@ definitions:
         example: true
         type: boolean
       event_tag:
+        example: true
+        type: boolean
+      event_task_gc:
         example: true
         type: boolean
       retry_duration:
@@ -2241,9 +2241,6 @@ definitions:
       event_artifact:
         example: true
         type: boolean
-      event_daemon_task_gc:
-        example: true
-        type: boolean
       event_member:
         example: true
         type: boolean
@@ -2254,6 +2251,9 @@ definitions:
         example: true
         type: boolean
       event_tag:
+        example: true
+        type: boolean
+      event_task_gc:
         example: true
         type: boolean
       id:
@@ -2538,14 +2538,14 @@ definitions:
     - Tag
     - Artifact
     - Member
-    - DaemonTaskGcRepositoryRule
-    - DaemonTaskGcTagRule
-    - DaemonTaskGcArtifactRule
-    - DaemonTaskGcBlobRule
-    - DaemonTaskGcRepositoryRunner
-    - DaemonTaskGcTagRunner
-    - DaemonTaskGcArtifactRunner
-    - DaemonTaskGcBlobRunner
+    - TaskGcRepositoryRule
+    - TaskGcTagRule
+    - TaskGcArtifactRule
+    - TaskGcBlobRule
+    - TaskGcRepositoryRunner
+    - TaskGcTagRunner
+    - TaskGcArtifactRunner
+    - TaskGcBlobRunner
     type: string
     x-enum-varnames:
     - WebhookResourceTypeWebhook
@@ -2554,14 +2554,14 @@ definitions:
     - WebhookResourceTypeTag
     - WebhookResourceTypeArtifact
     - WebhookResourceTypeMember
-    - WebhookResourceTypeDaemonTaskGcRepositoryRule
-    - WebhookResourceTypeDaemonTaskGcTagRule
-    - WebhookResourceTypeDaemonTaskGcArtifactRule
-    - WebhookResourceTypeDaemonTaskGcBlobRule
-    - WebhookResourceTypeDaemonTaskGcRepositoryRunner
-    - WebhookResourceTypeDaemonTaskGcTagRunner
-    - WebhookResourceTypeDaemonTaskGcArtifactRunner
-    - WebhookResourceTypeDaemonTaskGcBlobRunner
+    - WebhookResourceTypeTaskGcRepositoryRule
+    - WebhookResourceTypeTaskGcTagRule
+    - WebhookResourceTypeTaskGcArtifactRule
+    - WebhookResourceTypeTaskGcBlobRule
+    - WebhookResourceTypeTaskGcRepositoryRunner
+    - WebhookResourceTypeTaskGcTagRunner
+    - WebhookResourceTypeTaskGcArtifactRunner
+    - WebhookResourceTypeTaskGcBlobRunner
   errcode.ErrCode:
     properties:
       code:

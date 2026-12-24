@@ -24,9 +24,9 @@ import Artifact from './pages/Artifact';
 import RepositoryBuilder from './pages/Builder';
 import CodeRepositoryHome from './pages/CodeRepository';
 import CodeRepositoryList from './pages/CodeRepository/List';
-import DaemonTaskRecords from "./pages/DaemonTask/Records";
-import DaemonTaskRunners from "./pages/DaemonTask/Runners";
-import DaemonTasks from "./pages/DaemonTask/Tasks";
+import TaskRecords from "./pages/Task/Records";
+import TaskRunners from "./pages/Task/Runners";
+import Tasks from "./pages/Task/Tasks";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import LoginCallback from './pages/Login/Callback';
@@ -78,8 +78,8 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
     if (namespace === "webhooks") {
       return { item: "webhooks" };
     }
-    if (namespace === "daemon-tasks") {
-      return { item: "daemon-tasks" };
+    if (namespace === "tasks") {
+      return { item: "tasks" };
     }
     if (namespace === "users") {
       return { item: "users" };
@@ -109,8 +109,8 @@ function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "
     if (detail === "members") {
       return { ...base, section: "members" };
     }
-    if (detail === "daemon-tasks") {
-      return { ...base, section: "daemon-tasks" };
+    if (detail === "tasks") {
+      return { ...base, section: "tasks" };
     }
     if (detail === "webhooks") {
       return { ...base, section: "webhooks" };
@@ -173,9 +173,9 @@ export default function App() {
             <Route path="/namespaces/:namespace/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
             <Route path="/namespaces/:namespace/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
 
-            <Route path="/namespaces/:namespace/daemon-tasks" element={<DaemonTasks localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/daemon-tasks/:resource" element={<DaemonTaskRunners localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/daemon-tasks/:resource/:runner_id/records" element={<DaemonTaskRecords localServer={apiBaseURL} />} />
+            <Route path="/namespaces/:namespace/tasks" element={<Tasks localServer={apiBaseURL} />} />
+            <Route path="/namespaces/:namespace/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
+            <Route path="/namespaces/:namespace/tasks/:resource/:runner_id/records" element={<TaskRecords localServer={apiBaseURL} />} />
 
             <Route path="/namespaces/:namespace/repositories" element={<Repositories localServer={apiBaseURL} />} />
             <Route path="/namespaces/:namespace/repository/summary" element={<Summary localServer={apiBaseURL} />} />
@@ -196,9 +196,9 @@ export default function App() {
             <Route path="/settings/proxy" element={<SettingProxy localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
             <Route path="/settings/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
-            <Route path="/settings/daemon-tasks" element={<DaemonTasks localServer={apiBaseURL} />} />
-            <Route path="/settings/daemon-tasks/:resource" element={<DaemonTaskRunners localServer={apiBaseURL} />} />
-            <Route path="/settings/daemon-tasks/:resource/:runner_id/records" element={<DaemonTaskRecords localServer={apiBaseURL} />} />
+            <Route path="/settings/tasks" element={<Tasks localServer={apiBaseURL} />} />
+            <Route path="/settings/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
+            <Route path="/settings/tasks/:resource/:runner_id/records" element={<TaskRecords localServer={apiBaseURL} />} />
           </Route>
 
         </Routes>

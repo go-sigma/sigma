@@ -43,11 +43,11 @@ export const queryKeys = {
     list: (params: QueryParams) => ["webhooks", "list", params] as const,
     logs: (id: number | string, params: QueryParams) => ["webhooks", "logs", id, params] as const,
   },
-  daemonTasks: {
-    rule: (resource: string, namespaceID: number | string) => ["daemon-tasks", "rule", resource, namespaceID] as const,
-    latestRunner: (resource: string, namespaceID: number | string) => ["daemon-tasks", "latest-runner", resource, namespaceID] as const,
-    runners: (resource: string, namespaceID: number | string, params: QueryParams) => ["daemon-tasks", "runners", resource, namespaceID, params] as const,
-    records: (resource: string, runnerID: number | string, params: QueryParams) => ["daemon-tasks", "records", resource, runnerID, params] as const,
+  tasks: {
+    rule: (resource: string, namespaceID: number | string) => ["tasks", "rule", resource, namespaceID] as const,
+    latestRunner: (resource: string, namespaceID: number | string) => ["tasks", "latest-runner", resource, namespaceID] as const,
+    runners: (resource: string, namespaceID: number | string, params: QueryParams) => ["tasks", "runners", resource, namespaceID, params] as const,
+    records: (resource: string, runnerID: number | string, params: QueryParams) => ["tasks", "records", resource, runnerID, params] as const,
   },
   builders: {
     detail: (namespaceID: number | string, repositoryID: number | string, id: number | string) => ["builders", "detail", namespaceID, repositoryID, id] as const,

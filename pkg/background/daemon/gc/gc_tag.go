@@ -74,7 +74,7 @@ func (g *gcTag) Run(ctx context.Context, runner *runnerContext) error {
 	defer cancel()
 
 	runner.emitWebhook(api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcTagRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcTagRunner,
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
@@ -236,14 +236,14 @@ func (g *gcTag) deleteTagsInRepository(ctx context.Context, repoDaemon repodaemo
 
 func (g *gcTag) finalize(runner *runnerContext, status enums.TaskCommonStatus, message string) error {
 	return runner.finalize(status, message, g.successCount, g.failedCount, api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcTagRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcTagRunner,
 		Action:       enums.WebhookActionFinished,
 	}, g.packWebhookObj(enums.WebhookActionFinished))
 }
 
 func (g *gcTag) packWebhookObj(action enums.WebhookAction) api.WebhookPayloadGcTag {
 	payload := api.WebhookPayloadGcTag{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcTagRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcTagRunner,
 		Action:       action,
 		OperateType:  g.runnerObj.OperateType,
 		SuccessCount: g.successCount,

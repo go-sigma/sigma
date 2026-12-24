@@ -71,7 +71,7 @@ func (g *gcRepository) Run(ctx context.Context, runner *runnerContext) error {
 	defer cancel()
 
 	runner.emitWebhook(api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcRepositoryRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcRepositoryRunner,
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
@@ -221,14 +221,14 @@ func (g *gcRepository) reconcileNamespaceSizeAsync(ctx context.Context, namespac
 
 func (g *gcRepository) finalize(runner *runnerContext, status enums.TaskCommonStatus, message string) error {
 	return runner.finalize(status, message, g.successCount, g.failedCount, api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcRepositoryRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcRepositoryRunner,
 		Action:       enums.WebhookActionFinished,
 	}, g.packWebhookObj(enums.WebhookActionFinished))
 }
 
 func (g *gcRepository) packWebhookObj(action enums.WebhookAction) api.WebhookPayloadGcRepository {
 	payload := api.WebhookPayloadGcRepository{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcRepositoryRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcRepositoryRunner,
 		Action:       action,
 		OperateType:  g.runnerObj.OperateType,
 		SuccessCount: g.successCount,

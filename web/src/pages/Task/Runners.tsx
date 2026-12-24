@@ -124,14 +124,14 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Task Runners" : "Namespace Daemon Task Runners"}</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Task Runners" : "Namespace Task Runners"}</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
-        <IMenu localServer={localServer} item={location.pathname.startsWith("/settings") ? "daemon-tasks" : "repositories"} namespace={namespace} />
+        <IMenu localServer={localServer} item={location.pathname.startsWith("/settings") ? "tasks" : "repositories"} namespace={namespace} />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
-            <Header title={location.pathname.startsWith("/settings") ? "Setting - Daemon Task" : "Namespace - Daemon Task"}
+            <Header title={location.pathname.startsWith("/settings") ? "Setting - Task" : "Namespace - Task"}
               props={
                 location.pathname.startsWith("/settings") ? null : (
                   <div className="flex space-x-8">
@@ -154,10 +154,10 @@ export default function ({ localServer }: { localServer: string }) {
                       Webhook
                     </Link>
                     <Link
-                      to={`/namespaces/${namespace}/daemon-tasks?namespace_id=${namespaceId}`}
+                      to={`/namespaces/${namespace}/tasks?namespace_id=${namespaceId}`}
                       className="inline-flex items-center border-b border-primary px-1 pt-1 text-sm font-medium text-foreground capitalize"
                     >
-                      Daemon task
+                      Task
                     </Link>
                   </div>
                 )
@@ -205,9 +205,9 @@ export default function ({ localServer }: { localServer: string }) {
                           <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
-                                navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/settings/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               } else {
-                                navigate(`/namespaces/${namespace}/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/namespaces/${namespace}/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               }
                             }}
                           >
@@ -264,9 +264,9 @@ export default function ({ localServer }: { localServer: string }) {
                           <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
-                                navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/settings/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               } else {
-                                navigate(`/namespaces/${namespace}/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/namespaces/${namespace}/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               }
                             }}
                           >
@@ -323,9 +323,9 @@ export default function ({ localServer }: { localServer: string }) {
                           <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
-                                navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/settings/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               } else {
-                                navigate(`/namespaces/${namespace}/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/namespaces/${namespace}/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               }
                             }}
                           >
@@ -382,9 +382,9 @@ export default function ({ localServer }: { localServer: string }) {
                           <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer"
                             onClick={() => {
                               if (location.pathname.startsWith("/settings")) {
-                                navigate(`/settings/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/settings/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               } else {
-                                navigate(`/namespaces/${namespace}/daemon-tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
+                                navigate(`/namespaces/${namespace}/tasks/${resource}/${runner.id}/records?namespace_id=${namespaceId}`);
                               }
                             }}
                           >

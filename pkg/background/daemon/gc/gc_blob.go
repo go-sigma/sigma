@@ -75,7 +75,7 @@ func (g *gcBlob) Run(ctx context.Context, runner *runnerContext) error {
 	defer cancel()
 
 	runner.emitWebhook(api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcBlobRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcBlobRunner,
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
@@ -174,14 +174,14 @@ func (g *gcBlob) deleteBlobObject(ctx context.Context, runner models.DaemonGcBlo
 
 func (g *gcBlob) finalize(runner *runnerContext, status enums.TaskCommonStatus, message string) error {
 	return runner.finalize(status, message, g.successCount, g.failedCount, api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcBlobRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcBlobRunner,
 		Action:       enums.WebhookActionFinished,
 	}, g.packWebhookObj(enums.WebhookActionFinished))
 }
 
 func (g *gcBlob) packWebhookObj(action enums.WebhookAction) api.WebhookPayloadGcBlob {
 	payload := api.WebhookPayloadGcBlob{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcBlobRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcBlobRunner,
 		Action:       action,
 		OperateType:  g.runnerObj.OperateType,
 		SuccessCount: g.successCount,
