@@ -288,6 +288,13 @@ func TestValidateFunctions(t *testing.T) {
 		{"visibility ok", "is_valid_visibility", string(enums.VisibilityPublic), true},
 		{"visibility bad", "is_valid_visibility", "bad", false},
 
+		{"replication trigger manual", "is_valid_replication_trigger_mode", string(enums.ReplicationTriggerModeManual), true},
+		{"replication trigger scheduled", "is_valid_replication_trigger_mode", string(enums.ReplicationTriggerModeScheduled), true},
+		{"replication trigger event", "is_valid_replication_trigger_mode", string(enums.ReplicationTriggerModeEvent), true},
+		{"replication trigger bad", "is_valid_replication_trigger_mode", "bad", false},
+		{"replication trigger empty", "is_valid_replication_trigger_mode", "", false},
+		{"replication trigger case sensitive", "is_valid_replication_trigger_mode", "Manual", false},
+
 		{"provider ok", "is_valid_provider", string(enums.ProviderGithub), true},
 		{"provider bad", "is_valid_provider", "bad", false},
 
