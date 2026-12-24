@@ -106,7 +106,7 @@ import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request
 
 import { AppLayoutMenuContext } from "./context";
 
-type MenuSection = "summary" | "repositories" | "members" | "daemon-tasks" | "webhooks";
+type MenuSection = "summary" | "repositories" | "members" | "tasks" | "webhooks";
 
 type MenuProps = {
   localServer: string;
@@ -125,7 +125,7 @@ const namespaceSections: { key: MenuSection; path: string; labelKey: MessageKey 
   { key: "summary", path: "namespace-summary", labelKey: "common.summary" },
   { key: "repositories", path: "repositories", labelKey: "common.repositoryList" },
   { key: "members", path: "members", labelKey: "common.members" },
-  { key: "daemon-tasks", path: "daemon-tasks", labelKey: "common.daemonTask" },
+  { key: "tasks", path: "tasks", labelKey: "common.task" },
   { key: "webhooks", path: "webhooks", labelKey: "common.webhook" },
 ];
 
@@ -133,7 +133,7 @@ const namespaceSectionIcons: Record<MenuSection, typeof House> = {
   summary: LayoutGrid,
   repositories: Boxes,
   members: Users,
-  "daemon-tasks": FileText,
+  tasks: FileText,
   webhooks: Webhook,
 };
 
@@ -199,7 +199,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const locale = useUiStore((state) => state.locale);
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
-  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "daemon-tasks" || item === "webhooks" || item === "coderepos";
+  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "tasks" || item === "webhooks" || item === "coderepos";
   const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(null);
   const settingsScope = settingsGroupActive ? "settings" : namespace ? `namespace:${namespace}` : "other";
   const settingsOpen = settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
@@ -559,9 +559,9 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <Network />
                       <span>{t("menu.proxy")}</span>
                     </SidebarSubLink>
-                    <SidebarSubLink to="/settings/daemon-tasks?namespace_id=0" active={item === "daemon-tasks"}>
+                    <SidebarSubLink to="/settings/tasks?namespace_id=0" active={item === "tasks"}>
                       <FileText />
-                      <span>{t("menu.daemonTask")}</span>
+                      <span>{t("menu.task")}</span>
                     </SidebarSubLink>
                     <SidebarSubLink to="/settings/webhooks?namespace_id=0" active={item === "webhooks"}>
                       <Webhook />

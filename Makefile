@@ -88,6 +88,7 @@ gormgen: ## Generate GORM models from the database schema
 swagen: ## Generate Swagger documentation from code comments
 	@go tool swag fmt
 	@go tool swag init --output tools/skill/sigma-api-operator --outputTypes yaml
+	@./scripts/swagger-ui.sh
 
 .PHONY: addlicense
 addlicense: ## Add license headers to source files

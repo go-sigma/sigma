@@ -96,20 +96,20 @@ func (s *service) CreateWebhook(ctx context.Context, userID string, req api.Post
 			namespaceID = nil
 		}
 		webhookObj := &models.Webhook{
-			ID:                ulid.NewString(),
-			NamespaceID:       ulid.Ptr(namespaceID),
-			URL:               req.URL,
-			Secret:            req.Secret,
-			SslVerify:         req.SslVerify,
-			RetryTimes:        req.RetryTimes,
-			RetryDuration:     req.RetryDuration,
-			Enable:            req.Enable,
-			EventNamespace:    req.EventNamespace,
-			EventRepository:   req.EventRepository,
-			EventTag:          req.EventTag,
-			EventArtifact:     req.EventArtifact,
-			EventMember:       req.EventMember,
-			EventDaemonTaskGc: req.EventDaemonTaskGc,
+			ID:              ulid.NewString(),
+			NamespaceID:     ulid.Ptr(namespaceID),
+			URL:             req.URL,
+			Secret:          req.Secret,
+			SslVerify:       req.SslVerify,
+			RetryTimes:      req.RetryTimes,
+			RetryDuration:   req.RetryDuration,
+			Enable:          req.Enable,
+			EventNamespace:  req.EventNamespace,
+			EventRepository: req.EventRepository,
+			EventTag:        req.EventTag,
+			EventArtifact:   req.EventArtifact,
+			EventMember:     req.EventMember,
+			EventTaskGc:     req.EventTaskGc,
 		}
 		err = repoWebhook.Create(ctx, webhookObj)
 		if err != nil {
@@ -182,8 +182,8 @@ func (s *service) UpdateWebhook(ctx context.Context, userID string, id string, r
 	if req.EventMember != nil {
 		updates[query.Webhook.EventMember.ColumnName().String()] = ptr.To(req.EventMember)
 	}
-	if req.EventDaemonTaskGc != nil {
-		updates[query.Webhook.EventDaemonTaskGc.ColumnName().String()] = ptr.To(req.EventDaemonTaskGc)
+	if req.EventTaskGc != nil {
+		updates[query.Webhook.EventTaskGc.ColumnName().String()] = ptr.To(req.EventTaskGc)
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {

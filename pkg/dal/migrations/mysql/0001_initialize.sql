@@ -421,7 +421,7 @@ CREATE TABLE IF NOT EXISTS `webhooks` (
   `event_tag` tinyint NOT NULL DEFAULT 0,
   `event_artifact` tinyint NOT NULL DEFAULT 0,
   `event_member` tinyint NOT NULL DEFAULT 0,
-  `event_daemon_task_gc` tinyint NOT NULL DEFAULT 0,
+  `event_task_gc` tinyint NOT NULL DEFAULT 0,
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
   `deleted_at` bigint NOT NULL DEFAULT 0

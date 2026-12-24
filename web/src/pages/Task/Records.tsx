@@ -80,16 +80,16 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Task Records" : "Namespace Daemon Task Records"}</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Task Records" : "Namespace Task Records"}</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
-        <IMenu localServer={localServer} item={location.pathname == "/settings/daemon-tasks" ? "daemon-tasks" : "repositories"} namespace={namespace} />
+        <IMenu localServer={localServer} item={location.pathname == "/settings/tasks" ? "tasks" : "repositories"} namespace={namespace} />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
-            <Header title={location.pathname == "/settings/daemon-tasks" ? "Setting - Daemon Task" : "Namespace - Daemon Task"}
+            <Header title={location.pathname == "/settings/tasks" ? "Setting - Task" : "Namespace - Task"}
               props={
-                location.pathname == "/settings/daemon-tasks" ? null : (
+                location.pathname == "/settings/tasks" ? null : (
                   <div className="flex space-x-8">
                     <Link
                       to={`/namespaces/${namespace}/repositories`}
@@ -110,10 +110,10 @@ export default function ({ localServer }: { localServer: string }) {
                       Webhook
                     </Link>
                     <Link
-                      to={`/namespaces/${namespace}/daemon-tasks?namespace_id=${namespaceId}`}
+                      to={`/namespaces/${namespace}/tasks?namespace_id=${namespaceId}`}
                       className="inline-flex items-center border-b border-primary px-1 pt-1 text-sm font-medium text-foreground capitalize"
                     >
-                      Daemon task
+                      Task
                     </Link>
                   </div>
                 )

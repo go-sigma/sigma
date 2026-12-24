@@ -70,7 +70,7 @@ func (g *gcArtifact) Run(ctx context.Context, runner *runnerContext) error {
 	defer cancel()
 
 	runner.emitWebhook(api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcArtifactRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcArtifactRunner,
 		Action:       enums.WebhookActionStarted,
 	}, g.packWebhookObj(enums.WebhookActionStarted))
 
@@ -264,14 +264,14 @@ func (g *gcArtifact) reconcileScopeSizeAsync(ctx context.Context, namespaceID, r
 
 func (g *gcArtifact) finalize(runner *runnerContext, status enums.TaskCommonStatus, message string) error {
 	return runner.finalize(status, message, g.successCount, g.failedCount, api.WebhookPayload{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcArtifactRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcArtifactRunner,
 		Action:       enums.WebhookActionFinished,
 	}, g.packWebhookObj(enums.WebhookActionFinished))
 }
 
 func (g *gcArtifact) packWebhookObj(action enums.WebhookAction) api.WebhookPayloadGcArtifact {
 	payload := api.WebhookPayloadGcArtifact{
-		ResourceType: enums.WebhookResourceTypeDaemonTaskGcArtifactRunner,
+		ResourceType: enums.WebhookResourceTypeTaskGcArtifactRunner,
 		Action:       action,
 		OperateType:  g.runnerObj.OperateType,
 		SuccessCount: g.successCount,

@@ -97,22 +97,22 @@ func (h *handler) ListWebhook(c *gin.Context, req *api.ListWebhookRequest) {
 	var resp = make([]any, 0, len(webhookObjs))
 	for _, webhookObj := range webhookObjs {
 		resp = append(resp, api.WebhookItem{
-			ID:                string(webhookObj.ID),
-			NamespaceID:       ulid.StringPtr(webhookObj.NamespaceID),
-			URL:               webhookObj.URL,
-			Secret:            webhookObj.Secret,
-			SslVerify:         webhookObj.SslVerify,
-			RetryTimes:        webhookObj.RetryTimes,
-			RetryDuration:     webhookObj.RetryDuration,
-			Enable:            webhookObj.Enable,
-			EventNamespace:    webhookObj.EventNamespace,
-			EventRepository:   webhookObj.EventRepository,
-			EventTag:          webhookObj.EventTag,
-			EventArtifact:     webhookObj.EventArtifact,
-			EventMember:       webhookObj.EventMember,
-			EventDaemonTaskGc: webhookObj.EventDaemonTaskGc,
-			CreatedAt:         time.Unix(0, int64(time.Millisecond)*webhookObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
-			UpdatedAt:         time.Unix(0, int64(time.Millisecond)*webhookObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
+			ID:              string(webhookObj.ID),
+			NamespaceID:     ulid.StringPtr(webhookObj.NamespaceID),
+			URL:             webhookObj.URL,
+			Secret:          webhookObj.Secret,
+			SslVerify:       webhookObj.SslVerify,
+			RetryTimes:      webhookObj.RetryTimes,
+			RetryDuration:   webhookObj.RetryDuration,
+			Enable:          webhookObj.Enable,
+			EventNamespace:  webhookObj.EventNamespace,
+			EventRepository: webhookObj.EventRepository,
+			EventTag:        webhookObj.EventTag,
+			EventArtifact:   webhookObj.EventArtifact,
+			EventMember:     webhookObj.EventMember,
+			EventTaskGc:     webhookObj.EventTaskGc,
+			CreatedAt:       time.Unix(0, int64(time.Millisecond)*webhookObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
+			UpdatedAt:       time.Unix(0, int64(time.Millisecond)*webhookObj.CreatedAt).UTC().Format(consts.DefaultTimePattern),
 		})
 	}
 	c.JSON(http.StatusOK, api.CommonList{Total: total, Items: resp})

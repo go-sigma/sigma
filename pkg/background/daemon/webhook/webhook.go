@@ -182,11 +182,11 @@ func (w webhook) send(ctx context.Context, payload api.DaemonWebhookPayload) err
 		filter[query.Webhook.EventArtifact.ColumnName().String()] = true
 	case enums.WebhookResourceTypeMember:
 		filter[query.Webhook.EventMember.ColumnName().String()] = true
-	case enums.WebhookResourceTypeDaemonTaskGcArtifactRule, enums.WebhookResourceTypeDaemonTaskGcArtifactRunner,
-		enums.WebhookResourceTypeDaemonTaskGcBlobRule, enums.WebhookResourceTypeDaemonTaskGcBlobRunner,
-		enums.WebhookResourceTypeDaemonTaskGcRepositoryRule, enums.WebhookResourceTypeDaemonTaskGcRepositoryRunner,
-		enums.WebhookResourceTypeDaemonTaskGcTagRule, enums.WebhookResourceTypeDaemonTaskGcTagRunner:
-		filter[query.Webhook.EventDaemonTaskGc.ColumnName().String()] = true
+	case enums.WebhookResourceTypeTaskGcArtifactRule, enums.WebhookResourceTypeTaskGcArtifactRunner,
+		enums.WebhookResourceTypeTaskGcBlobRule, enums.WebhookResourceTypeTaskGcBlobRunner,
+		enums.WebhookResourceTypeTaskGcRepositoryRule, enums.WebhookResourceTypeTaskGcRepositoryRunner,
+		enums.WebhookResourceTypeTaskGcTagRule, enums.WebhookResourceTypeTaskGcTagRunner:
+		filter[query.Webhook.EventTaskGc.ColumnName().String()] = true
 	}
 	webhookObjs, err := w.repoWebhook.GetByFilter(ctx, filter)
 	if err != nil {

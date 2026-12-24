@@ -598,19 +598,19 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Daemon Tasks" : "Namespace Daemon Tasks"}</title>
+          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Tasks" : "Namespace Tasks"}</title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
         <IMenu
           localServer={localServer}
-          item={isSettings ? "daemon-tasks" : "repositories"}
+          item={isSettings ? "tasks" : "repositories"}
           namespace={namespace}
           namespace_id={namespaceId || ""}
         />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none">
-            <Header title={t("common.daemonTask")} />
+            <Header title={t("common.task")} />
           </main>
           <div className="flex flex-1 overflow-y-auto">
             <div className="w-full">
@@ -619,8 +619,8 @@ export default function ({ localServer }: { localServer: string }) {
                   <TableRow style={{ borderTopWidth: 0 }}>
                     <TableHead>{t("common.task")}</TableHead>
                     <TableHead className="text-right">{t("common.running")}</TableHead>
-                    <TableHead className="text-right">{t("daemon.lastTrigger")}</TableHead>
-                    <TableHead className="text-right">{t("daemon.nextTrigger")}</TableHead>
+                    <TableHead className="text-right">{t("task.lastTrigger")}</TableHead>
+                    <TableHead className="text-right">{t("task.nextTrigger")}</TableHead>
                     <TableHead className="text-center">{t("common.action")}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -632,7 +632,7 @@ export default function ({ localServer }: { localServer: string }) {
                         running={gcRepositoryRuleExist && !!gcRepositoryRule.is_running}
                         lastRun={gcRepositoryRuleExist && gcRepositoryLatestRunner.started_at != undefined ? gcRepositoryLatestRunner.started_at : "-"}
                         nextRun={gcRepositoryRuleExist && gcRepositoryRule.cron_enabled && gcRepositoryRule.cron_next_trigger != undefined ? gcRepositoryRule.cron_next_trigger : "-"}
-                        onOpen={gcRepositoryRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-repository?namespace_id=${namespaceId}`) : undefined}
+                        onOpen={gcRepositoryRuleExist ? () => navigate(`/namespaces/${namespace}/tasks/gc-repository?namespace_id=${namespaceId}`) : undefined}
                         onUpdate={() => {
                           setGcRepositoryRuleRetentionDays(gcRepositoryRuleExist ? gcRepositoryRule.retention_day : 0);
                           setGcRepositoryRuleCronEnabled(gcRepositoryRuleExist ? gcRepositoryRule.cron_enabled : false);
@@ -647,7 +647,7 @@ export default function ({ localServer }: { localServer: string }) {
                         running={gcTagRuleExist && !!gcTagRule.is_running}
                         lastRun={gcTagRuleExist && gcTagLatestRunner.started_at != undefined ? gcTagLatestRunner.started_at : "-"}
                         nextRun={gcTagRuleExist && gcTagRule.cron_enabled && gcTagRule.cron_next_trigger != undefined ? gcTagRule.cron_next_trigger : "-"}
-                        onOpen={gcTagRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-tag?namespace_id=${namespaceId}`) : undefined}
+                        onOpen={gcTagRuleExist ? () => navigate(`/namespaces/${namespace}/tasks/gc-tag?namespace_id=${namespaceId}`) : undefined}
                         onUpdate={() => {
                           setGcTagRuleRetentionType(gcTagRuleExist ? gcTagRule.retention_rule_type : "Day");
                           setGcTagRuleRetentionAmount(gcTagRuleExist ? gcTagRule.retention_rule_amount : 1);
@@ -664,7 +664,7 @@ export default function ({ localServer }: { localServer: string }) {
                         running={gcArtifactRuleExist && !!gcArtifactRule.is_running}
                         lastRun={gcArtifactRuleExist && gcArtifactLatestRunner.started_at != undefined ? gcArtifactLatestRunner.started_at : "-"}
                         nextRun={gcArtifactRuleExist && gcArtifactRule.cron_enabled && gcArtifactRule.cron_next_trigger != undefined ? gcArtifactRule.cron_next_trigger : "-"}
-                        onOpen={gcArtifactRuleExist ? () => navigate(`/namespaces/${namespace}/daemon-tasks/gc-artifact?namespace_id=${namespaceId}`) : undefined}
+                        onOpen={gcArtifactRuleExist ? () => navigate(`/namespaces/${namespace}/tasks/gc-artifact?namespace_id=${namespaceId}`) : undefined}
                         onUpdate={() => {
                           setGcArtifactRuleRetentionDays(gcArtifactRuleExist ? gcArtifactRule.retention_day : 0);
                           setGcArtifactCronEnabled(gcArtifactRuleExist ? gcArtifactRule.cron_enabled : false);
@@ -682,7 +682,7 @@ export default function ({ localServer }: { localServer: string }) {
                       running={gcBlobRuleExist && !!gcBlobRule.is_running}
                       lastRun={gcBlobRuleExist && gcBlobLatestRunner.started_at != undefined ? gcBlobLatestRunner.started_at : "-"}
                       nextRun={gcBlobRuleExist && gcBlobRule.cron_enabled && gcBlobRule.cron_next_trigger != undefined ? gcBlobRule.cron_next_trigger : "-"}
-                      onOpen={gcBlobRuleExist ? () => navigate(`/settings/daemon-tasks/gc-blob?namespace_id=${namespaceId}`) : undefined}
+                      onOpen={gcBlobRuleExist ? () => navigate(`/settings/tasks/gc-blob?namespace_id=${namespaceId}`) : undefined}
                       onUpdate={() => {
                         setGcBlobRuleRetentionDays(gcBlobRuleExist ? gcBlobRule.retention_day : 3);
                         setGcBlobRuleCronEnabled(gcBlobRuleExist ? gcBlobRule.cron_enabled : false);

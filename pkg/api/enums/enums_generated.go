@@ -3231,22 +3231,22 @@ const (
 	WebhookResourceTypeArtifact WebhookResourceType = "Artifact"
 	// WebhookResourceTypeMember is a WebhookResourceType of type Member.
 	WebhookResourceTypeMember WebhookResourceType = "Member"
-	// WebhookResourceTypeDaemonTaskGcRepositoryRule is a WebhookResourceType of type DaemonTaskGcRepositoryRule.
-	WebhookResourceTypeDaemonTaskGcRepositoryRule WebhookResourceType = "DaemonTaskGcRepositoryRule"
-	// WebhookResourceTypeDaemonTaskGcTagRule is a WebhookResourceType of type DaemonTaskGcTagRule.
-	WebhookResourceTypeDaemonTaskGcTagRule WebhookResourceType = "DaemonTaskGcTagRule"
-	// WebhookResourceTypeDaemonTaskGcArtifactRule is a WebhookResourceType of type DaemonTaskGcArtifactRule.
-	WebhookResourceTypeDaemonTaskGcArtifactRule WebhookResourceType = "DaemonTaskGcArtifactRule"
-	// WebhookResourceTypeDaemonTaskGcBlobRule is a WebhookResourceType of type DaemonTaskGcBlobRule.
-	WebhookResourceTypeDaemonTaskGcBlobRule WebhookResourceType = "DaemonTaskGcBlobRule"
-	// WebhookResourceTypeDaemonTaskGcRepositoryRunner is a WebhookResourceType of type DaemonTaskGcRepositoryRunner.
-	WebhookResourceTypeDaemonTaskGcRepositoryRunner WebhookResourceType = "DaemonTaskGcRepositoryRunner"
-	// WebhookResourceTypeDaemonTaskGcTagRunner is a WebhookResourceType of type DaemonTaskGcTagRunner.
-	WebhookResourceTypeDaemonTaskGcTagRunner WebhookResourceType = "DaemonTaskGcTagRunner"
-	// WebhookResourceTypeDaemonTaskGcArtifactRunner is a WebhookResourceType of type DaemonTaskGcArtifactRunner.
-	WebhookResourceTypeDaemonTaskGcArtifactRunner WebhookResourceType = "DaemonTaskGcArtifactRunner"
-	// WebhookResourceTypeDaemonTaskGcBlobRunner is a WebhookResourceType of type DaemonTaskGcBlobRunner.
-	WebhookResourceTypeDaemonTaskGcBlobRunner WebhookResourceType = "DaemonTaskGcBlobRunner"
+	// WebhookResourceTypeTaskGcRepositoryRule is a WebhookResourceType of type TaskGcRepositoryRule.
+	WebhookResourceTypeTaskGcRepositoryRule WebhookResourceType = "TaskGcRepositoryRule"
+	// WebhookResourceTypeTaskGcTagRule is a WebhookResourceType of type TaskGcTagRule.
+	WebhookResourceTypeTaskGcTagRule WebhookResourceType = "TaskGcTagRule"
+	// WebhookResourceTypeTaskGcArtifactRule is a WebhookResourceType of type TaskGcArtifactRule.
+	WebhookResourceTypeTaskGcArtifactRule WebhookResourceType = "TaskGcArtifactRule"
+	// WebhookResourceTypeTaskGcBlobRule is a WebhookResourceType of type TaskGcBlobRule.
+	WebhookResourceTypeTaskGcBlobRule WebhookResourceType = "TaskGcBlobRule"
+	// WebhookResourceTypeTaskGcRepositoryRunner is a WebhookResourceType of type TaskGcRepositoryRunner.
+	WebhookResourceTypeTaskGcRepositoryRunner WebhookResourceType = "TaskGcRepositoryRunner"
+	// WebhookResourceTypeTaskGcTagRunner is a WebhookResourceType of type TaskGcTagRunner.
+	WebhookResourceTypeTaskGcTagRunner WebhookResourceType = "TaskGcTagRunner"
+	// WebhookResourceTypeTaskGcArtifactRunner is a WebhookResourceType of type TaskGcArtifactRunner.
+	WebhookResourceTypeTaskGcArtifactRunner WebhookResourceType = "TaskGcArtifactRunner"
+	// WebhookResourceTypeTaskGcBlobRunner is a WebhookResourceType of type TaskGcBlobRunner.
+	WebhookResourceTypeTaskGcBlobRunner WebhookResourceType = "TaskGcBlobRunner"
 )
 
 var ErrInvalidWebhookResourceType = errors.New("not a valid WebhookResourceType")
@@ -3264,20 +3264,20 @@ func (x WebhookResourceType) IsValid() bool {
 }
 
 var _WebhookResourceTypeValue = map[string]WebhookResourceType{
-	"Webhook":                      WebhookResourceTypeWebhook,
-	"Namespace":                    WebhookResourceTypeNamespace,
-	"Repository":                   WebhookResourceTypeRepository,
-	"Tag":                          WebhookResourceTypeTag,
-	"Artifact":                     WebhookResourceTypeArtifact,
-	"Member":                       WebhookResourceTypeMember,
-	"DaemonTaskGcRepositoryRule":   WebhookResourceTypeDaemonTaskGcRepositoryRule,
-	"DaemonTaskGcTagRule":          WebhookResourceTypeDaemonTaskGcTagRule,
-	"DaemonTaskGcArtifactRule":     WebhookResourceTypeDaemonTaskGcArtifactRule,
-	"DaemonTaskGcBlobRule":         WebhookResourceTypeDaemonTaskGcBlobRule,
-	"DaemonTaskGcRepositoryRunner": WebhookResourceTypeDaemonTaskGcRepositoryRunner,
-	"DaemonTaskGcTagRunner":        WebhookResourceTypeDaemonTaskGcTagRunner,
-	"DaemonTaskGcArtifactRunner":   WebhookResourceTypeDaemonTaskGcArtifactRunner,
-	"DaemonTaskGcBlobRunner":       WebhookResourceTypeDaemonTaskGcBlobRunner,
+	"Webhook":                WebhookResourceTypeWebhook,
+	"Namespace":              WebhookResourceTypeNamespace,
+	"Repository":             WebhookResourceTypeRepository,
+	"Tag":                    WebhookResourceTypeTag,
+	"Artifact":               WebhookResourceTypeArtifact,
+	"Member":                 WebhookResourceTypeMember,
+	"TaskGcRepositoryRule":   WebhookResourceTypeTaskGcRepositoryRule,
+	"TaskGcTagRule":          WebhookResourceTypeTaskGcTagRule,
+	"TaskGcArtifactRule":     WebhookResourceTypeTaskGcArtifactRule,
+	"TaskGcBlobRule":         WebhookResourceTypeTaskGcBlobRule,
+	"TaskGcRepositoryRunner": WebhookResourceTypeTaskGcRepositoryRunner,
+	"TaskGcTagRunner":        WebhookResourceTypeTaskGcTagRunner,
+	"TaskGcArtifactRunner":   WebhookResourceTypeTaskGcArtifactRunner,
+	"TaskGcBlobRunner":       WebhookResourceTypeTaskGcBlobRunner,
 }
 
 // ParseWebhookResourceType attempts to convert a string to a WebhookResourceType.

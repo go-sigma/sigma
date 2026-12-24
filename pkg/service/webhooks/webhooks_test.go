@@ -67,13 +67,13 @@ func TestUpdateWebhookUpdatesDaemonGCEvent(t *testing.T) {
 	enabled := true
 
 	err := service.UpdateWebhook(t.Context(), "user-1", string(webhook.ID), api.PutWebhookRequest{
-		EventDaemonTaskGc: &enabled,
+		EventTaskGc: &enabled,
 	})
 	require.NoError(t, err)
 
 	got, err := repository.Get(t.Context(), string(webhook.ID))
 	require.NoError(t, err)
-	require.True(t, got.EventDaemonTaskGc)
+	require.True(t, got.EventTaskGc)
 }
 
 func TestDeleteWebhookLogDeletesLog(t *testing.T) {

@@ -1,6 +1,7 @@
 vendor/
 web/dist/
 web/node_modules/
+web/public/swagger/
 .github/
 deploy/
 docs/

@@ -18,37 +18,37 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // PostWebhookRequest is the request for creating a webhook.
 type PostWebhookRequest struct {
-	NamespaceID       *string `json:"namespace_id,omitempty" validate:"omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
-	URL               string  `json:"url" validate:"required,url,max=128" example:"http://example.com/webhook"`
-	Secret            *string `json:"secret,omitempty" validate:"omitempty,max=63" example:"secret"`
-	SslVerify         bool    `json:"ssl_verify" example:"true"`
-	RetryTimes        int     `json:"retry_times" validate:"required" example:"3"`
-	RetryDuration     int     `json:"retry_duration" validate:"required" example:"5"`
-	Enable            bool    `json:"enable" example:"true"`
-	EventNamespace    *bool   `json:"event_namespace,omitempty" example:"true"`
-	EventRepository   bool    `json:"event_repository" example:"true"`
-	EventTag          bool    `json:"event_tag" example:"true"`
-	EventArtifact     bool    `json:"event_artifact" example:"true"`
-	EventMember       bool    `json:"event_member" example:"true"`
-	EventDaemonTaskGc bool    `json:"event_daemon_task_gc" example:"true"`
+	NamespaceID     *string `json:"namespace_id,omitempty" validate:"omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	URL             string  `json:"url" validate:"required,url,max=128" example:"http://example.com/webhook"`
+	Secret          *string `json:"secret,omitempty" validate:"omitempty,max=63" example:"secret"`
+	SslVerify       bool    `json:"ssl_verify" example:"true"`
+	RetryTimes      int     `json:"retry_times" validate:"required" example:"3"`
+	RetryDuration   int     `json:"retry_duration" validate:"required" example:"5"`
+	Enable          bool    `json:"enable" example:"true"`
+	EventNamespace  *bool   `json:"event_namespace,omitempty" example:"true"`
+	EventRepository bool    `json:"event_repository" example:"true"`
+	EventTag        bool    `json:"event_tag" example:"true"`
+	EventArtifact   bool    `json:"event_artifact" example:"true"`
+	EventMember     bool    `json:"event_member" example:"true"`
+	EventTaskGc     bool    `json:"event_task_gc" example:"true"`
 }
 
 // PutWebhookRequest is the request for updating a webhook.
 type PutWebhookRequest struct {
 	ID string `json:"webhook_id" param:"webhook_id" validate:"required" swaggerignore:"true"`
 
-	Url               *string `json:"url,omitempty" validate:"omitempty,url,max=128" example:"http://example.com/webhook"`
-	Secret            *string `json:"secret,omitempty" validate:"omitempty,max=63" example:"secret"`
-	SslVerify         *bool   `json:"ssl_verify,omitempty" validate:"omitempty,boolean" example:"true"`
-	RetryTimes        *int    `json:"retry_times,omitempty" validate:"omitempty,number" example:"3"`
-	RetryDuration     *int    `json:"retry_duration,omitempty" validate:"omitempty,number" example:"5"`
-	Enable            *bool   `json:"enable,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventNamespace    *bool   `json:"event_namespace,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventRepository   *bool   `json:"event_repository,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventTag          *bool   `json:"event_tag,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventArtifact     *bool   `json:"event_artifact,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventMember       *bool   `json:"event_member,omitempty" validate:"omitempty,boolean" example:"true"`
-	EventDaemonTaskGc *bool   `json:"event_daemon_task_gc,omitempty" validate:"omitempty,boolean" example:"true"`
+	Url             *string `json:"url,omitempty" validate:"omitempty,url,max=128" example:"http://example.com/webhook"`
+	Secret          *string `json:"secret,omitempty" validate:"omitempty,max=63" example:"secret"`
+	SslVerify       *bool   `json:"ssl_verify,omitempty" validate:"omitempty,boolean" example:"true"`
+	RetryTimes      *int    `json:"retry_times,omitempty" validate:"omitempty,number" example:"3"`
+	RetryDuration   *int    `json:"retry_duration,omitempty" validate:"omitempty,number" example:"5"`
+	Enable          *bool   `json:"enable,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventNamespace  *bool   `json:"event_namespace,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventRepository *bool   `json:"event_repository,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventTag        *bool   `json:"event_tag,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventArtifact   *bool   `json:"event_artifact,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventMember     *bool   `json:"event_member,omitempty" validate:"omitempty,boolean" example:"true"`
+	EventTaskGc     *bool   `json:"event_task_gc,omitempty" validate:"omitempty,boolean" example:"true"`
 }
 
 // DeleteWebhookRequest is the request for deleting a webhook.
@@ -63,22 +63,22 @@ type GetWebhookRequest struct {
 
 // WebhookItem represents a webhook configuration returned by the API.
 type WebhookItem struct {
-	ID                string  `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
-	NamespaceID       *string `json:"namespace_id,omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
-	URL               string  `json:"url" example:"http://example.com/webhook"`
-	Secret            *string `json:"secret,omitempty" example:"secret"`
-	SslVerify         bool    `json:"ssl_verify" example:"true"`
-	RetryTimes        int     `json:"retry_times" example:"3"`
-	RetryDuration     int     `json:"retry_duration" example:"5"`
-	Enable            bool    `json:"enable" example:"true"`
-	EventNamespace    *bool   `json:"event_namespace,omitempty" example:"true"`
-	EventRepository   bool    `json:"event_repository" example:"true"`
-	EventTag          bool    `json:"event_tag" example:"true"`
-	EventArtifact     bool    `json:"event_artifact" example:"true"`
-	EventMember       bool    `json:"event_member" example:"true"`
-	EventDaemonTaskGc bool    `json:"event_daemon_task_gc" example:"true"`
-	CreatedAt         string  `json:"created_at" example:"2006-01-02 15:04:05"`
-	UpdatedAt         string  `json:"updated_at" example:"2006-01-02 15:04:05"`
+	ID              string  `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	NamespaceID     *string `json:"namespace_id,omitempty" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	URL             string  `json:"url" example:"http://example.com/webhook"`
+	Secret          *string `json:"secret,omitempty" example:"secret"`
+	SslVerify       bool    `json:"ssl_verify" example:"true"`
+	RetryTimes      int     `json:"retry_times" example:"3"`
+	RetryDuration   int     `json:"retry_duration" example:"5"`
+	Enable          bool    `json:"enable" example:"true"`
+	EventNamespace  *bool   `json:"event_namespace,omitempty" example:"true"`
+	EventRepository bool    `json:"event_repository" example:"true"`
+	EventTag        bool    `json:"event_tag" example:"true"`
+	EventArtifact   bool    `json:"event_artifact" example:"true"`
+	EventMember     bool    `json:"event_member" example:"true"`
+	EventTaskGc     bool    `json:"event_task_gc" example:"true"`
+	CreatedAt       string  `json:"created_at" example:"2006-01-02 15:04:05"`
+	UpdatedAt       string  `json:"updated_at" example:"2006-01-02 15:04:05"`
 }
 
 // ListWebhookRequest is the request for listing webhooks.

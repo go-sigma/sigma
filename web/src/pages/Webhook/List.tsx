@@ -154,7 +154,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [eventTag, setEventTag] = useState(true);
   const [eventMember, setEventMember] = useState(true);
   const [eventArtifact, setEventArtifact] = useState(true);
-  const [eventDaemonTaskGc, setEventDaemonTaskGc] = useState(true);
+  const [eventTaskGc, setEventTaskGc] = useState(true);
 
   const [retryTimes, setRetryTimes] = useState<string | number>(1);
   const retryTimesValid =
@@ -266,7 +266,7 @@ export default function ({ localServer }: { localServer: string }) {
       event_tag: eventTag,
       event_artifact: eventArtifact,
       event_member: eventMember,
-      event_daemon_task_gc: eventDaemonTaskGc,
+      event_task_gc: eventTaskGc,
     };
     if (secret != undefined && secret.length != 0) {
       data["secret"] = secret;
@@ -551,10 +551,10 @@ export default function ({ localServer }: { localServer: string }) {
                     setChecked: setEventArtifact,
                   },
                   {
-                    id: "event-daemon-task-gc",
+                    id: "event-task-gc",
                     label: "GC Event",
-                    checked: eventDaemonTaskGc,
-                    setChecked: setEventDaemonTaskGc,
+                    checked: eventTaskGc,
+                    setChecked: setEventTaskGc,
                   },
                 ].map(({ id, label, checked, setChecked }) => (
                   <label

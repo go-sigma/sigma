@@ -35,7 +35,7 @@ const rule = (type: string) => ({
   updated_at: "2026-01-01T00:00:00Z",
 });
 
-test("DaemonTask page lists GC rules", async () => {
+test("Task page lists GC rules", async () => {
   mockAxios((_method, url) => {
     if (url.endsWith("/api/v1/daemons/?namespace_id=ns-1")) {
       return {
@@ -51,16 +51,16 @@ test("DaemonTask page lists GC rules", async () => {
     }
   });
   renderWithProviders(<Tasks localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/daemon-tasks?namespace_id=ns-1",
-    path: "/namespaces/:namespace/daemon-tasks",
+    route: "/namespaces/library/tasks?namespace_id=ns-1",
+    path: "/namespaces/:namespace/tasks",
   });
-  expect(screen.getByRole("heading", { name: "Daemon Task" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Task" })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Garbage collect the empty repositories")).toBeTruthy());
   expect(screen.getByText("Garbage collect the tags")).toBeTruthy();
   expect(screen.getByText("Garbage collect the artifacts")).toBeTruthy();
 });
 
-test("DaemonTask runners list renders runner results", async () => {
+test("Task runners list renders runner results", async () => {
   mockAxios((_method, url) => {
     if (url.includes("/api/v1/daemons/gc-repository/ns-1/runners/?limit=20&page=1")) {
       return {
@@ -83,16 +83,16 @@ test("DaemonTask runners list renders runner results", async () => {
     }
   });
   renderWithProviders(<Runners localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/daemon-tasks/gc-repository?namespace_id=ns-1",
-    path: "/namespaces/:namespace/daemon-tasks/:resource",
+    route: "/namespaces/library/tasks/gc-repository?namespace_id=ns-1",
+    path: "/namespaces/:namespace/tasks/:resource",
   });
-  expect(screen.getByRole("heading", { name: "Namespace - Daemon Task" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Namespace - Task" })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Success")).toBeTruthy());
   expect(screen.getByText("3")).toBeTruthy();
   expect(screen.getByText("1")).toBeTruthy();
 });
 
-test("DaemonTask records list renders record digests", async () => {
+test("Task records list renders record digests", async () => {
   mockAxios((_method, url) => {
     if (url.includes("/api/v1/daemons/gc-repository/ns-1/runners/9/records/?limit=20&page=1")) {
       return {
@@ -112,10 +112,10 @@ test("DaemonTask records list renders record digests", async () => {
     }
   });
   renderWithProviders(<Records localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/daemon-tasks/gc-repository/9/records?namespace_id=ns-1",
-    path: "/namespaces/:namespace/daemon-tasks/:resource/:runner_id/records",
+    route: "/namespaces/library/tasks/gc-repository/9/records?namespace_id=ns-1",
+    path: "/namespaces/:namespace/tasks/:resource/:runner_id/records",
   });
-  expect(screen.getByRole("heading", { name: "Namespace - Daemon Task" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Namespace - Task" })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("sha256:record")).toBeTruthy());
   expect(screen.getByText("Success")).toBeTruthy();
 });
