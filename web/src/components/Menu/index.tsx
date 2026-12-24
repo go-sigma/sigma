@@ -321,7 +321,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
           if (match) {
             setSidebarNamespaceList(previous => previous.some(ns => ns.name === match.name) ? previous : [...previous, match]);
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }).catch(error => {
       if (cancelled) {
@@ -342,7 +342,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       if (response.status === 200) {
         setEndpoint((response.data as IEndpoint).endpoint);
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, [localServer]);
 
   // The switcher lists the namespaces returned by the namespace list endpoint;
@@ -385,7 +385,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       if (response?.status === 200) {
         setVersion(response.data as IVersion);
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, [localServer]);
 
   if (isAnonymous) {
@@ -584,12 +584,12 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
             )}
             <SidebarMenuItem>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-active data-popup-open:text-sidebar-active-foreground" />}>
-                  <Avatar className="size-6">
+                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="h-auto p-1.5 data-popup-open:bg-sidebar-active data-popup-open:text-sidebar-active-foreground" />}>
+                  <Avatar className="size-9">
                     {avatar && <AvatarImage src={avatar} alt={username || "sigma"} />}
-                    <AvatarFallback className="text-xs">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="text-sm">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <span>{username || "sigma"}</span>
+                  <span className="truncate text-base font-normal">{username || "sigma"}</span>
                   <ChevronUp className="ml-auto transition-transform duration-200 group-data-popup-open/menu-button:rotate-180" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" className="min-w-56">
