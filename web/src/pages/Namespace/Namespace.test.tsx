@@ -85,9 +85,12 @@ test("Namespace Member renders namespace members and roles", async () => {
   expect(screen.getByText("Manager")).toBeTruthy();
 });
 
-test("Namespace Summary renders markdown and enters edit mode", async () => {
+test("Namespace Summary renders overview stats and markdown", async () => {
   mockAxios((_method, url) => {
     if (url.endsWith("/api/v1/namespaces/ns-1")) return { data: namespaceItem };
+    if (url.includes("/api/v1/namespaces/ns-1/activity/trends")) {
+      return { data: { items: [{ hour: "2026-01-01T00:00:00Z", push_count: 3, pull_count: 5, size_delta: 0, tag_delta: 0 }] } };
+    }
   });
 
   renderWithProviders(<Summary localServer="http://localhost:3000" />, {
@@ -95,5 +98,10 @@ test("Namespace Summary renders markdown and enters edit mode", async () => {
     path: "/namespaces/:namespace/namespace-summary",
   });
   await waitFor(() => expect(screen.getByText("Library")).toBeTruthy());
+  expect(screen.getByText("Base images")).toBeTruthy();
+  expect(screen.getByText("Repositories")).toBeTruthy();
+  expect(screen.getByText("Storage")).toBeTruthy();
+  expect(screen.getByText("Activity (30 days)")).toBeTruthy();
+  expect(screen.getByText("Pushes: 3")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });

@@ -417,6 +417,23 @@ const enUS = {
   "replication.statusFailed": "Failed",
   "replication.actionPush": "Push",
   "replication.actionDelete": "Delete",
+  "namespace.summary.overview": "Overview",
+  "namespace.summary.repositories": "Repositories",
+  "namespace.summary.tags": "Tags",
+  "namespace.summary.storage": "Storage",
+  "namespace.summary.activity": "Activity (30 days)",
+  "namespace.summary.pushes": "Pushes",
+  "namespace.summary.pulls": "Pulls",
+  "namespace.summary.visibilityPublic": "Public",
+  "namespace.summary.visibilityPrivate": "Private",
+  "namespace.summary.proxyEnabled": "Proxy cache",
+  "namespace.summary.created": "Created",
+  "namespace.summary.updated": "Updated",
+  "namespace.summary.noDescription": "No overview yet",
+  "namespace.summary.edit": "Edit",
+  "namespace.summary.placeholder": "Write summary here with markdown",
+  "namespace.summary.updateSuccess": "Overview updated",
+  "namespace.summary.limitUnlimited": "Unlimited",
 } as const;
 
 export default enUS;

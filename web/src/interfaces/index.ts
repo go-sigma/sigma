@@ -849,3 +849,15 @@ export interface IReplicationTaskList {
   total: number;
   items: IReplicationTaskItem[];
 }
+
+export interface INamespaceHourlyMetric {
+  hour: string;
+  push_count: number;
+  pull_count: number;
+  size_delta: number;
+  tag_delta: number;
+}
+
+export interface INamespaceHourlyMetricList {
+  items: INamespaceHourlyMetric[];
+}
