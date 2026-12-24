@@ -2516,7 +2516,7 @@ definitions:
   enums.NamespaceRole:
     enum:
     - NamespaceAdmin
-    - namespace_manager
+    - NamespaceManager
     - NamespaceReader
     type: string
     x-enum-varnames:
