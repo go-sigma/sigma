@@ -82,11 +82,12 @@ import {
   IUserList,
 } from "@/interfaces";
 import Settings from "@/Settings";
+import { NamespaceRole } from "@/interfaces/enums";
 
 const namespaceRoles = [
-  { id: 1, name: "NamespaceAdmin" },
-  { id: 2, name: "NamespaceManager" },
-  { id: 3, name: "NamespaceReader" },
+  { id: 1, name: NamespaceRole.Admin },
+  { id: 2, name: NamespaceRole.Manager },
+  { id: 3, name: NamespaceRole.Reader },
 ];
 
 export default function Member({ localServer }: { localServer: string }) {

@@ -306,7 +306,7 @@ type RetentionRuleType string
 
 // NamespaceRole x ENUM(
 // Admin="NamespaceAdmin",
-// Manager="namespace_manager",
+// Manager="NamespaceManager",
 // Reader="NamespaceReader",
 // )
 type NamespaceRole string

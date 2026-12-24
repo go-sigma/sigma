@@ -1893,7 +1893,7 @@ const (
 	// NamespaceRoleAdmin is a NamespaceRole of type Admin.
 	NamespaceRoleAdmin NamespaceRole = "NamespaceAdmin"
 	// NamespaceRoleManager is a NamespaceRole of type Manager.
-	NamespaceRoleManager NamespaceRole = "namespace_manager"
+	NamespaceRoleManager NamespaceRole = "NamespaceManager"
 	// NamespaceRoleReader is a NamespaceRole of type Reader.
 	NamespaceRoleReader NamespaceRole = "NamespaceReader"
 )
@@ -1913,9 +1913,9 @@ func (x NamespaceRole) IsValid() bool {
 }
 
 var _NamespaceRoleValue = map[string]NamespaceRole{
-	"NamespaceAdmin":    NamespaceRoleAdmin,
-	"namespace_manager": NamespaceRoleManager,
-	"NamespaceReader":   NamespaceRoleReader,
+	"NamespaceAdmin":   NamespaceRoleAdmin,
+	"NamespaceManager": NamespaceRoleManager,
+	"NamespaceReader":  NamespaceRoleReader,
 }
 
 // ParseNamespaceRole attempts to convert a string to a NamespaceRole.
