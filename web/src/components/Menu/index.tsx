@@ -16,6 +16,7 @@
 
 import axios from "axios";
 import {
+  ArrowRightLeft,
   Boxes,
   ChevronRight,
   ChevronsUpDown,
@@ -199,7 +200,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const locale = useUiStore((state) => state.locale);
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
-  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "tasks" || item === "webhooks" || item === "coderepos";
+  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "replication" || item === "tasks" || item === "webhooks" || item === "coderepos";
   const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(null);
   const settingsScope = settingsGroupActive ? "settings" : namespace ? `namespace:${namespace}` : "other";
   const settingsOpen = settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
@@ -475,7 +476,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                               <DropdownMenuItem
                                 key={ns.id || ns.name}
                                 onClick={() => navigate(`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`)}
-                                className={ns.name === namespace ? "bg-accent" : ""}
+                                className={ns.name === namespace ? "bg-selected text-selected-foreground" : ""}
                               >
                                 <Avatar className="size-5 rounded-md after:rounded-md">
                                   {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-md" />}
@@ -559,6 +560,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <Network />
                       <span>{t("menu.proxy")}</span>
                     </SidebarSubLink>
+                    <SidebarSubLink to="/settings/replication" active={item === "replication"}>
+                      <ArrowRightLeft />
+                      <span>{t("menu.replication")}</span>
+                    </SidebarSubLink>
                     <SidebarSubLink to="/settings/tasks?namespace_id=0" active={item === "tasks"}>
                       <FileText />
                       <span>{t("menu.task")}</span>
@@ -579,7 +584,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
             )}
             <SidebarMenuItem>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground" />}>
+                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-active data-popup-open:text-sidebar-active-foreground" />}>
                   <Avatar className="size-6">
                     {avatar && <AvatarImage src={avatar} alt={username || "sigma"} />}
                     <AvatarFallback className="text-xs">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
