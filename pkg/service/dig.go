@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/service/analytics"
 	"github.com/go-sigma/sigma/pkg/service/artifacts"
+	"github.com/go-sigma/sigma/pkg/service/audits"
 	"github.com/go-sigma/sigma/pkg/service/builders"
 	"github.com/go-sigma/sigma/pkg/service/coderepos"
 	"github.com/go-sigma/sigma/pkg/service/credential"
@@ -47,6 +48,7 @@ func InitDigContainer(digCon *dig.Container) error {
 		digCon.Provide(repositories.NewService),
 		digCon.Provide(tags.NewService),
 		digCon.Provide(artifacts.NewService),
+		digCon.Provide(audits.NewService),
 		digCon.Provide(users.NewService),
 		digCon.Provide(webhooks.NewService),
 		digCon.Provide(builders.NewService),

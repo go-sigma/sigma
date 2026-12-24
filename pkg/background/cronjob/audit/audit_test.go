@@ -22,6 +22,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/infra/lock"
@@ -140,6 +141,14 @@ func (r *fakeAuditRepository) HardDeleteBefore(_ context.Context, _ int64, limit
 	ids := popIDs(&r.hardIDs, limit)
 	r.hardDeletedIDs = append(r.hardDeletedIDs, ids...)
 	return int64(len(ids)), nil
+}
+
+func (r *fakeAuditRepository) List(_ context.Context, _ api.AuditFilter, _ *string, _ api.Pagination, _ api.Sortable) ([]*models.Audit, int64, error) {
+	return nil, 0, nil
+}
+
+func (r *fakeAuditRepository) ListAll(_ context.Context, _ api.AuditFilter, _ *string) ([]*models.Audit, error) {
+	return nil, nil
 }
 
 var _ lock.Locker = (*fakeLocker)(nil)

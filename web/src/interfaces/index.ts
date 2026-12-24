@@ -861,3 +861,25 @@ export interface INamespaceHourlyMetric {
 export interface INamespaceHourlyMetricList {
   items: INamespaceHourlyMetric[];
 }
+
+export interface IAuditItem {
+  id: string;
+  user_id: string;
+  username: string;
+  user_role: string;
+  namespace_id?: string;
+  method: string;
+  path: string;
+  route: string;
+  query: string;
+  status_code: number;
+  client_ip: string;
+  user_agent: string;
+  latency_ms: number;
+  created_at: string;
+}
+
+export interface IAuditList {
+  total: number;
+  items: IAuditItem[];
+}

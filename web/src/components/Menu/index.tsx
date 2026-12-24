@@ -27,6 +27,7 @@ import {
   Search,
   Server,
   Network,
+  ScrollText,
   Settings,
   Users,
   FileText,
@@ -107,7 +108,7 @@ import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request
 
 import { AppLayoutMenuContext } from "./context";
 
-type MenuSection = "summary" | "repositories" | "members" | "tasks" | "webhooks";
+type MenuSection = "summary" | "repositories" | "members" | "tasks" | "webhooks" | "audits";
 
 type MenuProps = {
   localServer: string;
@@ -128,6 +129,7 @@ const namespaceSections: { key: MenuSection; path: string; labelKey: MessageKey 
   { key: "members", path: "members", labelKey: "common.members" },
   { key: "tasks", path: "tasks", labelKey: "common.task" },
   { key: "webhooks", path: "webhooks", labelKey: "common.webhook" },
+  { key: "audits", path: "audits", labelKey: "menu.audit" },
 ];
 
 const namespaceSectionIcons: Record<MenuSection, typeof House> = {
@@ -136,6 +138,7 @@ const namespaceSectionIcons: Record<MenuSection, typeof House> = {
   members: Users,
   tasks: FileText,
   webhooks: Webhook,
+  audits: ScrollText,
 };
 
 function switcherNamespaceMeta(ns: { repositoryCount?: number; size?: number }, t: (key: MessageKey) => string) {
@@ -200,7 +203,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const locale = useUiStore((state) => state.locale);
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
-  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "replication" || item === "tasks" || item === "webhooks" || item === "coderepos";
+  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "replication" || item === "tasks" || item === "webhooks" || item === "coderepos" || item === "audits";
   const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(null);
   const settingsScope = settingsGroupActive ? "settings" : namespace ? `namespace:${namespace}` : "other";
   const settingsOpen = settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
@@ -571,6 +574,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                     <SidebarSubLink to="/settings/webhooks?namespace_id=0" active={item === "webhooks"}>
                       <Webhook />
                       <span>{t("menu.webhook")}</span>
+                    </SidebarSubLink>
+                    <SidebarSubLink to="/settings/audits" active={item === "audits"}>
+                      <ScrollText />
+                      <span>{t("menu.audit")}</span>
                     </SidebarSubLink>
                     {config.daemon?.builder && (
                       <SidebarSubLink to="/coderepos" active={codeRepositoryActive}>

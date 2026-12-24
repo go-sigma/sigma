@@ -40,6 +40,13 @@ type Config struct {
 	AuditRepository repoaudit.Audit
 }
 
+var auditQueryRoutes = map[string]struct{}{
+	consts.APIV1 + "/audits/":                                {},
+	consts.APIV1 + "/audits/export":                          {},
+	consts.APIV1 + "/namespaces/:namespace_id/audits/":       {},
+	consts.APIV1 + "/namespaces/:namespace_id/audits/export": {},
+}
+
 var listGetRoutes = map[string]struct{}{
 	consts.APIV1 + "/namespaces/":                                                                        {},
 	consts.APIV1 + "/namespaces/:namespace_id/members/":                                                  {},
@@ -115,6 +122,9 @@ func shouldSkip(c *gin.Context, config Config) bool {
 	}
 	path := c.Request.URL.Path
 	if isProbeOrNonBusinessPath(path) {
+		return true
+	}
+	if _, ok := auditQueryRoutes[c.FullPath()]; ok {
 		return true
 	}
 	if c.Request.Method == http.MethodGet && !config.RecordListGet && isListGet(c) {

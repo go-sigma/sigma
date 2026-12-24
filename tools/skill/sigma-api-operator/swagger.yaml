@@ -220,6 +220,46 @@ definitions:
           type: string
         type: array
     type: object
+  api.AuditItem:
+    properties:
+      client_ip:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      latency_ms:
+        type: integer
+      method:
+        type: string
+      namespace_id:
+        type: string
+      path:
+        type: string
+      query:
+        type: string
+      route:
+        type: string
+      status_code:
+        type: integer
+      user_agent:
+        type: string
+      user_id:
+        type: string
+      user_role:
+        type: string
+      username:
+        type: string
+    type: object
+  api.AuditListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.AuditItem'
+        type: array
+      total:
+        type: integer
+    type: object
   api.BuildSummary:
     properties:
       failed:
@@ -2809,6 +2849,22 @@ paths:
       summary: Get daily push and pull counts
       tags:
       - Overview
+  /audits/:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.AuditListResponse'
+      summary: List audit records
+      tags:
+      - Audit
+  /audits/export:
+    get:
+      responses: {}
+      summary: Export audit records
+      tags:
+      - Audit
   /builds/daily:
     get:
       consumes:
@@ -4705,6 +4761,22 @@ paths:
       summary: Get artifact
       tags:
       - Artifact
+  /namespaces/{namespace_id}/audits/:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.AuditListResponse'
+      summary: List namespace audit records
+      tags:
+      - Audit
+  /namespaces/{namespace_id}/audits/export:
+    get:
+      responses: {}
+      summary: Export namespace audit records
+      tags:
+      - Audit
   /namespaces/{namespace_id}/members/:
     get:
       consumes:

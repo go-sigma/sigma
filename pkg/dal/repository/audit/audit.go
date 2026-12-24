@@ -17,8 +17,12 @@ package audit
 import (
 	"context"
 
+	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
+	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -32,6 +36,10 @@ type Audit interface {
 	SoftDeleteBefore(ctx context.Context, createdBefore int64, limit int) (int64, error)
 	// HardDeleteBefore hard deletes audit records created before the cutoff
 	HardDeleteBefore(ctx context.Context, createdBefore int64, limit int) (int64, error)
+	// List lists audit records matching the filter with pagination and sorting
+	List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error)
+	// ListAll lists audit records matching the filter for export
+	ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error)
 }
 
 type auditRepository struct {
@@ -125,4 +133,66 @@ func (s *auditRepository) findIDsForHardDelete(ctx context.Context, createdBefor
 		ids = append(ids, string(auditObj.ID))
 	}
 	return ids, nil
+}
+
+// List lists audit records matching the filter with pagination and sorting.
+func (s *auditRepository) List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error) {
+	pagination = utils.NormalizePagination(pagination)
+	q := s.tx.Audit.WithContext(ctx)
+	if namespaceID != nil && *namespaceID != "" {
+		q = q.Where(s.tx.Audit.NamespaceID.Eq(ulid.ID(*namespaceID)))
+	}
+	if filter.Username != nil && *filter.Username != "" {
+		q = q.Where(s.tx.Audit.Username.Like("%" + *filter.Username + "%"))
+	}
+	if filter.HTTPMethod != nil && *filter.HTTPMethod != "" {
+		q = q.Where(s.tx.Audit.Method.Eq(*filter.HTTPMethod))
+	}
+	if filter.StatusCode != nil {
+		q = q.Where(s.tx.Audit.StatusCode.Eq(*filter.StatusCode))
+	}
+	if filter.StartAt != nil {
+		q = q.Where(s.tx.Audit.CreatedAt.Gte(*filter.StartAt))
+	}
+	if filter.EndAt != nil {
+		q = q.Where(s.tx.Audit.CreatedAt.Lte(*filter.EndAt))
+	}
+	field, ok := s.tx.Audit.GetFieldByName(ptr.To(sort.Sort))
+	if ok {
+		switch ptr.To(sort.Method) {
+		case enums.SortMethodAsc:
+			q = q.Order(field)
+		case enums.SortMethodDesc:
+			q = q.Order(field.Desc())
+		default:
+			q = q.Order(s.tx.Audit.CreatedAt.Desc())
+		}
+	} else {
+		q = q.Order(s.tx.Audit.CreatedAt.Desc())
+	}
+	return q.FindByPage(ptr.To(pagination.Limit)*(ptr.To(pagination.Page)-1), ptr.To(pagination.Limit))
+}
+
+// ListAll lists audit records matching the filter for export.
+func (s *auditRepository) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
+	q := s.tx.Audit.WithContext(ctx)
+	if namespaceID != nil && *namespaceID != "" {
+		q = q.Where(s.tx.Audit.NamespaceID.Eq(ulid.ID(*namespaceID)))
+	}
+	if filter.Username != nil && *filter.Username != "" {
+		q = q.Where(s.tx.Audit.Username.Like("%" + *filter.Username + "%"))
+	}
+	if filter.HTTPMethod != nil && *filter.HTTPMethod != "" {
+		q = q.Where(s.tx.Audit.Method.Eq(*filter.HTTPMethod))
+	}
+	if filter.StatusCode != nil {
+		q = q.Where(s.tx.Audit.StatusCode.Eq(*filter.StatusCode))
+	}
+	if filter.StartAt != nil {
+		q = q.Where(s.tx.Audit.CreatedAt.Gte(*filter.StartAt))
+	}
+	if filter.EndAt != nil {
+		q = q.Where(s.tx.Audit.CreatedAt.Lte(*filter.EndAt))
+	}
+	return q.Order(s.tx.Audit.CreatedAt.Desc()).Limit(10000).Find()
 }
