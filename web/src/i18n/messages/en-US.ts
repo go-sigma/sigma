@@ -293,12 +293,10 @@ const enUS = {
   "setting.noLimitPlaceholder": "0 means no limit",
 
   "home.quickStart": "Quick start",
-  "home.quickStartDescription": "Log in to this instance, tag a local image and push it to a namespace.",
   "home.quickStartLogin": "Log in",
   "home.quickStartTag": "Tag the image",
   "home.quickStartPush": "Push the image",
   "home.quickStartCopy": "Copy command",
-  "home.quickStartHint": "Replace library with one of your namespaces before pushing.",
   "home.quickStartDismiss": "Hide quick start",
   "home.docs": "Documentation",
   "home.source": "Source code",

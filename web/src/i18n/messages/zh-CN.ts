@@ -295,12 +295,10 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "setting.noLimitPlaceholder": "0 表示无限制",
 
   "home.quickStart": "快速开始",
-  "home.quickStartDescription": "登录当前实例，给本地镜像打上标签并推送到命名空间。",
   "home.quickStartLogin": "登录",
   "home.quickStartTag": "打标签",
   "home.quickStartPush": "推送",
   "home.quickStartCopy": "复制命令",
-  "home.quickStartHint": "推送前把 library 换成你自己的命名空间。",
   "home.quickStartDismiss": "关闭快速开始",
   "home.docs": "文档",
   "home.source": "源码",

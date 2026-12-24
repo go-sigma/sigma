@@ -19,11 +19,10 @@ import { Check, Copy, ExternalLink, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IEndpoint } from "@/interfaces";
 
-import CardTitleWithHint from "./CardTitleWithHint";
 
 const copyResetDelay = 1500;
 
@@ -108,7 +107,7 @@ export default function QuickStart({ localServer }: { localServer: string }) {
       </Button>
       <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 p-5 sm:p-6">
-          <CardTitleWithHint title={t("home.quickStart")} hint={t("home.quickStartDescription")} />
+          <CardTitle>{t("home.quickStart")}</CardTitle>
 
           <ol className="mt-[0.8rem] space-y-2">
             {steps.map((step, index) => (
@@ -138,8 +137,6 @@ export default function QuickStart({ localServer }: { localServer: string }) {
               </li>
             ))}
           </ol>
-
-          <p className="mt-3 text-xs text-muted-foreground">{t("home.quickStartHint")}</p>
         </div>
 
         <div className="flex flex-col justify-between gap-5 border-t border-border bg-muted/30 p-5 sm:p-6 lg:border-l lg:border-t-0">
@@ -158,9 +155,9 @@ export default function QuickStart({ localServer }: { localServer: string }) {
             </div>
           </dl>
 
-          <nav className="flex flex-col gap-0.5 text-sm">
+          <nav className="flex flex-row items-center gap-5 text-sm">
             <a
-              className="group inline-flex items-center justify-between gap-2 rounded-md py-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="group inline-flex items-center gap-1.5 rounded-md py-1 text-muted-foreground transition-colors hover:text-foreground"
               href="https://docs.sigma.tosone.cn/quickstart"
               target="_blank"
               rel="noreferrer"
@@ -169,7 +166,7 @@ export default function QuickStart({ localServer }: { localServer: string }) {
               <ExternalLink className="size-3.5 opacity-60 transition-opacity group-hover:opacity-100" />
             </a>
             <a
-              className="group inline-flex items-center justify-between gap-2 rounded-md py-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="group inline-flex items-center gap-1.5 rounded-md py-1 text-muted-foreground transition-colors hover:text-foreground"
               href="https://github.com/go-sigma/sigma"
               target="_blank"
               rel="noreferrer"
