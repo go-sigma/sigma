@@ -410,7 +410,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
           <SidebarGroup>
             <SidebarMenu>
               {!isAnonymous && (
-                <SidebarMenuItem>
+                <SidebarMenuItem className="my-0.5">
                   <SidebarMenuButton render={<Link to="/home" />} isActive={homeActive}>
                     <House />
                     <span>{t("header.home")}</span>
@@ -418,7 +418,7 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                 </SidebarMenuItem>
               )}
 
-              <SidebarMenuItem>
+              <SidebarMenuItem className="my-0.5">
                 <SidebarMenuButton render={<Link to="/namespaces" />} isActive={namespacesActive}>
                   <List />
                   <span>{t("menu.namespaces")}</span>

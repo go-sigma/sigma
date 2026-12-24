@@ -419,6 +419,23 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "replication.statusFailed": "失败",
   "replication.actionPush": "推送",
   "replication.actionDelete": "删除",
+  "namespace.summary.overview": "概览",
+  "namespace.summary.repositories": "仓库",
+  "namespace.summary.tags": "标签",
+  "namespace.summary.storage": "存储",
+  "namespace.summary.activity": "近 30 天活动",
+  "namespace.summary.pushes": "推送",
+  "namespace.summary.pulls": "拉取",
+  "namespace.summary.visibilityPublic": "公开",
+  "namespace.summary.visibilityPrivate": "私有",
+  "namespace.summary.proxyEnabled": "代理缓存",
+  "namespace.summary.created": "创建于",
+  "namespace.summary.updated": "更新于",
+  "namespace.summary.noDescription": "暂无概览",
+  "namespace.summary.edit": "编辑",
+  "namespace.summary.placeholder": "使用 Markdown 编写项目概览",
+  "namespace.summary.updateSuccess": "概览已更新",
+  "namespace.summary.limitUnlimited": "无限制",
 };
 
 export default zhCN;
