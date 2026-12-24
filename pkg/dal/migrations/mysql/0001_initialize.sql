@@ -546,6 +546,66 @@ CREATE TABLE IF NOT EXISTS `namespace_activity_hourlies` (
   KEY `namespace_activity_hourlies_idx_namespace_hour` (`namespace_id`, `hour`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `replication_rules` (
+  `id` binary(16) PRIMARY KEY,
+  `name` varchar(64) NOT NULL,
+  `namespace_id` binary(16) NOT NULL,
+  `source_endpoint_id` binary(16),
+  `dest_endpoint_id` binary(16) NOT NULL,
+  `trigger_mode` varchar(64) NOT NULL DEFAULT 'manual',
+  `cron` varchar(128),
+  `filter_repo` varchar(512),
+  `filter_tag` varchar(512),
+  `filter_labels` text,
+  `override` tinyint(1) NOT NULL DEFAULT 0,
+  `prune` tinyint(1) NOT NULL DEFAULT 0,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `last_run_id` binary(16),
+  `last_run_at` bigint,
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  `deleted_at` bigint NOT NULL DEFAULT 0,
+  CONSTRAINT `replication_rules_unique_with_name` UNIQUE (`name`, `deleted_at`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE INDEX `replication_rules_idx_namespace` ON `replication_rules` (`namespace_id`);
+
+CREATE TABLE IF NOT EXISTS `replication_runs` (
+  `id` binary(16) PRIMARY KEY,
+  `rule_id` binary(16) NOT NULL,
+  `trigger` varchar(64) NOT NULL,
+  `status` varchar(64) NOT NULL DEFAULT 'Pending',
+  `message` text,
+  `operator` binary(16),
+  `started_at` bigint,
+  `ended_at` bigint,
+  `duration` bigint,
+  `success_count` bigint NOT NULL DEFAULT 0,
+  `failed_count` bigint NOT NULL DEFAULT 0,
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  `deleted_at` bigint NOT NULL DEFAULT 0
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE INDEX `replication_runs_idx_rule` ON `replication_runs` (`rule_id`);
+
+CREATE TABLE IF NOT EXISTS `replication_tasks` (
+  `id` binary(16) PRIMARY KEY,
+  `run_id` binary(16) NOT NULL,
+  `action` varchar(64) NOT NULL,
+  `repository` varchar(512) NOT NULL,
+  `digest` varchar(256) NOT NULL DEFAULT '',
+  `tag` varchar(256) NOT NULL DEFAULT '',
+  `status` varchar(64) NOT NULL DEFAULT 'Pending',
+  `message` text,
+  `attempts` int NOT NULL DEFAULT 0,
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  `deleted_at` bigint NOT NULL DEFAULT 0
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE INDEX `replication_tasks_idx_run` ON `replication_tasks` (`run_id`);
+
 -- +goose Down
 DROP TABLE IF EXISTS `namespace_activity_hourlies`;
 
@@ -609,5 +669,8 @@ DROP TABLE IF EXISTS `daemon_gc_runners`;
 
 DROP TABLE IF EXISTS `daemon_gc_rules`;
 
+DROP TABLE IF EXISTS `replication_tasks`;
 
+DROP TABLE IF EXISTS `replication_runs`;
 
+DROP TABLE IF EXISTS `replication_rules`;

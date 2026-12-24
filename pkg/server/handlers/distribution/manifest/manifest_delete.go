@@ -36,7 +36,7 @@ import (
 // if reference is a tag, just delete the tag
 // if reference is a digest, delete the artifact and all of the tags that reference it
 func (h *handler) DeleteManifest(c *gin.Context) {
-	ctx := c.Request.Context()
+	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
 
 	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
 	if needRet {

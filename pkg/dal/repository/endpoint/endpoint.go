@@ -40,6 +40,7 @@ type Endpoint interface {
 	UpdateByID(ctx context.Context, id string, updates map[string]any) error
 	DeleteByID(ctx context.Context, id string) error
 	CountNamespaceReferences(ctx context.Context, endpointID string) (int64, error)
+	CountReplicationReferences(ctx context.Context, endpointID string) (int64, error)
 	ListNamespaceEndpoints(ctx context.Context, namespaceID string) ([]*models.NamespaceRegistryEndpoint, error)
 	ListNamespaceEndpointsByNamespaceIDs(ctx context.Context, namespaceIDs []string) (map[string][]*models.NamespaceRegistryEndpoint, error)
 	DeleteNamespaceEndpoints(ctx context.Context, namespaceID string) error
@@ -134,6 +135,24 @@ func (s *endpointRepository) CountNamespaceReferences(ctx context.Context, endpo
 	return s.tx.NamespaceRegistryEndpoint.WithContext(ctx).
 		Where(s.tx.NamespaceRegistryEndpoint.EndpointID.Eq(ulid.ID(endpointID))).
 		Count()
+}
+
+// CountReplicationReferences counts replication rules that reference the endpoint.
+func (s *endpointRepository) CountReplicationReferences(ctx context.Context, endpointID string) (int64, error) {
+	id := ulid.ID(endpointID)
+	destCount, err := s.tx.ReplicationRule.WithContext(ctx).
+		Where(s.tx.ReplicationRule.DestEndpointID.Eq(id)).
+		Count()
+	if err != nil {
+		return 0, err
+	}
+	sourceCount, err := s.tx.ReplicationRule.WithContext(ctx).
+		Where(s.tx.ReplicationRule.SourceEndpointID.Eq(id)).
+		Count()
+	if err != nil {
+		return 0, err
+	}
+	return destCount + sourceCount, nil
 }
 
 // ListNamespaceEndpoints lists proxy routes of a namespace.

@@ -57,6 +57,9 @@ func main() {
 		models.NamespaceMember{},
 		models.RegistryEndpoint{},
 		models.NamespaceRegistryEndpoint{},
+		models.ReplicationRule{},
+		models.ReplicationRun{},
+		models.ReplicationTask{},
 	)
 
 	g.ApplyInterface(func(models.ArtifactSizeByNamespaceOrRepository) {}, models.Artifact{})

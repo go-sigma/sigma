@@ -59,8 +59,16 @@ type Clients interface {
 	PutBlob(ctx context.Context, repository string, digest digest.Digest, content io.Reader) error
 	// GetManifest fetches and unmarshals the manifest for reference and returns it with its descriptor.
 	GetManifest(ctx context.Context, repository, reference string) (distribution.Manifest, distribution.Descriptor, error)
+	// GetManifestRaw fetches the raw manifest bytes and content type for reference.
+	GetManifestRaw(ctx context.Context, repository, reference string) ([]byte, string, error)
 	// HeadManifest reports whether a manifest exists for reference, returning false without error on a 404 response.
 	HeadManifest(ctx context.Context, repository, reference string) (bool, error)
+	// PutManifest pushes a manifest by reference.
+	PutManifest(ctx context.Context, repository, reference, mediaType string, raw []byte, headers http.Header) error
+	// DeleteManifest deletes a tag or digest by reference.
+	DeleteManifest(ctx context.Context, repository, reference string, headers http.Header) error
+	// GetReferrers fetches the OCI referrers index for a digest.
+	GetReferrers(ctx context.Context, repository, digest string) ([]distribution.Descriptor, error)
 }
 
 // clients is the implementation of Clients

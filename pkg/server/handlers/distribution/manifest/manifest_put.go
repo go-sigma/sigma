@@ -36,7 +36,7 @@ import (
 
 // PutManifest handles the put manifest request
 func (h *handler) PutManifest(c *gin.Context) {
-	ctx := c.Request.Context()
+	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
 
 	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
 	if needRet {

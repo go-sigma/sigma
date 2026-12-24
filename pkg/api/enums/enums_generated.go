@@ -1273,6 +1273,10 @@ const (
 	DaemonTagPushed Daemon = "TagPushed"
 	// DaemonArtifactPushed is a Daemon of type ArtifactPushed.
 	DaemonArtifactPushed Daemon = "ArtifactPushed"
+	// DaemonReplicationEvent is a Daemon of type ReplicationEvent.
+	DaemonReplicationEvent Daemon = "ReplicationEvent"
+	// DaemonReplicationTask is a Daemon of type ReplicationTask.
+	DaemonReplicationTask Daemon = "ReplicationTask"
 )
 
 var ErrInvalidDaemon = errors.New("not a valid Daemon")
@@ -1290,18 +1294,20 @@ func (x Daemon) IsValid() bool {
 }
 
 var _DaemonValue = map[string]Daemon{
-	"Vulnerability":  DaemonVulnerability,
-	"Sbom":           DaemonSbom,
-	"Gc":             DaemonGc,
-	"GcRepository":   DaemonGcRepository,
-	"GcArtifact":     DaemonGcArtifact,
-	"GcBlob":         DaemonGcBlob,
-	"GcTag":          DaemonGcTag,
-	"Webhook":        DaemonWebhook,
-	"Builder":        DaemonBuilder,
-	"CodeRepository": DaemonCodeRepository,
-	"TagPushed":      DaemonTagPushed,
-	"ArtifactPushed": DaemonArtifactPushed,
+	"Vulnerability":    DaemonVulnerability,
+	"Sbom":             DaemonSbom,
+	"Gc":               DaemonGc,
+	"GcRepository":     DaemonGcRepository,
+	"GcArtifact":       DaemonGcArtifact,
+	"GcBlob":           DaemonGcBlob,
+	"GcTag":            DaemonGcTag,
+	"Webhook":          DaemonWebhook,
+	"Builder":          DaemonBuilder,
+	"CodeRepository":   DaemonCodeRepository,
+	"TagPushed":        DaemonTagPushed,
+	"ArtifactPushed":   DaemonArtifactPushed,
+	"ReplicationEvent": DaemonReplicationEvent,
+	"ReplicationTask":  DaemonReplicationTask,
 }
 
 // ParseDaemon attempts to convert a string to a Daemon.
@@ -2251,6 +2257,267 @@ func (x *Provider) Scan(value interface{}) (err error) {
 
 // Value implements the driver Valuer interface.
 func (x Provider) Value() (driver.Value, error) {
+	return x.String(), nil
+}
+
+const (
+	// ReplicationActionPush is a ReplicationAction of type push.
+	ReplicationActionPush ReplicationAction = "push"
+	// ReplicationActionDelete is a ReplicationAction of type delete.
+	ReplicationActionDelete ReplicationAction = "delete"
+)
+
+var ErrInvalidReplicationAction = errors.New("not a valid ReplicationAction")
+
+// String implements the Stringer interface.
+func (x ReplicationAction) String() string {
+	return string(x)
+}
+
+// IsValid provides a quick way to determine if the typed value is
+// part of the allowed enumerated values
+func (x ReplicationAction) IsValid() bool {
+	_, err := ParseReplicationAction(string(x))
+	return err == nil
+}
+
+var _ReplicationActionValue = map[string]ReplicationAction{
+	"push":   ReplicationActionPush,
+	"delete": ReplicationActionDelete,
+}
+
+// ParseReplicationAction attempts to convert a string to a ReplicationAction.
+func ParseReplicationAction(name string) (ReplicationAction, error) {
+	if x, ok := _ReplicationActionValue[name]; ok {
+		return x, nil
+	}
+	return ReplicationAction(""), fmt.Errorf("%s is %w", name, ErrInvalidReplicationAction)
+}
+
+// MustParseReplicationAction converts a string to a ReplicationAction, and panics if is not valid.
+func MustParseReplicationAction(name string) ReplicationAction {
+	val, err := ParseReplicationAction(name)
+	if err != nil {
+		panic(err)
+	}
+	return val
+}
+
+var errReplicationActionNilPtr = errors.New("value pointer is nil") // one per type for package clashes
+
+// Scan implements the Scanner interface.
+func (x *ReplicationAction) Scan(value interface{}) (err error) {
+	if value == nil {
+		*x = ReplicationAction("")
+		return
+	}
+
+	// A wider range of scannable types.
+	// driver.Value values at the top of the list for expediency
+	switch v := value.(type) {
+	case string:
+		*x, err = ParseReplicationAction(v)
+	case []byte:
+		*x, err = ParseReplicationAction(string(v))
+	case ReplicationAction:
+		*x = v
+	case *ReplicationAction:
+		if v == nil {
+			return errReplicationActionNilPtr
+		}
+		*x = *v
+	case *string:
+		if v == nil {
+			return errReplicationActionNilPtr
+		}
+		*x, err = ParseReplicationAction(*v)
+	default:
+		return errors.New("invalid type for ReplicationAction")
+	}
+
+	return
+}
+
+// Value implements the driver Valuer interface.
+func (x ReplicationAction) Value() (driver.Value, error) {
+	return x.String(), nil
+}
+
+const (
+	// ReplicationRunStatusPending is a ReplicationRunStatus of type Pending.
+	ReplicationRunStatusPending ReplicationRunStatus = "Pending"
+	// ReplicationRunStatusDoing is a ReplicationRunStatus of type Doing.
+	ReplicationRunStatusDoing ReplicationRunStatus = "Doing"
+	// ReplicationRunStatusSuccess is a ReplicationRunStatus of type Success.
+	ReplicationRunStatusSuccess ReplicationRunStatus = "Success"
+	// ReplicationRunStatusPartialFailed is a ReplicationRunStatus of type PartialFailed.
+	ReplicationRunStatusPartialFailed ReplicationRunStatus = "PartialFailed"
+	// ReplicationRunStatusFailed is a ReplicationRunStatus of type Failed.
+	ReplicationRunStatusFailed ReplicationRunStatus = "Failed"
+)
+
+var ErrInvalidReplicationRunStatus = errors.New("not a valid ReplicationRunStatus")
+
+// String implements the Stringer interface.
+func (x ReplicationRunStatus) String() string {
+	return string(x)
+}
+
+// IsValid provides a quick way to determine if the typed value is
+// part of the allowed enumerated values
+func (x ReplicationRunStatus) IsValid() bool {
+	_, err := ParseReplicationRunStatus(string(x))
+	return err == nil
+}
+
+var _ReplicationRunStatusValue = map[string]ReplicationRunStatus{
+	"Pending":       ReplicationRunStatusPending,
+	"Doing":         ReplicationRunStatusDoing,
+	"Success":       ReplicationRunStatusSuccess,
+	"PartialFailed": ReplicationRunStatusPartialFailed,
+	"Failed":        ReplicationRunStatusFailed,
+}
+
+// ParseReplicationRunStatus attempts to convert a string to a ReplicationRunStatus.
+func ParseReplicationRunStatus(name string) (ReplicationRunStatus, error) {
+	if x, ok := _ReplicationRunStatusValue[name]; ok {
+		return x, nil
+	}
+	return ReplicationRunStatus(""), fmt.Errorf("%s is %w", name, ErrInvalidReplicationRunStatus)
+}
+
+// MustParseReplicationRunStatus converts a string to a ReplicationRunStatus, and panics if is not valid.
+func MustParseReplicationRunStatus(name string) ReplicationRunStatus {
+	val, err := ParseReplicationRunStatus(name)
+	if err != nil {
+		panic(err)
+	}
+	return val
+}
+
+var errReplicationRunStatusNilPtr = errors.New("value pointer is nil") // one per type for package clashes
+
+// Scan implements the Scanner interface.
+func (x *ReplicationRunStatus) Scan(value interface{}) (err error) {
+	if value == nil {
+		*x = ReplicationRunStatus("")
+		return
+	}
+
+	// A wider range of scannable types.
+	// driver.Value values at the top of the list for expediency
+	switch v := value.(type) {
+	case string:
+		*x, err = ParseReplicationRunStatus(v)
+	case []byte:
+		*x, err = ParseReplicationRunStatus(string(v))
+	case ReplicationRunStatus:
+		*x = v
+	case *ReplicationRunStatus:
+		if v == nil {
+			return errReplicationRunStatusNilPtr
+		}
+		*x = *v
+	case *string:
+		if v == nil {
+			return errReplicationRunStatusNilPtr
+		}
+		*x, err = ParseReplicationRunStatus(*v)
+	default:
+		return errors.New("invalid type for ReplicationRunStatus")
+	}
+
+	return
+}
+
+// Value implements the driver Valuer interface.
+func (x ReplicationRunStatus) Value() (driver.Value, error) {
+	return x.String(), nil
+}
+
+const (
+	// ReplicationTriggerModeManual is a ReplicationTriggerMode of type manual.
+	ReplicationTriggerModeManual ReplicationTriggerMode = "manual"
+	// ReplicationTriggerModeScheduled is a ReplicationTriggerMode of type scheduled.
+	ReplicationTriggerModeScheduled ReplicationTriggerMode = "scheduled"
+	// ReplicationTriggerModeEvent is a ReplicationTriggerMode of type event.
+	ReplicationTriggerModeEvent ReplicationTriggerMode = "event"
+)
+
+var ErrInvalidReplicationTriggerMode = errors.New("not a valid ReplicationTriggerMode")
+
+// String implements the Stringer interface.
+func (x ReplicationTriggerMode) String() string {
+	return string(x)
+}
+
+// IsValid provides a quick way to determine if the typed value is
+// part of the allowed enumerated values
+func (x ReplicationTriggerMode) IsValid() bool {
+	_, err := ParseReplicationTriggerMode(string(x))
+	return err == nil
+}
+
+var _ReplicationTriggerModeValue = map[string]ReplicationTriggerMode{
+	"manual":    ReplicationTriggerModeManual,
+	"scheduled": ReplicationTriggerModeScheduled,
+	"event":     ReplicationTriggerModeEvent,
+}
+
+// ParseReplicationTriggerMode attempts to convert a string to a ReplicationTriggerMode.
+func ParseReplicationTriggerMode(name string) (ReplicationTriggerMode, error) {
+	if x, ok := _ReplicationTriggerModeValue[name]; ok {
+		return x, nil
+	}
+	return ReplicationTriggerMode(""), fmt.Errorf("%s is %w", name, ErrInvalidReplicationTriggerMode)
+}
+
+// MustParseReplicationTriggerMode converts a string to a ReplicationTriggerMode, and panics if is not valid.
+func MustParseReplicationTriggerMode(name string) ReplicationTriggerMode {
+	val, err := ParseReplicationTriggerMode(name)
+	if err != nil {
+		panic(err)
+	}
+	return val
+}
+
+var errReplicationTriggerModeNilPtr = errors.New("value pointer is nil") // one per type for package clashes
+
+// Scan implements the Scanner interface.
+func (x *ReplicationTriggerMode) Scan(value interface{}) (err error) {
+	if value == nil {
+		*x = ReplicationTriggerMode("")
+		return
+	}
+
+	// A wider range of scannable types.
+	// driver.Value values at the top of the list for expediency
+	switch v := value.(type) {
+	case string:
+		*x, err = ParseReplicationTriggerMode(v)
+	case []byte:
+		*x, err = ParseReplicationTriggerMode(string(v))
+	case ReplicationTriggerMode:
+		*x = v
+	case *ReplicationTriggerMode:
+		if v == nil {
+			return errReplicationTriggerModeNilPtr
+		}
+		*x = *v
+	case *string:
+		if v == nil {
+			return errReplicationTriggerModeNilPtr
+		}
+		*x, err = ParseReplicationTriggerMode(*v)
+	default:
+		return errors.New("invalid type for ReplicationTriggerMode")
+	}
+
+	return
+}
+
+// Value implements the driver Valuer interface.
+func (x ReplicationTriggerMode) Value() (driver.Value, error) {
 	return x.String(), nil
 }
 

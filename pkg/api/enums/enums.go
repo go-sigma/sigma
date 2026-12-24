@@ -92,6 +92,8 @@ type LockerType string
 // CodeRepository,
 // TagPushed,
 // ArtifactPushed,
+// ReplicationEvent,
+// ReplicationTask,
 // )
 type Daemon string
 
@@ -120,6 +122,28 @@ type Provider string
 // desc,
 // )
 type SortMethod string
+
+// ReplicationTriggerMode x ENUM(
+// manual,
+// scheduled,
+// event,
+// )
+type ReplicationTriggerMode string
+
+// ReplicationRunStatus x ENUM(
+// Pending,
+// Doing,
+// Success,
+// PartialFailed,
+// Failed,
+// )
+type ReplicationRunStatus string
+
+// ReplicationAction x ENUM(
+// push,
+// delete,
+// )
+type ReplicationAction string
 
 // ArtifactType x ENUM(
 // Image,

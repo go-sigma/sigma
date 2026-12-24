@@ -46,7 +46,7 @@ import (
 //	@Failure	404	{object}	errcode.ErrCode
 //	@Failure	500	{object}	errcode.ErrCode
 func (h *handler) DeleteTag(c *gin.Context, req *api.DeleteTagRequest) {
-	ctx := c.Request.Context()
+	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
 
 	user, ok := utils.GetFromCtx[*models.User](c, consts.ContextUser)
 	if !ok {
