@@ -15,7 +15,7 @@
  */
 
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 
@@ -148,6 +148,14 @@ export default function Login({ localServer }: { localServer: string }) {
     }).catch(() => {});
   }, [localServer]);
 
+  const oauthButtons: Array<{ key: string; element: ReactNode }> = [];
+  if (config.oauth2.github) {
+    oauthButtons.push({ key: "github", element: <GitHubButton localServer={localServer} endpoint={endpoint} /> });
+  }
+  if (config.oauth2.gitlab) {
+    oauthButtons.push({ key: "gitlab", element: <GitLabButton localServer={localServer} endpoint={endpoint} /> });
+  }
+
   return (
     <>
       <HelmetProvider>
@@ -224,8 +232,22 @@ export default function Login({ localServer }: { localServer: string }) {
                             {t("login.anonymous")}
                           </Button>
                         )}
-                        {config.oauth2.github && <GitHubButton localServer={localServer} endpoint={endpoint} />}
-                        {config.oauth2.gitlab && <GitLabButton localServer={localServer} endpoint={endpoint} />}
+                        {oauthButtons.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2">
+                            {oauthButtons.map((item, index) => (
+                              <div
+                                key={item.key}
+                                className={cn(
+                                  oauthButtons.length % 2 === 1 &&
+                                    index === oauthButtons.length - 1 &&
+                                    "col-span-2",
+                                )}
+                              >
+                                {item.element}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </Field>
                     </FieldGroup>
                   </form>
