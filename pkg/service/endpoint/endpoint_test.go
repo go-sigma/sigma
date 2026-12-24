@@ -15,6 +15,9 @@
 package endpoint
 
 import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -122,4 +125,104 @@ func TestEndpointServiceDeleteRejectsReferences(t *testing.T) {
 	code, ok = errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, errcode.HTTPErrCodeConflict.Code, code.Code)
+}
+
+func TestEndpointServiceListAndValidation(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+	svc := newTestService(t, credSvc)
+	ctx := t.Context()
+	require.NotNil(t, NewService(service{Config: &config.Configuration{}, RepoEndpoint: repoendpoint.NewEndpoint(), SvcCredential: credSvc}))
+
+	// Invalid endpoint URL and missing fields are rejected.
+	_, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "bad", Endpoint: "not-a-url"})
+	require.Error(t, err)
+	e1, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "dockerhub", Endpoint: "https://registry-1.docker.io"})
+	require.NoError(t, err)
+	_, err = svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "dockerhub", Endpoint: "https://registry-1.docker.io"})
+	require.Error(t, err)
+
+	items, total, err := svc.ListEndpoints(ctx, new("docker"), api.Pagination{Page: new(1), Limit: new(10)}, api.Sortable{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	require.Len(t, items, 1)
+	all, err := svc.ListAvailableEndpoints(ctx)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	require.NoError(t, svc.ValidateEndpoint(ctx, string(e1.ID)))
+	require.Error(t, svc.ValidateEndpoint(ctx, string(ulid.NewString())))
+	_, err = svc.GetEndpoint(ctx, string(ulid.NewString()))
+	require.Error(t, err)
+}
+
+func TestEndpointServiceUpdateAllFieldsAndErrors(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+	credSvc.EXPECT().Seal("secret").Return("sealed-secret", nil)
+	credSvc.EXPECT().Seal("token").Return("sealed-token", nil)
+	svc := newTestService(t, credSvc)
+	ctx := t.Context()
+	e1, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "dockerhub", Endpoint: "https://registry-1.docker.io"})
+	require.NoError(t, err)
+	e2, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "ghcr", Endpoint: "https://ghcr.io"})
+	require.NoError(t, err)
+
+	require.Error(t, svc.UpdateEndpoint(ctx, string(ulid.NewString()), api.PutRegistryEndpointRequest{}))
+	require.Error(t, svc.UpdateEndpoint(ctx, string(e1.ID), api.PutRegistryEndpointRequest{Name: new("ghcr")}))
+	require.Error(t, svc.UpdateEndpoint(ctx, string(e1.ID), api.PutRegistryEndpointRequest{Endpoint: new("bad-url")}))
+
+	require.NoError(t, svc.UpdateEndpoint(ctx, string(e1.ID), api.PutRegistryEndpointRequest{
+		Name: new("renamed"), Endpoint: new("https://new.example.com/"), Username: new("robot"),
+		Password: new("secret"), Token: new("token"), TLSVerify: new(false), RetryCount: new(8),
+	}))
+	updated, err := svc.GetEndpoint(ctx, string(e1.ID))
+	require.NoError(t, err)
+	require.Equal(t, "renamed", updated.Name)
+	require.Equal(t, "https://new.example.com", updated.Endpoint)
+	require.Equal(t, "robot", *updated.Username)
+	require.Equal(t, "sealed-secret", *updated.Password)
+	require.Equal(t, "sealed-token", *updated.Token)
+	require.False(t, updated.TLSVerify)
+	require.Equal(t, 8, updated.RetryCount)
+
+	require.NoError(t, svc.UpdateEndpoint(ctx, string(e1.ID), api.PutRegistryEndpointRequest{
+		Username: new(""), Password: new(""), Token: new(""), TLSVerify: new(true), RetryCount: new(2),
+	}))
+	updated, err = svc.GetEndpoint(ctx, string(e1.ID))
+	require.NoError(t, err)
+	require.Nil(t, updated.Username)
+	require.Nil(t, updated.Password)
+	require.Nil(t, updated.Token)
+	require.True(t, updated.TLSVerify)
+	require.Equal(t, 2, updated.RetryCount)
+
+	require.NoError(t, svc.DeleteEndpoint(ctx, string(e2.ID)))
+	require.Error(t, svc.DeleteEndpoint(ctx, string(e2.ID)))
+}
+
+func TestEndpointServiceTestEndpoint(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+	svc := newTestService(t, credSvc)
+	ctx := t.Context()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v2/" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	e, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "local", Endpoint: srv.URL})
+	require.NoError(t, err)
+	require.NoError(t, svc.TestEndpoint(ctx, string(e.ID)))
+	require.Error(t, svc.TestEndpoint(ctx, string(ulid.NewString())))
+	srv.Close()
+	require.Error(t, svc.TestEndpoint(ctx, string(e.ID)))
+
+	// Credential decryption failure is surfaced.
+	e2, err := svc.CreateEndpoint(ctx, api.PostRegistryEndpointRequest{Name: "with-pass", Endpoint: srv.URL})
+	require.NoError(t, err)
+	require.NoError(t, repoendpoint.NewEndpoint().UpdateByID(ctx, string(e2.ID), map[string]any{"password": "sealed"}))
+	credSvc.EXPECT().Open("sealed").Return("", errors.New("decrypt failed"))
+	require.Error(t, svc.TestEndpoint(ctx, string(e2.ID)))
 }
