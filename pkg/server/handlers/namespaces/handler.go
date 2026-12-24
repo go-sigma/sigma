@@ -82,11 +82,11 @@ func Initialize(e *gin.Engine, h handler) error {
 	return nil
 }
 
-func toAPINamespaceProxyUpstreams(items []*models.NamespaceProxyUpstream) []api.NamespaceProxyUpstream {
-	result := make([]api.NamespaceProxyUpstream, 0, len(items))
+func toAPINamespaceRegistryEndpoints(items []*models.NamespaceRegistryEndpoint) []api.NamespaceRegistryEndpoint {
+	result := make([]api.NamespaceRegistryEndpoint, 0, len(items))
 	for _, item := range items {
-		result = append(result, api.NamespaceProxyUpstream{
-			UpstreamID: string(item.UpstreamID),
+		result = append(result, api.NamespaceRegistryEndpoint{
+			EndpointID: string(item.EndpointID),
 			Prefix:     item.Prefix,
 		})
 	}

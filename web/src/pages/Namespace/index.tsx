@@ -89,7 +89,7 @@ import {
   INamespaceItem,
   INamespaceList,
   IOrder,
-  IProxyUpstreamAvailable,
+  IRegistryEndpointAvailable,
   IUserSelf,
 } from "@/interfaces";
 import { NamespaceRole, UserRole } from "@/interfaces/enums";
@@ -97,17 +97,17 @@ import Settings from "@/Settings";
 import { calcUnit } from "@/utils";
 
 
-type ProxyRoute = { key: string; upstream_id: string; prefix: string };
+type ProxyRoute = { key: string; endpoint_id: string; prefix: string };
 
 let proxyRouteKeyCounter = 0;
 
-function newProxyRoute(upstream_id = "", prefix = ""): ProxyRoute {
+function newProxyRoute(endpoint_id = "", prefix = ""): ProxyRoute {
   proxyRouteKeyCounter += 1;
-  return { key: `proxy-route-${proxyRouteKeyCounter}`, upstream_id, prefix };
+  return { key: `proxy-route-${proxyRouteKeyCounter}`, endpoint_id, prefix };
 }
 
-function toProxyUpstreams(routes: ProxyRoute[]) {
-  return routes.map(({ upstream_id, prefix }) => ({ upstream_id, prefix }));
+function toRegistryEndpoints(routes: ProxyRoute[]) {
+  return routes.map(({ endpoint_id, prefix }) => ({ endpoint_id, prefix }));
 }
 
 function ProxyRouteEditor({
@@ -117,7 +117,7 @@ function ProxyRouteEditor({
 }: {
   routes: ProxyRoute[];
   setRoutes: (routes: ProxyRoute[]) => void;
-  upstreams: IProxyUpstreamAvailable[];
+  upstreams: IRegistryEndpointAvailable[];
 }) {
   return (
     <div className="grid gap-2">
@@ -126,9 +126,9 @@ function ProxyRouteEditor({
         <div key={route.key} className="grid gap-2 rounded-md border p-2">
           <div className="flex gap-2">
             <Select
-              value={route.upstream_id}
+              value={route.endpoint_id}
               onValueChange={(v) => {
-                if (v) setRoutes(routes.map((item, i) => (i === index ? { ...item, upstream_id: v } : item)));
+                if (v) setRoutes(routes.map((item, i) => (i === index ? { ...item, endpoint_id: v } : item)));
               }}
             >
               <SelectTrigger className="flex-1">
@@ -201,14 +201,14 @@ export default function Namespace({ localServer }: { localServer: string }) {
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
   const [proxyEnabled, setProxyEnabled] = useState(false);
   const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>([]);
-  const [proxyUpstreams, setProxyUpstreams] = useState<IProxyUpstreamAvailable[]>([]);
+  const [registryEndpoints, setRegistryEndpoints] = useState<IRegistryEndpointAvailable[]>([]);
 
   useEffect(() => {
     axios
-      .get(localServer + "/api/v1/systems/proxy/upstreams/available")
+      .get(localServer + "/api/v1/endpoints/available")
       .then((response) => {
         if (response.status === 200 && Array.isArray(response.data)) {
-          setProxyUpstreams(response.data as IProxyUpstreamAvailable[]);
+          setRegistryEndpoints(response.data as IRegistryEndpointAvailable[]);
         }
       })
       .catch(() => { });
@@ -292,7 +292,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
       sizeLimitValid &&
       repositoryCountLimitValid &&
       tagCountLimitValid &&
-      (!proxyEnabled || (proxyRoutes.length > 0 && proxyRoutes.every((route) => route.upstream_id !== "")))
+      (!proxyEnabled || (proxyRoutes.length > 0 && proxyRoutes.every((route) => route.endpoint_id !== "")))
     )) {
       Notification({
         level: "warning",
@@ -312,7 +312,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
         proxy_enabled: proxyEnabled,
-        proxy_upstreams: proxyEnabled ? toProxyUpstreams(proxyRoutes) : [],
+        registry_endpoints: proxyEnabled ? toRegistryEndpoints(proxyRoutes) : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 201) {
@@ -465,7 +465,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                       user={userObj}
                       namespace={ns}
                       localServer={localServer}
-                      proxyUpstreams={proxyUpstreams}
+                      registryEndpoints={registryEndpoints}
                       onChanged={fetchNamespace}
                     />
                   ))}
@@ -580,7 +580,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
               <ProxyRouteEditor
                 routes={proxyRoutes}
                 setRoutes={setProxyRoutes}
-                upstreams={proxyUpstreams}
+                upstreams={registryEndpoints}
               />
             )}
             <div className="grid gap-2">
@@ -686,13 +686,13 @@ function TableItem({
   localServer,
   user,
   namespace: ns,
-  proxyUpstreams,
+  registryEndpoints,
   onChanged,
 }: {
   localServer: string;
   user: IUserSelf;
   namespace: INamespaceItem;
-  proxyUpstreams: IProxyUpstreamAvailable[];
+  registryEndpoints: IRegistryEndpointAvailable[];
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -735,7 +735,7 @@ function TableItem({
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
   const [proxyEnabled, setProxyEnabled] = useState(ns.proxy_enabled ?? false);
   const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>(
-    (ns.proxy_upstreams ?? []).map((item) => newProxyRoute(item.upstream_id, item.prefix ?? "")),
+    (ns.registry_endpoints ?? []).map((item) => newProxyRoute(item.endpoint_id, item.prefix ?? "")),
   );
 
   const canManage =
@@ -745,7 +745,7 @@ function TableItem({
       (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
 
   const updateNamespace = () => {
-    if (proxyEnabled && (proxyRoutes.length === 0 || proxyRoutes.some((route) => route.upstream_id === ""))) {
+    if (proxyEnabled && (proxyRoutes.length === 0 || proxyRoutes.some((route) => route.endpoint_id === ""))) {
       Notification({
         level: "warning",
         title: t("common.formValidateFailed"),
@@ -763,7 +763,7 @@ function TableItem({
         tag_limit: tagCountLimit,
         visibility: namespaceVisibility,
         proxy_enabled: proxyEnabled,
-        proxy_upstreams: proxyEnabled ? toProxyUpstreams(proxyRoutes) : [],
+        registry_endpoints: proxyEnabled ? toRegistryEndpoints(proxyRoutes) : [],
       } as INamespaceItem)
       .then((response) => {
         if (response.status === 204) {
@@ -869,7 +869,7 @@ function TableItem({
                     setUpdateNamespaceModal(true);
                     setNamespaceVisibility(ns.visibility);
                     setProxyEnabled(ns.proxy_enabled ?? false);
-                    setProxyRoutes((ns.proxy_upstreams ?? []).map((item) => newProxyRoute(item.upstream_id, item.prefix ?? "")));
+                    setProxyRoutes((ns.registry_endpoints ?? []).map((item) => newProxyRoute(item.endpoint_id, item.prefix ?? "")));
                   }}
                 >
                   <SquarePen />
@@ -972,7 +972,7 @@ function TableItem({
               <ProxyRouteEditor
                 routes={proxyRoutes}
                 setRoutes={setProxyRoutes}
-                upstreams={proxyUpstreams}
+                upstreams={registryEndpoints}
               />
             )}
             <div className="grid gap-2">

@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
   )
 );
 
-CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
+CREATE TABLE IF NOT EXISTS `registry_endpoints` (
   `id` blob PRIMARY KEY,
   `name` varchar(64) NOT NULL,
   `endpoint` varchar(512) NOT NULL,
@@ -98,17 +98,17 @@ CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
   `deleted_at` integer NOT NULL DEFAULT 0,
-  CONSTRAINT `proxy_upstreams_unique_with_name` UNIQUE (`name`, `deleted_at`)
+  CONSTRAINT `registry_endpoints_unique_with_name` UNIQUE (`name`, `deleted_at`)
 );
 
-CREATE TABLE IF NOT EXISTS `namespace_proxy_upstreams` (
+CREATE TABLE IF NOT EXISTS `namespace_registry_endpoints` (
   `id` blob PRIMARY KEY,
   `namespace_id` blob NOT NULL,
-  `upstream_id` blob NOT NULL,
+  `endpoint_id` blob NOT NULL,
   `prefix` varchar(256) NOT NULL DEFAULT '',
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
-  CONSTRAINT `namespace_proxy_upstreams_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
+  CONSTRAINT `namespace_registry_endpoints_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
 );
 
 CREATE TABLE IF NOT EXISTS `namespaces` (
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
   CONSTRAINT `namespaces_unique_with_name` UNIQUE (`name`, `deleted_at`)
 );
 
-CREATE INDEX `namespace_proxy_upstreams_idx_upstream` ON `namespace_proxy_upstreams` (`upstream_id`);
+CREATE INDEX `namespace_registry_endpoints_idx_endpoint` ON `namespace_registry_endpoints` (`endpoint_id`);
 
 CREATE TABLE IF NOT EXISTS `audits` (
   `id` blob PRIMARY KEY,
@@ -626,3 +626,6 @@ DROP TABLE IF EXISTS `daemon_gc_records`;
 DROP TABLE IF EXISTS `daemon_gc_runners`;
 
 DROP TABLE IF EXISTS `daemon_gc_rules`;
+
+
+

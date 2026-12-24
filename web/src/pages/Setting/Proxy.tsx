@@ -54,7 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useTranslation } from "@/i18n/useTranslation";
-import { IHTTPError, IProxyUpstreamItem, IProxyUpstreamList } from "@/interfaces";
+import { IHTTPError, IRegistryEndpointItem, IRegistryEndpointList } from "@/interfaces";
 
 type UpstreamForm = {
   id: string;
@@ -94,18 +94,18 @@ function showError(error: unknown) {
   });
 }
 
-export default function ProxyUpstreams({ localServer }: { localServer: string }) {
+export default function RegistryEndpoints({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
-  const [items, setItems] = useState<IProxyUpstreamItem[]>([]);
+  const [items, setItems] = useState<IRegistryEndpointItem[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<UpstreamForm>(emptyForm);
 
   const fetchUpstreams = useCallback(() => {
     axios
-      .get(`${localServer}/api/v1/systems/proxy/upstreams/?limit=100&page=1`)
+      .get(`${localServer}/api/v1/endpoints/?limit=100&page=1`)
       .then((response) => {
         if (response.status === 200) {
-          setItems((response.data as IProxyUpstreamList).items ?? []);
+          setItems((response.data as IRegistryEndpointList).items ?? []);
         } else {
           showError(response);
         }
@@ -122,7 +122,7 @@ export default function ProxyUpstreams({ localServer }: { localServer: string })
     setModalOpen(true);
   };
 
-  const openEdit = (item: IProxyUpstreamItem) => {
+  const openEdit = (item: IRegistryEndpointItem) => {
     setForm({
       id: item.id,
       name: item.name,
@@ -173,8 +173,8 @@ export default function ProxyUpstreams({ localServer }: { localServer: string })
     }
 
     const request = form.id === ""
-      ? axios.post(`${localServer}/api/v1/systems/proxy/upstreams/`, payload)
-      : axios.put(`${localServer}/api/v1/systems/proxy/upstreams/${form.id}`, payload);
+      ? axios.post(`${localServer}/api/v1/endpoints/`, payload)
+      : axios.put(`${localServer}/api/v1/endpoints/${form.id}`, payload);
 
     request
       .then((response) => {
@@ -188,9 +188,9 @@ export default function ProxyUpstreams({ localServer }: { localServer: string })
       .catch(showError);
   };
 
-  const remove = (item: IProxyUpstreamItem) => {
+  const remove = (item: IRegistryEndpointItem) => {
     axios
-      .delete(`${localServer}/api/v1/systems/proxy/upstreams/${item.id}`)
+      .delete(`${localServer}/api/v1/endpoints/${item.id}`)
       .then((response) => {
         if (response.status === 204) {
           fetchUpstreams();
@@ -201,9 +201,9 @@ export default function ProxyUpstreams({ localServer }: { localServer: string })
       .catch(showError);
   };
 
-  const test = (item: IProxyUpstreamItem) => {
+  const test = (item: IRegistryEndpointItem) => {
     axios
-      .post(`${localServer}/api/v1/systems/proxy/upstreams/${item.id}/test`)
+      .post(`${localServer}/api/v1/endpoints/${item.id}/test`)
       .then((response) => {
         if (response.status === 204) {
           Notification({

@@ -1139,9 +1139,9 @@ definitions:
         type: string
       proxy_enabled:
         type: boolean
-      proxy_upstreams:
+      registry_endpoints:
         items:
-          $ref: '#/definitions/api.NamespaceProxyUpstream'
+          $ref: '#/definitions/api.NamespaceRegistryEndpoint'
         type: array
       repository_count:
         example: 100
@@ -1191,17 +1191,17 @@ definitions:
         example: admin
         type: string
     type: object
-  api.NamespaceProxyUpstream:
+  api.NamespaceRegistryEndpoint:
     properties:
+      endpoint_id:
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
+        type: string
       prefix:
         example: dockerhub
         maxLength: 256
         type: string
-      upstream_id:
-        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
-        type: string
     required:
-    - upstream_id
+    - endpoint_id
     type: object
   api.Oauth2CallbackResponse:
     properties:
@@ -1324,9 +1324,9 @@ definitions:
         type: string
       proxy_enabled:
         type: boolean
-      proxy_upstreams:
+      registry_endpoints:
         items:
-          $ref: '#/definitions/api.NamespaceProxyUpstream'
+          $ref: '#/definitions/api.NamespaceRegistryEndpoint'
         type: array
       repository_limit:
         example: 10000
@@ -1350,7 +1350,7 @@ definitions:
         example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
         type: string
     type: object
-  api.PostProxyUpstreamRequest:
+  api.PostRegistryEndpointRequest:
     properties:
       endpoint:
         example: https://registry-1.docker.io
@@ -1382,7 +1382,7 @@ definitions:
     - endpoint
     - name
     type: object
-  api.PostProxyUpstreamResponse:
+  api.PostRegistryEndpointResponse:
     properties:
       id:
         type: string
@@ -1586,58 +1586,7 @@ definitions:
     - retry_times
     - url
     type: object
-  api.ProxyUpstreamAvailableItem:
-    properties:
-      endpoint:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-    type: object
-  api.ProxyUpstreamItem:
-    properties:
-      created_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      endpoint:
-        example: https://registry-1.docker.io
-        type: string
-      has_password:
-        example: true
-        type: boolean
-      has_token:
-        example: false
-        type: boolean
-      id:
-        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
-        type: string
-      name:
-        example: dockerhub
-        type: string
-      retry_count:
-        example: 3
-        type: integer
-      tls_verify:
-        example: true
-        type: boolean
-      updated_at:
-        example: "2006-01-02 15:04:05"
-        type: string
-      username:
-        example: robot
-        type: string
-    type: object
-  api.ProxyUpstreamListResponse:
-    properties:
-      items:
-        items:
-          $ref: '#/definitions/api.ProxyUpstreamItem'
-        type: array
-      total:
-        type: integer
-    type: object
-  api.PutProxyUpstreamRequest:
+  api.PutRegistryEndpointRequest:
     properties:
       endpoint:
         maxLength: 512
@@ -1755,6 +1704,57 @@ definitions:
         example: http://example.com/webhook
         maxLength: 128
         type: string
+    type: object
+  api.RegistryEndpointAvailableItem:
+    properties:
+      endpoint:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  api.RegistryEndpointItem:
+    properties:
+      created_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      endpoint:
+        example: https://registry-1.docker.io
+        type: string
+      has_password:
+        example: true
+        type: boolean
+      has_token:
+        example: false
+        type: boolean
+      id:
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
+        type: string
+      name:
+        example: dockerhub
+        type: string
+      retry_count:
+        example: 3
+        type: integer
+      tls_verify:
+        example: true
+        type: boolean
+      updated_at:
+        example: "2006-01-02 15:04:05"
+        type: string
+      username:
+        example: robot
+        type: string
+    type: object
+  api.RegistryEndpointListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.RegistryEndpointItem'
+        type: array
+      total:
+        type: integer
     type: object
   api.RepositoryItem:
     properties:
@@ -2121,9 +2121,9 @@ definitions:
         type: string
       proxy_enabled:
         type: boolean
-      proxy_upstreams:
+      registry_endpoints:
         items:
-          $ref: '#/definitions/api.NamespaceProxyUpstream'
+          $ref: '#/definitions/api.NamespaceRegistryEndpoint'
         type: array
       repository_limit:
         example: 10000
@@ -4007,6 +4007,156 @@ paths:
       summary: List gc tag records
       tags:
       - Daemon
+  /endpoints/:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Upstream name
+        in: query
+        name: name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.RegistryEndpointListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: List registry endpoints
+      tags:
+      - Endpoint
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Registry endpoint
+        in: body
+        name: message
+        required: true
+        schema:
+          $ref: '#/definitions/api.PostRegistryEndpointRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.PostRegistryEndpointResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: Create registry endpoint
+      tags:
+      - Endpoint
+  /endpoints/{id}:
+    delete:
+      parameters:
+      - description: Upstream ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: Delete registry endpoint
+      tags:
+      - Endpoint
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Upstream ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Registry endpoint
+        in: body
+        name: message
+        required: true
+        schema:
+          $ref: '#/definitions/api.PutRegistryEndpointRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: Update registry endpoint
+      tags:
+      - Endpoint
+  /endpoints/{id}/test:
+    post:
+      parameters:
+      - description: Upstream ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: Test registry endpoint
+      tags:
+      - Endpoint
+  /endpoints/available:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/api.RegistryEndpointAvailableItem'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errcode.ErrCode'
+      summary: List available registry endpoints
+      tags:
+      - Endpoint
   /namespaces/:
     get:
       consumes:
@@ -5636,156 +5786,6 @@ paths:
       summary: Get endpoint
       tags:
       - System
-  /systems/proxy/upstreams/:
-    get:
-      consumes:
-      - application/json
-      parameters:
-      - description: Upstream name
-        in: query
-        name: name
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/api.ProxyUpstreamListResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: List proxy upstreams
-      tags:
-      - Proxy
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Proxy upstream
-        in: body
-        name: message
-        required: true
-        schema:
-          $ref: '#/definitions/api.PostProxyUpstreamRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/api.PostProxyUpstreamResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Create proxy upstream
-      tags:
-      - Proxy
-  /systems/proxy/upstreams/{id}:
-    delete:
-      parameters:
-      - description: Upstream ID
-        in: path
-        name: id
-        required: true
-        type: string
-      responses:
-        "204":
-          description: No Content
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Delete proxy upstream
-      tags:
-      - Proxy
-    put:
-      consumes:
-      - application/json
-      parameters:
-      - description: Upstream ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Proxy upstream
-        in: body
-        name: message
-        required: true
-        schema:
-          $ref: '#/definitions/api.PutProxyUpstreamRequest'
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Update proxy upstream
-      tags:
-      - Proxy
-  /systems/proxy/upstreams/{id}/test:
-    post:
-      parameters:
-      - description: Upstream ID
-        in: path
-        name: id
-        required: true
-        type: string
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-        "502":
-          description: Bad Gateway
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: Test proxy upstream
-      tags:
-      - Proxy
-  /systems/proxy/upstreams/available:
-    get:
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/api.ProxyUpstreamAvailableItem'
-            type: array
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errcode.ErrCode'
-      summary: List available proxy upstreams
-      tags:
-      - Proxy
   /systems/version:
     get:
       consumes:

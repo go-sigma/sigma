@@ -18,20 +18,20 @@ import "github.com/go-sigma/sigma/pkg/api/enums"
 
 // NamespaceItem represents a namespace returned by the API.
 type NamespaceItem struct {
-	ID              string                   `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
-	Name            string                   `json:"name" example:"test"`
-	Description     *string                  `json:"description,omitempty" example:"i am just description"`
-	Avatar          string                   `json:"avatar,omitempty"`
-	Overview        *string                  `json:"overview,omitempty" example:"i am just overview"`
-	Visibility      enums.Visibility         `json:"visibility" example:"private"`
-	RepositoryLimit int64                    `json:"repository_limit" example:"1000"`
-	RepositoryCount int64                    `json:"repository_count" example:"100"`
-	TagLimit        int64                    `json:"tag_limit" example:"1000"`
-	TagCount        int64                    `json:"tag_count" example:"100"`
-	Size            int64                    `json:"size" example:"10000"`
-	SizeLimit       int64                    `json:"size_limit" example:"10000"`
-	ProxyEnabled    bool                     `json:"proxy_enabled"`
-	ProxyUpstreams  []NamespaceProxyUpstream `json:"proxy_upstreams,omitempty"`
+	ID                string                      `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	Name              string                      `json:"name" example:"test"`
+	Description       *string                     `json:"description,omitempty" example:"i am just description"`
+	Avatar            string                      `json:"avatar,omitempty"`
+	Overview          *string                     `json:"overview,omitempty" example:"i am just overview"`
+	Visibility        enums.Visibility            `json:"visibility" example:"private"`
+	RepositoryLimit   int64                       `json:"repository_limit" example:"1000"`
+	RepositoryCount   int64                       `json:"repository_count" example:"100"`
+	TagLimit          int64                       `json:"tag_limit" example:"1000"`
+	TagCount          int64                       `json:"tag_count" example:"100"`
+	Size              int64                       `json:"size" example:"10000"`
+	SizeLimit         int64                       `json:"size_limit" example:"10000"`
+	ProxyEnabled      bool                        `json:"proxy_enabled"`
+	RegistryEndpoints []NamespaceRegistryEndpoint `json:"registry_endpoints,omitempty"`
 
 	CreatedAt string `json:"created_at" example:"2006-01-02 15:04:05"`
 	UpdatedAt string `json:"updated_at" example:"2006-01-02 15:04:05"`
@@ -48,20 +48,20 @@ type ListNamespaceRequest struct {
 
 // PostNamespaceRequest is the request for creating a namespace.
 type PostNamespaceRequest struct {
-	Name            string                   `json:"name" validate:"required,min=2,max=20,is_valid_namespace" example:"test"`
-	Description     *string                  `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
-	Avatar          *string                  `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
-	SizeLimit       *int64                   `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`
-	RepositoryLimit *int64                   `json:"repository_limit,omitempty" validate:"omitempty" example:"10000"`
-	TagLimit        *int64                   `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
-	Visibility      *enums.Visibility        `json:"visibility,omitempty" validate:"omitempty,is_valid_visibility" example:"public"`
-	ProxyEnabled    *bool                    `json:"proxy_enabled,omitempty"`
-	ProxyUpstreams  []NamespaceProxyUpstream `json:"proxy_upstreams,omitempty" validate:"omitempty,dive"`
+	Name              string                      `json:"name" validate:"required,min=2,max=20,is_valid_namespace" example:"test"`
+	Description       *string                     `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
+	Avatar            *string                     `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
+	SizeLimit         *int64                      `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`
+	RepositoryLimit   *int64                      `json:"repository_limit,omitempty" validate:"omitempty" example:"10000"`
+	TagLimit          *int64                      `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
+	Visibility        *enums.Visibility           `json:"visibility,omitempty" validate:"omitempty,is_valid_visibility" example:"public"`
+	ProxyEnabled      *bool                       `json:"proxy_enabled,omitempty"`
+	RegistryEndpoints []NamespaceRegistryEndpoint `json:"registry_endpoints,omitempty" validate:"omitempty,dive"`
 }
 
-// NamespaceProxyUpstream maps a local repository prefix in a namespace to a proxy upstream.
-type NamespaceProxyUpstream struct {
-	UpstreamID string `json:"upstream_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+// NamespaceRegistryEndpoint maps a local repository prefix in a namespace to a registry endpoint.
+type NamespaceRegistryEndpoint struct {
+	EndpointID string `json:"endpoint_id" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Prefix     string `json:"prefix,omitempty" validate:"max=256" example:"dockerhub"`
 }
 
@@ -84,15 +84,15 @@ type DeleteNamespaceRequest struct {
 type UpdateNamespaceRequest struct {
 	ID string `json:"id" param:"namespace_id" validate:"required" swaggerignore:"true"`
 
-	SizeLimit       *int64                   `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`
-	RepositoryLimit *int64                   `json:"repository_limit" validate:"omitempty" example:"10000"`
-	TagLimit        *int64                   `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
-	Visibility      *enums.Visibility        `json:"visibility,omitempty" validate:"omitempty,is_valid_visibility" example:"public"`
-	Description     *string                  `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
-	Avatar          *string                  `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
-	Overview        *string                  `json:"overview,omitempty" validate:"omitempty,max=100000" example:"i am just overview"`
-	ProxyEnabled    *bool                    `json:"proxy_enabled,omitempty"`
-	ProxyUpstreams  []NamespaceProxyUpstream `json:"proxy_upstreams,omitempty" validate:"omitempty,dive"`
+	SizeLimit         *int64                      `json:"size_limit,omitempty" validate:"omitempty" example:"10000"`
+	RepositoryLimit   *int64                      `json:"repository_limit" validate:"omitempty" example:"10000"`
+	TagLimit          *int64                      `json:"tag_limit,omitempty" validate:"omitempty" example:"10000"`
+	Visibility        *enums.Visibility           `json:"visibility,omitempty" validate:"omitempty,is_valid_visibility" example:"public"`
+	Description       *string                     `json:"description,omitempty" validate:"omitempty,max=30" example:"i am just description"`
+	Avatar            *string                     `json:"avatar,omitempty" validate:"omitempty,is_valid_avatar"`
+	Overview          *string                     `json:"overview,omitempty" validate:"omitempty,max=100000" example:"i am just overview"`
+	ProxyEnabled      *bool                       `json:"proxy_enabled,omitempty"`
+	RegistryEndpoints []NamespaceRegistryEndpoint `json:"registry_endpoints,omitempty" validate:"omitempty,dive"`
 }
 
 // AddNamespaceMemberRequest is the request for adding a namespace member.

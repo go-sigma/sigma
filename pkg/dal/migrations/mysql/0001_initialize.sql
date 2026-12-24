@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS `code_repositories` (
   )
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
+CREATE TABLE IF NOT EXISTS `registry_endpoints` (
   `id` binary(16) PRIMARY KEY,
   `name` varchar(64) NOT NULL,
   `endpoint` varchar(512) NOT NULL,
@@ -95,17 +95,17 @@ CREATE TABLE IF NOT EXISTS `proxy_upstreams` (
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
   `deleted_at` bigint NOT NULL DEFAULT 0,
-  CONSTRAINT `proxy_upstreams_unique_with_name` UNIQUE (`name`, `deleted_at`)
+  CONSTRAINT `registry_endpoints_unique_with_name` UNIQUE (`name`, `deleted_at`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `namespace_proxy_upstreams` (
+CREATE TABLE IF NOT EXISTS `namespace_registry_endpoints` (
   `id` binary(16) PRIMARY KEY,
   `namespace_id` binary(16) NOT NULL,
-  `upstream_id` binary(16) NOT NULL,
+  `endpoint_id` binary(16) NOT NULL,
   `prefix` varchar(256) NOT NULL DEFAULT '',
   `created_at` bigint NOT NULL,
   `updated_at` bigint NOT NULL,
-  CONSTRAINT `namespace_proxy_upstreams_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
+  CONSTRAINT `namespace_registry_endpoints_unique_prefix` UNIQUE (`namespace_id`, `prefix`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `namespaces` (
@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS `namespaces` (
   CONSTRAINT `namespaces_unique_with_name` UNIQUE (`name`, `deleted_at`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX `namespace_proxy_upstreams_idx_upstream` ON `namespace_proxy_upstreams` (`upstream_id`);
+CREATE INDEX `namespace_registry_endpoints_idx_endpoint` ON `namespace_registry_endpoints` (`endpoint_id`);
 
 CREATE TABLE IF NOT EXISTS `audits` (
   `id` binary(16) PRIMARY KEY,
@@ -608,3 +608,6 @@ DROP TABLE IF EXISTS `daemon_gc_records`;
 DROP TABLE IF EXISTS `daemon_gc_runners`;
 
 DROP TABLE IF EXISTS `daemon_gc_rules`;
+
+
+
