@@ -62,6 +62,8 @@ type Tag interface {
 	ListByDtPagination(ctx context.Context, repository string, limit int, lastID ...string) ([]*models.Tag, error)
 	// ListTag lists tags in a repository with filtering, pagination, and sorting
 	ListTag(ctx context.Context, repositoryID string, name *string, types []enums.ArtifactType, pagination api.Pagination, sort api.Sortable) ([]*models.Tag, int64, error)
+	// ListTagNames lists tag names in a repository using name cursor pagination ordered lexicographically
+	ListTagNames(ctx context.Context, repositoryID, last string, limit int) ([]*models.Tag, error)
 	// CountByNamespace counts tags grouped by namespace ID
 	CountByNamespace(ctx context.Context, namespaceIDs []string) (map[string]int64, error)
 	// CountByRepositories counts tags grouped by repository ID
@@ -280,6 +282,16 @@ func (s *tagRepository) ListByDtPagination(ctx context.Context, repository strin
 	}
 	tags, err := do.Order(s.tx.Tag.ID).Limit(limit).Find()
 	return tags, err
+}
+
+// ListTagNames lists tag names in a repository using name cursor pagination ordered lexicographically
+func (s *tagRepository) ListTagNames(ctx context.Context, repositoryID, last string, limit int) ([]*models.Tag, error) {
+	q := s.tx.Tag.WithContext(ctx).
+		Where(s.tx.Tag.RepositoryID.Eq(ulid.ID(repositoryID)))
+	if last != "" {
+		q = q.Where(s.tx.Tag.Name.Gt(last))
+	}
+	return q.Select(s.tx.Tag.Name).Order(s.tx.Tag.Name).Limit(limit).Find()
 }
 
 // ListTag lists tags in a repository with filtering, pagination, and sorting

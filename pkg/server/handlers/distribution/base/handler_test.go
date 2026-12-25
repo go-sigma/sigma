@@ -62,7 +62,7 @@ func TestFactoryListTagsWithQuery(t *testing.T) {
 	authorizer := authz.NewMockAuthorizer(ctrl)
 	repoSvc.EXPECT().GetRepositoryByName(gomock.Any(), "library/alpine").Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1"}, nil)
 	authorizer.EXPECT().Repository(gomock.Any(), gomock.Any(), "repository-1", enums.AuthRead).Return(true, nil)
-	tagSvc.EXPECT().ListTags(gomock.Any(), "namespace-1", "repository-1", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return([]*models.Tag{{Name: "latest"}}, int64(1), nil)
+	tagSvc.EXPECT().ListTagNames(gomock.Any(), "namespace-1", "repository-1", "latest", 11).Return([]*models.Tag{{Name: "latest"}}, nil)
 
 	recorder, c := newDistributionContext("/v2/library/alpine/tags/list?n=10&last=latest")
 	c.Set(consts.ContextUser, &models.User{ID: "user-1"})

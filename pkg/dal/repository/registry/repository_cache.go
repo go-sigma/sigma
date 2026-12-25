@@ -181,6 +181,14 @@ func (r *cachedRepositoryRepository) ListRepositoryWithAuth(ctx context.Context,
 	return repositories, total, nil
 }
 
+func (r *cachedRepositoryRepository) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
+	repositories, err := r.next.ListCatalog(ctx, userID, last, limit)
+	if err != nil {
+		return nil, err
+	}
+	return repositories, nil
+}
+
 func (r *cachedRepositoryRepository) CountRepository(ctx context.Context, namespaceID string, name *string) (int64, error) {
 	return r.next.CountRepository(ctx, namespaceID, name)
 }

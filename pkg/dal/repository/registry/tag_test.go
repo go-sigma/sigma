@@ -230,3 +230,34 @@ func TestTagRepositoryDeleteByArtifactIDs(t *testing.T) {
 	// Artifact IDs without tags are ignored.
 	require.NoError(t, fixture.TagRepository.DeleteByArtifactIDs(ctx, []string{string(ulid.NewString())}))
 }
+
+func TestTagListTagNamesPagination(t *testing.T) {
+	fixture := newRegistryFixture(t)
+	ctx := t.Context()
+	artifactObj := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), "sha256:tag-names-pagination")
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, artifactObj))
+
+	for _, name := range []string{"zulu", "alpha", "mike"} {
+		require.NoError(t, fixture.TagRepository.Create(ctx, &models.Tag{
+			ID:           ulid.NewString(),
+			RepositoryID: fixture.Repository.ID,
+			ArtifactID:   artifactObj.ID,
+			Name:         name,
+		}))
+	}
+
+	tags, err := fixture.TagRepository.ListTagNames(ctx, string(fixture.Repository.ID), "", 2)
+	require.NoError(t, err)
+	require.Len(t, tags, 2)
+	require.Equal(t, "alpha", tags[0].Name)
+	require.Equal(t, "mike", tags[1].Name)
+
+	tags, err = fixture.TagRepository.ListTagNames(ctx, string(fixture.Repository.ID), "mike", 2)
+	require.NoError(t, err)
+	require.Len(t, tags, 1)
+	require.Equal(t, "zulu", tags[0].Name)
+
+	tags, err = fixture.TagRepository.ListTagNames(ctx, string(fixture.Repository.ID), "zulu", 2)
+	require.NoError(t, err)
+	require.Empty(t, tags)
+}

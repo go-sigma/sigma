@@ -49,6 +49,8 @@ type Service interface {
 	CreateRepository(ctx context.Context, userID string, req api.CreateRepositoryRequest) (*models.Repository, error)
 	// ListRepositories lists repositories with auth filtering, also returns builders keyed by repository id.
 	ListRepositories(ctx context.Context, userID string, namespaceID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Repository, map[string]*models.Builder, int64, error)
+	// ListCatalog lists repositories visible to a user using OCI name cursor pagination.
+	ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error)
 	// GetRepository gets a repository by ID.
 	GetRepository(ctx context.Context, id string) (*models.Repository, error)
 	// GetRepositoryByName gets a repository by name (used by distribution base handler).
@@ -162,6 +164,14 @@ func (s *service) ListRepositories(ctx context.Context, userID string, namespace
 		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Find builders with repository failed: %v", err))
 	}
 	return repositoryObjs, builderMap, total, nil
+}
+
+func (s *service) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
+	repositoryObjs, err := s.RepoRegistry.ListCatalog(ctx, userID, last, limit)
+	if err != nil {
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List catalog failed: %v", err))
+	}
+	return repositoryObjs, nil
 }
 
 func (s *service) GetRepository(ctx context.Context, id string) (*models.Repository, error) {

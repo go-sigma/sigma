@@ -19,9 +19,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/distribution/reference"
@@ -29,7 +27,6 @@ import (
 	dtspecv1 "github.com/opencontainers/distribution-spec/specs-go/v1"
 	"gorm.io/gorm"
 
-	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
@@ -50,18 +47,9 @@ func (h *handler) ListTags(c *gin.Context) {
 		return
 	}
 
-	var n = 1000
-	var nStr = c.Query("n")
-	if nStr != "" {
-		var err error
-		n, err = strconv.Atoi(nStr)
-		if err != nil {
-			errcode.NewDSError(c, errcode.DSErrCodePaginationNumberInvalid)
-			return
-		}
-	}
-	if n > 100 {
-		n = 100
+	n, last, ok := parseDSPagination(c)
+	if !ok {
+		return
 	}
 
 	ctx := c.Request.Context()
@@ -95,38 +83,31 @@ func (h *handler) ListTags(c *gin.Context) {
 		return
 	}
 
-	page := 1
-	limit := n
-	sortField := "id"
-	sortMethod := enums.SortMethodAsc
-	tags, _, err := h.TagSvc.ListTags(ctx, string(repositoryObj.NamespaceID), string(repositoryObj.ID), nil, nil,
-		api.Pagination{Page: &page, Limit: &limit},
-		api.Sortable{Sort: &sortField, Method: &sortMethod})
-	if err != nil {
-		slog.Error("list tags failed", "err", err)
-		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
-		return
+	names := []string{}
+	if n > 0 {
+		tags, err := h.TagSvc.ListTagNames(ctx, string(repositoryObj.NamespaceID), string(repositoryObj.ID), last, n+1)
+		if err != nil {
+			slog.Error("list tags failed", "err", err)
+			errcode.NewDSError(c, errcode.DSErrCodeUnknown)
+			return
+		}
+
+		hasMore := len(tags) > n
+		if hasMore {
+			tags = tags[:n]
+		}
+		names = make([]string, 0, len(tags))
+		for _, tag := range tags {
+			names = append(names, tag.Name)
+		}
+		if hasMore && len(names) > 0 {
+			location := fmt.Sprintf("%s://%s%s", scheme(c), c.Request.Host, uri)
+			setNextLink(c, location, n, names[len(names)-1])
+		}
 	}
 
-	var names = make([]string, 0, len(tags))
-	for _, tag := range tags {
-		names = append(names, tag.Name)
-	}
-
-	var tagList = dtspecv1.TagList{
+	c.JSON(http.StatusOK, dtspecv1.TagList{
 		Name: repository,
 		Tags: names,
-	}
-
-	host := c.Request.Host
-	protocol := scheme(c)
-	location := fmt.Sprintf("%s://%s%s", protocol, host, uri)
-	values := url.Values{}
-	values.Set("n", nStr)
-	if len(tags) > 0 {
-		values.Set("last", tags[len(tags)-1].Name)
-		c.Writer.Header().Set("Link", fmt.Sprintf("<%s?%s>; rel=\"next\"", location, values.Encode()))
-	}
-
-	c.JSON(http.StatusOK, tagList)
+	})
 }
