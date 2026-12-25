@@ -448,6 +448,8 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "audit.statusCodePlaceholder": "例如 200",
   "audit.startTime": "开始时间",
   "audit.endTime": "结束时间",
+  "audit.timeRange": "时间范围",
+  "audit.timeRangePlaceholder": "开始时间 - 结束时间",
   "audit.search": "查询",
   "audit.reset": "重置",
   "audit.export": "导出 CSV",

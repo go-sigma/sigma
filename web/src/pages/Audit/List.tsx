@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 
+import { CalendarDate } from "@internationalized/date";
 import axios from "axios";
-import { Download, RotateCcw, Search } from "lucide-react";
+import { Calendar as CalendarIcon, Clock2Icon, Download, RotateCcw, Search } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { I18nProvider, type DateRange } from "react-aria-components";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useLocation, useParams } from "react-router-dom";
 
@@ -27,8 +29,25 @@ import Pagination from "@/components/Pagination";
 import RelativeTime from "@/components/RelativeTime";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { RangeCalendar } from "@/components/ui/calendar";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -79,6 +98,154 @@ function toMillis(value: string): string {
   if (value === "") return "";
   const time = new Date(value).getTime();
   return Number.isNaN(time) ? "" : String(time);
+}
+
+function toCalendarDate(value: string): CalendarDate | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return undefined;
+  const [, year, month, day] = match;
+  return new CalendarDate(Number(year), Number(month), Number(day));
+}
+
+function formatDateTime(value: string): string {
+  return value.slice(0, 16).replace("T", " ");
+}
+
+function DateTimeRangeField({
+  id,
+  label,
+  start,
+  end,
+  placeholder,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  start: string;
+  end: string;
+  placeholder: string;
+  onChange: (start: string, end: string) => void;
+}) {
+  const { locale, t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const startDate = toCalendarDate(start);
+  const endDate = toCalendarDate(end);
+  const startTime = start.length >= 16 ? start.slice(11, 16) : "00:00";
+  const endTime = end.length >= 16 ? end.slice(11, 16) : "23:59";
+  const rangeValue = startDate
+    ? { start: startDate, end: endDate ?? startDate }
+    : endDate
+      ? { start: endDate, end: endDate }
+      : undefined;
+  const display = start === "" && end === ""
+    ? placeholder
+    : `${start === "" ? "..." : formatDateTime(start)} - ${end === "" ? "..." : formatDateTime(end)}`;
+
+  const applyRange = (next: DateRange | null) => {
+    if (next === null) {
+      onChange("", "");
+      return;
+    }
+    const nextStart = next.start.toString();
+    const nextEnd = next.end ? next.end.toString() : nextStart;
+    onChange(`${nextStart}T${startTime}`, `${nextEnd}T${endTime}`);
+  };
+
+  const applyStartTime = (next: string) => {
+    if (!startDate) return;
+    onChange(`${startDate.toString()}T${next}`, end);
+  };
+
+  const applyEndTime = (next: string) => {
+    if (!endDate) return;
+    onChange(start, `${endDate.toString()}T${next}`);
+  };
+
+  const hasRange = startDate !== undefined || endDate !== undefined;
+
+  return (
+    <div className="relative flex items-center sm:col-span-2 xl:col-span-2">
+      <Label
+        htmlFor={id}
+        className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+      >
+        {label}
+      </Label>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <button
+              id={id}
+              type="button"
+              className="flex h-10 w-full items-center rounded-lg border border-input bg-transparent px-3 pr-10 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+            >
+              <span className={start === "" && end === "" ? "truncate text-muted-foreground" : "truncate"}>
+                {display}
+              </span>
+            </button>
+          }
+        />
+        <CalendarIcon className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] bg-transparent p-0 shadow-none ring-0">
+          <Card size="sm" className="mx-auto w-fit max-w-full">
+            <CardContent className="px-0">
+              <I18nProvider locale={locale}>
+                <RangeCalendar
+                  aria-label={label}
+                  numberOfMonths={2}
+                  value={rangeValue}
+                  onChange={applyRange}
+                  className="p-0"
+                />
+              </I18nProvider>
+            </CardContent>
+            <CardFooter className="border-t bg-card p-3">
+              <FieldGroup className="grid grid-cols-2 gap-3">
+                <Field className="gap-1">
+                  <FieldLabel htmlFor={`${id}-start`} className="text-xs text-muted-foreground">
+                    {t("audit.startTime")}
+                  </FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      id={`${id}-start`}
+                      type="time"
+                      step={60}
+                      value={startTime}
+                      disabled={!hasRange}
+                      onChange={(e) => applyStartTime(e.target.value)}
+                      className="appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+                    />
+                    <InputGroupAddon>
+                      <Clock2Icon className="text-muted-foreground" />
+                    </InputGroupAddon>
+                  </InputGroup>
+                </Field>
+                <Field className="gap-1">
+                  <FieldLabel htmlFor={`${id}-end`} className="text-xs text-muted-foreground">
+                    {t("audit.endTime")}
+                  </FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      id={`${id}-end`}
+                      type="time"
+                      step={60}
+                      value={endTime}
+                      disabled={!hasRange}
+                      onChange={(e) => applyEndTime(e.target.value)}
+                      className="appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+                    />
+                    <InputGroupAddon>
+                      <Clock2Icon className="text-muted-foreground" />
+                    </InputGroupAddon>
+                  </InputGroup>
+                </Field>
+              </FieldGroup>
+            </CardFooter>
+          </Card>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
 }
 
 export default function AuditList({ localServer }: { localServer: string }) {
@@ -241,10 +408,15 @@ export default function AuditList({ localServer }: { localServer: string }) {
           </main>
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="p-4">
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+              <div className={`grid gap-3 sm:grid-cols-2 ${isSettings ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
                 {isSettings && (
-                  <div className="grid gap-1.5">
-                    <Label>{t("audit.namespace")}</Label>
+                  <div className="relative flex items-center">
+                    <Label
+                      htmlFor="auditNamespace"
+                      className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                    >
+                      {t("audit.namespace")}
+                    </Label>
                     <Select
                       value={draftFilters.namespaceId}
                       items={namespaceItems}
@@ -252,7 +424,7 @@ export default function AuditList({ localServer }: { localServer: string }) {
                         if (value) setDraftFilters({ ...draftFilters, namespaceId: value });
                       }}
                     >
-                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="auditNamespace" className="h-10! w-full pl-3"><SelectValue /></SelectTrigger>
                       <SelectContent className="min-w-0">
                         <SelectItem value="all">{t("audit.allNamespaces")}</SelectItem>
                         {namespaces.map((item) => (
@@ -262,18 +434,29 @@ export default function AuditList({ localServer }: { localServer: string }) {
                     </Select>
                   </div>
                 )}
-                <div className="grid gap-1.5">
-                  <Label htmlFor="auditUsername">{t("audit.username")}</Label>
+                <div className="relative flex items-center">
+                  <Label
+                    htmlFor="auditUsername"
+                    className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                  >
+                    {t("audit.username")}
+                  </Label>
                   <Input
                     id="auditUsername"
+                    className="h-10"
                     value={draftFilters.username}
                     onChange={(e) => setDraftFilters({ ...draftFilters, username: e.target.value })}
                     placeholder={t("audit.usernamePlaceholder")}
                     onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }}
                   />
                 </div>
-                <div className="grid gap-1.5">
-                  <Label>{t("audit.method")}</Label>
+                <div className="relative flex items-center">
+                  <Label
+                    htmlFor="auditMethod"
+                    className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                  >
+                    {t("audit.method")}
+                  </Label>
                   <Select
                     value={draftFilters.method}
                     items={{ all: t("audit.allMethods"), ...Object.fromEntries(methods.map((m) => [m, m])) }}
@@ -281,7 +464,7 @@ export default function AuditList({ localServer }: { localServer: string }) {
                       if (value) setDraftFilters({ ...draftFilters, method: value });
                     }}
                   >
-                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="auditMethod" className="h-10! w-full pl-3"><SelectValue /></SelectTrigger>
                     <SelectContent className="min-w-0">
                       <SelectItem value="all">{t("audit.allMethods")}</SelectItem>
                       {methods.map((method) => (
@@ -290,35 +473,31 @@ export default function AuditList({ localServer }: { localServer: string }) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="auditStatusCode">{t("audit.statusCode")}</Label>
+                <div className="relative flex items-center">
+                  <Label
+                    htmlFor="auditStatusCode"
+                    className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
+                  >
+                    {t("audit.statusCode")}
+                  </Label>
                   <Input
                     id="auditStatusCode"
                     type="number"
+                    className="h-10"
                     value={draftFilters.statusCode}
                     onChange={(e) => setDraftFilters({ ...draftFilters, statusCode: e.target.value })}
                     placeholder={t("audit.statusCodePlaceholder")}
                     onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }}
                   />
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="auditStartTime">{t("audit.startTime")}</Label>
-                  <Input
-                    id="auditStartTime"
-                    type="datetime-local"
-                    value={draftFilters.startAt}
-                    onChange={(e) => setDraftFilters({ ...draftFilters, startAt: e.target.value })}
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="auditEndTime">{t("audit.endTime")}</Label>
-                  <Input
-                    id="auditEndTime"
-                    type="datetime-local"
-                    value={draftFilters.endAt}
-                    onChange={(e) => setDraftFilters({ ...draftFilters, endAt: e.target.value })}
-                  />
-                </div>
+                <DateTimeRangeField
+                  id="auditTimeRange"
+                  label={t("audit.timeRange")}
+                  placeholder={t("audit.timeRangePlaceholder")}
+                  start={draftFilters.startAt}
+                  end={draftFilters.endAt}
+                  onChange={(start, end) => setDraftFilters({ ...draftFilters, startAt: start, endAt: end })}
+                />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <Button variant="outline" onClick={resetFilters}>
