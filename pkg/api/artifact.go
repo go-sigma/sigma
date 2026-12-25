@@ -42,18 +42,20 @@ type ArtifactLayer struct {
 // ArtifactLayers is the artifact detail the artifact page renders: the image reference data and
 // every layer of the manifest.
 type ArtifactLayers struct {
-	ID           string          `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
-	Digest       string          `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
-	MediaType    string          `json:"media_type" example:"application/vnd.oci.image.manifest.v1+json"`
-	Repository   string          `json:"repository" example:"library/alpine"`
-	Size         int64           `json:"size" example:"10201"`
-	BlobSize     int64           `json:"blob_size" example:"100210"`
-	OS           string          `json:"os" example:"linux"`
-	Architecture string          `json:"architecture" example:"amd64"`
-	Distro       string          `json:"distro" example:"alpine 3.18.2"`
-	PushedAt     string          `json:"pushed_at" example:"2006-01-02 15:04:05"`
-	PullTimes    int64           `json:"pull_times" example:"100"`
-	Layers       []ArtifactLayer `json:"layers"`
+	ID           string            `json:"id" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
+	Digest       string            `json:"digest" example:"sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744"`
+	MediaType    string            `json:"media_type" example:"application/vnd.oci.image.manifest.v1+json"`
+	Repository   string            `json:"repository" example:"library/alpine"`
+	Size         int64             `json:"size" example:"10201"`
+	BlobSize     int64             `json:"blob_size" example:"100210"`
+	OS           string            `json:"os" example:"linux"`
+	Architecture string            `json:"architecture" example:"amd64"`
+	Distro       string            `json:"distro" example:"alpine 3.18.2"`
+	PushedAt     string            `json:"pushed_at" example:"2006-01-02 15:04:05"`
+	PullTimes    int64             `json:"pull_times" example:"100"`
+	Annotations  map[string]string `json:"annotations"`
+	ConfigLabels map[string]string `json:"config_labels"`
+	Layers       []ArtifactLayer   `json:"layers"`
 }
 
 // ArtifactVulnerability is one vulnerability grype found in an artifact.

@@ -261,6 +261,11 @@ const zhCN: Record<keyof typeof enUS, string> = {
 
   "artifact.title": "制品",
   "artifact.layers": "层",
+  "artifact.metadata": "元数据",
+  "artifact.annotations": "注解",
+  "artifact.configLabels": "镜像标签",
+  "artifact.annotationsEmpty": "该制品没有注解。",
+  "artifact.configLabelsEmpty": "该制品没有镜像标签。",
   "artifact.vulnerabilities": "漏洞",
   "artifact.pullReference": "拉取引用",
   "artifact.pullHint": "该制品的摘要引用，点击即可复制。",

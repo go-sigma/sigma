@@ -33,6 +33,8 @@ const layers = {
   distro: "alpine 3.20",
   pushed_at: "2026-01-01T00:00:00Z",
   pull_times: 1,
+  annotations: { "org.opencontainers.image.source": "https://example.com/sigma" },
+  config_labels: { "org.opencontainers.image.title": "alpine" },
   layers: [{
     index: 1,
     digest: "sha256:layer1",
@@ -107,6 +109,12 @@ test("Artifact renders pull reference, layer table, and vulnerability tab", asyn
 
   fireEvent.click(screen.getByText("registry.example.com/alpine@sha256:abc"));
   await waitFor(() => expect(screen.getByText("Copied")).toBeTruthy());
+
+  fireEvent.click(screen.getByRole("tab", { name: /Metadata/ }));
+  await waitFor(() => expect(screen.getByText("org.opencontainers.image.source")).toBeTruthy());
+  expect(screen.getByText("https://example.com/sigma")).toBeTruthy();
+  expect(screen.getByText("org.opencontainers.image.title")).toBeTruthy();
+  expect(screen.getByText("alpine")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("tab", { name: /Vulnerabilities/ }));
   await waitFor(() => expect(screen.getByText("CVE-2026-1111")).toBeTruthy());

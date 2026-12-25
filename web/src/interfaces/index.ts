@@ -218,6 +218,8 @@ export interface IArtifactLayers {
   distro: string;
   pushed_at: string;
   pull_times: number;
+  annotations?: Record<string, string>;
+  config_labels?: Record<string, string>;
   layers: IArtifactLayer[];
 }
 

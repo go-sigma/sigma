@@ -66,12 +66,20 @@ definitions:
     type: object
   api.ArtifactLayers:
     properties:
+      annotations:
+        additionalProperties:
+          type: string
+        type: object
       architecture:
         example: amd64
         type: string
       blob_size:
         example: 100210
         type: integer
+      config_labels:
+        additionalProperties:
+          type: string
+        type: object
       digest:
         example: sha256:87508bf3e050b975770b142e62db72eeb345a67d82d36ca166300d8b27e45744
         type: string
