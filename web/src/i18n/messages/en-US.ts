@@ -446,6 +446,8 @@ const enUS = {
   "audit.statusCodePlaceholder": "e.g. 200",
   "audit.startTime": "Start time",
   "audit.endTime": "End time",
+  "audit.timeRange": "Time range",
+  "audit.timeRangePlaceholder": "Start time - End time",
   "audit.search": "Search",
   "audit.reset": "Reset",
   "audit.export": "Export CSV",
