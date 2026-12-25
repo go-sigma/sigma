@@ -20,33 +20,33 @@ import { Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-do
 import { apiBaseURL } from './app/config';
 import Menu from './components/Menu';
 import { AppLayoutMenuContext } from './components/Menu/context';
-import Artifact from './pages/Artifact';
-import AuditList from './pages/Audit/List';
-import RepositoryBuilder from './pages/Builder';
-import CodeRepositoryHome from './pages/CodeRepository';
-import CodeRepositoryList from './pages/CodeRepository/List';
-import TaskRecords from "./pages/Task/Records";
-import TaskRunners from "./pages/Task/Runners";
-import Tasks from "./pages/Task/Tasks";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import LoginCallback from './pages/Login/Callback';
-import Namespaces from "./pages/Namespace";
-import NamespaceMember from "./pages/Namespace/Member";
-import Repositories from "./pages/Repository";
-import Setting from './pages/Setting';
-import SettingProxy from './pages/Setting/Proxy';
-import SettingReplication from './pages/Setting/Replication';
-import SettingUsers from './pages/Setting/Users';
-import Tag from "./pages/Tag";
-import NamespaceWebhooks from "./pages/Webhook/List";
-import NamespaceWebhookLogs from "./pages/Webhook/Log";
-import { setupAxiosInterceptor } from './utils/request'
+import { setupAxiosInterceptor } from './utils/request';
 
-const Summary = lazy(() => import('./pages/Repository/Summary'));
-const NamespaceSummary = lazy(() => import('./pages/Namespace/Summary'));
+const Artifact = lazy(() => import('./pages/Artifact'));
+const AuditList = lazy(() => import('./pages/Audit/List'));
+const RepositoryBuilder = lazy(() => import('./pages/Builder'));
 const BuildersSetup = lazy(() => import('./pages/Builder/Setup'));
 const BuilderRunnerLog = lazy(() => import('./pages/Builder/RunnerLog'));
+const CodeRepositoryHome = lazy(() => import('./pages/CodeRepository'));
+const CodeRepositoryList = lazy(() => import('./pages/CodeRepository/List'));
+const TaskRecords = lazy(() => import('./pages/Task/Records'));
+const TaskRunners = lazy(() => import('./pages/Task/Runners'));
+const Tasks = lazy(() => import('./pages/Task/Tasks'));
+const Home = lazy(() => import('./pages/Home'));
+const Login = lazy(() => import('./pages/Login'));
+const LoginCallback = lazy(() => import('./pages/Login/Callback'));
+const Namespaces = lazy(() => import('./pages/Namespace'));
+const NamespaceMember = lazy(() => import('./pages/Namespace/Member'));
+const NamespaceSummary = lazy(() => import('./pages/Namespace/Summary'));
+const Repositories = lazy(() => import('./pages/Repository'));
+const Summary = lazy(() => import('./pages/Repository/Summary'));
+const Setting = lazy(() => import('./pages/Setting'));
+const SettingProxy = lazy(() => import('./pages/Setting/Proxy'));
+const SettingReplication = lazy(() => import('./pages/Setting/Replication'));
+const SettingUsers = lazy(() => import('./pages/Setting/Users'));
+const Tag = lazy(() => import('./pages/Tag'));
+const NamespaceWebhooks = lazy(() => import('./pages/Webhook/List'));
+const NamespaceWebhookLogs = lazy(() => import('./pages/Webhook/Log'));
 
 type AppMenuProps = ComponentProps<typeof Menu>;
 
