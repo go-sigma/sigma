@@ -317,3 +317,55 @@ type captureSQLLogger struct {
 func (l *captureSQLLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
 	l.sql, _ = fc()
 }
+
+func TestRepositoryListCatalogPagination(t *testing.T) {
+	testkit.InitRepository(t)
+	ctx := t.Context()
+	repoRepository := reporegistry.NewRepository()
+
+	adminUser := &models.User{ID: ulid.NewString(), Username: "catalog-admin-" + string(ulid.NewString()[:8]), Role: enums.UserRoleAdmin}
+	normalUser := &models.User{ID: ulid.NewString(), Username: "catalog-user-" + string(ulid.NewString()[:8]), Role: enums.UserRoleUser}
+	require.NoError(t, query.Q.User.WithContext(ctx).Create(adminUser))
+	require.NoError(t, query.Q.User.WithContext(ctx).Create(normalUser))
+
+	prefix := "catalog-" + string(ulid.NewString()[:8])
+	privateNamespace := &models.Namespace{ID: ulid.NewString(), Name: prefix, Visibility: enums.VisibilityPrivate}
+	publicNamespace := &models.Namespace{ID: ulid.NewString(), Name: prefix + "z-public", Visibility: enums.VisibilityPublic}
+	require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(privateNamespace))
+	require.NoError(t, query.Q.Namespace.WithContext(ctx).Create(publicNamespace))
+
+	// Create in an order that differs from lexicographic name order to prove sorting is by name.
+	for _, name := range []string{prefix + "/charlie", prefix + "/alpha", prefix + "/bravo"} {
+		require.NoError(t, query.Q.Repository.WithContext(ctx).Create(&models.Repository{
+			ID:          ulid.NewString(),
+			NamespaceID: privateNamespace.ID,
+			Name:        name,
+		}))
+	}
+	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(&models.Repository{
+		ID:          ulid.NewString(),
+		NamespaceID: publicNamespace.ID,
+		Name:        publicNamespace.Name + "/public",
+	}))
+
+	repositories, err := repoRepository.ListCatalog(ctx, string(adminUser.ID), "", 2)
+	require.NoError(t, err)
+	require.Len(t, repositories, 2)
+	require.Equal(t, prefix+"/alpha", repositories[0].Name)
+	require.Equal(t, prefix+"/bravo", repositories[1].Name)
+
+	repositories, err = repoRepository.ListCatalog(ctx, string(adminUser.ID), prefix+"/bravo", 2)
+	require.NoError(t, err)
+	require.Len(t, repositories, 2)
+	require.Equal(t, prefix+"/charlie", repositories[0].Name)
+	require.Equal(t, publicNamespace.Name+"/public", repositories[1].Name)
+
+	repositories, err = repoRepository.ListCatalog(ctx, string(adminUser.ID), publicNamespace.Name+"/public", 2)
+	require.NoError(t, err)
+	require.Empty(t, repositories)
+
+	repositories, err = repoRepository.ListCatalog(ctx, string(normalUser.ID), "", 10)
+	require.NoError(t, err)
+	require.Len(t, repositories, 1)
+	require.Equal(t, publicNamespace.Name+"/public", repositories[0].Name)
+}

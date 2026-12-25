@@ -147,3 +147,30 @@ func TestSizeLimitDecreased(t *testing.T) {
 		require.Equal(t, tc.want, sizeLimitDecreased(tc.oldLimit, tc.nextLimit))
 	}
 }
+
+func TestListCatalog(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	service := &service{RepoRegistry: repoRepository}
+	items := []*models.Repository{{ID: "repository-1", Name: "library/alpine"}}
+	repoRepository.EXPECT().
+		ListCatalog(gomock.Any(), "user-1", "library/alpine", 11).
+		Return(items, nil)
+
+	got, err := service.ListCatalog(t.Context(), "user-1", "library/alpine", 11)
+	require.NoError(t, err)
+	require.Equal(t, items, got)
+}
+
+func TestListCatalogMapsError(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoRepository.EXPECT().
+		ListCatalog(gomock.Any(), "user-1", "", 11).
+		Return(nil, errors.New("list failed"))
+
+	_, err := (&service{RepoRegistry: repoRepository}).ListCatalog(t.Context(), "user-1", "", 11)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, "INTERNAL_ERROR", code.Code)
+}

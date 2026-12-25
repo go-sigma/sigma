@@ -58,6 +58,8 @@ type Repository interface {
 	ListRepository(ctx context.Context, namespaceID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Repository, int64, error)
 	// ListRepositoryWithAuth lists repositories visible to a user with pagination and sorting
 	ListRepositoryWithAuth(ctx context.Context, namespaceID, userID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Repository, int64, error)
+	// ListCatalog lists repositories visible to a user using name cursor pagination ordered lexicographically
+	ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error)
 	// CountRepository counts repositories in a namespace
 	CountRepository(ctx context.Context, namespaceID string, name *string) (int64, error)
 	// UpdateRepository updates the repository with the specified ID
@@ -252,6 +254,24 @@ func (s *repositoryRepository) ListRepositoryWithAuth(ctx context.Context, names
 	q = q.Preload(s.tx.Repository.Builder.CodeRepository).
 		Preload(s.tx.Repository.Builder.CodeRepository.User3rdParty)
 	return q.FindByPage(ptr.To(pagination.Limit)*(ptr.To(pagination.Page)-1), ptr.To(pagination.Limit))
+}
+
+// ListCatalog lists repositories visible to a user using name cursor pagination ordered lexicographically
+func (s *repositoryRepository) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
+	q := s.tx.Repository.WithContext(ctx)
+	userObj, err := s.tx.User.WithContext(ctx).Where(s.tx.User.ID.Eq(ulid.ID(userID))).First()
+	if err != nil {
+		return nil, err
+	}
+	if !(userObj.Role == enums.UserRoleAdmin || userObj.Role == enums.UserRoleRoot) { // nolint: staticcheck
+		q = q.LeftJoin(s.tx.NamespaceMember, s.tx.Repository.NamespaceID.EqCol(s.tx.NamespaceMember.NamespaceID), s.tx.NamespaceMember.UserID.Eq(ulid.ID(userID))).
+			LeftJoin(s.tx.Namespace, s.tx.Repository.NamespaceID.EqCol(s.tx.Namespace.ID), s.tx.Namespace.DeletedAt.Eq(0)).
+			Where(field.Or(s.tx.NamespaceMember.ID.IsNotNull(), s.tx.Namespace.Visibility.Eq(enums.VisibilityPublic)))
+	}
+	if last != "" {
+		q = q.Where(s.tx.Repository.Name.Gt(last))
+	}
+	return q.Order(s.tx.Repository.Name).Limit(limit).Find()
 }
 
 // ListRepository lists repositories in a namespace with pagination and sorting

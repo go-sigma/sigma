@@ -43,6 +43,8 @@ import (
 type Service interface {
 	// ListTags lists tags for a repository (includes: validate namespace/repository match).
 	ListTags(ctx context.Context, namespaceID, repositoryID string, name *string, artifactTypes []enums.ArtifactType, pagination api.Pagination, sort api.Sortable) ([]*models.Tag, int64, error)
+	// ListTagNames lists tag names for a repository using OCI name cursor pagination.
+	ListTagNames(ctx context.Context, namespaceID, repositoryID, last string, limit int) ([]*models.Tag, error)
 	// GetTag gets a tag by ID.
 	GetTag(ctx context.Context, id string) (*models.Tag, error)
 	// GetArtifactRaw gets the manifest raw content for an artifact digest.
@@ -90,6 +92,33 @@ func (s *service) ListTags(ctx context.Context, namespaceID, repositoryID string
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List tag from db failed: %v", err))
 	}
 	return tags, total, nil
+}
+
+func (s *service) ListTagNames(ctx context.Context, namespaceID, repositoryID, last string, limit int) ([]*models.Tag, error) {
+	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+		}
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+	}
+
+	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found: %v", repositoryID, err))
+		}
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository(%s) find failed: %v", repositoryID, err))
+	}
+	if repositoryObj.NamespaceID != namespaceObj.ID {
+		return nil, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+	}
+
+	tags, err := s.RepoTag.ListTagNames(ctx, string(repositoryObj.ID), last, limit)
+	if err != nil {
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List tag from db failed: %v", err))
+	}
+	return tags, nil
 }
 
 func (s *service) GetTag(ctx context.Context, id string) (*models.Tag, error) {

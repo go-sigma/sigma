@@ -101,6 +101,21 @@ func (mr *MockRepositoryServiceMockRecorder) GetRepositoryByName(ctx, name any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepositoryByName", reflect.TypeOf((*MockRepositoryService)(nil).GetRepositoryByName), ctx, name)
 }
 
+// ListCatalog mocks base method.
+func (m *MockRepositoryService) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCatalog", ctx, userID, last, limit)
+	ret0, _ := ret[0].([]*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCatalog indicates an expected call of ListCatalog.
+func (mr *MockRepositoryServiceMockRecorder) ListCatalog(ctx, userID, last, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCatalog", reflect.TypeOf((*MockRepositoryService)(nil).ListCatalog), ctx, userID, last, limit)
+}
+
 // ListRepositories mocks base method.
 func (m *MockRepositoryService) ListRepositories(ctx context.Context, userID, namespaceID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Repository, map[string]*models.Builder, int64, error) {
 	m.ctrl.T.Helper()

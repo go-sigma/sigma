@@ -69,3 +69,29 @@ func TestGetTagAndInvalidArtifactDigest(t *testing.T) {
 	_, err = service.GetArtifactRaw(t.Context(), "invalid")
 	require.Error(t, err)
 }
+
+func TestListTagNames(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoNamespace := reponamespacemocks.NewMockNamespace(ctrl)
+	repoRepository := reporegistrymocks.NewMockRepository(ctrl)
+	repoTag := reporegistrymocks.NewMockTag(ctrl)
+	service := &service{
+		RepoNs:       repoNamespace,
+		RepoRegistry: repoRepository,
+		RepoTag:      repoTag,
+	}
+	repoNamespace.EXPECT().
+		Get(gomock.Any(), "namespace-1").
+		Return(&models.Namespace{ID: "namespace-1"}, nil)
+	repoRepository.EXPECT().
+		Get(gomock.Any(), "repository-1").
+		Return(&models.Repository{ID: "repository-1", NamespaceID: "namespace-1"}, nil)
+	repoTag.EXPECT().
+		ListTagNames(gomock.Any(), "repository-1", "v1", 11).
+		Return([]*models.Tag{{Name: "v2"}}, nil)
+
+	items, err := service.ListTagNames(t.Context(), "namespace-1", "repository-1", "v1", 11)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "v2", items[0].Name)
+}

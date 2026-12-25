@@ -297,3 +297,18 @@ func (mr *MockTagMockRecorder) ListTag(ctx, repositoryID, name, types, paginatio
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTag", reflect.TypeOf((*MockTag)(nil).ListTag), ctx, repositoryID, name, types, pagination, sort)
 }
+
+// ListTagNames mocks base method.
+func (m *MockTag) ListTagNames(ctx context.Context, repositoryID, last string, limit int) ([]*models.Tag, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListTagNames", ctx, repositoryID, last, limit)
+	ret0, _ := ret[0].([]*models.Tag)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListTagNames indicates an expected call of ListTagNames.
+func (mr *MockTagMockRecorder) ListTagNames(ctx, repositoryID, last, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTagNames", reflect.TypeOf((*MockTag)(nil).ListTagNames), ctx, repositoryID, last, limit)
+}

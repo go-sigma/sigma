@@ -18,14 +18,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	dtspecv1 "github.com/opencontainers/distribution-spec/specs-go/v1"
 
-	"github.com/go-sigma/sigma/pkg/api"
-	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 )
@@ -40,51 +36,34 @@ func (h *handler) ListRepositories(c *gin.Context) {
 		return
 	}
 
-	var n = 1000
-	var nStr = c.Query("n")
-	if nStr != "" {
-		var err error
-		n, err = strconv.Atoi(nStr)
-		if err != nil {
-			errcode.NewDSError(c, errcode.DSErrCodePaginationNumberInvalid)
-			return
-		}
-	}
-	if n > 100 {
-		n = 100
-	}
-
-	ctx := c.Request.Context()
-
-	page := 1
-	limit := n
-	sortField := "id"
-	sortMethod := enums.SortMethodAsc
-	repositories, _, _, err := h.RepoSvc.ListRepositories(ctx, string(user.ID), "", nil,
-		api.Pagination{Page: &page, Limit: &limit},
-		api.Sortable{Sort: &sortField, Method: &sortMethod})
-	if err != nil {
-		slog.Error("list repository failed", "err", err)
-		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
+	n, last, ok := parseDSPagination(c)
+	if !ok {
 		return
 	}
 
-	var names = make([]string, 0, len(repositories))
-	for _, repository := range repositories {
-		names = append(names, repository.Name)
+	ctx := c.Request.Context()
+	names := []string{}
+	if n > 0 {
+		repositories, err := h.RepoSvc.ListCatalog(ctx, string(user.ID), last, n+1)
+		if err != nil {
+			slog.Error("list repository failed", "err", err)
+			errcode.NewDSError(c, errcode.DSErrCodeUnknown)
+			return
+		}
+
+		hasMore := len(repositories) > n
+		if hasMore {
+			repositories = repositories[:n]
+		}
+		names = make([]string, 0, len(repositories))
+		for _, repository := range repositories {
+			names = append(names, repository.Name)
+		}
+		if hasMore && len(names) > 0 {
+			location := fmt.Sprintf("%s://%s%s", scheme(c), c.Request.Host, c.Request.URL.Path)
+			setNextLink(c, location, n, names[len(names)-1])
+		}
 	}
 
-	var repositoryList = dtspecv1.RepositoryList{
-		Repositories: names,
-	}
-
-	location := fmt.Sprintf("%s://%s%s", scheme(c), c.Request.Host, c.Request.URL.Path)
-	values := url.Values{}
-	values.Set("n", nStr)
-	if len(repositories) > 0 {
-		values.Set("last", repositories[len(repositories)-1].Name)
-		c.Writer.Header().Set("Link", fmt.Sprintf("<%s?%s>; rel=\"next\"", location, values.Encode()))
-	}
-
-	c.JSON(http.StatusOK, repositoryList)
+	c.JSON(http.StatusOK, dtspecv1.RepositoryList{Repositories: names})
 }

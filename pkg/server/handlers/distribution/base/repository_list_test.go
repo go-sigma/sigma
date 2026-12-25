@@ -29,12 +29,16 @@ import (
 	repositoriesmocks "github.com/go-sigma/sigma/pkg/service/repositories/mocks"
 )
 
-func TestListRepositories(t *testing.T) {
+func TestListRepositoriesReturnsPageAndLink(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := repositoriesmocks.NewMockRepositoryService(ctrl)
-	svc.EXPECT().ListRepositories(gomock.Any(), "user-1", "", nil, gomock.Any(), gomock.Any()).
-		Return([]*models.Repository{{Name: "library/alpine"}, {Name: "library/busybox"}}, nil, int64(2), nil)
-	recorder, c := newDistributionContext("/v2/_catalog?n=200")
+	svc.EXPECT().ListCatalog(gomock.Any(), "user-1", "library/alpine", 3).
+		Return([]*models.Repository{
+			{Name: "library/busybox"},
+			{Name: "library/nginx"},
+			{Name: "library/redis"},
+		}, nil)
+	recorder, c := newDistributionContext("/v2/_catalog?n=2&last=library%2Falpine")
 	c.Request.Host = "registry.example.com"
 	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
 
@@ -42,24 +46,72 @@ func TestListRepositories(t *testing.T) {
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
-	require.JSONEq(t, `{"repositories":["library/alpine","library/busybox"]}`, recorder.Body.String())
-	require.Equal(t, `<http://registry.example.com/v2/_catalog?last=library%2Fbusybox&n=200>; rel="next"`, recorder.Header().Get("Link"))
+	require.JSONEq(t, `{"repositories":["library/busybox","library/nginx"]}`, recorder.Body.String())
+	require.Equal(t, `<http://registry.example.com/v2/_catalog?last=library%2Fnginx&n=2>; rel="next"`, recorder.Header().Get("Link"))
 }
 
-func TestListRepositoriesInvalidLimit(t *testing.T) {
-	recorder, c := newDistributionContext("/v2/_catalog?n=invalid")
+func TestListRepositoriesNoLinkOnLastPage(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	svc := repositoriesmocks.NewMockRepositoryService(ctrl)
+	svc.EXPECT().ListCatalog(gomock.Any(), "user-1", "library/busybox", 3).
+		Return([]*models.Repository{{Name: "library/nginx"}, {Name: "library/redis"}}, nil)
+	recorder, c := newDistributionContext("/v2/_catalog?n=2&last=library%2Fbusybox")
+	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
+
+	(&handler{RepoSvc: svc}).ListRepositories(c)
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.JSONEq(t, `{"repositories":["library/nginx","library/redis"]}`, recorder.Body.String())
+	require.Empty(t, recorder.Header().Get("Link"))
+}
+
+func TestListRepositoriesCapsLimit(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	svc := repositoriesmocks.NewMockRepositoryService(ctrl)
+	svc.EXPECT().ListCatalog(gomock.Any(), "user-1", "", maxDSPageSize+1).
+		Return([]*models.Repository{{Name: "library/alpine"}}, nil)
+	recorder, c := newDistributionContext("/v2/_catalog?n=200")
+	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
+
+	(&handler{RepoSvc: svc}).ListRepositories(c)
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.JSONEq(t, `{"repositories":["library/alpine"]}`, recorder.Body.String())
+	require.Empty(t, recorder.Header().Get("Link"))
+}
+
+func TestListRepositoriesZeroLimit(t *testing.T) {
+	recorder, c := newDistributionContext("/v2/_catalog?n=0")
 	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
 
 	(&handler{}).ListRepositories(c)
 	c.Writer.WriteHeaderNow()
 
-	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.JSONEq(t, `{"repositories":[]}`, recorder.Body.String())
+	require.Empty(t, recorder.Header().Get("Link"))
+}
+
+func TestListRepositoriesInvalidLimit(t *testing.T) {
+	for _, target := range []string{"/v2/_catalog?n=invalid", "/v2/_catalog?n=-1"} {
+		t.Run(target, func(t *testing.T) {
+			recorder, c := newDistributionContext(target)
+			c.Set(consts.ContextUser, &models.User{ID: "user-1"})
+
+			(&handler{}).ListRepositories(c)
+			c.Writer.WriteHeaderNow()
+
+			require.Equal(t, http.StatusBadRequest, recorder.Code)
+		})
+	}
 }
 
 func TestListRepositoriesServiceError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := repositoriesmocks.NewMockRepositoryService(ctrl)
-	svc.EXPECT().ListRepositories(gomock.Any(), "user-1", "", nil, gomock.Any(), gomock.Any()).Return(nil, nil, int64(0), errors.New("list failed"))
+	svc.EXPECT().ListCatalog(gomock.Any(), "user-1", "", maxDSPageSize+1).Return(nil, errors.New("list failed"))
 	recorder, c := newDistributionContext("/v2/_catalog")
 	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
 

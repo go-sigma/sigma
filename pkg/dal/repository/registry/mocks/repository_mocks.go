@@ -267,6 +267,21 @@ func (mr *MockRepositoryMockRecorder) ListByDtPagination(ctx, limit any, lastID 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByDtPagination", reflect.TypeOf((*MockRepository)(nil).ListByDtPagination), varargs...)
 }
 
+// ListCatalog mocks base method.
+func (m *MockRepository) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCatalog", ctx, userID, last, limit)
+	ret0, _ := ret[0].([]*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCatalog indicates an expected call of ListCatalog.
+func (mr *MockRepositoryMockRecorder) ListCatalog(ctx, userID, last, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCatalog", reflect.TypeOf((*MockRepository)(nil).ListCatalog), ctx, userID, last, limit)
+}
+
 // ListRepository mocks base method.
 func (m *MockRepository) ListRepository(ctx context.Context, namespaceID string, name *string, pagination api.Pagination, sort api.Sortable) ([]*models.Repository, int64, error) {
 	m.ctrl.T.Helper()
