@@ -164,7 +164,7 @@ function DateTimeRangeField({
   const hasRange = startDate !== undefined || endDate !== undefined;
 
   return (
-    <div className="relative flex items-center sm:col-span-2 xl:col-span-2">
+    <div className="relative flex items-center sm:col-span-2 xl:col-span-1">
       <Label
         htmlFor={id}
         className="floating-label absolute -top-2 left-2 inline-block px-1 text-xs font-medium text-foreground z-10"
@@ -362,7 +362,7 @@ export default function AuditList({ localServer }: { localServer: string }) {
           </main>
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="p-4">
-              <div className={`grid gap-3 sm:grid-cols-2 ${isSettings ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
+              <div className={`grid gap-3 sm:grid-cols-2 ${isSettings ? "xl:grid-cols-[1fr_1fr_1fr_1fr_2fr_auto]" : "xl:grid-cols-[1fr_1fr_1fr_2fr_auto]"}`}>
                 {isSettings && (
                   <div className="relative flex items-center">
                     <Label
@@ -452,16 +452,21 @@ export default function AuditList({ localServer }: { localServer: string }) {
                   end={draftFilters.endAt}
                   onChange={(start, end) => setDraftFilters({ ...draftFilters, startAt: start, endAt: end })}
                 />
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                <Button variant="outline" onClick={resetFilters}>
-                  <RotateCcw />
-                  {t("audit.reset")}
-                </Button>
-                <Button onClick={applyFilters}>
-                  <Search />
-                  {t("audit.search")}
-                </Button>
+                <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1 xl:justify-self-end">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={t("audit.reset")}
+                    onClick={resetFilters}
+                    className="size-10"
+                  >
+                    <RotateCcw />
+                  </Button>
+                  <Button onClick={applyFilters} className="h-10">
+                    <Search />
+                    {t("audit.search")}
+                  </Button>
+                </div>
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
