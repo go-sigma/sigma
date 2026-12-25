@@ -26,7 +26,7 @@ export default defineConfig({
   },
   plugins: [react()],
   build: {
-    chunkSizeWarningLimit: 8192,
+    chunkSizeWarningLimit: 1000,
     minify: "esbuild",
     target: "esnext",
   }
