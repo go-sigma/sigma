@@ -456,7 +456,7 @@ export default function ReplicationRules({ localServer }: { localServer: string 
               </Button>
             </div>
           </main>
-          <div className="flex flex-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
             <div className="w-full">
               <Table>
                 <TableHeader className="[&_th]:font-normal">
@@ -667,7 +667,7 @@ export default function ReplicationRules({ localServer }: { localServer: string 
             <DialogTitle>{t("replication.runsTitle")}{runsRule ? ` - ${runsRule.name}` : ""}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <div className="max-h-64 overflow-y-auto">
+            <div className="max-h-64 overflow-hidden **:data-[slot=table-container]:max-h-64 **:data-[slot=table-container]:overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -705,7 +705,7 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                 </TableBody>
               </Table>
             </div>
-            <div className="max-h-64 overflow-y-auto">
+            <div className="max-h-64 overflow-hidden **:data-[slot=table-container]:max-h-64 **:data-[slot=table-container]:overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

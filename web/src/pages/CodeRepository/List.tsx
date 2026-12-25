@@ -156,7 +156,7 @@ export default function ({ localServer }: { localServer: string }) {
   ]);
 
   const setPageAndScrollTop = (nextPage: number) => {
-    if (coderepoRef?.current) coderepoRef.current.scrollTop = 0;
+    coderepoRef?.current?.querySelector<HTMLElement>('[data-slot="table-container"]')?.scrollTo({ top: 0 });
     setPage(nextPage);
   };
 
@@ -276,7 +276,7 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
           </main>
-          <div ref={coderepoRef} className="flex-1 flex overflow-y-auto">
+          <div ref={coderepoRef} className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
             <div className="w-full">
               <Table>
                 <TableHeader>
