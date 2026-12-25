@@ -466,7 +466,6 @@ const enUS = {
   "audit.timeRangePlaceholder": "Start time - End time",
   "audit.search": "Search",
   "audit.reset": "Reset",
-  "audit.export": "Export CSV",
   "audit.time": "Time",
   "audit.user": "User",
   "audit.path": "Path",
@@ -474,7 +473,6 @@ const enUS = {
   "audit.clientIp": "Client IP",
   "audit.latency": "Latency",
   "audit.route": "Route",
-  "audit.exportFailed": "Export audit logs failed",
   "audit.noRecords": "No audit records",
 } as const;
 

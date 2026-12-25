@@ -57,18 +57,3 @@ func (mr *MockAuditServiceMockRecorder) List(ctx, filter, namespaceID, paginatio
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockAuditService)(nil).List), ctx, filter, namespaceID, pagination, sort)
 }
-
-// ListAll mocks base method.
-func (m *MockAuditService) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListAll", ctx, filter, namespaceID)
-	ret0, _ := ret[0].([]*models.Audit)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListAll indicates an expected call of ListAll.
-func (mr *MockAuditServiceMockRecorder) ListAll(ctx, filter, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockAuditService)(nil).ListAll), ctx, filter, namespaceID)
-}

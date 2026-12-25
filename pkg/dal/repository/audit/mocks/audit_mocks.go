@@ -87,21 +87,6 @@ func (mr *MockAuditMockRecorder) List(ctx, filter, namespaceID, pagination, sort
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockAudit)(nil).List), ctx, filter, namespaceID, pagination, sort)
 }
 
-// ListAll mocks base method.
-func (m *MockAudit) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListAll", ctx, filter, namespaceID)
-	ret0, _ := ret[0].([]*models.Audit)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListAll indicates an expected call of ListAll.
-func (mr *MockAuditMockRecorder) ListAll(ctx, filter, namespaceID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockAudit)(nil).ListAll), ctx, filter, namespaceID)
-}
-
 // SoftDeleteBefore mocks base method.
 func (m *MockAudit) SoftDeleteBefore(ctx context.Context, createdBefore int64, limit int) (int64, error) {
 	m.ctrl.T.Helper()

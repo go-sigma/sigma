@@ -29,7 +29,6 @@ import (
 // Service provides audit log queries.
 type Service interface {
 	List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error)
-	ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error)
 }
 
 type service struct {
@@ -44,8 +43,4 @@ func NewService(params service) Service {
 
 func (s *service) List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error) {
 	return s.RepoAudit.List(ctx, filter, namespaceID, pagination, sort)
-}
-
-func (s *service) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
-	return s.RepoAudit.ListAll(ctx, filter, namespaceID)
 }

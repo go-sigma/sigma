@@ -38,8 +38,6 @@ type Audit interface {
 	HardDeleteBefore(ctx context.Context, createdBefore int64, limit int) (int64, error)
 	// List lists audit records matching the filter with pagination and sorting
 	List(ctx context.Context, filter api.AuditFilter, namespaceID *string, pagination api.Pagination, sort api.Sortable) ([]*models.Audit, int64, error)
-	// ListAll lists audit records matching the filter for export
-	ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error)
 }
 
 type auditRepository struct {
@@ -171,28 +169,4 @@ func (s *auditRepository) List(ctx context.Context, filter api.AuditFilter, name
 		q = q.Order(s.tx.Audit.CreatedAt.Desc())
 	}
 	return q.FindByPage(ptr.To(pagination.Limit)*(ptr.To(pagination.Page)-1), ptr.To(pagination.Limit))
-}
-
-// ListAll lists audit records matching the filter for export.
-func (s *auditRepository) ListAll(ctx context.Context, filter api.AuditFilter, namespaceID *string) ([]*models.Audit, error) {
-	q := s.tx.Audit.WithContext(ctx)
-	if namespaceID != nil && *namespaceID != "" {
-		q = q.Where(s.tx.Audit.NamespaceID.Eq(ulid.ID(*namespaceID)))
-	}
-	if filter.Username != nil && *filter.Username != "" {
-		q = q.Where(s.tx.Audit.Username.Like("%" + *filter.Username + "%"))
-	}
-	if filter.HTTPMethod != nil && *filter.HTTPMethod != "" {
-		q = q.Where(s.tx.Audit.Method.Eq(*filter.HTTPMethod))
-	}
-	if filter.StatusCode != nil {
-		q = q.Where(s.tx.Audit.StatusCode.Eq(*filter.StatusCode))
-	}
-	if filter.StartAt != nil {
-		q = q.Where(s.tx.Audit.CreatedAt.Gte(*filter.StartAt))
-	}
-	if filter.EndAt != nil {
-		q = q.Where(s.tx.Audit.CreatedAt.Lte(*filter.EndAt))
-	}
-	return q.Order(s.tx.Audit.CreatedAt.Desc()).Limit(10000).Find()
 }

@@ -45,9 +45,9 @@ func TestInitialize(t *testing.T) {
 	require.NoError(t, digCon.Invoke(Initialize))
 	require.NoError(t, digCon.Invoke(func(e *gin.Engine) {
 		routes := e.Routes()
-		require.Len(t, routes, 4)
+		require.Len(t, routes, 2)
 		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/audits/"))
-		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/namespaces/:namespace_id/audits/export"))
+		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/namespaces/:namespace_id/audits/"))
 	}))
 }
 
@@ -79,7 +79,7 @@ func testAudit() *models.Audit {
 	}
 }
 
-func TestListGlobalAndExport(t *testing.T) {
+func TestListGlobal(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := svcauditsmocks.NewMockAuditService(ctrl)
 	h := handler{AuditSvc: svc, Authorizer: authz.NewMockAuthorizer(ctrl)}
@@ -113,24 +113,9 @@ func TestListGlobalAndExport(t *testing.T) {
 	c, rec = newAuditContext(nil)
 	h.ListGlobal(c, &api.ListAuditRequest{})
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
-
-	// CSV export redacts sensitive query values and escapes formulas.
-	item.Path = "=cmd"
-	svc.EXPECT().ListAll(gomock.Any(), gomock.Any(), gomock.Any()).Return([]*models.Audit{item}, nil)
-	c, rec = newAuditContext(admin)
-	h.ExportGlobal(c, &api.ListAuditRequest{})
-	require.Equal(t, http.StatusOK, rec.Code)
-	require.Contains(t, rec.Header().Get(consts.HeaderContentType), "text/csv")
-	require.Contains(t, rec.Body.String(), "'=cmd")
-	require.Contains(t, rec.Body.String(), "password=%2A%2A%2A")
-
-	svc.EXPECT().ListAll(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errcode.HTTPErrCodeInternalError.Detail("list failed"))
-	c, rec = newAuditContext(admin)
-	h.ExportGlobal(c, &api.ListAuditRequest{})
-	require.Equal(t, http.StatusInternalServerError, rec.Code)
 }
 
-func TestListNamespaceAndExport(t *testing.T) {
+func TestListNamespace(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := svcauditsmocks.NewMockAuditService(ctrl)
 	authorizer := authz.NewMockAuthorizer(ctrl)
@@ -167,14 +152,6 @@ func TestListNamespaceAndExport(t *testing.T) {
 	c, rec = newAuditContext(nil)
 	h.ListNamespace(c, &api.ListNamespaceAuditRequest{NamespaceID: ns})
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
-
-	// Export namespace CSV.
-	authorizer.EXPECT().Namespace(gomock.Any(), *user, ns, enums.AuthManage).Return(true, nil)
-	svc.EXPECT().ListAll(gomock.Any(), gomock.Any(), &ns).Return([]*models.Audit{item}, nil)
-	c, rec = newAuditContext(user)
-	h.ExportNamespace(c, &api.ListNamespaceAuditRequest{NamespaceID: ns})
-	require.Equal(t, http.StatusOK, rec.Code)
-	require.Contains(t, rec.Header().Get("Content-Disposition"), "namespace-audits.csv")
 
 	// Invalid time range on namespace list.
 	authorizer.EXPECT().Namespace(gomock.Any(), *user, ns, enums.AuthManage).Return(true, nil)
