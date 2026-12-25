@@ -54,6 +54,7 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 			ConfigRaw: []byte(`{
 				"os": "linux",
 				"architecture": "amd64",
+				"config": {"Labels": {"org.opencontainers.image.title": "alpine"}},
 				"history": [
 					{"created": "2025-01-02T03:04:05Z", "created_by": "ADD rootfs.tar /"},
 					{"created": "2025-01-02T03:04:06Z", "created_by": "CMD [\"/bin/sh\"]", "empty_layer": true},
@@ -66,6 +67,7 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 	storageDriver.EXPECT().Reader(gomock.Any(), gomock.Any()).
 		Return(io.NopCloser(strings.NewReader(`{
 			"mediaType": "application/vnd.oci.image.manifest.v1+json",
+			"annotations": {"org.opencontainers.image.source": "https://example.com/sigma"},
 			"layers": [
 				{"mediaType": "application/vnd.oci.image.layer.v1.tar+gzip", "size": 10, "digest": "sha256:layer-1"},
 				{"mediaType": "application/vnd.oci.image.layer.v1.tar+gzip", "size": 20, "digest": "sha256:layer-2"}
@@ -85,6 +87,8 @@ func TestGetArtifactLayersBuildsTheManifestLayers(t *testing.T) {
 	require.Equal(t, "amd64", layers.Architecture)
 	require.Equal(t, "alpine 3.18.2", layers.Distro)
 	require.Equal(t, int64(5678), layers.BlobSize)
+	require.Equal(t, map[string]string{"org.opencontainers.image.source": "https://example.com/sigma"}, layers.Annotations)
+	require.Equal(t, map[string]string{"org.opencontainers.image.title": "alpine"}, layers.ConfigLabels)
 	require.Len(t, layers.Layers, 2)
 	require.Equal(t, 1, layers.Layers[0].Index)
 	require.Equal(t, "sha256:layer-1", layers.Layers[0].Digest)

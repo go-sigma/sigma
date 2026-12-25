@@ -259,6 +259,11 @@ const enUS = {
 
   "artifact.title": "Artifact",
   "artifact.layers": "Layers",
+  "artifact.metadata": "Metadata",
+  "artifact.annotations": "Annotations",
+  "artifact.configLabels": "Labels",
+  "artifact.annotationsEmpty": "This artifact has no annotations.",
+  "artifact.configLabelsEmpty": "This artifact has no image labels.",
   "artifact.vulnerabilities": "Vulnerabilities",
   "artifact.pullReference": "Pull reference",
   "artifact.pullHint": "The digest reference of this artifact. Click it to copy.",

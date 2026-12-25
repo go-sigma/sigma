@@ -284,6 +284,12 @@ export default function Artifact({ localServer }: { localServer: string }) {
                   <TabInfoHint hint={t("artifact.layersHint")} />
                   {layers === undefined ? null : ` (${layers.layers?.length ?? 0})`}
                 </TabsTrigger>
+                <TabsTrigger value="metadata">
+                  {t("artifact.metadata")}
+                  {layers === undefined
+                    ? null
+                    : ` (${Object.keys(layers.annotations ?? {}).length + Object.keys(layers.config_labels ?? {}).length})`}
+                </TabsTrigger>
                 <TabsTrigger value="vulnerabilities">
                   {t("artifact.vulnerabilities")}
                   <TabInfoHint hint={t("artifact.sortHint")} />
@@ -292,6 +298,9 @@ export default function Artifact({ localServer }: { localServer: string }) {
               </TabsList>
               <TabsContent value="layers">
                 <LayersTable layers={layers} />
+              </TabsContent>
+              <TabsContent value="metadata">
+                <MetadataTables layers={layers} />
               </TabsContent>
               <TabsContent value="vulnerabilities">
                 <Vulnerabilities
@@ -326,6 +335,72 @@ function TabInfoHint({ hint }: { hint: string }) {
       </TooltipTrigger>
       <TooltipContent>{hint}</TooltipContent>
     </UITooltip>
+  );
+}
+
+// MetadataTables shows the manifest annotations and the image config labels of an artifact side by
+// side. Both are read-only: they come from the manifest and config that were pushed.
+function MetadataTables({ layers }: { layers?: IArtifactLayers }) {
+  const { t } = useTranslation();
+
+  if (layers === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-6">
+      <KeyValueTable
+        title={t("artifact.annotations")}
+        entries={layers.annotations}
+        empty={t("artifact.annotationsEmpty")}
+      />
+      <KeyValueTable
+        title={t("artifact.configLabels")}
+        entries={layers.config_labels}
+        empty={t("artifact.configLabelsEmpty")}
+      />
+    </div>
+  );
+}
+
+// KeyValueTable renders one metadata map as a two-column table with sorted keys, so the order does
+// not change between renders.
+function KeyValueTable({
+  title,
+  entries,
+  empty,
+}: {
+  title: string;
+  entries?: Record<string, string>;
+  empty: string;
+}) {
+  const rows = useMemo(
+    () => Object.entries(entries ?? {}).toSorted(([left], [right]) => left.localeCompare(right)),
+    [entries],
+  );
+
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-medium">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table className="w-full table-fixed">
+            <tbody className="divide-y divide-border">
+              {rows.map(([key, value]) => (
+                <tr key={key} className="align-top">
+                  <th className="w-1/3 break-all p-3 text-left font-mono text-xs font-medium text-muted-foreground">
+                    {key}
+                  </th>
+                  <td className="break-all p-3 font-mono text-xs">{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

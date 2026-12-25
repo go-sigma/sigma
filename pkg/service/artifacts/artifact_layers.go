@@ -35,8 +35,9 @@ import (
 
 // manifestRaw is the subset of an image manifest or index the artifact page renders.
 type manifestRaw struct {
-	MediaType string `json:"mediaType"`
-	Layers    []struct {
+	MediaType   string            `json:"mediaType"`
+	Annotations map[string]string `json:"annotations"`
+	Layers      []struct {
 		MediaType string `json:"mediaType"`
 		Size      int64  `json:"size"`
 		Digest    string `json:"digest"`
@@ -47,7 +48,10 @@ type manifestRaw struct {
 type imageConfigRaw struct {
 	OS           string `json:"os"`
 	Architecture string `json:"architecture"`
-	History      []struct {
+	Config       struct {
+		Labels map[string]string `json:"Labels"`
+	} `json:"config"`
+	History []struct {
 		Created    string `json:"created"`
 		CreatedBy  string `json:"created_by"`
 		EmptyLayer bool   `json:"empty_layer"`
@@ -124,6 +128,15 @@ func (s *service) GetArtifactLayers(ctx context.Context, namespaceID, repository
 		}
 	}
 
+	annotations := manifestObj.Annotations
+	if annotations == nil {
+		annotations = map[string]string{}
+	}
+	configLabels := configObj.Config.Labels
+	if configLabels == nil {
+		configLabels = map[string]string{}
+	}
+
 	return &api.ArtifactLayers{
 		ID:           string(artifactObj.ID),
 		Digest:       artifactObj.Digest,
@@ -136,6 +149,8 @@ func (s *service) GetArtifactLayers(ctx context.Context, namespaceID, repository
 		Distro:       distroName(sbomResult),
 		PushedAt:     formatArtifactTime(artifactObj.PushedAt),
 		PullTimes:    artifactObj.PullTimes,
+		Annotations:  annotations,
+		ConfigLabels: configLabels,
 		Layers:       layers,
 	}, nil
 }
