@@ -647,11 +647,11 @@ export default function ({ localServer }: { localServer: string }) {
           <main className="relative z-0 focus:outline-none">
             <Header title={t("common.task")} />
           </main>
-          <div className="flex flex-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
             <div className="w-full">
               <Table>
                 <TableHeader className="[&_th]:font-normal">
-                  <TableRow style={{ borderTopWidth: 0 }}>
+                  <TableRow>
                     <TableHead>{t("common.task")}</TableHead>
                     <TableHead className="text-right">{t("common.running")}</TableHead>
                     <TableHead className="text-right">{t("task.lastTrigger")}</TableHead>

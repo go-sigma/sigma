@@ -240,7 +240,7 @@ export default function AuditList({ localServer }: { localServer: string }) {
             <Header title={isSettings ? t("header.settingAudit") : t("header.namespaceAudit")} />
           </main>
           <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="border-b border-border p-4">
+            <div className="p-4">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
                 {isSettings && (
                   <div className="grid gap-1.5">
@@ -335,7 +335,7 @@ export default function AuditList({ localServer }: { localServer: string }) {
                 </Button>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
               <Table>
                 <TableHeader className="[&_th]:font-normal">
                   <TableRow>

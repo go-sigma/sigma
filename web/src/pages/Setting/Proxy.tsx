@@ -237,7 +237,7 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
               </Button>
             </div>
           </main>
-          <div className="flex flex-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
             <div className="w-full">
               <Table>
                 <TableHeader className="[&_th]:font-normal">
