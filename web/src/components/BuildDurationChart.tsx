@@ -22,7 +22,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Notification from "@/components/Notification";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
-import { formatDuration, runnerDurationMs } from "@/lib/duration";
+import { formatDuration, runnerDurationMs } from "@/lib/utils";
 import { IBuilderRunnerList, IHTTPError } from "@/interfaces";
 
 // sampleLimit is the number of builds the chart plots: the most recent ones.
