@@ -20,12 +20,13 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
 
-	syftTypes "github.com/anchore/syft/syft/format/syftjson/model"
-	"github.com/anchore/syft/syft/source"
+	spdxjson "github.com/spdx/tools-golang/json"
+	"github.com/spdx/tools-golang/spdx"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
@@ -41,11 +42,86 @@ type reportDistro struct {
 	Version string `json:"version"`
 }
 
-// reportSbom mirrors the summary fields (distro, OS, architecture) that sigma persists from a syft JSON document.
+// reportSbom mirrors the summary fields (distro, OS, architecture) that sigma persists from a syft SPDX document.
 type reportSbom struct {
 	Distro       reportDistro `json:"distro"`
 	Os           string       `json:"os"`
 	Architecture string       `json:"architecture"`
+}
+
+// imageConfigSummary is the subset of the OCI image config that carries the platform identity.
+type imageConfigSummary struct {
+	OS           string `json:"os"`
+	Architecture string `json:"architecture"`
+}
+
+// sbomSummaryFromSpdx extracts the summary sigma persists from a syft SPDX JSON document.
+// The distro qualifier lives on the package purls, while the image platform comes from the
+// artifact config, falling back to the root OCI package purl for the architecture.
+func sbomSummaryFromSpdx(doc *spdx.Document, artifact *models.Artifact) reportSbom {
+	var report reportSbom
+	if artifact != nil && len(artifact.ConfigRaw) > 0 {
+		var config imageConfigSummary
+		if err := json.Unmarshal(artifact.ConfigRaw, &config); err != nil {
+			slog.Warn("decode artifact config for sbom summary failed", "err", err, "artifact_id", artifact.ID)
+		} else {
+			report.Os = config.OS
+			report.Architecture = config.Architecture
+		}
+	}
+
+	var rootArchitecture string
+	if doc != nil {
+		for _, pkg := range doc.Packages {
+			if pkg == nil {
+				continue
+			}
+			for _, ref := range pkg.PackageExternalReferences {
+				if ref == nil || ref.RefType != spdx.PackageManagerPURL {
+					continue
+				}
+				qualifiers := purlQualifiers(ref.Locator)
+				if report.Distro.Name == "" {
+					if distro := qualifiers.Get("distro"); distro != "" {
+						report.Distro = splitDistroQualifier(distro)
+					}
+				}
+				if rootArchitecture == "" && strings.HasPrefix(ref.Locator, "pkg:oci/") {
+					rootArchitecture = qualifiers.Get("arch")
+				}
+			}
+		}
+	}
+	if report.Architecture == "" {
+		report.Architecture = rootArchitecture
+	}
+	return report
+}
+
+// purlQualifiers parses the query qualifiers of a package URL.
+func purlQualifiers(locator string) url.Values {
+	_, rawQuery, ok := strings.Cut(locator, "?")
+	if !ok {
+		return nil
+	}
+	rawQuery, _, _ = strings.Cut(rawQuery, "#")
+	qualifiers, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return nil
+	}
+	return qualifiers
+}
+
+// splitDistroQualifier splits the purl "distro" qualifier back into name and version.
+// The separator is the last hyphen so distro IDs that contain a hyphen stay intact.
+func splitDistroQualifier(value string) reportDistro {
+	if value == "" {
+		return reportDistro{}
+	}
+	if idx := strings.LastIndex(value, "-"); idx > 0 {
+		return reportDistro{Name: value[:idx], Version: value[idx+1:]}
+	}
+	return reportDistro{Name: value}
 }
 
 func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, statusChan chan decoratorArtifactStatus) error {
@@ -63,9 +139,9 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 	}
 
 	image := fmt.Sprintf("%s/%s@%s", utils.TrimHTTP(p.Config.HTTP.InternalEndpoint), artifact.Repository.Name, artifact.Digest)
-	filename := fmt.Sprintf("%s.sbom.json", ulid.NewString())
+	filename := fmt.Sprintf("%s.spdx.json", ulid.NewString())
 
-	cmd := exec.Command("syft", "scan", "-q", "-o", fmt.Sprintf("json=%s", filename), fmt.Sprintf("registry:%s", image)) // nolint: gosec
+	cmd := exec.Command("syft", "scan", "-q", "-o", fmt.Sprintf("spdx-json=%s", filename), fmt.Sprintf("registry:%s", image)) // nolint: gosec
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -104,7 +180,6 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 		return err
 	}
 
-	var syftObj syftTypes.Document
 	fileContent, err := os.Open(filename)
 	if err != nil {
 		slog.Error("open sbom file failed", "err", err, "filename", filename)
@@ -120,7 +195,7 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 	defer func() {
 		fileContent.Close() // nolint: errcheck
 	}()
-	err = json.UnmarshalRead(fileContent, &syftObj)
+	spdxObj, err := spdxjson.Read(fileContent)
 	if err != nil {
 		slog.Error("decode sbom file failed", "err", err, "filename", filename)
 		statusChan <- decoratorArtifactStatus{
@@ -132,21 +207,11 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 		}
 		return err
 	}
-	var report = reportSbom{
-		Distro: reportDistro{
-			Name:    syftObj.Distro.ID,
-			Version: syftObj.Distro.VersionID,
-		},
-	}
-	syftMetadata, ok := syftObj.Source.Metadata.(source.ImageMetadata)
-	if ok {
-		report.Os = syftMetadata.OS
-		report.Architecture = syftMetadata.Architecture
-	}
+	report := sbomSummaryFromSpdx(spdxObj, artifact)
 	reportBytes, err := json.Marshal(report)
 	if err != nil {
 		slog.Error("marshal report failed", "err", err)
-		statusChan <- decoratorArtifactStatus{Daemon: enums.DaemonVulnerability, Status: enums.TaskCommonStatusFailed, Message: err.Error()}
+		statusChan <- decoratorArtifactStatus{Daemon: enums.DaemonSbom, Status: enums.TaskCommonStatusFailed, Message: err.Error()}
 		return err
 	}
 
