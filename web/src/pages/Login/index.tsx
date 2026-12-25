@@ -1,5 +1,5 @@
 /**
- * Copyright 2023 sigma
+ * Copyright 2026 sigma
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import PasswordInput from "@/components/PasswordInput";
 import SigmaSvg from "@/components/svg/sigma";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IEndpoint, IHTTPError, IOauth2ClientID, ISystemConfig, IUserLoginResponse, IUserSelf } from "@/interfaces";
@@ -221,7 +221,7 @@ export default function Login({ localServer }: { localServer: string }) {
                           }}
                         />
                       </Field>
-                      <Field>
+                      <Field className="gap-4">
                         <Button type="submit">{t("common.signIn")}</Button>
                         {config.anonymous && (
                           <Button
@@ -232,23 +232,30 @@ export default function Login({ localServer }: { localServer: string }) {
                             {t("login.anonymous")}
                           </Button>
                         )}
-                        {oauthButtons.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2">
-                            {oauthButtons.map((item, index) => (
-                              <div
-                                key={item.key}
-                                className={cn(
-                                  oauthButtons.length % 2 === 1 &&
-                                    index === oauthButtons.length - 1 &&
-                                    "col-span-2",
-                                )}
-                              >
-                                {item.element}
-                              </div>
-                            ))}
-                          </div>
-                        )}
                       </Field>
+                      {oauthButtons.length > 0 && (
+                        <>
+                          <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                            {t("login.continueWith")}
+                          </FieldSeparator>
+                          <Field
+                            className={cn(
+                              "grid gap-3",
+                              oauthButtons.length === 1
+                                ? "grid-cols-1"
+                                : oauthButtons.length % 3 === 0
+                                  ? "grid-cols-3"
+                                  : oauthButtons.length % 2 === 0
+                                    ? "grid-cols-2"
+                                    : "grid-cols-3",
+                            )}
+                          >
+                            {oauthButtons.map((item) => (
+                              <div key={item.key}>{item.element}</div>
+                            ))}
+                          </Field>
+                        </>
+                      )}
                     </FieldGroup>
                   </form>
                 </CardContent>
@@ -320,7 +327,7 @@ function GitHubButton({ localServer, endpoint }: { localServer: string, endpoint
       <svg className="size-5" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
         <path fillRule="evenodd" d="M10 0C4.477 0 0 4.484 0 10.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0110 4.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.942.359.31.678.921.678 1.856 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0020 10.017C20 4.484 15.522 0 10 0z" clipRule="evenodd" />
       </svg>
-      GitHub
+      <span className="sr-only">GitHub</span>
     </Button>
   );
 }
@@ -339,7 +346,7 @@ function GitLabButton({ localServer, endpoint }: { localServer: string, endpoint
   return (
     <Button variant="outline" className="w-full" nativeButton={false} render={<a href={`https://gitlab.com/oauth/authorize?client_id=${clientID}&redirect_uri=${encodeURIComponent(`${endpoint}/api/v1/oauth2/gitlab/redirect_callback?endpoint=${encodeURIComponent(location.protocol + "//" + location.host)}`)}&response_type=code&scope=read_repository+read_user+api+read_api`} />}>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="90 90 210 210" className="size-5"><g><path className="fill-[#e24329]" d="M282.83,170.73l-.27-.69-26.14-68.22a6.81,6.81,0,0,0-2.69-3.24,7,7,0,0,0-8,.43,7,7,0,0,0-2.32,3.52l-17.65,54H154.29l-17.65-54A6.86,6.86,0,0,0,134.32,99a7,7,0,0,0-8-.43,6.87,6.87,0,0,0-2.69,3.24L97.44,170l-.26.69a48.54,48.54,0,0,0,16.1,56.1l.09.07.24.17,39.82,29.82,19.7,14.91,12,9.06a8.07,8.07,0,0,0,9.76,0l12-9.06,19.7-14.91,40.06-30,.1-.08A48.56,48.56,0,0,0,282.83,170.73Z" /><path className="fill-[#fc6d26]" d="M282.83,170.73l-.27-.69a88.3,88.3,0,0,0-35.15,15.8L190,229.25c19.55,14.79,36.57,27.64,36.57,27.64l40.06-30,.1-.08A48.56,48.56,0,0,0,282.83,170.73Z" /><path className="fill-[#fca326]" d="M153.43,256.89l19.7,14.91,12,9.06a8.07,8.07,0,0,0,9.76,0l12-9.06,19.7-14.91S209.55,244,190,229.25C170.45,244,153.43,256.89,153.43,256.89Z" /><path className="fill-[#fc6d26]" d="M132.58,185.84A88.19,88.19,0,0,0,97.44,170l-.26.69a48.54,48.54,0,0,0,16.1,56.1l.09.07.24.17,39.82,29.82s17-12.85,36.57-27.64Z" /></g></svg>
-      GitLab
+      <span className="sr-only">GitLab</span>
     </Button>
   );
 }
