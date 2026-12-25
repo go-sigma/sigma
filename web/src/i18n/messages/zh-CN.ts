@@ -468,7 +468,6 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "audit.timeRangePlaceholder": "开始时间 - 结束时间",
   "audit.search": "查询",
   "audit.reset": "重置",
-  "audit.export": "导出 CSV",
   "audit.time": "时间",
   "audit.user": "用户",
   "audit.path": "路径",
@@ -476,7 +475,6 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "audit.clientIp": "客户端 IP",
   "audit.latency": "耗时",
   "audit.route": "路由",
-  "audit.exportFailed": "导出审计日志失败",
   "audit.noRecords": "暂无审计记录",
 };
 

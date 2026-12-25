@@ -122,8 +122,4 @@ func TestAuditRepositoryList(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 1, total)
 	require.Equal(t, "POST", items[0].Method)
-
-	all, err := repo.ListAll(ctx, api.AuditFilter{Username: new("ali")}, &ns1)
-	require.NoError(t, err)
-	require.Len(t, all, 1)
 }

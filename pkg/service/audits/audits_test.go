@@ -33,12 +33,8 @@ func TestServiceDelegatesAuditQueries(t *testing.T) {
 	obj := &models.Audit{ID: ulid.NewString()}
 	ns := string(ulid.NewString())
 	repo.EXPECT().List(gomock.Any(), api.AuditFilter{}, &ns, api.Pagination{}, api.Sortable{}).Return([]*models.Audit{obj}, int64(1), nil)
-	repo.EXPECT().ListAll(gomock.Any(), api.AuditFilter{}, &ns).Return([]*models.Audit{obj}, nil)
 	items, total, err := svc.List(t.Context(), api.AuditFilter{}, &ns, api.Pagination{}, api.Sortable{})
 	require.NoError(t, err)
 	require.EqualValues(t, 1, total)
 	require.Len(t, items, 1)
-	all, err := svc.ListAll(t.Context(), api.AuditFilter{}, &ns)
-	require.NoError(t, err)
-	require.Len(t, all, 1)
 }

@@ -41,10 +41,8 @@ type Config struct {
 }
 
 var auditQueryRoutes = map[string]struct{}{
-	consts.APIV1 + "/audits/":                                {},
-	consts.APIV1 + "/audits/export":                          {},
-	consts.APIV1 + "/namespaces/:namespace_id/audits/":       {},
-	consts.APIV1 + "/namespaces/:namespace_id/audits/export": {},
+	consts.APIV1 + "/audits/":                          {},
+	consts.APIV1 + "/namespaces/:namespace_id/audits/": {},
 }
 
 var listGetRoutes = map[string]struct{}{

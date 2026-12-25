@@ -16,7 +16,7 @@
 
 import { CalendarDate } from "@internationalized/date";
 import axios from "axios";
-import { Calendar as CalendarIcon, Clock2Icon, Download, RotateCcw, Search } from "lucide-react";
+import { Calendar as CalendarIcon, Clock2Icon, RotateCcw, Search } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { I18nProvider, type DateRange } from "react-aria-components";
 import { Helmet, HelmetProvider } from "react-helmet-async";
@@ -336,52 +336,6 @@ export default function AuditList({ localServer }: { localServer: string }) {
     setFilters({ ...emptyFilters });
   };
 
-  const exportCSV = () => {
-    if (!isSettings && namespaceId === "") {
-      return;
-    }
-    const params: Record<string, string | number> = {};
-    if (filters.username.trim() !== "") params.username = filters.username.trim();
-    if (filters.method !== "all") params.http_method = filters.method;
-    if (filters.statusCode.trim() !== "") params.status_code = filters.statusCode.trim();
-    const startAt = toMillis(filters.startAt);
-    const endAt = toMillis(filters.endAt);
-    if (startAt !== "") params.start_at = startAt;
-    if (endAt !== "") params.end_at = endAt;
-    if (isSettings) {
-      if (filters.namespaceId !== "all") params.namespace_id = filters.namespaceId;
-    } else {
-      params.namespace_id = namespaceId;
-    }
-    const url = isSettings
-      ? `${localServer}/api/v1/audits/export`
-      : `${localServer}/api/v1/namespaces/${namespaceId}/audits/export`;
-    axios.get(url, { params, responseType: "blob" })
-      .then((response) => {
-        if (response.status !== 200) {
-          Notification({ level: "warning", title: t("audit.exportFailed"), message: String(response.status) });
-          return;
-        }
-        const blob = new Blob([response.data], { type: "text/csv;charset=utf-8" });
-        const objectURL = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = objectURL;
-        link.download = isSettings ? "audits.csv" : "namespace-audits.csv";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(objectURL);
-      })
-      .catch((error) => {
-        const errorcode = error.response?.data as IHTTPError;
-        Notification({
-          level: "warning",
-          title: errorcode?.title ?? t("audit.exportFailed"),
-          message: errorcode?.description ?? String(error),
-        });
-      });
-  };
-
   const namespaceItems = useMemo(() => {
     const result: Record<string, string> = { all: t("audit.allNamespaces") };
     namespaces.forEach((item) => { result[item.id] = item.name; });
@@ -507,10 +461,6 @@ export default function AuditList({ localServer }: { localServer: string }) {
                 <Button onClick={applyFilters}>
                   <Search />
                   {t("audit.search")}
-                </Button>
-                <Button variant="outline" onClick={exportCSV}>
-                  <Download />
-                  {t("audit.export")}
                 </Button>
               </div>
             </div>

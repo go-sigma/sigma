@@ -2859,12 +2859,6 @@ paths:
       summary: List audit records
       tags:
       - Audit
-  /audits/export:
-    get:
-      responses: {}
-      summary: Export audit records
-      tags:
-      - Audit
   /builds/daily:
     get:
       consumes:
@@ -4769,12 +4763,6 @@ paths:
           schema:
             $ref: '#/definitions/api.AuditListResponse'
       summary: List namespace audit records
-      tags:
-      - Audit
-  /namespaces/{namespace_id}/audits/export:
-    get:
-      responses: {}
-      summary: Export namespace audit records
       tags:
       - Audit
   /namespaces/{namespace_id}/members/:

@@ -15,9 +15,7 @@
 package audits
 
 import (
-	"encoding/csv"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -43,8 +41,6 @@ import (
 type Handler interface {
 	ListGlobal(c *gin.Context, req *api.ListAuditRequest)
 	ListNamespace(c *gin.Context, req *api.ListNamespaceAuditRequest)
-	ExportGlobal(c *gin.Context, req *api.ListAuditRequest)
-	ExportNamespace(c *gin.Context, req *api.ListNamespaceAuditRequest)
 }
 
 var _ Handler = &handler{}
@@ -60,11 +56,9 @@ type handler struct {
 func Initialize(e *gin.Engine, h handler) error {
 	group := e.Group(consts.APIV1)
 	group.GET("/audits/", server.WrapRequest(h.ListGlobal))
-	group.GET("/audits/export", server.WrapRequest(h.ExportGlobal))
 
 	namespaceGroup := group.Group("/namespaces/:namespace_id/audits")
 	namespaceGroup.GET("/", server.WrapRequest(h.ListNamespace))
-	namespaceGroup.GET("/export", server.WrapRequest(h.ExportNamespace))
 	return nil
 }
 
@@ -198,88 +192,6 @@ func (h *handler) ListNamespace(c *gin.Context, req *api.ListNamespaceAuditReque
 	c.JSON(http.StatusOK, resp)
 }
 
-// ExportGlobal exports global audit records as CSV.
-//
-//	@Summary	Export audit records
-//	@Tags		Audit
-//	@Router		/audits/export [get]
-func (h *handler) ExportGlobal(c *gin.Context, req *api.ListAuditRequest) {
-	if !requireAdmin(c) {
-		return
-	}
-	if err := validateTimeRange(req.AuditFilter); err != nil {
-		handleError(c, err)
-		return
-	}
-	h.exportCSV(c, req.AuditFilter, req.NamespaceID, "audits.csv")
-}
-
-// ExportNamespace exports namespace audit records as CSV.
-//
-//	@Summary	Export namespace audit records
-//	@Tags		Audit
-//	@Router		/namespaces/{namespace_id}/audits/export [get]
-func (h *handler) ExportNamespace(c *gin.Context, req *api.ListNamespaceAuditRequest) {
-	if !h.authorizeNamespace(c, req.NamespaceID) {
-		return
-	}
-	if err := validateTimeRange(req.AuditFilter); err != nil {
-		handleError(c, err)
-		return
-	}
-	namespaceID := req.NamespaceID
-	h.exportCSV(c, req.AuditFilter, &namespaceID, "namespace-audits.csv")
-}
-
-func (h *handler) exportCSV(c *gin.Context, filter api.AuditFilter, namespaceID *string, filename string) {
-	items, err := h.AuditSvc.ListAll(c.Request.Context(), filter, namespaceID)
-	if err != nil {
-		handleError(c, err)
-		return
-	}
-	c.Header(consts.HeaderContentType, "text/csv; charset=utf-8")
-	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-	writer := csv.NewWriter(c.Writer)
-	header := []string{"id", "created_at", "user_id", "username", "user_role", "namespace_id", "method", "path", "route", "query", "status_code", "client_ip", "user_agent", "latency_ms"}
-	if err := writer.Write(header); err != nil {
-		slog.Error("write audit csv header failed", "err", err)
-		return
-	}
-	for _, item := range items {
-		namespace := ""
-		if item.NamespaceID != nil {
-			namespace = string(*item.NamespaceID)
-		}
-		row := []string{
-			string(item.ID),
-			time.UnixMilli(item.CreatedAt).UTC().Format(time.RFC3339),
-			string(item.UserID),
-			item.Username,
-			item.UserRole,
-			namespace,
-			item.Method,
-			item.Path,
-			item.Route,
-			redactQuery(item.Query),
-			fmt.Sprintf("%d", item.StatusCode),
-			item.ClientIP,
-			item.UserAgent,
-			fmt.Sprintf("%d", item.LatencyMs),
-		}
-		for i := range row {
-			row[i] = csvSafe(row[i])
-		}
-		if err := writer.Write(row); err != nil {
-			slog.Error("write audit csv row failed", "err", err)
-			return
-		}
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		slog.Error("flush audit csv failed", "err", err)
-	}
-}
-
 func redactQuery(raw string) string {
 	if raw == "" {
 		return ""
@@ -302,14 +214,4 @@ func redactQuery(raw string) string {
 		return raw
 	}
 	return values.Encode()
-}
-
-func csvSafe(value string) string {
-	if value != "" {
-		switch value[0] {
-		case '=', '+', '-', '@', '\t', '\r':
-			return "'" + value
-		}
-	}
-	return value
 }

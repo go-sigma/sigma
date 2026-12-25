@@ -61,10 +61,6 @@ func (r *recordingAuditRepository) List(_ context.Context, _ api.AuditFilter, _ 
 	return nil, 0, nil
 }
 
-func (r *recordingAuditRepository) ListAll(_ context.Context, _ api.AuditFilter, _ *string) ([]*models.Audit, error) {
-	return nil, nil
-}
-
 func (r *recordingAuditRepository) all() []*models.Audit {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -90,14 +86,8 @@ func newRouter(repo *recordingAuditRepository, recordListGet bool) *gin.Engine {
 	router.GET(consts.APIV1+"/audits/", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"items": []string{}})
 	})
-	router.GET(consts.APIV1+"/audits/export", func(c *gin.Context) {
-		c.Status(http.StatusOK)
-	})
 	router.GET(consts.APIV1+"/namespaces/:namespace_id/audits/", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"items": []string{}})
-	})
-	router.GET(consts.APIV1+"/namespaces/:namespace_id/audits/export", func(c *gin.Context) {
-		c.Status(http.StatusOK)
 	})
 	router.GET(consts.APIV1+"/fail", func(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
@@ -216,9 +206,7 @@ func TestAuditSkipsAuditQueryRoutes(t *testing.T) {
 	router := newRouter(repo, true)
 	for _, path := range []string{
 		consts.APIV1 + "/audits/",
-		consts.APIV1 + "/audits/export",
 		consts.APIV1 + "/namespaces/ns-1/audits/",
-		consts.APIV1 + "/namespaces/ns-1/audits/export",
 	} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, path, nil)
