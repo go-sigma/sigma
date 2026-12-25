@@ -51,7 +51,7 @@ import {
   IOrder,
   IRepositoryItem,
 } from "@/interfaces";
-import { formatDuration, runnerDurationMs } from "@/lib/duration";
+import { formatDuration, runnerDurationMs } from "@/lib/utils";
 import Settings from "@/Settings";
 import { defaultTagTemplate, Tooltip } from '@/utils';
 

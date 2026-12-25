@@ -16,8 +16,7 @@
 
 import { expect, test } from "bun:test";
 
-import { formatDuration, runnerDurationMs } from "./duration";
-import { cn } from "./utils";
+import { cn, formatDuration, runnerDurationMs } from "./utils";
 
 test("formatDuration formats milliseconds, seconds, and minutes", () => {
   expect(formatDuration(-1)).toBe("0s");
