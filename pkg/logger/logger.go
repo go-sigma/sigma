@@ -137,14 +137,22 @@ func findQuotedValueEnd(line string, start int) int {
 }
 
 func escapeSQLLogValue(sql string) string {
-	replacer := strings.NewReplacer(
-		`\`, `\\`,
-		`'`, `\'`,
-		"\n", `\n`,
-		"\r", `\r`,
-		"\t", `\t`,
-	)
-	return replacer.Replace(sql)
+	var b strings.Builder
+	b.Grow(len(sql))
+	for _, r := range sql {
+		switch {
+		case r == '\\':
+			b.WriteString(`\\`)
+		case r == '\'':
+			b.WriteString(`\'`)
+		case !strconv.IsPrint(r):
+			q := strconv.QuoteRune(r)
+			b.WriteString(q[1 : len(q)-1])
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // Logger is a thin stdlib-style wrapper used by pkg/infra/workq/redis.
