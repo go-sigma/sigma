@@ -119,11 +119,11 @@ func (s *service) ListArtifactVulnerabilities(ctx context.Context, namespaceID, 
 		ScannedAt: formatArtifactTime(vulnerabilityObj.UpdatedAt),
 		Items:     []api.ArtifactVulnerability{},
 	}
-	if vulnerabilityObj.Status != enums.TaskCommonStatusSuccess || len(vulnerabilityObj.Raw) == 0 {
+	if vulnerabilityObj.Status != enums.TaskCommonStatusSuccess || vulnerabilityObj.RawPath == "" {
 		return resp, nil
 	}
 
-	report, err := s.readVulnerabilityReport(ctx, string(vulnerabilityObj.Raw))
+	report, err := s.readVulnerabilityReport(ctx, vulnerabilityObj.RawPath)
 	if err != nil {
 		return nil, err
 	}

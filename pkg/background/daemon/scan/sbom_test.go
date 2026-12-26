@@ -61,6 +61,10 @@ func TestSbomSummaryFromSpdx(t *testing.T) {
 	require.Equal(t, "arm64", report.Architecture)
 }
 
+func TestSbomRawPath(t *testing.T) {
+	require.Equal(t, "sigma/sboms/artifact-id.spdx.json.gz", sbomRawPath("artifact-id"))
+}
+
 func TestSplitDistroQualifier(t *testing.T) {
 	require.Equal(t, reportDistro{}, splitDistroQualifier(""))
 	require.Equal(t, reportDistro{Name: "wolfi"}, splitDistroQualifier("wolfi"))

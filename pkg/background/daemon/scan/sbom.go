@@ -23,6 +23,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"strings"
 
 	spdxjson "github.com/spdx/tools-golang/json"
@@ -31,8 +32,8 @@ import (
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
+	"github.com/go-sigma/sigma/pkg/storage"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/compress"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -215,18 +216,22 @@ func runnerSbom(ctx context.Context, p params, artifact *models.Artifact, status
 		return err
 	}
 
-	compressed, err := compress.Compress(filename)
-	if err != nil {
-		slog.Error("compress file failed", "err", err)
+	rawPath := sbomRawPath(string(artifact.ID))
+	if err = storage.UploadGzipFile(ctx, p.StorageDriver, filename, rawPath); err != nil {
+		slog.Error("upload compressed sbom failed", "err", err, "path", rawPath)
 		statusChan <- decoratorArtifactStatus{Daemon: enums.DaemonSbom, Status: enums.TaskCommonStatusFailed, Message: err.Error()}
 		return err
 	}
 
-	slog.Info("success sbom artifact", "artifactDigest", artifact.Digest)
+	slog.Info("success sbom artifact", "artifactDigest", artifact.Digest, "path", rawPath)
 
 	statusChan <- decoratorArtifactStatus{Daemon: enums.DaemonSbom,
 		Status:  enums.TaskCommonStatusSuccess,
-		Message: "", Raw: compressed, Result: reportBytes}
+		Message: "", RawPath: rawPath, Result: reportBytes}
 
 	return nil
+}
+
+func sbomRawPath(artifactID string) string {
+	return path.Join(consts.Sboms, artifactID+".spdx.json.gz")
 }

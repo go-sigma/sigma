@@ -77,8 +77,8 @@ func TestListArtifactVulnerabilitiesReadsTheStoredReport(t *testing.T) {
 			ID:     "artifact-1",
 			Digest: "sha256:digest",
 			Vulnerability: models.ArtifactVulnerability{
-				Status: enums.TaskCommonStatusSuccess,
-				Raw:    []byte("sigma/vulnerabilities/artifact-1.json.gz"),
+				Status:  enums.TaskCommonStatusSuccess,
+				RawPath: "sigma/vulnerabilities/artifact-1.json.gz",
 			},
 		}, nil)
 	storageDriver.EXPECT().Reader(gomock.Any(), "sigma/vulnerabilities/artifact-1.json.gz").
