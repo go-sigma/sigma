@@ -24,7 +24,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/dig"
 	"gorm.io/gorm"
-	"k8s.io/apimachinery/pkg/util/sets"
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
@@ -47,7 +46,7 @@ type Service interface {
 	// Login updates the user's lastLogin timestamp and creates new access/refresh tokens.
 	Login(ctx context.Context, userID string, ttl, refreshTTL time.Duration) (accessToken, refreshToken string, err error)
 	// Logout validates and revokes the provided tokens along with the current jti.
-	Logout(ctx context.Context, tokens []string, jti string) error
+	Logout(ctx context.Context, tokens []string, jti string, jtiExp time.Time) error
 	// CreateUser creates a new user (admin operation, manages platform role).
 	CreateUser(ctx context.Context, req api.PostUserRequest) error
 	// UpdateUser updates a user (admin operation, manages platform role).
@@ -102,13 +101,13 @@ func (s *service) Login(ctx context.Context, userID string, ttl, refreshTTL time
 	return accessToken, refreshToken, nil
 }
 
-func (s *service) Logout(ctx context.Context, tokens []string, jti string) error {
-	ids := sets.New[string]()
+func (s *service) Logout(ctx context.Context, tokens []string, jti string, jtiExp time.Time) error {
+	expByID := make(map[string]time.Time)
 	for _, t := range tokens {
 		if t == "" {
 			continue
 		}
-		id, _, err := s.SvcToken.Validate(ctx, t)
+		id, _, exp, err := s.SvcToken.Validate(ctx, t)
 		if err != nil {
 			if errors.Is(err, token.ErrRevoked) || errors.Is(err, jwt.ErrTokenExpired) {
 				continue
@@ -116,21 +115,20 @@ func (s *service) Logout(ctx context.Context, tokens []string, jti string) error
 			slog.Error("revoke token failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 		}
-		ids.Insert(id)
+		if existing, ok := expByID[id]; !ok || exp.After(existing) {
+			expByID[id] = exp
+		}
 	}
 
 	if jti == "" {
 		return errcode.HTTPErrCodeUnauthorized.Detail("Get jti failed")
 	}
-	ids.Insert(jti)
+	if existing, ok := expByID[jti]; !ok || jtiExp.After(existing) {
+		expByID[jti] = jtiExp
+	}
 
-	for {
-		id, ok := ids.PopAny()
-		if !ok {
-			break
-		}
-		err := s.SvcToken.Revoke(ctx, id)
-		if err != nil {
+	for id, exp := range expByID {
+		if err := s.SvcToken.Revoke(ctx, id, exp); err != nil {
 			slog.Error("revoke token failed", "err", err)
 			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 		}

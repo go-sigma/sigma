@@ -188,17 +188,54 @@ func TestNew(t *testing.T) {
 			assert.NoError(t, err)
 			assert.NotEmpty(t, token)
 
-			id, uid, err := tokenSvc.Validate(t.Context(), token)
+			id, uid, exp, err := tokenSvc.Validate(t.Context(), token)
 			assert.NoError(t, err)
 			assert.Equal(t, "100", uid)
+			assert.False(t, exp.Before(time.Now()))
 			_, err = ulid.Parse(id)
 			assert.NoError(t, err)
 
-			err = tokenSvc.Revoke(t.Context(), id)
+			err = tokenSvc.Revoke(t.Context(), id, exp)
 			assert.NoError(t, err)
 
-			_, _, err = tokenSvc.Validate(t.Context(), token)
+			_, _, _, err = tokenSvc.Validate(t.Context(), token)
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestRevokeUsesTokenExpiry(t *testing.T) {
+	miniRedis := miniredis.RunT(t)
+	privateKeyString := newEd25519PrivateKeyString(t)
+	tokenSvc, err := NewService(service{
+		Config: &config.Configuration{
+			Redis: config.ConfigurationRedis{
+				URL: "redis://" + miniRedis.Addr(),
+			},
+			Cache: config.ConfigurationCache{
+				Type: enums.CacherTypeRedis,
+			},
+			Auth: config.ConfigurationAuth{
+				Jwt: config.ConfigurationAuthJwt{
+					PrivateKey: privateKeyString,
+				},
+			},
+		},
+		RedisClientFactory: func() (redis.UniversalClient, error) {
+			return redis.NewClient(&redis.Options{Addr: miniRedis.Addr()}), nil
+		},
+	})
+	require.NoError(t, err)
+
+	token, err := tokenSvc.New("100", 2*time.Second)
+	require.NoError(t, err)
+	id, _, exp, err := tokenSvc.Validate(t.Context(), token)
+	require.NoError(t, err)
+	require.NoError(t, tokenSvc.Revoke(t.Context(), id, exp))
+
+	keys := miniRedis.Keys()
+	require.Len(t, keys, 1)
+	ttl := miniRedis.TTL(keys[0])
+	require.Greater(t, ttl, time.Minute)
+	require.LessOrEqual(t, ttl, time.Minute+10*time.Second)
 }

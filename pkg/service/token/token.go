@@ -63,10 +63,10 @@ func (j JWTClaims) Valid() error {
 type Service interface {
 	// New creates a new token.
 	New(id string, expire time.Duration) (string, error)
-	// Validate validates the token.
-	Validate(ctx context.Context, token string) (string, string, error)
-	// Revoke revokes the token.
-	Revoke(ctx context.Context, id string) error
+	// Validate validates the token and returns the jti, uid and expiration time.
+	Validate(ctx context.Context, token string) (string, string, time.Time, error)
+	// Revoke revokes the token until expireAt.
+	Revoke(ctx context.Context, id string, expireAt time.Time) error
 }
 
 type service struct {
@@ -168,43 +168,50 @@ func (s *service) New(id string, expire time.Duration) (string, error) {
 	return token, nil
 }
 
-// Validate validates the token.
-func (s *service) Validate(ctx context.Context, token string) (string, string, error) {
+// Validate validates the token and returns the jti, uid and expiration time.
+func (s *service) Validate(ctx context.Context, token string) (string, string, time.Time, error) {
 	jwtToken, err := jwt.Parse(token, func(token *jwt.Token) (any, error) {
 		return s.publicKey, nil
 	})
 	if err != nil {
-		return "", "", err
+		return "", "", time.Time{}, err
 	}
 	claims, ok := jwtToken.Claims.(jwt.MapClaims)
 	if !ok || !jwtToken.Valid {
-		return "", "", fmt.Errorf("invalid token")
+		return "", "", time.Time{}, fmt.Errorf("invalid token")
 	}
 	result, ok := claims["uid"].(string)
 	if !ok {
-		return "", "", fmt.Errorf("invalid token")
+		return "", "", time.Time{}, fmt.Errorf("invalid token")
 	}
 	id, ok := claims["jti"].(string)
 	if !ok {
-		return "", "", fmt.Errorf("invalid token")
+		return "", "", time.Time{}, fmt.Errorf("invalid token")
+	}
+	expiresAt, err := jwtToken.Claims.GetExpirationTime()
+	if err != nil || expiresAt == nil {
+		return "", "", time.Time{}, fmt.Errorf("invalid token")
 	}
 
 	val, err := s.cacheCli.Get(ctx, id)
 	if err != nil && !errors.Is(err, cache.ErrNotFound) {
-		return "", "", err
+		return "", "", time.Time{}, err
 	}
 	if val == expireVal {
-		return "", "", ErrRevoked
+		return "", "", time.Time{}, ErrRevoked
 	}
 
-	return id, result, nil
+	return id, result, expiresAt.Time, nil
 }
 
-// Revoke revokes the token.
-func (s *service) Revoke(ctx context.Context, id string) error {
-	err := s.cacheCli.Set(ctx, id, expireVal, time.Second*3600)
-	if err != nil {
-		return err
+// Revoke revokes the token until expireAt.
+func (s *service) Revoke(ctx context.Context, id string, expireAt time.Time) error {
+	ttl := time.Until(expireAt) + time.Minute
+	if expireAt.IsZero() {
+		ttl = max(s.Config.Auth.Jwt.Ttl, s.Config.Auth.Jwt.RefreshTTL) + time.Minute
 	}
-	return nil
+	if ttl <= 0 {
+		return nil
+	}
+	return s.cacheCli.Set(ctx, id, expireVal, ttl)
 }

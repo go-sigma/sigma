@@ -109,6 +109,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 
 		var uid string
 		var jti = ulid.NewString().String()
+		var tokenExp time.Time
 		var err error
 
 		repoUser := config.UserRepository
@@ -160,7 +161,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 			}
 			config.resetLoginFailure(ctx, username)
 		case strings.HasPrefix(authorization, "Bearer"):
-			jti, uid, err = config.TokenSvc.Validate(ctx, strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer")))
+			jti, uid, tokenExp, err = config.TokenSvc.Validate(ctx, strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer")))
 			if err != nil {
 				slog.Error("validate token failed", "err", err)
 				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
@@ -223,6 +224,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 
 		c.Set(consts.ContextUser, userObj)
 		c.Set(consts.ContextJti, jti)
+		c.Set(consts.ContextTokenExp, tokenExp)
 
 		c.Next()
 	}

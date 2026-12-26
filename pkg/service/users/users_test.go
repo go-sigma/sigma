@@ -53,14 +53,21 @@ func TestLogoutSkipsExpiredTokensAndRevokesUniqueIDs(t *testing.T) {
 	tokenSvc := tokenmocks.NewMockService(ctrl)
 	service := &service{SvcToken: tokenSvc}
 
-	tokenSvc.EXPECT().Validate(gomock.Any(), "expired").Return("", "", jwt.ErrTokenExpired)
-	tokenSvc.EXPECT().Validate(gomock.Any(), "valid").Return("token-jti", "user-1", nil)
-	tokenSvc.EXPECT().Revoke(gomock.Any(), gomock.Any()).DoAndReturn(func(_ any, id string) error {
-		require.Contains(t, []string{"token-jti", "request-jti"}, id)
+	validExp := time.Now().Add(time.Hour)
+	requestExp := time.Now().Add(2 * time.Hour)
+	tokenSvc.EXPECT().Validate(gomock.Any(), "expired").Return("", "", time.Time{}, jwt.ErrTokenExpired)
+	tokenSvc.EXPECT().Validate(gomock.Any(), "valid").Return("token-jti", "user-1", validExp, nil)
+	tokenSvc.EXPECT().Revoke(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ any, id string, exp time.Time) error {
+		if id == "token-jti" {
+			require.Equal(t, validExp, exp)
+		} else {
+			require.Equal(t, "request-jti", id)
+			require.Equal(t, requestExp, exp)
+		}
 		return nil
 	}).Times(2)
 
-	err := service.Logout(t.Context(), []string{"", "expired", "valid"}, "request-jti")
+	err := service.Logout(t.Context(), []string{"", "expired", "valid"}, "request-jti", requestExp)
 	require.NoError(t, err)
 }
 
@@ -69,13 +76,13 @@ func TestLogoutRequiresJTIAndMapsValidationFailure(t *testing.T) {
 	tokenSvc := tokenmocks.NewMockService(ctrl)
 	service := &service{SvcToken: tokenSvc}
 
-	err := service.Logout(t.Context(), nil, "")
+	err := service.Logout(t.Context(), nil, "", time.Time{})
 	code, ok := errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, "UNAUTHORIZED", code.Code)
 
-	tokenSvc.EXPECT().Validate(gomock.Any(), "invalid").Return("", "", errors.New("invalid signature"))
-	err = service.Logout(t.Context(), []string{"invalid"}, "request-jti")
+	tokenSvc.EXPECT().Validate(gomock.Any(), "invalid").Return("", "", time.Time{}, errors.New("invalid signature"))
+	err = service.Logout(t.Context(), []string{"invalid"}, "request-jti", time.Time{})
 	code, ok = errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, "INTERNAL_ERROR", code.Code)

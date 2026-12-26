@@ -17,10 +17,12 @@ package users
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
@@ -39,7 +41,7 @@ import (
 func (h *handler) Logout(c *gin.Context, req *api.PostUserLogoutRequest) {
 	ctx := c.Request.Context()
 
-	jtiVal, _ := c.Get("jti")
+	jtiVal, _ := c.Get(consts.ContextJti)
 	jti, ok := jtiVal.(string)
 	if !ok || jti == "" {
 		slog.Error("get jti failed", "jti", jti)
@@ -47,7 +49,12 @@ func (h *handler) Logout(c *gin.Context, req *api.PostUserLogoutRequest) {
 		return
 	}
 
-	err := h.UserSvc.Logout(ctx, req.Tokens, jti)
+	var jtiExp time.Time
+	if expVal, exists := c.Get(consts.ContextTokenExp); exists {
+		jtiExp, _ = expVal.(time.Time)
+	}
+
+	err := h.UserSvc.Logout(ctx, req.Tokens, jti, jtiExp)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
