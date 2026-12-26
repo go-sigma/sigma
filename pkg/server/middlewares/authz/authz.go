@@ -179,16 +179,21 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 // intentionally reachable by signed-in users. Everything not matched stays
 // denied, so admin-only handlers keep relying on the middleware.
 func authorizeNonNamespacedAPI(c *gin.Context, user *models.User, authorizer authz.Authorizer) (bool, error) {
+	path := c.Request.URL.Path
+	method := c.Request.Method
+
+	// Anonymous users may only request a token so Docker clients can pull
+	// public namespaces. When anonymous access is disabled, authn rejects the
+	// request before it reaches this middleware.
+	if method == http.MethodGet && path == consts.APIV1+"/tokens" {
+		return true, nil
+	}
 	if user.Role == enums.UserRoleAnonymous {
 		return false, nil
 	}
 
-	path := c.Request.URL.Path
-	method := c.Request.Method
-
 	switch {
-	case method == http.MethodGet && (path == consts.APIV1+"/tokens" ||
-		path == consts.APIV1+"/endpoints/available" ||
+	case method == http.MethodGet && (path == consts.APIV1+"/endpoints/available" ||
 		path == consts.APIV1+"/users/"):
 		return true, nil
 	case strings.HasPrefix(path, consts.APIV1+"/coderepos/"):

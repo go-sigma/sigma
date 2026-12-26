@@ -67,6 +67,7 @@ func TestGenWwwAuthenticate(t *testing.T) {
 
 	config := config.Configuration{
 		Auth: config.ConfigurationAuth{
+			Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
 			Admin: config.ConfigurationAuthAdmin{
 				Username: "sigma",
 				Password: "sigma",
@@ -154,6 +155,7 @@ func TestAuthWithConfig(t *testing.T) {
 				err := digCon.Provide(func() *config.Configuration {
 					return &config.Configuration{
 						Auth: config.ConfigurationAuth{
+							Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
 							Admin: config.ConfigurationAuthAdmin{
 								Username: "sigma",
 								Password: "sigma",
@@ -257,6 +259,7 @@ func TestAuthWithConfig(t *testing.T) {
 				err := digCon.Provide(func() *config.Configuration {
 					return &config.Configuration{
 						Auth: config.ConfigurationAuth{
+							Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
 							Admin: config.ConfigurationAuthAdmin{
 								Username: "sigma",
 								Password: "sigma",
@@ -350,6 +353,7 @@ func TestAuthWithConfig(t *testing.T) {
 				err := digCon.Provide(func() *config.Configuration {
 					return &config.Configuration{
 						Auth: config.ConfigurationAuth{
+							Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
 							Admin: config.ConfigurationAuthAdmin{
 								Username: "sigma",
 								Password: "sigma",
@@ -449,6 +453,7 @@ func TestLoginRateLimitDelay(t *testing.T) {
 	const delay = 40 * time.Millisecond
 	cfg := &config.Configuration{
 		Auth: config.ConfigurationAuth{
+			Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
 			LoginRateLimit: config.ConfigurationAuthLoginRateLimit{
 				MaxFailures: 2,
 				Delay:       delay,
@@ -472,4 +477,24 @@ func TestLoginRateLimitDelay(t *testing.T) {
 	start = time.Now()
 	c.loginRateLimitDelay(canceled, "alice")
 	require.Less(t, time.Since(start), delay)
+}
+
+func TestAuthAnonymousDisabled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	for _, cfg := range []*config.Configuration{{}, nil} {
+		runner := gin.New()
+		runner.Use(AuthnWithConfig(Config{Config: cfg}))
+		runner.GET("/api/v1/tokens", func(c *gin.Context) { c.Status(http.StatusOK) })
+		runner.POST("/test", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+		for _, req := range []*http.Request{
+			httptest.NewRequest(http.MethodGet, "/api/v1/tokens", nil),
+			httptest.NewRequest(http.MethodPost, "/test", nil),
+		} {
+			rec := httptest.NewRecorder()
+			runner.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusUnauthorized, rec.Code)
+		}
+	}
 }
