@@ -43,7 +43,7 @@ import (
 func (h *handler) CreateBuilder(c *gin.Context, req *api.CreateBuilderRequest) {
 	ctx := c.Request.Context()
 
-	_, user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
+	user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
 	if !ok {
 		return
 	}

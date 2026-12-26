@@ -29,21 +29,21 @@ import (
 
 // resolveAuthorizedRepository resolves the repository under the requested
 // namespace and checks the caller's permission on that repository.
-func (h *handler) resolveAuthorizedRepository(c *gin.Context, namespaceID, repositoryID string, auth enums.Auth) (*models.Repository, *models.User, bool) {
+func (h *handler) resolveAuthorizedRepository(c *gin.Context, namespaceID, repositoryID string, auth enums.Auth) (*models.User, bool) {
 	ctx := c.Request.Context()
 	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorHTTP)
 	if needRet {
-		return nil, nil, false
+		return nil, false
 	}
 
 	repositoryObj, err := h.BuilderSvc.ResolveRepository(ctx, namespaceID, repositoryID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
-			return nil, nil, false
+			return nil, false
 		}
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, err.Error())
-		return nil, nil, false
+		return nil, false
 	}
 
 	authChecked, err := h.Authorizer.Repository(ctx, *user, string(repositoryObj.ID), auth)
@@ -51,38 +51,38 @@ func (h *handler) resolveAuthorizedRepository(c *gin.Context, namespaceID, repos
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("resource not found", "err", err, "repository_id", repositoryObj.ID)
 			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, utils.UnwrapJoinedErrors(err))
-			return nil, nil, false
+			return nil, false
 		}
 		slog.Error("get resource failed", "err", err, "repository_id", repositoryObj.ID)
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, utils.UnwrapJoinedErrors(err))
-		return nil, nil, false
+		return nil, false
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "user_id", user.ID, "repository_id", repositoryObj.ID)
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
-		return nil, nil, false
+		return nil, false
 	}
-	return repositoryObj, user, true
+	return user, true
 }
 
 // requireBuilderForRepository verifies that builderID belongs to repositoryID.
-func (h *handler) requireBuilderForRepository(c *gin.Context, repositoryID, builderID string) (*models.Builder, bool) {
+func (h *handler) requireBuilderForRepository(c *gin.Context, repositoryID, builderID string) bool {
 	builderObj, err := h.BuilderSvc.GetBuilderByRepositoryID(c.Request.Context(), repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder not found")
-			return nil, false
+			return false
 		}
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
-			return nil, false
+			return false
 		}
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, err.Error())
-		return nil, false
+		return false
 	}
 	if builderObj == nil || string(builderObj.ID) != builderID {
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder not found")
-		return nil, false
+		return false
 	}
-	return builderObj, true
+	return true
 }

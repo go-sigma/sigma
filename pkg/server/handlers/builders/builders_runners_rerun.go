@@ -44,7 +44,7 @@ import (
 func (h *handler) GetRunnerRerun(c *gin.Context, req *api.GetRunnerStop) {
 	ctx := c.Request.Context()
 
-	_, user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
+	user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
 	if !ok {
 		return
 	}

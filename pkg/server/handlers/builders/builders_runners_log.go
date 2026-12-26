@@ -48,10 +48,10 @@ import (
 func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 	ctx := c.Request.Context()
 
-	if _, _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead); !ok {
+	if _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead); !ok {
 		return
 	}
-	if _, ok := h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID); !ok {
+	if !h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID) {
 		return
 	}
 

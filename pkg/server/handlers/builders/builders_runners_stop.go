@@ -44,7 +44,7 @@ import (
 func (h *handler) GetRunnerStop(c *gin.Context, req *api.GetRunnerStop) {
 	ctx := c.Request.Context()
 
-	if _, _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage); !ok {
+	if _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage); !ok {
 		return
 	}
 
