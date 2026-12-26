@@ -18,6 +18,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -161,7 +162,7 @@ func TestTryGetUser(t *testing.T) {
 				userRepo := repousermocks.NewMockUser(ctrl)
 				tokenSvc := tokenmocks.NewMockService(ctrl)
 				user := &models.User{ID: "user-1", Username: "sigma"}
-				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", nil)
+				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", time.Time{}, nil)
 				userRepo.EXPECT().Get(gomock.Any(), "user-1").Return(user, nil)
 				return &service{RepoUser: userRepo, SvcToken: tokenSvc}
 			},
@@ -172,7 +173,7 @@ func TestTryGetUser(t *testing.T) {
 			authorization: "Bearer token-123",
 			setup: func(ctrl *gomock.Controller) *service {
 				tokenSvc := tokenmocks.NewMockService(ctrl)
-				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("", "", errors.New("invalid token"))
+				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("", "", time.Time{}, errors.New("invalid token"))
 				return &service{SvcToken: tokenSvc}
 			},
 			wantErrCode: errcode.HTTPErrCodeUnauthorized.Code,
@@ -183,7 +184,7 @@ func TestTryGetUser(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *service {
 				userRepo := repousermocks.NewMockUser(ctrl)
 				tokenSvc := tokenmocks.NewMockService(ctrl)
-				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", nil)
+				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", time.Time{}, nil)
 				userRepo.EXPECT().Get(gomock.Any(), "user-1").Return(nil, errors.New("db error"))
 				return &service{RepoUser: userRepo, SvcToken: tokenSvc}
 			},

@@ -17,6 +17,7 @@ package users
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -29,9 +30,11 @@ import (
 func TestLogout(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := usersmocks.NewMockUserService(ctrl)
-	service.EXPECT().Logout(gomock.Any(), []string{"access-token", "refresh-token"}, "jti-1").Return(nil)
+	exp := time.Now().Add(time.Hour)
+	service.EXPECT().Logout(gomock.Any(), []string{"access-token", "refresh-token"}, "jti-1", exp).Return(nil)
 	recorder, c := newUserContext()
 	c.Set(consts.ContextJti, "jti-1")
+	c.Set(consts.ContextTokenExp, exp)
 
 	(&handler{UserSvc: service}).Logout(c, &api.PostUserLogoutRequest{
 		Tokens: []string{"access-token", "refresh-token"},
