@@ -25,6 +25,7 @@ type Oauth2LoginRequest struct {
 type Oauth2CallbackRequest struct {
 	Provider enums.Provider `json:"provider" param:"provider" validate:"required,is_valid_provider" example:"gitlab"`
 	Code     string         `json:"code" query:"code" validate:"required" example:"123456"`
+	State    string         `json:"state" query:"state" validate:"required" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 	Endpoint string         `json:"endpoint" query:"endpoint" example:"http://localhost:5173"`
 }
 
@@ -58,4 +59,5 @@ type Oauth2ClientIDRequest struct {
 // Oauth2ClientIDResponse is the response containing an OAuth2 client ID.
 type Oauth2ClientIDResponse struct {
 	ClientID string `json:"client_id" example:"1234567890"`
+	State    string `json:"state" example:"01ARZ3NDEKTSV4RRFFQ69G5FAV"`
 }

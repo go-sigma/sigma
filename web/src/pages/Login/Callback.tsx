@@ -29,18 +29,22 @@ export default function ({ localServer }: { localServer: string }) {
   const { provider } = useParams<{ provider: string }>();
   const [searchParams] = useSearchParams();
   const code = searchParams.get("code");
+  const state = searchParams.get("state") || "";
 
   const [requestDone, setRequestDone] = useState(false);
   const [success, setSuccess] = useState(true);
 
   useEffect(() => {
-    if (code == "") {
+    if (!code) {
       return;
     }
 
-    let url =
-      localServer +
-      `/api/v1/oauth2/${provider}/callback?code=${code}&endpoint=${location.protocol}//${location.host}`;
+    const params = new URLSearchParams({
+      code,
+      state,
+      endpoint: `${location.protocol}//${location.host}`,
+    });
+    let url = localServer + `/api/v1/oauth2/${provider}/callback?${params.toString()}`;
     axios
       .get(url)
       .then((response) => {
@@ -136,7 +140,7 @@ export default function ({ localServer }: { localServer: string }) {
           }, 5000);
         }
       });
-  }, [code, localServer, provider]);
+  }, [code, localServer, provider, state]);
 
   return (
     <div className="bg-background min-h-screen flex items-center">
