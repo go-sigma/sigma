@@ -59,6 +59,7 @@ export interface IUserSelf {
 
 export interface IOauth2ClientID {
   client_id: string;
+  state: string;
 }
 
 export interface IUserLoginResponse {

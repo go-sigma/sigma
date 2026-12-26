@@ -85,9 +85,9 @@ test("Login shows OAuth buttons when configured", async () => {
       };
     }
     if (url.endsWith("/api/v1/oauth2/github/client_id"))
-      return { data: { client_id: "github-id" } };
+      return { data: { client_id: "github-id", state: "github-state" } };
     if (url.endsWith("/api/v1/oauth2/gitlab/client_id"))
-      return { data: { client_id: "gitlab-id" } };
+      return { data: { client_id: "gitlab-id", state: "gitlab-state" } };
   });
 
   renderWithProviders(<Login localServer="http://localhost:3000" />, { route: "/login" });

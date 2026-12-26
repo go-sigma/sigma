@@ -369,13 +369,16 @@ export default function Login({ localServer }: { localServer: string }) {
 
 function GitHubButton({ localServer, endpoint }: { localServer: string; endpoint: string }) {
   const [clientID, setClientID] = useState("");
+  const [state, setState] = useState("");
 
   useEffect(() => {
     axios
       .get(`${localServer}/api/v1/oauth2/github/client_id`)
       .then((response) => {
         if (response.status == 200) {
-          setClientID((response.data as IOauth2ClientID).client_id);
+          const data = response.data as IOauth2ClientID;
+          setClientID(data.client_id);
+          setState(data.state);
         }
       })
       .catch(() => {});
@@ -388,7 +391,7 @@ function GitHubButton({ localServer, endpoint }: { localServer: string; endpoint
       nativeButton={false}
       render={
         <a
-          href={`https://github.com/login/oauth/authorize?client_id=${clientID}&redirect_uri=${encodeURIComponent(`${endpoint}/api/v1/oauth2/github/redirect_callback?endpoint=${encodeURIComponent(location.protocol + "//" + location.host)}`)}&scope=repo`}
+          href={`https://github.com/login/oauth/authorize?client_id=${clientID}&redirect_uri=${encodeURIComponent(`${endpoint}/api/v1/oauth2/github/redirect_callback?endpoint=${encodeURIComponent(location.protocol + "//" + location.host)}`)}&scope=repo&state=${encodeURIComponent(state)}`}
         />
       }
     >
@@ -406,13 +409,16 @@ function GitHubButton({ localServer, endpoint }: { localServer: string; endpoint
 
 function GitLabButton({ localServer, endpoint }: { localServer: string; endpoint: string }) {
   const [clientID, setClientID] = useState("");
+  const [state, setState] = useState("");
 
   useEffect(() => {
     axios
       .get(`${localServer}/api/v1/oauth2/gitlab/client_id`)
       .then((response) => {
         if (response.status == 200) {
-          setClientID((response.data as IOauth2ClientID).client_id);
+          const data = response.data as IOauth2ClientID;
+          setClientID(data.client_id);
+          setState(data.state);
         }
       })
       .catch(() => {});
@@ -425,7 +431,7 @@ function GitLabButton({ localServer, endpoint }: { localServer: string; endpoint
       nativeButton={false}
       render={
         <a
-          href={`https://gitlab.com/oauth/authorize?client_id=${clientID}&redirect_uri=${encodeURIComponent(`${endpoint}/api/v1/oauth2/gitlab/redirect_callback?endpoint=${encodeURIComponent(location.protocol + "//" + location.host)}`)}&response_type=code&scope=read_repository+read_user+api+read_api`}
+          href={`https://gitlab.com/oauth/authorize?client_id=${clientID}&redirect_uri=${encodeURIComponent(`${endpoint}/api/v1/oauth2/gitlab/redirect_callback?endpoint=${encodeURIComponent(location.protocol + "//" + location.host)}`)}&response_type=code&scope=read_repository+read_user+api+read_api&state=${encodeURIComponent(state)}`}
         />
       }
     >

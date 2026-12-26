@@ -17,10 +17,12 @@ package oauth2
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
 // RedirectCallback Redirect oauth2 provider callback
@@ -35,5 +37,17 @@ import (
 //	@Success	301
 //	@Failure	500	{object}	errcode.ErrCode
 func (h *handler) RedirectCallback(c *gin.Context, req *api.Oauth2CallbackRequest) {
-	c.Redirect(http.StatusMovedPermanently, fmt.Sprintf("%s/#/login/callback/%s?code=%s", req.Endpoint, req.Provider, req.Code))
+	if !validOAuthState(c, req.Provider, req.State) {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 state")
+		return
+	}
+	origin, ok := h.allowedRedirectOrigin(c, req.Endpoint)
+	if !ok {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 endpoint")
+		return
+	}
+	query := url.Values{}
+	query.Set("code", req.Code)
+	query.Set("state", req.State)
+	c.Redirect(http.StatusFound, fmt.Sprintf("%s/#/login/callback/%s?%s", origin, url.PathEscape(req.Provider.String()), query.Encode()))
 }

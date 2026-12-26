@@ -37,24 +37,27 @@ import (
 //	@Success	200			{object}	api.Oauth2ClientIDResponse
 //	@Failure	500			{object}	errcode.ErrCode
 func (h *handler) ClientID(c *gin.Context, req *api.Oauth2ClientIDRequest) {
+	var clientID string
 	switch req.Provider {
 	case enums.ProviderGithub:
-		c.JSON(http.StatusOK, api.Oauth2ClientIDResponse{
-			ClientID: h.Config.Auth.Oauth2.Github.ClientID,
-		})
-		return
+		clientID = h.Config.Auth.Oauth2.Github.ClientID
 	case enums.ProviderGitlab:
-		c.JSON(http.StatusOK, api.Oauth2ClientIDResponse{
-			ClientID: h.Config.Auth.Oauth2.Gitlab.ClientID,
-		})
-		return
+		clientID = h.Config.Auth.Oauth2.Gitlab.ClientID
 	case enums.ProviderGitea:
-		c.JSON(http.StatusOK, api.Oauth2ClientIDResponse{
-			ClientID: h.Config.Auth.Oauth2.Gitea.ClientID,
-		})
-		return
+		clientID = h.Config.Auth.Oauth2.Gitea.ClientID
 	default:
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("invalid provider %s", req.Provider))
 		return
 	}
+
+	state, err := newOAuthState()
+	if err != nil {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, "Generate OAuth2 state failed")
+		return
+	}
+	setOAuthStateCookie(c, req.Provider, state)
+	c.JSON(http.StatusOK, api.Oauth2ClientIDResponse{
+		ClientID: clientID,
+		State:    state,
+	})
 }
