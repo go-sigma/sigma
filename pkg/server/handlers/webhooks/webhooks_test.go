@@ -420,7 +420,7 @@ func TestGetWebhookLog(t *testing.T) {
 			UpdatedAt:   1,
 		}, nil)
 	serviceObj.EXPECT().
-		GetWebhookLog(gomock.Any(), "2").
+		GetWebhookLog(gomock.Any(), "1", "2").
 		Return(&models.WebhookLog{
 			ID:           "2",
 			WebhookID:    "1",

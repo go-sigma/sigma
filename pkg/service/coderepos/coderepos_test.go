@@ -65,6 +65,31 @@ func TestCodeRepositoryQueries(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestGetCodeRepositoryScopedToUserBinding(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoCodeRepository := repocoderepomocks.NewMockCodeRepository(ctrl)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	svc := &service{RepoCode: repoCodeRepository, RepoUser: repoUser}
+
+	repoUser.EXPECT().
+		GetUser3rdPartyByProvider(gomock.Any(), "user-1", enums.ProviderGithub).
+		Return(&models.User3rdParty{ID: "3rdparty-1"}, nil)
+	repoCodeRepository.EXPECT().
+		ListOwnersAll(gomock.Any(), "3rdparty-1").
+		Return([]*models.CodeRepositoryOwner{}, nil)
+	repoCodeRepository.EXPECT().
+		Get(gomock.Any(), "repository-1").
+		Return(&models.CodeRepository{
+			ID:             "repository-1",
+			User3rdPartyID: "3rdparty-other",
+			User3rdParty:   models.User3rdParty{Provider: enums.ProviderGithub},
+		}, nil)
+
+	_, _, err := svc.GetCodeRepository(t.Context(), "user-1", enums.ProviderGithub, "repository-1")
+	require.Error(t, err)
+	require.ErrorIs(t, err, errcode.HTTPErrCodeNotFound)
+}
+
 func TestGetCodeRepositoryProviderError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repoUser := repousermocks.NewMockUser(ctrl)

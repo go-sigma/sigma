@@ -100,18 +100,18 @@ func (mr *MockWebhookServiceMockRecorder) GetWebhook(ctx, id any) *gomock.Call {
 }
 
 // GetWebhookLog mocks base method.
-func (m *MockWebhookService) GetWebhookLog(ctx context.Context, webhookLogID string) (*models.WebhookLog, error) {
+func (m *MockWebhookService) GetWebhookLog(ctx context.Context, webhookID, webhookLogID string) (*models.WebhookLog, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetWebhookLog", ctx, webhookLogID)
+	ret := m.ctrl.Call(m, "GetWebhookLog", ctx, webhookID, webhookLogID)
 	ret0, _ := ret[0].(*models.WebhookLog)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetWebhookLog indicates an expected call of GetWebhookLog.
-func (mr *MockWebhookServiceMockRecorder) GetWebhookLog(ctx, webhookLogID any) *gomock.Call {
+func (mr *MockWebhookServiceMockRecorder) GetWebhookLog(ctx, webhookID, webhookLogID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWebhookLog", reflect.TypeOf((*MockWebhookService)(nil).GetWebhookLog), ctx, webhookLogID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWebhookLog", reflect.TypeOf((*MockWebhookService)(nil).GetWebhookLog), ctx, webhookID, webhookLogID)
 }
 
 // ListWebhookLogs mocks base method.

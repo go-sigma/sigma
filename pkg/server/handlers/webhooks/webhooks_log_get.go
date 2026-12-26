@@ -92,7 +92,7 @@ func (h *handler) GetWebhookLog(c *gin.Context, req *api.GetWebhookLogRequest) {
 		}
 	}
 
-	webhookLogObj, err := h.WebhookSvc.GetWebhookLog(ctx, req.WebhookLogID)
+	webhookLogObj, err := h.WebhookSvc.GetWebhookLog(ctx, req.WebhookID, req.WebhookLogID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
