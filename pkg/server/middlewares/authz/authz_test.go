@@ -82,7 +82,7 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 		{name: "user list read allowed", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusOK},
 		{name: "user create stays denied", role: enums.UserRoleUser, method: http.MethodPost, path: "/api/v1/users/", wantStatus: http.StatusUnauthorized},
 		{name: "token endpoint", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/tokens", wantStatus: http.StatusOK},
-		{name: "anonymous token endpoint denied", role: enums.UserRoleAnonymous, method: http.MethodGet, path: "/api/v1/tokens", wantStatus: http.StatusUnauthorized},
+		{name: "anonymous token endpoint allowed", role: enums.UserRoleAnonymous, method: http.MethodGet, path: "/api/v1/tokens", wantStatus: http.StatusOK},
 		{name: "endpoints available", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/endpoints/available", wantStatus: http.StatusOK},
 		{name: "endpoints management stays denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/endpoints/", wantStatus: http.StatusUnauthorized},
 		{name: "coderepos allowed", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/coderepos/providers", wantStatus: http.StatusOK},

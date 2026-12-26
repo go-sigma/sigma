@@ -174,6 +174,16 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				return
 			}
 		default:
+			if config.Config == nil || !config.Config.Auth.Anonymous.Enabled {
+				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
+				if isDistribution {
+					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
+				} else {
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized)
+				}
+				c.Abort()
+				return
+			}
 			uri := req.URL.Path
 			if strings.HasPrefix(uri, "/v2") || uri == "/api/v1/users/self" {
 				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
@@ -282,12 +292,14 @@ func (c *Config) resetLoginFailure(ctx context.Context, username string) {
 
 func genWwwAuthenticate(config *config.Configuration, host, schema string) string {
 	realm := fmt.Sprintf("%s://%s%s/tokens", schema, host, consts.APIV1)
-	if config.Auth.Token.Realm != "" {
-		realm = config.Auth.Token.Realm
-	}
 	service := consts.AppName
-	if config.Auth.Token.Service != "" {
-		service = config.Auth.Token.Service
+	if config != nil {
+		if config.Auth.Token.Realm != "" {
+			realm = config.Auth.Token.Realm
+		}
+		if config.Auth.Token.Service != "" {
+			service = config.Auth.Token.Service
+		}
 	}
 	return fmt.Sprintf("Bearer realm=\"%s\",service=\"%s\"", realm, service)
 }
