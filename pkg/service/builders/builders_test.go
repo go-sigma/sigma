@@ -30,6 +30,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
+	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
@@ -259,4 +260,18 @@ func TestRunRunnerRejectsInvalidTag(t *testing.T) {
 	})
 	require.Error(t, err)
 	require.Empty(t, producer.runnerIDs)
+}
+
+func TestStopRunnerMissingBuilderReturnsNotFound(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+
+	err := (&service{RepoBuilder: repobuilder.NewBuilder()}).StopRunner(t.Context(), api.GetRunnerStop{
+		RepositoryID: ulid.NewString().String(),
+		BuilderID:    ulid.NewString().String(),
+		RunnerID:     ulid.NewString().String(),
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
 }
