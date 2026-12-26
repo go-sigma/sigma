@@ -16,6 +16,7 @@ package blob
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"strings"
@@ -75,10 +76,52 @@ func TestDeleteBlob(t *testing.T) {
 
 func TestProxyReadCloser(t *testing.T) {
 	body := &trackingReadCloser{Reader: strings.NewReader("content")}
-	reader := &proxyReadCloser{Reader: body, body: body}
+	pipeReader, pipeWriter := io.Pipe()
+	uploaded := make(chan []byte, 1)
+	go func() {
+		data, err := io.ReadAll(pipeReader)
+		require.NoError(t, err)
+		uploaded <- data
+	}()
+	reader := &proxyReadCloser{
+		Reader:     io.TeeReader(body, pipeWriter),
+		body:       body,
+		pipeWriter: pipeWriter,
+		size:       int64(len("content")),
+	}
 
+	data, err := io.ReadAll(reader)
+	require.NoError(t, err)
+	require.Equal(t, "content", string(data))
 	require.NoError(t, reader.Close())
 	require.True(t, body.closed)
+	require.Equal(t, "content", string(<-uploaded))
+}
+
+func TestProxyReadCloserAbortStopsUpload(t *testing.T) {
+	body := &trackingReadCloser{Reader: strings.NewReader("content")}
+	pipeReader, pipeWriter := io.Pipe()
+	uploaded := make(chan error, 1)
+	go func() {
+		_, err := io.ReadAll(pipeReader)
+		uploaded <- err
+	}()
+	canceled := false
+	reader := &proxyReadCloser{
+		Reader:     io.TeeReader(body, pipeWriter),
+		body:       body,
+		pipeWriter: pipeWriter,
+		cancel:     func() { canceled = true },
+		size:       int64(len("content")),
+	}
+
+	buf := make([]byte, 1)
+	_, err := reader.Read(buf)
+	require.NoError(t, err)
+	require.NoError(t, reader.Close())
+	require.True(t, canceled)
+	require.True(t, body.closed)
+	require.ErrorIs(t, <-uploaded, context.Canceled)
 }
 
 type trackingReadCloser struct {
