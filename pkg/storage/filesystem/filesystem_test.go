@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/go-sigma/sigma/pkg/config"
 )
@@ -119,4 +120,63 @@ func TestNew(t *testing.T) {
 
 	err = driver.Upload(context.Background(), "unit-test-path", nil)
 	assert.Error(t, err)
+}
+
+type failingReader struct {
+	data []byte
+	done bool
+}
+
+func (r *failingReader) Read(p []byte) (int, error) {
+	if !r.done {
+		r.done = true
+		return copy(p, r.data), nil
+	}
+	return 0, errors.New("read failed")
+}
+
+func TestUploadPartCleansUpOnCopyError(t *testing.T) {
+	var config = config.Configuration{}
+	config.Storage.Filesystem.Path = t.TempDir()
+	config.Storage.RootDirectory = "storage"
+	driver, err := factory{}.New(&config)
+	require.NoError(t, err)
+
+	uploadID, err := driver.CreateUploadID(t.Context(), "upload-path")
+	require.NoError(t, err)
+	_, err = driver.UploadPart(t.Context(), "upload-path", uploadID, 1, &failingReader{data: []byte("partial")})
+	require.Error(t, err)
+
+	partsDir := filepath.Join(config.Storage.Filesystem.Path, config.Storage.RootDirectory, "blob_upload_parts", uploadID)
+	entries, err := os.ReadDir(partsDir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
+}
+
+func TestCommitUploadTruncatesStaleFakeAndCleansUpOnError(t *testing.T) {
+	var config = config.Configuration{}
+	config.Storage.Filesystem.Path = t.TempDir()
+	config.Storage.RootDirectory = "storage"
+	root := filepath.Join(config.Storage.Filesystem.Path, config.Storage.RootDirectory)
+	driver, err := factory{}.New(&config)
+	require.NoError(t, err)
+
+	uploadID, err := driver.CreateUploadID(t.Context(), "final-path")
+	require.NoError(t, err)
+	tag, err := driver.UploadPart(t.Context(), "final-path", uploadID, 1, strings.NewReader("short"))
+	require.NoError(t, err)
+	fakePath := filepath.Join(root, "final-path.fake")
+	require.NoError(t, os.WriteFile(fakePath, []byte("stale-content-that-is-longer"), 0600))
+	require.NoError(t, driver.CommitUpload(t.Context(), "final-path", uploadID, []string{tag}))
+	data, err := os.ReadFile(filepath.Join(root, "final-path"))
+	require.NoError(t, err)
+	require.Equal(t, "short", string(data))
+
+	brokenUploadID, err := driver.CreateUploadID(t.Context(), "broken-path")
+	require.NoError(t, err)
+	brokenFake := filepath.Join(root, "broken-path.fake")
+	require.NoError(t, os.WriteFile(brokenFake, []byte("partial"), 0600))
+	require.Error(t, driver.CommitUpload(t.Context(), "broken-path", brokenUploadID, []string{"missing"}))
+	_, err = os.Stat(brokenFake)
+	require.ErrorIs(t, err, os.ErrNotExist)
 }

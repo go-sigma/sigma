@@ -16,6 +16,7 @@ package filesystem
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -116,42 +117,70 @@ func (f *fs) CreateUploadID(ctx context.Context, _ string) (string, error) {
 // WritePart writes a part of a multipart upload.
 func (f *fs) UploadPart(ctx context.Context, _, uploadID string, _ int32, body io.Reader) (string, error) {
 	eTag := ulid.NewString().String()
-	fp, err := os.OpenFile(storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID, eTag)), os.O_CREATE|os.O_WRONLY, 0644)
+	partPath := storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID, eTag))
+	fp, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return "", err
 	}
 	_, err = io.Copy(fp, body)
 	if err != nil {
+		if closeErr := fp.Close(); closeErr != nil {
+			slog.Error("close upload part failed", "err", closeErr, "path", partPath)
+		}
+		if removeErr := os.Remove(partPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+			slog.Error("remove upload part failed", "err", removeErr, "path", partPath)
+		}
 		return "", err
 	}
-	return eTag, fp.Close()
+	if err = fp.Close(); err != nil {
+		if removeErr := os.Remove(partPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+			slog.Error("remove upload part failed", "err", removeErr, "path", partPath)
+		}
+		return "", err
+	}
+	return eTag, nil
 }
 
 // CommitUpload commits a multipart upload.
-func (f *fs) CommitUpload(ctx context.Context, rPath, uploadID string, parts []string) error {
+func (f *fs) CommitUpload(ctx context.Context, rPath, uploadID string, parts []string) (err error) {
 	rPath = storage.SanitizePath(f.rootDirectory, rPath)
 	fake := path.Join(rPath + ".fake")
-	fp, err := os.OpenFile(fake, os.O_CREATE|os.O_WRONLY, 0644)
+	fp, err := os.OpenFile(fake, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
 	}
+	closed := false
+	defer func() {
+		if !closed {
+			if closeErr := fp.Close(); closeErr != nil {
+				slog.Error("close fake upload failed", "err", closeErr, "path", fake)
+			}
+		}
+		if err != nil {
+			if removeErr := os.Remove(fake); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+				slog.Error("remove fake upload failed", "err", removeErr, "path", fake)
+			}
+		}
+	}()
 	for _, part := range parts {
 		partPath := storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID, part))
-		partFP, err := os.Open(partPath)
-		if err != nil {
-			fp.Close() // nolint: errcheck
-			return err
+		partFP, openErr := os.Open(partPath)
+		if openErr != nil {
+			return openErr
 		}
-		_, err = io.Copy(fp, partFP)
-		if err != nil {
-			fp.Close() // nolint: errcheck
-			return err
+		_, copyErr := io.Copy(fp, partFP)
+		closeErr := partFP.Close()
+		if copyErr != nil {
+			return copyErr
 		}
-		partFP.Close() // nolint: errcheck
+		if closeErr != nil {
+			return closeErr
+		}
 	}
-	err = fp.Close()
-	if err != nil {
-		return err
+	closeErr := fp.Close()
+	closed = true
+	if closeErr != nil {
+		return closeErr
 	}
 	err = os.RemoveAll(storage.SanitizePath(f.rootDirectory, path.Join(consts.BlobUploadParts, uploadID)))
 	if err != nil {
