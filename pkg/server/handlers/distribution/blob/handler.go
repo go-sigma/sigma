@@ -33,6 +33,7 @@ import (
 // Handler is the interface for the distribution blob handlers
 type Handler interface {
 	// DeleteBlob removes the blob identified by the path digest after a namespace-level manage authorization check and responds 202 Accepted; a blob still referenced by an artifact cannot be deleted.
+	// It is kept internal and is not exposed as an HTTP route.
 	DeleteBlob(ctx *gin.Context)
 	// HeadBlob reports whether the blob identified by the path digest exists, returning its Content-Length, Content-Type and Docker-Content-Digest headers with 200 OK and no body.
 	HeadBlob(ctx *gin.Context)
@@ -72,9 +73,6 @@ func (f *factory) Initialize(c *gin.Context) error {
 			return nil
 		case http.MethodHead:
 			f.handler.HeadBlob(c)
-			return nil
-		case http.MethodDelete:
-			f.handler.DeleteBlob(c)
 			return nil
 		default:
 			c.String(http.StatusMethodNotAllowed, "Method Not Allowed")
