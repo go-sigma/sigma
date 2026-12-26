@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
@@ -42,6 +43,10 @@ import (
 //	@Failure	500	{object}	errcode.ErrCode
 func (h *handler) GetRunnerStop(c *gin.Context, req *api.GetRunnerStop) {
 	ctx := c.Request.Context()
+
+	if _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage); !ok {
+		return
+	}
 
 	err := h.BuilderSvc.StopRunner(ctx, *req)
 	if err != nil {

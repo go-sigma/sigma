@@ -119,6 +119,21 @@ func (mr *MockBuilderServiceMockRecorder) RerunRunner(ctx, userID, req any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RerunRunner", reflect.TypeOf((*MockBuilderService)(nil).RerunRunner), ctx, userID, req)
 }
 
+// ResolveRepository mocks base method.
+func (m *MockBuilderService) ResolveRepository(ctx context.Context, namespaceID, repositoryID string) (*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ResolveRepository", ctx, namespaceID, repositoryID)
+	ret0, _ := ret[0].(*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ResolveRepository indicates an expected call of ResolveRepository.
+func (mr *MockBuilderServiceMockRecorder) ResolveRepository(ctx, namespaceID, repositoryID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResolveRepository", reflect.TypeOf((*MockBuilderService)(nil).ResolveRepository), ctx, namespaceID, repositoryID)
+}
+
 // RunRunner mocks base method.
 func (m *MockBuilderService) RunRunner(ctx context.Context, userID string, req api.PostRunnerRun) (string, error) {
 	m.ctrl.T.Helper()

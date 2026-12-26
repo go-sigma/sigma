@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
@@ -43,7 +44,12 @@ import (
 func (h *handler) PostRunnerRun(c *gin.Context, req *api.PostRunnerRun) {
 	ctx := c.Request.Context()
 
-	runnerID, err := h.BuilderSvc.RunRunner(ctx, actingUserID(c), *req)
+	user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
+	if !ok {
+		return
+	}
+
+	runnerID, err := h.BuilderSvc.RunRunner(ctx, string(user.ID), *req)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

@@ -50,6 +50,8 @@ import (
 
 // Service encapsulates builder-related business logic.
 type Service interface {
+	// ResolveRepository resolves a repository and checks that it belongs to the namespace.
+	ResolveRepository(ctx context.Context, namespaceID, repositoryID string) (*models.Repository, error)
 	// CreateBuilder creates a builder (includes: validate + check existing + compress dockerfile + resolve credentials + create).
 	CreateBuilder(ctx context.Context, userID string, req api.CreateBuilderRequest) error
 	// UpdateBuilder updates a builder (includes: compress dockerfile + resolve credentials + update).
@@ -177,19 +179,30 @@ func compressDockerfile(str *string) ([]byte, error) {
 	return compress.CompressBytes(data)
 }
 
+// ResolveRepository resolves a repository and checks that it belongs to the namespace.
+func (s *service) ResolveRepository(ctx context.Context, namespaceID, repositoryID string) (*models.Repository, error) {
+	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errcode.HTTPErrCodeNotFound.Detail("Repository not found")
+		}
+		slog.Error("repository find failed", "err", err, "id", repositoryID)
+		return nil, errcode.HTTPErrCodeInternalError.Detail("Repository find failed")
+	}
+	if string(repositoryObj.NamespaceID) != namespaceID {
+		return nil, errcode.HTTPErrCodeNotFound.Detail("Repository not found")
+	}
+	return repositoryObj, nil
+}
+
 func (s *service) CreateBuilder(ctx context.Context, userID string, req api.CreateBuilderRequest) error {
 	if err := createBuilderValidator(req); err != nil {
 		return err
 	}
 
-	repositoryObj, err := s.RepoRegistry.Get(ctx, req.RepositoryID)
+	repositoryObj, err := s.ResolveRepository(ctx, req.NamespaceID, req.RepositoryID)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("repository not found", "err", err, "id", req.RepositoryID)
-			return errcode.HTTPErrCodeNotFound.Detail("Repository not found")
-		}
-		slog.Error("repository find failed", "err", err, "id", req.RepositoryID)
-		return errcode.HTTPErrCodeInternalError.Detail("Repository find failed")
+		return err
 	}
 
 	_, err = s.RepoBuilder.GetByRepositoryID(ctx, req.RepositoryID)
@@ -286,6 +299,18 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 }
 
 func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID string, req api.UpdateBuilderRequest) error {
+	builderObj, err := s.RepoBuilder.GetByRepositoryID(ctx, req.RepositoryID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errcode.HTTPErrCodeNotFound.Detail("Builder not found")
+		}
+		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
+	}
+	if string(builderObj.ID) != builderID {
+		return errcode.HTTPErrCodeNotFound.Detail("Builder not found")
+	}
+
 	compressedDockerfile, err := compressDockerfile(req.Dockerfile)
 	if err != nil {
 		slog.Error("dockerfile base64 decode failed", "err", err)
@@ -434,14 +459,14 @@ func (s *service) RunRunner(ctx context.Context, userID string, req api.PostRunn
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("get builder by repository id not found", "err", err, "id", req.RepositoryID)
-			return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id not found: %v", err))
+			return "", errcode.HTTPErrCodeNotFound.Detail("Builder not found")
 		}
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}
 	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
-		return "", errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
+		return "", errcode.HTTPErrCodeNotFound.Detail("Builder not found")
 	}
 
 	tag, err := renderRunnerTag(req.RawTag, req.ScmBranch)
@@ -482,14 +507,14 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("get builder by repository id not found", "err", err, "id", req.RepositoryID)
-			return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id not found: %v", err))
+			return "", errcode.HTTPErrCodeNotFound.Detail("Builder not found")
 		}
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}
 	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
-		return "", errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
+		return "", errcode.HTTPErrCodeNotFound.Detail("Builder not found")
 	}
 
 	runnerObj, err := s.RepoBuilder.GetRunner(ctx, req.RunnerID)
@@ -500,6 +525,9 @@ func (s *service) RerunRunner(ctx context.Context, userID string, req api.GetRun
 		}
 		slog.Error("builder runner find failed", "err", err)
 		return "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Builder runner find failed: %v", err))
+	}
+	if string(runnerObj.BuilderID) != req.BuilderID {
+		return "", errcode.HTTPErrCodeNotFound.Detail("Builder runner not found")
 	}
 
 	if runnerObj.Status != enums.BuildStatusSuccess && runnerObj.Status != enums.BuildStatusFailed && runnerObj.Status != enums.BuildStatusStopped {
@@ -586,7 +614,7 @@ func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 	}
 	if string(builderObj.ID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", req.BuilderID, "builder_id", builderObj.ID)
-		return errcode.HTTPErrCodeInternalError.Detail("Get builder by id failed")
+		return errcode.HTTPErrCodeNotFound.Detail("Builder not found")
 	}
 
 	runnerObj, err := s.RepoBuilder.GetRunner(ctx, req.RunnerID)
@@ -597,6 +625,9 @@ func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 		}
 		slog.Error("builder runner find failed", "err", err)
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Builder runner find failed: %v", err))
+	}
+	if string(runnerObj.BuilderID) != req.BuilderID {
+		return errcode.HTTPErrCodeNotFound.Detail("Builder runner not found")
 	}
 
 	if runnerObj.Status != enums.BuildStatusBuilding {

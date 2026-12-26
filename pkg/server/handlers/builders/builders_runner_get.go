@@ -23,6 +23,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
@@ -44,6 +45,13 @@ import (
 //	@Failure	500				{object}	errcode.ErrCode
 func (h *handler) GetRunner(c *gin.Context, req *api.GetRunner) {
 	ctx := c.Request.Context()
+
+	if _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead); !ok {
+		return
+	}
+	if !h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID) {
+		return
+	}
 
 	runnerObj, err := h.BuilderSvc.GetRunner(ctx, req.RunnerID)
 	if err != nil {

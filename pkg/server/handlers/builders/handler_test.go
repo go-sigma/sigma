@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/dig"
 
+	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/service/builders"
 	"github.com/go-sigma/sigma/pkg/testkit"
@@ -33,6 +34,7 @@ func TestInitialize(t *testing.T) {
 
 	digCon := dig.New()
 	require.NoError(t, digCon.Provide(func() builders.Service { return nil }))
+	require.NoError(t, digCon.Provide(func() authz.Authorizer { return nil }))
 	require.NoError(t, digCon.Provide(func() *config.Configuration { return cfg }))
 	require.NoError(t, digCon.Provide(testkit.NewGin))
 	require.NoError(t, digCon.Invoke(Initialize))
