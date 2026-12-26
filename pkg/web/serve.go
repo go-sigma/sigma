@@ -42,6 +42,7 @@ func Serve(cfg *config.Configuration) error {
 
 	gin.SetMode(gin.ReleaseMode)
 	e := gin.New()
+	e.Use(gin.Recovery())
 	e.GET("/healthz", func(c *gin.Context) {
 		c.String(http.StatusOK, "OK")
 	})

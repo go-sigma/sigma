@@ -576,7 +576,11 @@ func (s *service) failRunner(ctx context.Context, builderID, runnerID string, re
 
 func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 	builderObj, err := s.RepoBuilder.GetByRepositoryID(ctx, req.RepositoryID)
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			slog.Error("builder not found", "err", err, "repository_id", req.RepositoryID)
+			return errcode.HTTPErrCodeNotFound.Detail("Builder not found")
+		}
 		slog.Error("get builder by repository id failed", "err", err, "id", req.RepositoryID)
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get builder by repository id failed: %v", err))
 	}

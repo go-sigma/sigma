@@ -94,13 +94,16 @@ type GinServerParams struct {
 }
 
 // NewGinServer builds the gin engine in release mode with the full middleware
-// chain (tracing, CORS, ETag, metrics, body limit, health probes, authn, authz
-// and optional audit) and returns it ready to serve. The login rate limiter and
-// pprof are enabled only when configured; login throttling is skipped with a
-// warning if its limiter cannot be created.
+// chain (recovery, tracing, CORS, ETag, metrics, body limit, health probes,
+// authn, authz and optional audit) and returns it ready to serve. The login
+// rate limiter and pprof are enabled only when configured; login throttling is
+// skipped with a warning if its limiter cannot be created.
 func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 	gin.SetMode(gin.ReleaseMode)
 	e := gin.New()
+
+	// Recovery must run outermost so panics in later middleware are returned as 500.
+	e.Use(gin.Recovery())
 
 	// OTel tracing — must be first so all subsequent middleware is inside the span.
 	e.Use(otelgin.Middleware(consts.AppName))
