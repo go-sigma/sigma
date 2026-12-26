@@ -19,6 +19,7 @@ import (
 	"go.uber.org/dig"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server"
@@ -51,6 +52,7 @@ type handler struct {
 	dig.In
 
 	BuilderSvc builders.Service
+	Authorizer authz.Authorizer
 	Config     *config.Configuration
 }
 

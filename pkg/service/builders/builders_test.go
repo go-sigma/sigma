@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
@@ -29,7 +30,9 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
+	repobuildermocks "github.com/go-sigma/sigma/pkg/dal/repository/builder/mocks"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
+	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
@@ -269,6 +272,77 @@ func TestStopRunnerMissingBuilderReturnsNotFound(t *testing.T) {
 		RepositoryID: ulid.NewString().String(),
 		BuilderID:    ulid.NewString().String(),
 		RunnerID:     ulid.NewString().String(),
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+}
+
+func TestResolveRepositoryRejectsOtherNamespace(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoRegistry.EXPECT().Get(gomock.Any(), "repo-1").Return(&models.Repository{ID: "repo-1", NamespaceID: "ns-other"}, nil)
+
+	_, err := (&service{RepoRegistry: repoRegistry}).ResolveRepository(t.Context(), "ns-1", "repo-1")
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+}
+
+func TestUpdateBuilderRejectsOtherRepositoryBuilder(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoBuilder := repobuildermocks.NewMockBuilder(ctrl)
+	repoBuilder.EXPECT().GetByRepositoryID(gomock.Any(), "repo-1").Return(&models.Builder{ID: "builder-other"}, nil)
+
+	err := (&service{RepoBuilder: repoBuilder}).UpdateBuilder(t.Context(), "user-1", "builder-1", api.UpdateBuilderRequest{
+		NamespaceID:  "ns-1",
+		RepositoryID: "repo-1",
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+}
+
+func TestStopRunnerRejectsOtherBuilderRunner(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoBuilder := repobuildermocks.NewMockBuilder(ctrl)
+	repoBuilder.EXPECT().GetByRepositoryID(gomock.Any(), "repo-1").Return(&models.Builder{ID: "builder-1"}, nil)
+	repoBuilder.EXPECT().GetRunner(gomock.Any(), "runner-1").Return(&models.BuilderRunner{
+		ID:        "runner-1",
+		BuilderID: "builder-other",
+		Status:    enums.BuildStatusBuilding,
+	}, nil)
+
+	err := (&service{RepoBuilder: repoBuilder}).StopRunner(t.Context(), api.GetRunnerStop{
+		NamespaceID:  "ns-1",
+		RepositoryID: "repo-1",
+		BuilderID:    "builder-1",
+		RunnerID:     "runner-1",
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+}
+
+func TestRerunRunnerRejectsOtherBuilderRunner(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoBuilder := repobuildermocks.NewMockBuilder(ctrl)
+	repoBuilder.EXPECT().GetByRepositoryID(gomock.Any(), "repo-1").Return(&models.Builder{ID: "builder-1"}, nil)
+	repoBuilder.EXPECT().GetRunner(gomock.Any(), "runner-1").Return(&models.BuilderRunner{
+		ID:        "runner-1",
+		BuilderID: "builder-other",
+		Status:    enums.BuildStatusSuccess,
+	}, nil)
+
+	_, err := (&service{RepoBuilder: repoBuilder}).RerunRunner(t.Context(), "user-1", api.GetRunnerStop{
+		NamespaceID:  "ns-1",
+		RepositoryID: "repo-1",
+		BuilderID:    "builder-1",
+		RunnerID:     "runner-1",
 	})
 	require.Error(t, err)
 	code, ok := errcode.AsType[errcode.ErrCode](err)

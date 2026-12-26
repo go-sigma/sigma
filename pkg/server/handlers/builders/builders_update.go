@@ -16,16 +16,13 @@ package builders
 
 import (
 	"fmt"
-	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
-	"github.com/go-sigma/sigma/pkg/consts"
-	"github.com/go-sigma/sigma/pkg/dal/models"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
-	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 // UpdateBuilder handles the update builder request
@@ -47,10 +44,8 @@ import (
 func (h *handler) UpdateBuilder(c *gin.Context, req *api.UpdateBuilderRequest) {
 	ctx := c.Request.Context()
 
-	user, ok := utils.GetFromCtx[*models.User](c, consts.ContextUser)
+	_, user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthManage)
 	if !ok {
-		slog.Error("get user from context failed")
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized)
 		return
 	}
 

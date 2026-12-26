@@ -41,7 +41,7 @@ func TestCreateBuilder(t *testing.T) {
 		Return(nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).CreateBuilder(c, &api.CreateBuilderRequest{})
+	newBuilderHandler(serviceObj).CreateBuilder(c, &api.CreateBuilderRequest{})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusCreated, recorder.Code)
@@ -55,7 +55,7 @@ func TestCreateBuilderReturnsInternalError(t *testing.T) {
 		Return(errors.New("create failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).CreateBuilder(c, &api.CreateBuilderRequest{})
+	newBuilderHandler(serviceObj).CreateBuilder(c, &api.CreateBuilderRequest{})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -69,7 +69,7 @@ func TestCreateBuilderReturnsErrCode(t *testing.T) {
 		Return(errcode.HTTPErrCodeBadRequest.Detail("parameter 'dockerfile' is invalid"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).CreateBuilder(c, &api.CreateBuilderRequest{})
+	newBuilderHandler(serviceObj).CreateBuilder(c, &api.CreateBuilderRequest{})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
@@ -83,7 +83,7 @@ func TestUpdateBuilder(t *testing.T) {
 		Return(nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).UpdateBuilder(c, &api.UpdateBuilderRequest{BuilderID: "1"})
+	newBuilderHandler(serviceObj).UpdateBuilder(c, &api.UpdateBuilderRequest{BuilderID: "1"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusNoContent, recorder.Code)
@@ -97,7 +97,7 @@ func TestUpdateBuilderReturnsInternalError(t *testing.T) {
 		Return(errors.New("update failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).UpdateBuilder(c, &api.UpdateBuilderRequest{BuilderID: "1"})
+	newBuilderHandler(serviceObj).UpdateBuilder(c, &api.UpdateBuilderRequest{BuilderID: "1"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -106,6 +106,7 @@ func TestUpdateBuilderReturnsInternalError(t *testing.T) {
 func TestListRunners(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, builderID string, tag *string, pagination api.Pagination, sort api.Sortable) ([]*models.BuilderRunner, int64, error) {
@@ -131,7 +132,7 @@ func TestListRunners(t *testing.T) {
 		})
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1", Tag: new("v1")})
+	newBuilderHandler(serviceObj).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1", Tag: new("v1")})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -146,12 +147,13 @@ func TestListRunners(t *testing.T) {
 func TestListRunnersReturnsInternalError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		ListRunners(gomock.Any(), "1", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, int64(0), errors.New("list failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1"})
+	newBuilderHandler(serviceObj).ListRunners(c, &api.ListBuilderRunnersRequest{BuilderID: "1"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -160,6 +162,7 @@ func TestListRunnersReturnsInternalError(t *testing.T) {
 func TestGetRunner(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		GetRunner(gomock.Any(), "2").
 		Return(&models.BuilderRunner{
@@ -179,7 +182,7 @@ func TestGetRunner(t *testing.T) {
 		}, nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -190,6 +193,7 @@ func TestGetRunner(t *testing.T) {
 func TestGetRunnerFallsBackToCreatedAtForOldFinishedRuns(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		GetRunner(gomock.Any(), "2").
 		Return(&models.BuilderRunner{
@@ -203,7 +207,7 @@ func TestGetRunnerFallsBackToCreatedAtForOldFinishedRuns(t *testing.T) {
 		}, nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -214,6 +218,7 @@ func TestGetRunnerFallsBackToCreatedAtForOldFinishedRuns(t *testing.T) {
 func TestGetRunnerReturnsForbiddenOnBuilderMismatch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		GetRunner(gomock.Any(), "2").
 		Return(&models.BuilderRunner{
@@ -226,7 +231,7 @@ func TestGetRunnerReturnsForbiddenOnBuilderMismatch(t *testing.T) {
 		}, nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusForbidden, recorder.Code)
@@ -235,12 +240,13 @@ func TestGetRunnerReturnsForbiddenOnBuilderMismatch(t *testing.T) {
 func TestGetRunnerReturnsInternalError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().GetBuilderByRepositoryID(gomock.Any(), gomock.Any()).Return(&models.Builder{ID: "1"}, nil)
 	serviceObj.EXPECT().
 		GetRunner(gomock.Any(), "2").
 		Return(nil, errors.New("get failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunner(c, &api.GetRunner{BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -257,7 +263,7 @@ func TestPostRunnerRun(t *testing.T) {
 		})
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).PostRunnerRun(c, &api.PostRunnerRun{BuilderID: "1"})
+	newBuilderHandler(serviceObj).PostRunnerRun(c, &api.PostRunnerRun{BuilderID: "1"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusCreated, recorder.Code)
@@ -272,7 +278,7 @@ func TestPostRunnerRunReturnsInternalError(t *testing.T) {
 		Return("", errors.New("run failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).PostRunnerRun(c, &api.PostRunnerRun{BuilderID: "1"})
+	newBuilderHandler(serviceObj).PostRunnerRun(c, &api.PostRunnerRun{BuilderID: "1"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -289,7 +295,7 @@ func TestGetRunnerRerun(t *testing.T) {
 		})
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerRerun(c, &api.GetRunnerStop{RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerRerun(c, &api.GetRunnerStop{RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -304,7 +310,7 @@ func TestGetRunnerStop(t *testing.T) {
 		Return(nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerStop(c, &api.GetRunnerStop{RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerStop(c, &api.GetRunnerStop{RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusNoContent, recorder.Code)
@@ -318,7 +324,7 @@ func TestGetRunnerStopReturnsInternalError(t *testing.T) {
 		Return(errors.New("stop failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerStop(c, &api.GetRunnerStop{RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerStop(c, &api.GetRunnerStop{RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -332,13 +338,13 @@ func TestGetRunnerLogReturnsInternalErrorWhenBuilderLookupFails(t *testing.T) {
 		Return(nil, errors.New("get builder failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
-func TestGetRunnerLogReturnsInternalErrorOnBuilderMismatch(t *testing.T) {
+func TestGetRunnerLogReturnsNotFoundOnBuilderMismatch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
 	serviceObj.EXPECT().
@@ -346,10 +352,10 @@ func TestGetRunnerLogReturnsInternalErrorOnBuilderMismatch(t *testing.T) {
 		Return(&models.Builder{ID: "other"}, nil)
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
-	require.Equal(t, http.StatusInternalServerError, recorder.Code)
+	require.Equal(t, http.StatusNotFound, recorder.Code)
 }
 
 func TestGetRunnerLogReturnsInternalErrorWhenRunnerLookupFails(t *testing.T) {
@@ -363,7 +369,7 @@ func TestGetRunnerLogReturnsInternalErrorWhenRunnerLookupFails(t *testing.T) {
 		Return(nil, errors.New("get runner failed"))
 
 	recorder, c := newBuildersContext(t)
-	(&handler{BuilderSvc: serviceObj}).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
+	newBuilderHandler(serviceObj).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
@@ -376,4 +382,21 @@ func newBuildersContext(t *testing.T) (*httptest.ResponseRecorder, *gin.Context)
 	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
 	c.Set(consts.ContextUser, &models.User{ID: "10", Role: enums.UserRoleAdmin})
 	return recorder, c
+}
+
+func TestCreateBuilderRejectsUnauthorizedRepository(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+	serviceObj.EXPECT().
+		ResolveRepository(gomock.Any(), "ns-1", "repo-1").
+		Return(&models.Repository{ID: "repo-1", NamespaceID: "ns-1"}, nil)
+
+	recorder, c := newBuildersContext(t)
+	(&handler{BuilderSvc: serviceObj, Authorizer: fakeAuthorizer{allow: false}}).CreateBuilder(c, &api.CreateBuilderRequest{
+		NamespaceID:  "ns-1",
+		RepositoryID: "repo-1",
+	})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
 }

@@ -48,22 +48,14 @@ import (
 func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 	ctx := c.Request.Context()
 
-	builderSvc := h.BuilderSvc
-	builderObj, err := builderSvc.GetBuilderByRepositoryID(ctx, req.RepositoryID)
-	if err != nil {
-		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
-			errcode.NewHTTPError(c, e)
-			return
-		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get builder by repository id failed: %v", err))
+	if _, _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead); !ok {
 		return
 	}
-	if builderObj == nil || string(builderObj.ID) != req.BuilderID {
-		slog.Error("get builder by id failed", "builder_id", req.BuilderID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, "Get builder by id failed")
+	if _, ok := h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID); !ok {
 		return
 	}
 
+	builderSvc := h.BuilderSvc
 	runnerObj, err := builderSvc.GetRunner(ctx, req.RunnerID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
@@ -71,6 +63,10 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 			return
 		}
 		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Builder runner find failed: %v", err))
+		return
+	}
+	if string(runnerObj.BuilderID) != req.BuilderID {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder runner not found")
 		return
 	}
 
