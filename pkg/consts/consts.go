@@ -60,6 +60,8 @@ const (
 	DefaultTimePattern = "2006-01-02 15:04:05"
 	// ContextJti represents jti in context
 	ContextJti = "jti"
+	// ContextTokenExp represents the bearer token expiration in context
+	ContextTokenExp = "token-exp"
 	// ContextUser represents user in context
 	ContextUser = "ctx-user"
 	// HotNamespace top hot namespaces

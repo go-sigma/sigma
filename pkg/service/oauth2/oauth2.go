@@ -352,7 +352,7 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 			return nil, errcode.HTTPErrCodeUnauthorized.Detail("Verify password failed")
 		}
 	case strings.HasPrefix(authorization, "Bearer"):
-		_, uid, err = s.SvcToken.Validate(ctx, strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer")))
+		_, uid, _, err = s.SvcToken.Validate(ctx, strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer")))
 		if err != nil {
 			slog.Error("validate token failed", "err", err)
 			return nil, errcode.HTTPErrCodeUnauthorized.Detail(fmt.Sprintf("Validate token failed: %v", err))

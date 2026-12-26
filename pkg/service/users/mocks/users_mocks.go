@@ -90,17 +90,17 @@ func (mr *MockUserServiceMockRecorder) Login(ctx, userID, ttl, refreshTTL any) *
 }
 
 // Logout mocks base method.
-func (m *MockUserService) Logout(ctx context.Context, tokens []string, jti string) error {
+func (m *MockUserService) Logout(ctx context.Context, tokens []string, jti string, jtiExp time.Time) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Logout", ctx, tokens, jti)
+	ret := m.ctrl.Call(m, "Logout", ctx, tokens, jti, jtiExp)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Logout indicates an expected call of Logout.
-func (mr *MockUserServiceMockRecorder) Logout(ctx, tokens, jti any) *gomock.Call {
+func (mr *MockUserServiceMockRecorder) Logout(ctx, tokens, jti, jtiExp any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockUserService)(nil).Logout), ctx, tokens, jti)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockUserService)(nil).Logout), ctx, tokens, jti, jtiExp)
 }
 
 // ResetPassword mocks base method.

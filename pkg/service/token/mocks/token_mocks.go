@@ -57,27 +57,28 @@ func (mr *MockServiceMockRecorder) New(id, expire any) *gomock.Call {
 }
 
 // Revoke mocks base method.
-func (m *MockService) Revoke(ctx context.Context, id string) error {
+func (m *MockService) Revoke(ctx context.Context, id string, expireAt time.Time) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Revoke", ctx, id)
+	ret := m.ctrl.Call(m, "Revoke", ctx, id, expireAt)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Revoke indicates an expected call of Revoke.
-func (mr *MockServiceMockRecorder) Revoke(ctx, id any) *gomock.Call {
+func (mr *MockServiceMockRecorder) Revoke(ctx, id, expireAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Revoke", reflect.TypeOf((*MockService)(nil).Revoke), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Revoke", reflect.TypeOf((*MockService)(nil).Revoke), ctx, id, expireAt)
 }
 
 // Validate mocks base method.
-func (m *MockService) Validate(ctx context.Context, token string) (string, string, error) {
+func (m *MockService) Validate(ctx context.Context, token string) (string, string, time.Time, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Validate", ctx, token)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(string)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
+	ret2, _ := ret[2].(time.Time)
+	ret3, _ := ret[3].(error)
+	return ret0, ret1, ret2, ret3
 }
 
 // Validate indicates an expected call of Validate.
