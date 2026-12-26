@@ -271,8 +271,9 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 			}
 			pipeReader, pipeWriter := io.Pipe()
 			newBodyReader := io.TeeReader(bodyReader, pipeWriter)
+			uploadCtx, cancelUpload := context.WithCancel(context.WithoutCancel(ctx))
 			go func() {
-				uploadCtx := context.WithoutCancel(ctx)
+				defer cancelUpload()
 				uploadErr := s.Storage.Upload(uploadCtx, utils.GenBlobPathByDigest(dgest), io.LimitReader(pipeReader, blobSize))
 				if uploadErr != nil {
 					slog.Error("upload blob failed", "err", uploadErr, "digest", digestStr)
@@ -312,7 +313,13 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 				Size:        blobSize,
 				ContentType: contentType,
 			}
-			return &proxyReadCloser{Reader: newBodyReader, body: bodyReader}, blob, "", nil
+			return &proxyReadCloser{
+				Reader:     newBodyReader,
+				body:       bodyReader,
+				pipeWriter: pipeWriter,
+				cancel:     cancelUpload,
+				size:       blobSize,
+			}, blob, "", nil
 		}
 		slog.Error("check blob exist failed", "err", err, "digest", digestStr)
 		return nil, nil, "", errcode.DSErrCodeBlobUnknown
@@ -335,13 +342,38 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 	return reader, blob, "", nil
 }
 
-// proxyReadCloser wraps a TeeReader and the underlying body reader so that
-// closing it also closes the proxied response body.
+// proxyReadCloser wraps a TeeReader, the upstream body and the pipe feeding the
+// cache upload goroutine. Closing it before the full blob was streamed aborts
+// the upload so the goroutine exits and no partial blob is cached.
 type proxyReadCloser struct {
 	io.Reader
-	body io.ReadCloser
+	body       io.ReadCloser
+	pipeWriter *io.PipeWriter
+	cancel     context.CancelFunc
+	size       int64
+	read       int64
+	eof        bool
+}
+
+func (p *proxyReadCloser) Read(b []byte) (int, error) {
+	n, err := p.Reader.Read(b)
+	p.read += int64(n)
+	if errors.Is(err, io.EOF) {
+		p.eof = true
+	}
+	return n, err
 }
 
 func (p *proxyReadCloser) Close() error {
+	if p.pipeWriter != nil {
+		if p.eof && p.read == p.size {
+			_ = p.pipeWriter.Close()
+		} else {
+			if p.cancel != nil {
+				p.cancel()
+			}
+			_ = p.pipeWriter.CloseWithError(context.Canceled)
+		}
+	}
 	return p.body.Close()
 }
