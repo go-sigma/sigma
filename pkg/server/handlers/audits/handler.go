@@ -18,8 +18,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -125,7 +123,7 @@ func toAuditItem(obj *models.Audit) api.AuditItem {
 		Method:     obj.Method,
 		Path:       obj.Path,
 		Route:      obj.Route,
-		Query:      redactQuery(obj.Query),
+		Query:      utils.RedactQuery(obj.Query),
 		StatusCode: obj.StatusCode,
 		ClientIP:   obj.ClientIP,
 		UserAgent:  obj.UserAgent,
@@ -190,28 +188,4 @@ func (h *handler) ListNamespace(c *gin.Context, req *api.ListNamespaceAuditReque
 		resp.Items = append(resp.Items, toAuditItem(item))
 	}
 	c.JSON(http.StatusOK, resp)
-}
-
-func redactQuery(raw string) string {
-	if raw == "" {
-		return ""
-	}
-	values, err := url.ParseQuery(raw)
-	if err != nil {
-		return raw
-	}
-	changed := false
-	for key := range values {
-		lower := strings.ToLower(key)
-		if strings.Contains(lower, "token") || strings.Contains(lower, "password") || strings.Contains(lower, "secret") || strings.Contains(lower, "authorization") {
-			for i := range values[key] {
-				values[key][i] = "***"
-			}
-			changed = true
-		}
-	}
-	if !changed {
-		return raw
-	}
-	return values.Encode()
 }

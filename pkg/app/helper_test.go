@@ -47,9 +47,3 @@ func TestEtagSkipper(t *testing.T) {
 		require.Equal(t, tt.skip, etagSkipper(c), "%s %s", tt.method, tt.target)
 	}
 }
-
-func TestRedactedQuery(t *testing.T) {
-	require.Equal(t, "", redactedQuery(""))
-	require.Equal(t, "repository_id=repo&token=%2A%2A%2A", redactedQuery("repository_id=repo&token=secret-token"))
-	require.Equal(t, "page=2", redactedQuery("page=2"))
-}

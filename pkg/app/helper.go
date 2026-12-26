@@ -21,7 +21,6 @@ import (
 	"hash/crc32"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -55,26 +54,9 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/storage"
+	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/web"
 )
-
-// redactedQuery hides bearer tokens passed in query parameters, such as websocket log
-// connections, before the request is logged.
-func redactedQuery(rawQuery string) string {
-	if rawQuery == "" {
-		return ""
-	}
-	values, err := url.ParseQuery(rawQuery)
-	if err != nil {
-		return rawQuery
-	}
-	for key := range values {
-		if strings.EqualFold(key, "token") {
-			values.Set(key, "***")
-		}
-	}
-	return values.Encode()
-}
 
 // GinServerParams declares the dependencies needed to construct the gin engine.
 type GinServerParams struct {
@@ -114,7 +96,7 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 		slog.Default().Log(c.Request.Context(), level, "request debugger",
 			"method", c.Request.Method,
 			"path", c.Request.URL.Path,
-			"query", redactedQuery(c.Request.URL.RawQuery),
+			"query", utils.RedactQuery(c.Request.URL.RawQuery),
 		)
 		c.Next()
 	})

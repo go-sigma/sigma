@@ -215,3 +215,20 @@ func TestAuditSkipsAuditQueryRoutes(t *testing.T) {
 	}
 	require.Empty(t, repo.all())
 }
+
+func TestAuditRedactsSensitiveQuery(t *testing.T) {
+	repo := &recordingAuditRepository{}
+	router := newRouter(repo, false)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, consts.APIV1+"/namespaces/ns-1?token=secret-jwt&password=p&q=1", nil)
+
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusNoContent, rec.Code)
+	records := repo.all()
+	require.Len(t, records, 1)
+	require.NotContains(t, records[0].Query, "secret-jwt")
+	require.NotContains(t, records[0].Query, "password=p")
+	require.Contains(t, records[0].Query, "token=%2A%2A%2A")
+	require.Contains(t, records[0].Query, "q=1")
+}

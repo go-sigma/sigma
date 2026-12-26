@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strconv"
@@ -84,6 +85,32 @@ func Scheme(c *gin.Context) string {
 func GenPathByDigest(digest digest.Digest) string {
 	hex := digest.Hex()
 	return fmt.Sprintf("%s/%s/%s", hex[0:2], hex[2:4], hex[4:])
+}
+
+// RedactQuery masks sensitive query parameter values before logging or persisting them.
+// It returns an empty string when the query cannot be parsed.
+func RedactQuery(rawQuery string) string {
+	if rawQuery == "" {
+		return ""
+	}
+	values, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return ""
+	}
+	changed := false
+	for key := range values {
+		lower := strings.ToLower(key)
+		if strings.Contains(lower, "token") || strings.Contains(lower, "password") || strings.Contains(lower, "secret") || strings.Contains(lower, "authorization") {
+			for i := range values[key] {
+				values[key][i] = "***"
+			}
+			changed = true
+		}
+	}
+	if !changed {
+		return rawQuery
+	}
+	return values.Encode()
 }
 
 // GenBlobPathByDigest generates the blob storage path by the digest.
