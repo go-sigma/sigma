@@ -102,7 +102,7 @@ func AuditWithConfig(config Config) gin.HandlerFunc {
 			Method:      c.Request.Method,
 			Path:        c.Request.URL.Path,
 			Route:       route,
-			Query:       c.Request.URL.RawQuery,
+			Query:       utils.RedactQuery(c.Request.URL.RawQuery),
 			StatusCode:  c.Writer.Status(),
 			ClientIP:    c.ClientIP(),
 			UserAgent:   c.Request.UserAgent(),

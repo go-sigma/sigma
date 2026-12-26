@@ -603,3 +603,11 @@ func TestGenRsaPriKey(t *testing.T) {
 		})
 	}
 }
+
+func TestRedactQuery(t *testing.T) {
+	require.Equal(t, "", utils.RedactQuery(""))
+	require.Equal(t, "page=2", utils.RedactQuery("page=2"))
+	require.Equal(t, "q=1&token=%2A%2A%2A", utils.RedactQuery("token=secret-jwt&q=1"))
+	require.Equal(t, "password=%2A%2A%2A&secret=%2A%2A%2A", utils.RedactQuery("password=p&secret=s"))
+	require.Equal(t, "", utils.RedactQuery("token=secret;bad"))
+}
