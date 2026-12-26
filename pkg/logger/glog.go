@@ -16,12 +16,15 @@ package logger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"path"
 	"runtime"
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
@@ -74,10 +77,17 @@ func (l ZLogger) Info(ctx context.Context, msg string, opts ...any) {
 
 // Trace is the trace log
 func (l ZLogger) Trace(ctx context.Context, begin time.Time, f func() (string, int64), err error) {
-	if !slog.Default().Enabled(ctx, databaseTraceLevel(ctx)) {
+	level := databaseTraceLevel(ctx)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		level = slog.LevelError
+	}
+	if !slog.Default().Enabled(ctx, level) {
 		return
 	}
 	args := []any{"call", databaseTraceCall(ctx), "elapsed", time.Since(begin).String()}
+	if err != nil {
+		args = append(args, "err", err)
+	}
 
 	sql, rows := f()
 	if sql != "" {
@@ -86,7 +96,49 @@ func (l ZLogger) Trace(ctx context.Context, begin time.Time, f func() (string, i
 	if rows > -1 {
 		args = append(args, "rows", rows)
 	}
-	logDatabaseTrace(ctx, args...)
+	logDatabaseTraceAt(ctx, level, args...)
+}
+
+// maxDatabaseTraceCallerDepth caps how many stack frames are collected when
+// looking for the business caller.
+const maxDatabaseTraceCallerDepth = 15
+
+// databaseTraceSkipPrefixes lists the internal package prefixes that should not
+// be reported as the SQL caller site.
+var databaseTraceSkipPrefixes = [...]string{
+	"github.com/go-sigma/sigma/pkg/dal/",
+	"github.com/go-sigma/sigma/pkg/infra/",
+	"github.com/go-sigma/sigma/pkg/logger/",
+	"github.com/go-sigma/sigma/pkg/utils/",
+}
+
+func isDatabaseTraceSkipped(file string) bool {
+	for _, prefix := range databaseTraceSkipPrefixes {
+		if strings.HasPrefix(file, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// frameIterator is satisfied by *runtime.Frames; tests provide a fake.
+type frameIterator interface {
+	Next() (runtime.Frame, bool)
+}
+
+// normalizeDatabaseTraceFile converts a runtime frame path into the module
+// path form used by the skip list. It accepts both -trimpath module paths and
+// absolute build paths.
+func normalizeDatabaseTraceFile(file string) (string, bool) {
+	file = strings.ReplaceAll(file, "\\", "/")
+	const modulePrefix = "github.com/go-sigma/sigma/"
+	if idx := strings.Index(file, modulePrefix); idx >= 0 {
+		return file[idx:], true
+	}
+	if idx := strings.Index(file, "/sigma/pkg/"); idx >= 0 {
+		return modulePrefix[:len(modulePrefix)-1] + file[idx+len("/sigma"):], true
+	}
+	return file, false
 }
 
 // databaseTraceCall reports the caller site used for gorm trace logs. When ctx
@@ -96,34 +148,42 @@ func databaseTraceCall(ctx context.Context) string {
 	if databaseTraceQuiet(ctx) {
 		return "database"
 	}
-	return databaseTraceCallFrom(runtime.Caller)
+	return databaseTraceCallFrom(runtime.Callers, func(pcs []uintptr) frameIterator {
+		return runtime.CallersFrames(pcs)
+	})
 }
 
-// databaseTraceCallFrom is the testable core of databaseTraceCall. caller is
-// runtime.Caller in production and a fake in tests.
-func databaseTraceCallFrom(caller func(skip int) (uintptr, string, int, bool)) string {
+// databaseTraceCallFrom is the testable core of databaseTraceCall. callers and
+// frames are runtime.Callers and runtime.CallersFrames in production and fakes
+// in tests.
+func databaseTraceCallFrom(callers func(skip int, pc []uintptr) int, frames func(pc []uintptr) frameIterator) string {
 	logLevel := config.GetConfig().Log.Level
-	if logLevel == enums.LogLevelDebug || logLevel == enums.LogLevelTrace {
-		for i := range 15 {
-			_, file, n, ok := caller(i)
-			if !ok {
-				break
-			}
-			if strings.HasPrefix(file, "github.com/go-sigma/sigma/pkg") {
-				if strings.HasPrefix(file, "github.com/go-sigma/sigma/pkg/dal/query") ||
-					strings.HasPrefix(file, "github.com/go-sigma/sigma/pkg/dal/repository/registry") ||
-					strings.HasPrefix(file, "github.com/go-sigma/sigma/pkg/logger") {
-					continue
+	if logLevel != enums.LogLevelDebug && logLevel != enums.LogLevelTrace {
+		return "database"
+	}
+
+	var pcs [maxDatabaseTraceCallerDepth]uintptr
+	n := callers(2, pcs[:])
+	if n == 0 {
+		return "database"
+	}
+
+	iter := frames(pcs[:n])
+	for {
+		frame, more := iter.Next()
+		file, ok := normalizeDatabaseTraceFile(frame.File)
+		if ok && strings.HasPrefix(file, "github.com/go-sigma/sigma/pkg/") {
+			if isDatabaseTraceSkipped(file) {
+				if !more {
+					break
 				}
-				lastIndex := strings.LastIndex(file, "/")
-				left := file[:lastIndex]
-				file = file[lastIndex+1:]
-				if strings.Contains(left, "/") {
-					lastIndex = strings.LastIndex(left, "/")
-					file = left[lastIndex+1:] + "/" + file
-				}
-				return fmt.Sprintf("%s:%d", file, n)
+				continue
 			}
+			dir, name := path.Split(file)
+			return fmt.Sprintf("%s:%d", path.Join(path.Base(dir), name), frame.Line)
+		}
+		if !more {
+			break
 		}
 	}
 	return "database"
@@ -140,7 +200,10 @@ func databaseTraceLevel(ctx context.Context) slog.Level {
 }
 
 func logDatabaseTrace(ctx context.Context, args ...any) {
-	level := databaseTraceLevel(ctx)
+	logDatabaseTraceAt(ctx, databaseTraceLevel(ctx), args...)
+}
+
+func logDatabaseTraceAt(ctx context.Context, level slog.Level, args ...any) {
 	if !slog.Default().Enabled(ctx, level) {
 		return
 	}

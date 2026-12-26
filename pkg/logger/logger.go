@@ -92,9 +92,12 @@ type logWriter struct {
 
 func (w logWriter) Write(p []byte) (int, error) {
 	formatted := formatLogLine(string(p))
-	_, err := w.Writer.Write([]byte(formatted))
+	n, err := w.Writer.Write([]byte(formatted))
 	if err != nil {
 		return 0, err
+	}
+	if n != len(formatted) {
+		return 0, io.ErrShortWrite
 	}
 	return len(p), nil
 }
@@ -149,27 +152,27 @@ type Logger struct{}
 
 // Debug logs a message at Debug level.
 func (l *Logger) Debug(args ...any) {
-	slog.Debug(fmt.Sprintf("%v", args...))
+	slog.Debug(fmt.Sprint(args...))
 }
 
 // Info logs a message at Info level.
 func (l *Logger) Info(args ...any) {
-	slog.Info(fmt.Sprintf("%v", args...))
+	slog.Info(fmt.Sprint(args...))
 }
 
 // Warn logs a message at Warning level.
 func (l *Logger) Warn(args ...any) {
-	slog.Warn(fmt.Sprintf("%v", args...))
+	slog.Warn(fmt.Sprint(args...))
 }
 
 // Error logs a message at Error level.
 func (l *Logger) Error(args ...any) {
-	slog.Error(fmt.Sprintf("%v", args...))
+	slog.Error(fmt.Sprint(args...))
 }
 
 // Fatal logs a message at Error level and exits with status 1.
 func (l *Logger) Fatal(args ...any) {
-	slog.Error(fmt.Sprintf("%v", args...))
+	slog.Error(fmt.Sprint(args...))
 	os.Exit(1)
 }
 
