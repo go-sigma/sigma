@@ -31,6 +31,7 @@ import (
 	"github.com/go-sigma/sigma/cmd/tools"
 	"github.com/go-sigma/sigma/cmd/web"
 	"github.com/go-sigma/sigma/cmd/worker"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/logger"
 	"github.com/go-sigma/sigma/pkg/utils"
@@ -62,7 +63,7 @@ which can be deployed on any cloud platform or on-premises.`,
 	}
 	cmd.PersistentFlags().StringVarP(&cfgFile, "config", "c",
 		"/etc/sigma/config.yaml", "config file (default is /etc/sigma/config.yaml)")
-	cmd.PersistentFlags().StringVarP(&logLevel, "log-level", "l", "info", "log level")
+	cmd.PersistentFlags().StringVarP(&logLevel, "log-level", "l", "", "log level (overrides log.level in config)")
 	cmd.AddCommand(server.NewCmdServer())
 	cmd.AddCommand(worker.NewCmdWorker())
 	cmd.AddCommand(tools.NewCmdTools())
@@ -103,5 +104,23 @@ func initConfig() {
 	if err != nil {
 		logger.Fatal("apply env config overrides failed", "err", err)
 	}
+	if err = applyLogLevelOverride(cfg); err != nil {
+		logger.Fatal("invalid log level", "level", logLevel, "err", err)
+	}
 	logger.SetLevel(cfg.Log.Level.String())
+}
+
+// applyLogLevelOverride applies the explicitly passed --log-level flag. An
+// empty flag leaves the level loaded from config and environment untouched.
+func applyLogLevelOverride(cfg *config.Configuration) error {
+	value := strings.ToLower(strings.TrimSpace(logLevel))
+	if value == "" {
+		return nil
+	}
+	level, err := enums.ParseLogLevel(value)
+	if err != nil {
+		return err
+	}
+	cfg.Log.Level = level
+	return nil
 }
