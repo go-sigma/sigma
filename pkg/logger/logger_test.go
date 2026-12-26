@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -28,6 +29,9 @@ import (
 )
 
 func TestSetLevel(t *testing.T) {
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
 	SetLevel("debug")
 	slog.Info("log level set to debug", "x", "x")
 	SetLevel("info")
@@ -94,6 +98,10 @@ type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
 
+type shortWriter struct{}
+
+func (shortWriter) Write(p []byte) (int, error) { return len(p) - 1, nil }
+
 func TestLogWriterWrite(t *testing.T) {
 	var buf bytes.Buffer
 	written, err := logWriter{Writer: &buf}.Write([]byte("plain line\n"))
@@ -103,6 +111,10 @@ func TestLogWriterWrite(t *testing.T) {
 
 	_, err = logWriter{Writer: failingWriter{}}.Write([]byte("plain line\n"))
 	require.Error(t, err)
+
+	written, err = logWriter{Writer: shortWriter{}}.Write([]byte("plain line\n"))
+	require.ErrorIs(t, err, io.ErrShortWrite)
+	require.Equal(t, 0, written)
 }
 
 func TestFormatLogLineErrorBranches(t *testing.T) {
@@ -112,16 +124,29 @@ func TestFormatLogLineErrorBranches(t *testing.T) {
 }
 
 func TestLoggerMethods(t *testing.T) {
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	var buf bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+
 	l := &Logger{}
-	l.Debug("debug")
-	l.Info("info")
-	l.Warn("warn")
-	l.Error("error")
+	l.Debug("debug", 1)
+	l.Info("info", 1)
+	l.Warn("warn", 1)
+	l.Error("error", 1)
+
+	output := buf.String()
+	require.Contains(t, output, "debug1")
+	require.Contains(t, output, "info1")
+	require.Contains(t, output, "warn1")
+	require.Contains(t, output, "error1")
+	require.NotContains(t, output, "%!(")
 }
 
 func TestLoggerFatalExits(t *testing.T) {
 	if os.Getenv("SIGMA_TEST_LOGGER_FATAL") == "1" {
-		(&Logger{}).Fatal("fatal logger")
+		(&Logger{}).Fatal("fatal", " logger")
 		return
 	}
 
