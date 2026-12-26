@@ -60,14 +60,16 @@ test("Namespace Member renders namespace members and roles", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 1,
-            username: "alice",
-            user_id: 2,
-            role: "NamespaceManager",
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:00Z",
-          }],
+          items: [
+            {
+              id: 1,
+              username: "alice",
+              user_id: 2,
+              role: "NamespaceManager",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
         },
       };
     }
@@ -89,7 +91,19 @@ test("Namespace Summary renders overview stats and markdown", async () => {
   mockAxios((_method, url) => {
     if (url.endsWith("/api/v1/namespaces/ns-1")) return { data: namespaceItem };
     if (url.includes("/api/v1/namespaces/ns-1/activity/trends")) {
-      return { data: { items: [{ hour: "2026-01-01T00:00:00Z", push_count: 3, pull_count: 5, size_delta: 0, tag_delta: 0 }] } };
+      return {
+        data: {
+          items: [
+            {
+              hour: "2026-01-01T00:00:00Z",
+              push_count: 3,
+              pull_count: 5,
+              size_delta: 0,
+              tag_delta: 0,
+            },
+          ],
+        },
+      };
     }
   });
 

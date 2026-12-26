@@ -31,7 +31,12 @@ test("refreshToken stores the refreshed session", async () => {
   localStorage.setItem("refresh_token", "refresh");
   spyOn(axios, "post").mockResolvedValue({
     status: 200,
-    data: { token: "new-token", refresh_token: "new-refresh", username: "sigma", email: "sigma@example.test" },
+    data: {
+      token: "new-token",
+      refresh_token: "new-refresh",
+      username: "sigma",
+      email: "sigma@example.test",
+    },
   } as never);
   const onFailed = mock(() => {});
   refreshToken("http://localhost:3000", onFailed);

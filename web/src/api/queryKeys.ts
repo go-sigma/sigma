@@ -32,11 +32,14 @@ export const queryKeys = {
     list: (params: QueryParams) => ["namespaces", "list", params] as const,
   },
   repositories: {
-    detail: (namespaceID: number | string, id: number | string) => ["repositories", "detail", namespaceID, id] as const,
-    list: (namespaceID: number | string, params: QueryParams) => ["repositories", "list", namespaceID, params] as const,
+    detail: (namespaceID: number | string, id: number | string) =>
+      ["repositories", "detail", namespaceID, id] as const,
+    list: (namespaceID: number | string, params: QueryParams) =>
+      ["repositories", "list", namespaceID, params] as const,
   },
   tags: {
-    list: (namespaceID: number | string, repositoryID: number | string, params: QueryParams) => ["tags", "list", namespaceID, repositoryID, params] as const,
+    list: (namespaceID: number | string, repositoryID: number | string, params: QueryParams) =>
+      ["tags", "list", namespaceID, repositoryID, params] as const,
   },
   webhooks: {
     detail: (id: number | string) => ["webhooks", "detail", id] as const,
@@ -44,18 +47,29 @@ export const queryKeys = {
     logs: (id: number | string, params: QueryParams) => ["webhooks", "logs", id, params] as const,
   },
   tasks: {
-    rule: (resource: string, namespaceID: number | string) => ["tasks", "rule", resource, namespaceID] as const,
-    latestRunner: (resource: string, namespaceID: number | string) => ["tasks", "latest-runner", resource, namespaceID] as const,
-    runners: (resource: string, namespaceID: number | string, params: QueryParams) => ["tasks", "runners", resource, namespaceID, params] as const,
-    records: (resource: string, runnerID: number | string, params: QueryParams) => ["tasks", "records", resource, runnerID, params] as const,
+    rule: (resource: string, namespaceID: number | string) =>
+      ["tasks", "rule", resource, namespaceID] as const,
+    latestRunner: (resource: string, namespaceID: number | string) =>
+      ["tasks", "latest-runner", resource, namespaceID] as const,
+    runners: (resource: string, namespaceID: number | string, params: QueryParams) =>
+      ["tasks", "runners", resource, namespaceID, params] as const,
+    records: (resource: string, runnerID: number | string, params: QueryParams) =>
+      ["tasks", "records", resource, runnerID, params] as const,
   },
   builders: {
-    detail: (namespaceID: number | string, repositoryID: number | string, id: number | string) => ["builders", "detail", namespaceID, repositoryID, id] as const,
-    runners: (namespaceID: number | string, repositoryID: number | string, builderID: number | string, params: QueryParams) => ["builders", "runners", namespaceID, repositoryID, builderID, params] as const,
+    detail: (namespaceID: number | string, repositoryID: number | string, id: number | string) =>
+      ["builders", "detail", namespaceID, repositoryID, id] as const,
+    runners: (
+      namespaceID: number | string,
+      repositoryID: number | string,
+      builderID: number | string,
+      params: QueryParams,
+    ) => ["builders", "runners", namespaceID, repositoryID, builderID, params] as const,
   },
   codeRepositories: {
     providers: ["code-repositories", "providers"] as const,
     owners: (provider: string) => ["code-repositories", "owners", provider] as const,
-    list: (provider: string, params: QueryParams) => ["code-repositories", "list", provider, params] as const,
+    list: (provider: string, params: QueryParams) =>
+      ["code-repositories", "list", provider, params] as const,
   },
 } as const;

@@ -28,7 +28,10 @@ const themeIcons: Record<ThemeMode, typeof Sun> = {
   system: Monitor,
 };
 
-const themeMessageKeys: Record<ThemeMode, "preferences.theme.light" | "preferences.theme.dark" | "preferences.theme.system"> = {
+const themeMessageKeys: Record<
+  ThemeMode,
+  "preferences.theme.light" | "preferences.theme.dark" | "preferences.theme.system"
+> = {
   light: "preferences.theme.light",
   dark: "preferences.theme.dark",
   system: "preferences.theme.system",

@@ -35,36 +35,44 @@ const artifact = {
   pushed_at: "2026-01-01T00:00:00Z",
   pull_times: 1,
   vulnerability: JSON.stringify({ critical: "1", high: "2", medium: "0", low: "0" }),
-  sbom: JSON.stringify({ distro: { name: "alpine", version: "3.20" }, os: "linux", architecture: "amd64" }),
+  sbom: JSON.stringify({
+    distro: { name: "alpine", version: "3.20" },
+    os: "linux",
+    architecture: "amd64",
+  }),
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
 
 test("Tag page renders tags and artifact details", async () => {
   mockAxios((_method, url) => {
-    if (url.endsWith("/api/v1/systems/endpoint")) return { data: { endpoint: "https://registry.example.com" } };
+    if (url.endsWith("/api/v1/systems/endpoint"))
+      return { data: { endpoint: "https://registry.example.com" } };
     if (url.endsWith("/api/v1/systems/config")) return { data: { daemon: { builder: true } } };
     if (url.includes("/tags/?repository=alpine")) {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 7,
-            name: "latest",
-            artifact,
-            artifacts: [],
-            pull_times: 1,
-            pushed_at: "2026-01-01T00:00:00Z",
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:00Z",
-          }],
+          items: [
+            {
+              id: 7,
+              name: "latest",
+              artifact,
+              artifacts: [],
+              pull_times: 1,
+              pushed_at: "2026-01-01T00:00:00Z",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
         },
       };
     }
   });
 
   renderWithProviders(<Tag localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/repository/tags?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
+    route:
+      "/namespaces/library/repository/tags?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
     path: "/namespaces/:namespace/repository/tags",
   });
   expect(screen.getByRole("heading", { name: "Tags" })).toBeTruthy();

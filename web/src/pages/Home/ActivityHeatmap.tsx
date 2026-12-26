@@ -17,12 +17,7 @@
 import dayjs from "dayjs";
 import { useMemo, useRef, useState, type MouseEvent } from "react";
 
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyActivity } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -90,7 +85,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
   const { locale, t } = useTranslation();
 
   const { weeks, monthLabels, total, thisWeek, lastWeek, busiest } = useMemo(() => {
-    const points = (items ?? []).map(item => ({ date: item.date, push: item.push_count }));
+    const points = (items ?? []).map((item) => ({ date: item.date, push: item.push_count }));
     if (points.length === 0) {
       return {
         weeks: [] as HeatmapWeek[],
@@ -102,11 +97,12 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
       };
     }
 
-    const byDate = new Map(points.map(point => [point.date, point]));
+    const byDate = new Map(points.map((point) => [point.date, point]));
     const start = dayjs(points[0].date).startOf("week");
     const end = dayjs(points[points.length - 1].date);
     const monthFormatter = new Intl.DateTimeFormat(locale, { month: "short" });
-    const sum = (window: typeof points) => window.reduce((accumulator, point) => accumulator + point.push, 0);
+    const sum = (window: typeof points) =>
+      window.reduce((accumulator, point) => accumulator + point.push, 0);
 
     const columns: HeatmapWeek[] = [];
     const labels: MonthLabel[] = [];
@@ -119,11 +115,14 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
         week.push({ date, count: byDate.get(date)?.push });
       }
 
-      const firstInRange = week.find(day => day.count !== undefined);
+      const firstInRange = week.find((day) => day.count !== undefined);
       if (firstInRange !== undefined) {
         const month = dayjs(firstInRange.date).month();
         const lastLabel = labels[labels.length - 1];
-        if (month !== lastLabeledMonth && (lastLabel === undefined || columns.length - lastLabel.column >= minMonthGap)) {
+        if (
+          month !== lastLabeledMonth &&
+          (lastLabel === undefined || columns.length - lastLabel.column >= minMonthGap)
+        ) {
           labels.push({
             date: firstInRange.date,
             column: columns.length,
@@ -157,7 +156,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
   );
 
   const labelByColumn = useMemo(
-    () => new Map(monthLabels.map(item => [item.column, item])),
+    () => new Map(monthLabels.map((item) => [item.column, item])),
     [monthLabels],
   );
 
@@ -183,7 +182,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
     );
     const top = cellRect.top - gridRect.top;
 
-    setHoveredDay(current => {
+    setHoveredDay((current) => {
       if (current?.date === date && current.count === Number(cell.dataset.heatmapCount)) {
         return current;
       }
@@ -240,23 +239,26 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
               onMouseMove={trackHover}
               onMouseLeave={() => setHoveredDay(undefined)}
             >
-              {weeks.flatMap(week => week.days.map(day => {
-                if (day.count === undefined) {
-                  return <div key={day.date} className="aspect-square w-full" />;
-                }
-                return (
-                  <div
-                    key={day.date}
-                    data-heatmap-date={day.date}
-                    data-heatmap-count={day.count}
-                    className={cn(
-                      "aspect-square w-full rounded-[2px] transition-shadow",
-                      cellLevels[levelOf(day.count)],
-                      hoveredDay?.date === day.date && "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background",
-                    )}
-                  />
-                );
-              }))}
+              {weeks.flatMap((week) =>
+                week.days.map((day) => {
+                  if (day.count === undefined) {
+                    return <div key={day.date} className="aspect-square w-full" />;
+                  }
+                  return (
+                    <div
+                      key={day.date}
+                      data-heatmap-date={day.date}
+                      data-heatmap-count={day.count}
+                      className={cn(
+                        "aspect-square w-full rounded-[2px] transition-shadow",
+                        cellLevels[levelOf(day.count)],
+                        hoveredDay?.date === day.date &&
+                          "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background",
+                      )}
+                    />
+                  );
+                }),
+              )}
 
               {hoveredDay !== undefined && (
                 <div
@@ -266,7 +268,9 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
                   )}
                   style={{
                     left: hoveredDay.left,
-                    top: hoveredDay.above ? hoveredDay.top - tooltipGap : hoveredDay.top + tooltipGap + 12,
+                    top: hoveredDay.above
+                      ? hoveredDay.top - tooltipGap
+                      : hoveredDay.top + tooltipGap + 12,
                   }}
                 >
                   <div className="font-medium text-popover-foreground">
@@ -283,7 +287,7 @@ export default function ActivityHeatmap({ items, days }: ActivityHeatmapProps) {
 
         <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground">
           <span>{t("home.activityHeatmapLess")}</span>
-          {cellLevels.map(level => (
+          {cellLevels.map((level) => (
             <span key={level} className={cn("size-2.5 rounded-[2px]", level)} />
           ))}
           <span>{t("home.activityHeatmapMore")}</span>

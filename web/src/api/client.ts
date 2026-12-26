@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import axios, { AxiosError, AxiosHeaders, AxiosRequestConfig } from 'axios';
+import axios, { AxiosError, AxiosHeaders, AxiosRequestConfig } from "axios";
 
 import { toApiError } from "./errors";
 import { QueryParams } from "./types";
@@ -32,7 +32,7 @@ export function setApiNavigationHandlers(handlers: { navigateToLogin: () => void
 }
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem("token");
   config.headers = AxiosHeaders.from(config.headers);
   if (config.headers.get("Authorization") === undefined && token !== null) {
     config.headers.set("Authorization", `Bearer ${token}`);
@@ -40,17 +40,20 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-apiClient.interceptors.response.use(response => {
-  return response;
-}, error => {
-  if (error instanceof AxiosError && error.response?.status === 401) {
-    const url = error.response.config?.url || "";
-    if (!url.endsWith("/api/v1/users/login")) {
-      notifySessionExpired(() => navigateToLogin?.());
+apiClient.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    if (error instanceof AxiosError && error.response?.status === 401) {
+      const url = error.response.config?.url || "";
+      if (!url.endsWith("/api/v1/users/login")) {
+        notifySessionExpired(() => navigateToLogin?.());
+      }
     }
-  }
-  return Promise.reject(toApiError(error));
-});
+    return Promise.reject(toApiError(error));
+  },
+);
 
 export async function requestData<T>(config: AxiosRequestConfig): Promise<T> {
   const response = await apiClient.request<T>(config);
@@ -59,6 +62,8 @@ export async function requestData<T>(config: AxiosRequestConfig): Promise<T> {
 
 export function cleanParams(params: QueryParams): QueryParams {
   return Object.fromEntries(
-    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")
+    Object.entries(params).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
   );
 }

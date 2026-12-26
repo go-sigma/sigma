@@ -15,10 +15,10 @@
  */
 
 import axios from "axios";
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 
 import Header from "@/components/Header";
 import Menu from "@/components/Menu";
@@ -26,8 +26,13 @@ import Toast from "@/components/Notification";
 import RepositoryTabs from "@/components/RepositoryTabs";
 import RunnerLogView from "@/components/RunnerLogView";
 import { Button } from "@/components/ui/button";
-import { IBuilderItem, IBuilderRunnerItem, IHTTPError, IRepositoryItem, IRunOrRerunRunnerResponse } from "@/interfaces";
-
+import {
+  IBuilderItem,
+  IBuilderRunnerItem,
+  IHTTPError,
+  IRepositoryItem,
+  IRunOrRerunRunnerResponse,
+} from "@/interfaces";
 
 // runnerElapsedSeconds returns the elapsed time of a run in seconds: a run that is still in flight
 // counts up to now, a finished one uses the span the api recorded.
@@ -43,7 +48,7 @@ function runnerElapsedSeconds(runner?: IBuilderRunnerItem) {
 export default function ({ localServer }: { localServer: string }) {
   const navigate = useNavigate();
 
-  const { namespace, runner_id } = useParams<{ namespace: string, runner_id: string }>();
+  const { namespace, runner_id } = useParams<{ namespace: string; runner_id: string }>();
   const [runnerId, setRunnerId] = useState("");
   const [searchParams] = useSearchParams();
   const repository_id = searchParams.get("repository_id") || "";
@@ -51,7 +56,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [repositoryObj, setRepositoryObj] = useState<IRepositoryItem>();
   const [builderObj, setBuilderObj] = useState<IBuilderItem>();
   const [runnerObj, setRunnerObj] = useState<IBuilderRunnerItem>();
-  const [runnerStatus, setRunnerStatus] = useState('');
+  const [runnerStatus, setRunnerStatus] = useState("");
 
   useEffect(() => {
     if (runner_id === undefined) {
@@ -61,21 +66,24 @@ export default function ({ localServer }: { localServer: string }) {
   }, [runner_id]);
 
   useEffect(() => {
-    axios.get(localServer + `/api/v1/namespaces/${namespaceId}/repositories/${repository_id}`).then(response => {
-      if (response?.status === 200) {
-        const r = response.data as IRepositoryItem;
-        setRepositoryObj(r);
-        if (r.builder !== undefined && r.builder !== null) {
-          setBuilderObj(r.builder);
+    axios
+      .get(localServer + `/api/v1/namespaces/${namespaceId}/repositories/${repository_id}`)
+      .then((response) => {
+        if (response?.status === 200) {
+          const r = response.data as IRepositoryItem;
+          setRepositoryObj(r);
+          if (r.builder !== undefined && r.builder !== null) {
+            setBuilderObj(r.builder);
+          }
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
         }
-      } else {
-        const errorcode = response.data as IHTTPError;
+      })
+      .catch((error) => {
+        const errorcode = error.response.data as IHTTPError;
         Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
+      });
   }, [namespace, repository_id, localServer, namespaceId]);
 
   const [refreshState, setRefreshState] = useState({});
@@ -85,7 +93,7 @@ export default function ({ localServer }: { localServer: string }) {
       if (runnerObj === undefined) {
         return;
       }
-      if (!(runnerObj?.status === 'Success' || runnerObj?.status === 'Failed')) {
+      if (!(runnerObj?.status === "Success" || runnerObj?.status === "Failed")) {
         setRefreshState({});
       }
     }, 5000);
@@ -98,48 +106,70 @@ export default function ({ localServer }: { localServer: string }) {
     if (builderObj === undefined || repositoryObj === undefined) {
       return;
     }
-    axios.get(localServer + `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}`).then(response => {
-      if (response?.status === 200) {
-        let data = response.data as IBuilderRunnerItem;
-        setRunnerObj(data);
-        setRunnerStatus(data.status);
-      } else {
-        const errorcode = response.data as IHTTPError;
+    axios
+      .get(
+        localServer +
+          `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}`,
+      )
+      .then((response) => {
+        if (response?.status === 200) {
+          let data = response.data as IBuilderRunnerItem;
+          setRunnerObj(data);
+          setRunnerStatus(data.status);
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response.data as IHTTPError;
         Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
+      });
   }, [refreshState, builderObj, repositoryObj, localServer, repository_id, runnerId]);
 
   let rerunAction = () => {
-    axios.get(localServer + `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/rerun`).then(response => {
-      if (response?.status === 200) {
-        let data = response.data as IRunOrRerunRunnerResponse;
-        navigate(`/namespaces/${namespace}/repository/runner-logs/${data.runner_id}?repository_id=${repository_id}&namespace_id=${repositoryObj?.namespace_id}`, { replace: true });
-        window.location.reload();
-      } else {
-        const errorcode = response.data as IHTTPError;
+    axios
+      .get(
+        localServer +
+          `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/rerun`,
+      )
+      .then((response) => {
+        if (response?.status === 200) {
+          let data = response.data as IRunOrRerunRunnerResponse;
+          navigate(
+            `/namespaces/${namespace}/repository/runner-logs/${data.runner_id}?repository_id=${repository_id}&namespace_id=${repositoryObj?.namespace_id}`,
+            { replace: true },
+          );
+          window.location.reload();
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response.data as IHTTPError;
         Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
-  }
+      });
+  };
 
   let stopAction = () => {
-    axios.get(localServer + `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/stop`).then(response => {
-      if (response?.status === 204) { } else {
-        const errorcode = response.data as IHTTPError;
+    axios
+      .get(
+        localServer +
+          `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/stop`,
+      )
+      .then((response) => {
+        if (response?.status === 204) {
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response.data as IHTTPError;
         Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
-  }
+      });
+  };
 
   return (
     <>
@@ -149,10 +179,17 @@ export default function ({ localServer }: { localServer: string }) {
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen max-h-screen flex overflow-hidden bg-background">
-        <Menu localServer={localServer} item="repositories" namespace={namespace} repository={repositoryObj?.name} selfClick={true} />
+        <Menu
+          localServer={localServer}
+          item="repositories"
+          namespace={namespace}
+          repository={repositoryObj?.name}
+          selfClick={true}
+        />
         <div className="flex flex-col w-0 flex-1 overflow-hidden">
           <main className="relative z-0 focus:outline-none">
-            <Header title="Repository"
+            <Header
+              title="Repository"
               props={
                 <RepositoryTabs
                   namespace={namespace || ""}
@@ -165,16 +202,28 @@ export default function ({ localServer }: { localServer: string }) {
             />
             <div className="flex flex-row-reverse justify-between py-4">
               <div className="flex items-center gap-2 px-4">
-                {
-                  runnerObj?.status === "Success" || runnerObj?.status === "Failed" || runnerObj?.status === "Stopped" ? (
-                    <Button onClick={() => { rerunAction() }}>Rerun</Button>
-                  ) : (
-                    <Button onClick={() => { stopAction() }}>Stop</Button>
-                  )
-                }
+                {runnerObj?.status === "Success" ||
+                runnerObj?.status === "Failed" ||
+                runnerObj?.status === "Stopped" ? (
+                  <Button
+                    onClick={() => {
+                      rerunAction();
+                    }}
+                  >
+                    Rerun
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      stopAction();
+                    }}
+                  >
+                    Stop
+                  </Button>
+                )}
               </div>
-              <div className='px-4 flex gap-1'>
-                <div className='p-2 h-10 text-muted-foreground'>
+              <div className="px-4 flex gap-1">
+                <div className="p-2 h-10 text-muted-foreground">
                   Elapsed: {runnerElapsedSeconds(runnerObj)}s
                 </div>
               </div>
@@ -196,5 +245,5 @@ export default function ({ localServer }: { localServer: string }) {
         </div>
       </div>
     </>
-  )
+  );
 }

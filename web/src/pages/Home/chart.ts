@@ -39,7 +39,7 @@ export function useElementWidth() {
     if (element === null) {
       return;
     }
-    const observer = new ResizeObserver(entries => {
+    const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setWidth(entry.contentRect.width);
       }

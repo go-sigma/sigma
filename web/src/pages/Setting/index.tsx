@@ -44,9 +44,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <CardTitle>{t("header.setting")}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Select a setting from the sidebar.
-                </p>
+                <p className="text-sm text-muted-foreground">Select a setting from the sidebar.</p>
               </CardContent>
             </Card>
           </div>

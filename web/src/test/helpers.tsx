@@ -31,7 +31,10 @@ export type MockResponse = {
 export type MockHandler = (method: string, url: string, body?: unknown) => MockResponse | undefined;
 
 const defaultResponses: Array<[RegExp, MockResponse]> = [
-  [/\/api\/v1\/users\/self$/, { data: { id: 1, username: "sigma", email: "sigma@example.test", role: "Admin" } }],
+  [
+    /\/api\/v1\/users\/self$/,
+    { data: { id: 1, username: "sigma", email: "sigma@example.test", role: "Admin" } },
+  ],
   [/\/api\/v1\/systems\/config$/, { data: { daemon: { builder: true } } }],
   [/\/api\/v1\/systems\/version$/, { data: { version: "v1.0.0", git_hash: "abc1234" } }],
   [/\/api\/v1\/systems\/endpoint$/, { data: { endpoint: "http://registry.example.com" } }],
@@ -40,14 +43,19 @@ const defaultResponses: Array<[RegExp, MockResponse]> = [
 
 export function mockAxios(handler?: MockHandler) {
   for (const method of ["get", "post", "put", "delete", "patch"] as const) {
-    spyOn(axios, method).mockImplementation((async (urlOrConfig: unknown, dataOrConfig?: unknown) => {
-      const url = typeof urlOrConfig === "string"
-        ? urlOrConfig
-        : String((urlOrConfig as { url?: string } | undefined)?.url ?? "");
+    spyOn(axios, method).mockImplementation((async (
+      urlOrConfig: unknown,
+      dataOrConfig?: unknown,
+    ) => {
+      const url =
+        typeof urlOrConfig === "string"
+          ? urlOrConfig
+          : String((urlOrConfig as { url?: string } | undefined)?.url ?? "");
       const body = method === "get" || method === "delete" ? undefined : dataOrConfig;
-      const response = handler?.(method, url, body)
-        ?? defaultResponses.find(([pattern]) => pattern.test(url))?.[1]
-        ?? { data: { items: [], total: 0 } };
+      const response = handler?.(method, url, body) ??
+        defaultResponses.find(([pattern]) => pattern.test(url))?.[1] ?? {
+          data: { items: [], total: 0 },
+        };
       return {
         status: response.status ?? 200,
         statusText: "OK",
@@ -59,13 +67,20 @@ export function mockAxios(handler?: MockHandler) {
   }
 }
 
-export function renderWithProviders(ui: ReactNode, { route = "/", path }: { route?: string; path?: string } = {}) {
+export function renderWithProviders(
+  ui: ReactNode,
+  { route = "/", path }: { route?: string; path?: string } = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const content = path
-    ? <Routes><Route path={path} element={ui} /></Routes>
-    : ui;
+  const content = path ? (
+    <Routes>
+      <Route path={path} element={ui} />
+    </Routes>
+  ) : (
+    ui
+  );
   return render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

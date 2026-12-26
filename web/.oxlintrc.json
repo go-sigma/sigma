@@ -1,11 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "typescript",
-    "unicorn",
-    "oxc"
-  ],
+  "plugins": ["react", "typescript", "unicorn", "oxc"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -15,9 +10,7 @@
     "browser": true,
     "es2024": true
   },
-  "jsPlugins": [
-    "eslint-plugin-better-tailwindcss"
-  ],
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
   "settings": {
     "better-tailwindcss": {
       "entryPoint": "src/index.css",
@@ -50,9 +43,5 @@
     "valid-typeof": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": [
-    "dist/**",
-    "node_modules/**",
-    "public/**"
-  ]
+  "ignorePatterns": ["dist/**", "node_modules/**", "public/**"]
 }

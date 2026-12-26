@@ -19,27 +19,35 @@ import humanFormat from "human-format";
 import { Progress } from "@/components/ui/progress";
 import Settings from "@/Settings";
 
-export default function ({ current, limit }: { current: number, limit: number }) {
+export default function ({ current, limit }: { current: number; limit: number }) {
   const threshold = limit !== 0 ? (current / limit > 1 ? 1 : current / limit) : 0;
-  const percentage = limit !== 0 ? Math.min((current / limit * 100), 100) : 0;
+  const percentage = limit !== 0 ? Math.min((current / limit) * 100, 100) : 0;
 
   return (
     <div className={limit === 0 ? "text-right text-sm" : "text-left"}>
-      {
-        limit === 0 ? (
-          <>{humanFormat(current, { scale: "binary", unit: "B" })}</>
-        ) : (
-          <div className="flex flex-col gap-1">
-            <div className="text-xs font-medium">
-              {humanFormat(current, { scale: "binary", unit: "B" })} / {humanFormat(limit, { scale: "binary", unit: "B" })}
-              <span className={threshold > Settings.QuotaThreshold ? "text-destructive ml-1" : "text-green-600 dark:text-green-500 ml-1"}>
-                ({percentage.toFixed(1)}%)
-              </span>
-            </div>
-            <Progress value={percentage} className={threshold > Settings.QuotaThreshold ? "[&>div]:bg-destructive" : ""} />
+      {limit === 0 ? (
+        <>{humanFormat(current, { scale: "binary", unit: "B" })}</>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <div className="text-xs font-medium">
+            {humanFormat(current, { scale: "binary", unit: "B" })} /{" "}
+            {humanFormat(limit, { scale: "binary", unit: "B" })}
+            <span
+              className={
+                threshold > Settings.QuotaThreshold
+                  ? "text-destructive ml-1"
+                  : "text-green-600 dark:text-green-500 ml-1"
+              }
+            >
+              ({percentage.toFixed(1)}%)
+            </span>
           </div>
-        )
-      }
+          <Progress
+            value={percentage}
+            className={threshold > Settings.QuotaThreshold ? "[&>div]:bg-destructive" : ""}
+          />
+        </div>
+      )}
     </div>
   );
 }

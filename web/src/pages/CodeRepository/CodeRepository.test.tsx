@@ -53,7 +53,9 @@ test("CodeRepository home renders configured providers", async () => {
       return { data: { items: providers } };
     }
   });
-  renderWithProviders(<CodeRepositoryHome localServer="http://localhost:3000" />, { route: "/coderepos" });
+  renderWithProviders(<CodeRepositoryHome localServer="http://localhost:3000" />, {
+    route: "/coderepos",
+  });
   expect(screen.getByRole("heading", { name: /Code Repository/ })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("GitHub")).toBeTruthy());
   expect(screen.getByText("GitLab")).toBeTruthy();
@@ -72,14 +74,16 @@ test("CodeRepository list renders repositories for the linked owner", async () =
       return {
         data: {
           total: 1,
-          items: [{
-            id: "owner-1",
-            owner_id: "1",
-            owner: "octocat",
-            is_org: false,
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:00Z",
-          }],
+          items: [
+            {
+              id: "owner-1",
+              owner_id: "1",
+              owner: "octocat",
+              is_org: false,
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
         },
       };
     }
@@ -87,20 +91,22 @@ test("CodeRepository list renders repositories for the linked owner", async () =
       return {
         data: {
           total: 1,
-          items: [{
-            id: "repo-1",
-            repository_id: "1",
-            name: "hello-world",
-            owner_id: "1",
-            owner: "octocat",
-            is_org: false,
-            clone_url: "https://github.com/octocat/hello-world.git",
-            ssh_url: "git@github.com:octocat/hello-world.git",
-            oci_repo_count: 0,
-            pushed_at: "2026-01-02T00:00:00Z",
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-02T00:00:00Z",
-          }],
+          items: [
+            {
+              id: "repo-1",
+              repository_id: "1",
+              name: "hello-world",
+              owner_id: "1",
+              owner: "octocat",
+              is_org: false,
+              clone_url: "https://github.com/octocat/hello-world.git",
+              ssh_url: "git@github.com:octocat/hello-world.git",
+              oci_repo_count: 0,
+              pushed_at: "2026-01-02T00:00:00Z",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-02T00:00:00Z",
+            },
+          ],
         },
       };
     }

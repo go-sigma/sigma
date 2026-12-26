@@ -27,8 +27,15 @@ import Home from "./index";
 
 class TestResizeObserver {
   private callback: ResizeObserverCallback;
-  constructor(callback: ResizeObserverCallback) { this.callback = callback; }
-  observe() { this.callback([{ contentRect: { width: 800 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+  observe() {
+    this.callback(
+      [{ contentRect: { width: 800 } } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
+  }
   unobserve() {}
   disconnect() {}
 }
@@ -73,9 +80,7 @@ test("BuildTrend loads daily data and exposes summary", async () => {
     if (url.includes("/api/v1/builds/daily")) {
       return {
         data: {
-          items: [
-            { date: dayjs().format("YYYY-MM-DD"), success: 3, failed: 1 },
-          ],
+          items: [{ date: dayjs().format("YYYY-MM-DD"), success: 3, failed: 1 }],
           summary: { success: 3, failed: 1, success_rate: 75, fastest: 12, slowest: 240 },
         },
       };
@@ -97,31 +102,42 @@ test("Home loads the dashboard and renders metrics and cards", async () => {
           storage: { used: 1024, capacity: 4096 },
           counts: { namespaces: 2, repositories: 3, tags: 4 },
           activity: { push: 5, pull: 10, push_delta: 20, pull_delta: 0 },
-          namespaces: [{
-            id: "ns-1",
-            name: "library",
-            visibility: "public",
-            repositories: 1,
-            tags: 2,
-            size: 1024,
-            size_limit: 0,
-          }],
+          namespaces: [
+            {
+              id: "ns-1",
+              name: "library",
+              visibility: "public",
+              repositories: 1,
+              tags: 2,
+              size: 1024,
+              size_limit: 0,
+            },
+          ],
         },
       };
     }
     if (url.includes("/api/v1/activity/daily")) {
-      return { data: { items: [{ date: dayjs().format("YYYY-MM-DD"), push_count: 2, pull_count: 3 }] } };
+      return {
+        data: { items: [{ date: dayjs().format("YYYY-MM-DD"), push_count: 2, pull_count: 3 }] },
+      };
     }
     if (url.includes("/api/v1/builds/daily")) {
-      return { data: { items: [], summary: { success: 0, failed: 0, success_rate: 0, fastest: 0, slowest: 0 } } };
+      return {
+        data: {
+          items: [],
+          summary: { success: 0, failed: 0, success_rate: 0, fastest: 0, slowest: 0 },
+        },
+      };
     }
   });
 
-  renderWithProviders(<Home localServer="http://localhost:3000" />, { route: "/home", path: "/home" });
+  renderWithProviders(<Home localServer="http://localhost:3000" />, {
+    route: "/home",
+    path: "/home",
+  });
   expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Physical storage used")).toBeTruthy());
   expect(screen.getByText("25.0% of 4.0 KiB used")).toBeTruthy();
   expect(screen.getByText("Namespace usage")).toBeTruthy();
   expect(screen.getByText("library")).toBeTruthy();
 });
-

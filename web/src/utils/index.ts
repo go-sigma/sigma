@@ -73,11 +73,7 @@ export class Tooltip {
   private trigger: HTMLElement | null;
   private timer?: number;
 
-  constructor(
-    target: HTMLElement | null,
-    trigger: HTMLElement | null,
-    _options?: unknown,
-  ) {
+  constructor(target: HTMLElement | null, trigger: HTMLElement | null, _options?: unknown) {
     this.target = target;
     this.trigger = trigger;
   }

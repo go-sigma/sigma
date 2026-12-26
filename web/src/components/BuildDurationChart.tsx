@@ -68,7 +68,7 @@ function useElementWidth() {
     if (element === null) {
       return;
     }
-    const observer = new ResizeObserver(entries => {
+    const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setWidth(entry.contentRect.width);
       }
@@ -91,7 +91,13 @@ type BuildDurationChartProps = {
 };
 
 // BuildDurationChart plots the duration of the most recent builds of a repository builder.
-export default function BuildDurationChart({ localServer, namespaceId, repositoryId, builderId, refreshKey }: BuildDurationChartProps) {
+export default function BuildDurationChart({
+  localServer,
+  namespaceId,
+  repositoryId,
+  builderId,
+  refreshKey,
+}: BuildDurationChartProps) {
   const { t } = useTranslation();
   const [containerRef, width] = useElementWidth();
   const fillId = useId();
@@ -103,32 +109,39 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
       return;
     }
     const url = `${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/builders/${builderId}/runners/?limit=${sampleLimit}&sort=created_at&method=desc`;
-    axios.get(url).then(response => {
-      if (response?.status !== 200) {
-        const errorcode = response.data as IHTTPError;
-        Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
-        return;
-      }
-      // The API answers newest first; the chart reads left to right, oldest to newest.
-      const items = (response.data as IBuilderRunnerList).items ?? [];
-      const points: BuildSample[] = [];
-      for (const item of items.toReversed()) {
-        const duration = runnerDurationMs(item);
-        if (duration === undefined) {
-          continue;
+    axios
+      .get(url)
+      .then((response) => {
+        if (response?.status !== 200) {
+          const errorcode = response.data as IHTTPError;
+          Notification({
+            level: "warning",
+            title: errorcode.title,
+            message: errorcode.description,
+          });
+          return;
         }
-        points.push({
-          id: item.id,
-          label: item.tag ?? item.raw_tag,
-          duration,
-          createdAt: item.created_at,
-        });
-      }
-      setSamples(points);
-    }).catch(error => {
-      const errorcode = (error.response?.data ?? {}) as IHTTPError;
-      Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
+        // The API answers newest first; the chart reads left to right, oldest to newest.
+        const items = (response.data as IBuilderRunnerList).items ?? [];
+        const points: BuildSample[] = [];
+        for (const item of items.toReversed()) {
+          const duration = runnerDurationMs(item);
+          if (duration === undefined) {
+            continue;
+          }
+          points.push({
+            id: item.id,
+            label: item.tag ?? item.raw_tag,
+            duration,
+            createdAt: item.created_at,
+          });
+        }
+        setSamples(points);
+      })
+      .catch((error) => {
+        const errorcode = (error.response?.data ?? {}) as IHTTPError;
+        Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
+      });
     // refreshKey is not read by the effect body: it is bumped by the parent so the samples are
     // re-read whenever the run list polls.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
@@ -140,7 +153,7 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
     }
     const innerWidth = Math.max(width - chartPadding.left - chartPadding.right, 1);
     const innerHeight = chartHeight - chartPadding.top - chartPadding.bottom;
-    const maxDuration = niceCeil(Math.max(...samples.map(sample => sample.duration)));
+    const maxDuration = niceCeil(Math.max(...samples.map((sample) => sample.duration)));
     const stepX = samples.length > 1 ? innerWidth / (samples.length - 1) : 0;
 
     const points = samples.map((sample, index) => ({
@@ -149,7 +162,11 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
       y: chartPadding.top + innerHeight - (sample.duration / maxDuration) * innerHeight,
     }));
 
-    const line = points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+    const line = points
+      .map(
+        (point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`,
+      )
+      .join(" ");
     const area = `${line} L${points[points.length - 1].x.toFixed(1)},${chartPadding.top + innerHeight} L${points[0].x.toFixed(1)},${chartPadding.top + innerHeight} Z`;
     const gridLines = Array.from({ length: gridSteps + 1 }, (_, index) => ({
       value: (maxDuration / gridSteps) * index,
@@ -159,15 +176,22 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
     return { points, line, area, gridLines, innerHeight };
   }, [samples, width]);
 
-  const hoveredPoint = geometry !== undefined && hovered !== null ? geometry.points[hovered] : undefined;
+  const hoveredPoint =
+    geometry !== undefined && hovered !== null ? geometry.points[hovered] : undefined;
 
   // The tooltip floats above the hovered point and flips below it near the top of the chart, so it
   // does not sit on top of the line it describes.
-  const tooltipPlacement = hoveredPoint === undefined ? undefined : {
-    left: Math.min(Math.max(hoveredPoint.x, tooltipHalfWidth), Math.max(width - tooltipHalfWidth, tooltipHalfWidth)),
-    top: hoveredPoint.y - tooltipGap,
-    above: hoveredPoint.y - tooltipGap - tooltipHeight >= 0,
-  };
+  const tooltipPlacement =
+    hoveredPoint === undefined
+      ? undefined
+      : {
+          left: Math.min(
+            Math.max(hoveredPoint.x, tooltipHalfWidth),
+            Math.max(width - tooltipHalfWidth, tooltipHalfWidth),
+          ),
+          top: hoveredPoint.y - tooltipGap,
+          above: hoveredPoint.y - tooltipGap - tooltipHeight >= 0,
+        };
 
   return (
     <div>
@@ -178,18 +202,25 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
             <TooltipTrigger>
               <Info className="size-4 text-muted-foreground" aria-hidden="true" />
             </TooltipTrigger>
-            <TooltipContent>{t("builder.buildDurationDescription", { count: sampleLimit })}</TooltipContent>
+            <TooltipContent>
+              {t("builder.buildDurationDescription", { count: sampleLimit })}
+            </TooltipContent>
           </Tooltip>
         </div>
         {samples !== undefined && samples.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {t("builder.buildDurationLatest", { duration: formatDuration(samples[samples.length - 1].duration) })}
+            {t("builder.buildDurationLatest", {
+              duration: formatDuration(samples[samples.length - 1].duration),
+            })}
           </p>
         )}
       </div>
       <div ref={containerRef} className="relative mt-3">
         {geometry === undefined ? (
-          <div className="flex items-center justify-center text-xs text-muted-foreground" style={{ height: chartHeight }}>
+          <div
+            className="flex items-center justify-center text-xs text-muted-foreground"
+            style={{ height: chartHeight }}
+          >
             {samples === undefined ? null : t("builder.buildDurationEmpty")}
           </div>
         ) : (
@@ -201,12 +232,15 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
               aria-label={t("builder.buildDuration")}
               className="block text-primary"
               onMouseLeave={() => setHovered(null)}
-              onMouseMove={event => {
+              onMouseMove={(event) => {
                 const bounds = event.currentTarget.getBoundingClientRect();
                 const offsetX = event.clientX - bounds.left;
                 let nearest = 0;
                 for (let index = 1; index < geometry.points.length; index++) {
-                  if (Math.abs(geometry.points[index].x - offsetX) < Math.abs(geometry.points[nearest].x - offsetX)) {
+                  if (
+                    Math.abs(geometry.points[index].x - offsetX) <
+                    Math.abs(geometry.points[nearest].x - offsetX)
+                  ) {
                     nearest = index;
                   }
                 }
@@ -219,7 +253,7 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
                   <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              {geometry.gridLines.map(line => (
+              {geometry.gridLines.map((line) => (
                 <g key={line.y}>
                   <line
                     x1={chartPadding.left}
@@ -240,7 +274,14 @@ export default function BuildDurationChart({ localServer, namespaceId, repositor
                 </g>
               ))}
               <path d={geometry.area} fill={`url(#${fillId})`} stroke="none" />
-              <path d={geometry.line} className="stroke-primary" fill="none" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+              <path
+                d={geometry.line}
+                className="stroke-primary"
+                fill="none"
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
               {geometry.points.map((point, index) => (
                 <circle
                   key={point.id}

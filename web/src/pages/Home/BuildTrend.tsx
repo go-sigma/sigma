@@ -17,12 +17,7 @@
 import axios from "axios";
 import { useEffect, useId, useMemo, useState } from "react";
 
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyBuildList } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -74,13 +69,16 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
   useEffect(() => {
     let cancelled = false;
     const tz = encodeURIComponent(browserTimezone());
-    axios.get(`${localServer}/api/v1/builds/daily?days=${range}&tz=${tz}`).then(response => {
-      if (!cancelled && response.status === 200) {
-        setData(response.data as IDailyBuildList);
-      }
-    }).catch(() => {
-      // The card stays empty; the overview request already reported the failure.
-    });
+    axios
+      .get(`${localServer}/api/v1/builds/daily?days=${range}&tz=${tz}`)
+      .then((response) => {
+        if (!cancelled && response.status === 200) {
+          setData(response.data as IDailyBuildList);
+        }
+      })
+      .catch(() => {
+        // The card stays empty; the overview request already reported the failure.
+      });
     return () => {
       cancelled = true;
     };
@@ -107,7 +105,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
     const innerHeight = chartHeight - chartPadding.top - chartPadding.bottom;
     // Build counts are integers, so the count axis is rounded to a multiple of the
     // grid steps instead of using niceCeil, which would produce half builds like 7.5.
-    const rawCountMax = Math.max(...points.map(point => Math.max(point.success, point.failed)));
+    const rawCountMax = Math.max(...points.map((point) => Math.max(point.success, point.failed)));
     const countMax = Math.max(gridSteps, Math.ceil(rawCountMax / gridSteps) * gridSteps);
     const stepX = points.length > 1 ? innerWidth / (points.length - 1) : 0;
     const baseline = chartPadding.top + innerHeight;
@@ -121,7 +119,12 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
     }));
 
     const line = (key: "successY" | "failedY") =>
-      positions.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point[key].toFixed(1)}`).join(" ");
+      positions
+        .map(
+          (point, index) =>
+            `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point[key].toFixed(1)}`,
+        )
+        .join(" ");
 
     const successLine = line("successY");
     const area = `${successLine} L${positions[positions.length - 1].x.toFixed(1)},${baseline} L${positions[0].x.toFixed(1)},${baseline} Z`;
@@ -137,15 +140,30 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
       (_, index) => index % tickEvery === 0 || index === positions.length - 1,
     );
 
-    return { positions, successLine, failedLine: line("failedY"), area, gridLines, ticks, innerHeight };
+    return {
+      positions,
+      successLine,
+      failedLine: line("failedY"),
+      area,
+      gridLines,
+      ticks,
+      innerHeight,
+    };
   }, [points, width]);
 
-  const hoveredPoint = geometry !== undefined && hovered !== null ? geometry.positions[hovered] : undefined;
-  const tooltipPlacement = hoveredPoint === undefined ? undefined : {
-    left: Math.min(Math.max(hoveredPoint.x, tooltipHalfWidth), Math.max(width - tooltipHalfWidth, tooltipHalfWidth)),
-    top: hoveredPoint.successY - tooltipGap,
-    above: hoveredPoint.successY - tooltipGap - 86 >= 0,
-  };
+  const hoveredPoint =
+    geometry !== undefined && hovered !== null ? geometry.positions[hovered] : undefined;
+  const tooltipPlacement =
+    hoveredPoint === undefined
+      ? undefined
+      : {
+          left: Math.min(
+            Math.max(hoveredPoint.x, tooltipHalfWidth),
+            Math.max(width - tooltipHalfWidth, tooltipHalfWidth),
+          ),
+          top: hoveredPoint.successY - tooltipGap,
+          above: hoveredPoint.successY - tooltipGap - 86 >= 0,
+        };
 
   const total = (summary?.success ?? 0) + (summary?.failed ?? 0);
 
@@ -158,7 +176,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
         />
         <CardAction>
           <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
-            {ranges.map(item => (
+            {ranges.map((item) => (
               <button
                 key={item}
                 type="button"
@@ -185,18 +203,25 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full bg-primary" />
               {t("home.buildTrendSuccess")}
-              <span className="font-medium tabular-nums text-foreground">{numberFormatter.format(summary?.success ?? 0)}</span>
+              <span className="font-medium tabular-nums text-foreground">
+                {numberFormatter.format(summary?.success ?? 0)}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full bg-destructive" />
               {t("home.buildTrendFailed")}
-              <span className="font-medium tabular-nums text-foreground">{numberFormatter.format(summary?.failed ?? 0)}</span>
+              <span className="font-medium tabular-nums text-foreground">
+                {numberFormatter.format(summary?.failed ?? 0)}
+              </span>
             </span>
           </div>
 
           <div ref={containerRef} className="relative mt-2">
             {geometry === undefined ? (
-              <div className="flex items-center justify-center text-xs text-muted-foreground" style={{ height: chartHeight }}>
+              <div
+                className="flex items-center justify-center text-xs text-muted-foreground"
+                style={{ height: chartHeight }}
+              >
                 {data === undefined ? null : t("home.emptyBuilds")}
               </div>
             ) : (
@@ -208,12 +233,15 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                   aria-label={t("home.buildTrend")}
                   className="block text-primary"
                   onMouseLeave={() => setHovered(null)}
-                  onMouseMove={event => {
+                  onMouseMove={(event) => {
                     const bounds = event.currentTarget.getBoundingClientRect();
                     const offsetX = event.clientX - bounds.left;
                     let nearest = 0;
                     for (let index = 1; index < geometry.positions.length; index++) {
-                      if (Math.abs(geometry.positions[index].x - offsetX) < Math.abs(geometry.positions[nearest].x - offsetX)) {
+                      if (
+                        Math.abs(geometry.positions[index].x - offsetX) <
+                        Math.abs(geometry.positions[nearest].x - offsetX)
+                      ) {
                         nearest = index;
                       }
                     }
@@ -227,7 +255,7 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                     </linearGradient>
                   </defs>
 
-                  {geometry.gridLines.map(line => (
+                  {geometry.gridLines.map((line) => (
                     <g key={line.y}>
                       <line
                         x1={chartPadding.left}
@@ -277,12 +305,22 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                         strokeWidth={1}
                         strokeDasharray="3 3"
                       />
-                      <circle cx={hoveredPoint.x} cy={hoveredPoint.successY} r={3} className="fill-primary" />
-                      <circle cx={hoveredPoint.x} cy={hoveredPoint.failedY} r={3} className="fill-destructive" />
+                      <circle
+                        cx={hoveredPoint.x}
+                        cy={hoveredPoint.successY}
+                        r={3}
+                        className="fill-primary"
+                      />
+                      <circle
+                        cx={hoveredPoint.x}
+                        cy={hoveredPoint.failedY}
+                        r={3}
+                        className="fill-destructive"
+                      />
                     </>
                   )}
 
-                  {geometry.ticks.map(point => (
+                  {geometry.ticks.map((point) => (
                     <text
                       key={point.date}
                       x={point.x}
@@ -303,7 +341,9 @@ export default function BuildTrend({ localServer }: BuildTrendProps) {
                     )}
                     style={{
                       left: tooltipPlacement.left,
-                      top: tooltipPlacement.above ? tooltipPlacement.top : hoveredPoint.successY + tooltipGap,
+                      top: tooltipPlacement.above
+                        ? tooltipPlacement.top
+                        : hoveredPoint.successY + tooltipGap,
                     }}
                   >
                     <div className="font-medium text-popover-foreground">

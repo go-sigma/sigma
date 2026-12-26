@@ -30,13 +30,15 @@ test("date formatting helpers use dayjs formats", () => {
 
 test("useTranslation interpolates parameters and switches locale", () => {
   const { result } = renderHook(() => useTranslation());
-  expect(result.current.t("pagination.summary", { start: 1, end: 10, total: 25 }))
-    .toBe("Showing 1 to 10 of 25 results");
+  expect(result.current.t("pagination.summary", { start: 1, end: 10, total: 25 })).toBe(
+    "Showing 1 to 10 of 25 results",
+  );
 
   act(() => {
     useUiStore.setState({ locale: "zh-CN" });
   });
   expect(result.current.locale).toBe("zh-CN");
-  expect(result.current.t("pagination.summary", { start: 1, end: 10, total: 25 }))
-    .toBe("显示第 1 到 10 条，共 25 条结果");
+  expect(result.current.t("pagination.summary", { start: 1, end: 10, total: 25 })).toBe(
+    "显示第 1 到 10 条，共 25 条结果",
+  );
 });

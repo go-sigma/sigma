@@ -28,11 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
-import {
-  ICodeRepositoryProviderItem,
-  ICodeRepositoryProviderList,
-  IHTTPError,
-} from "@/interfaces";
+import { ICodeRepositoryProviderItem, ICodeRepositoryProviderList, IHTTPError } from "@/interfaces";
 import { cn } from "@/lib/utils";
 
 const providerIconPaths: Record<string, string> = {
@@ -77,8 +73,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   const [providers, setProviders] = useState<ICodeRepositoryProviderItem[]>();
   const [refresh, setRefresh] = useState({});
-  const [credentialProvider, setCredentialProvider] =
-    useState<ICodeRepositoryProviderItem>();
+  const [credentialProvider, setCredentialProvider] = useState<ICodeRepositoryProviderItem>();
 
   useEffect(() => {
     axios
@@ -185,16 +180,12 @@ export default function ({ localServer }: { localServer: string }) {
                   />
                 </div>
                 <div className="relative z-10 flex items-center justify-between">
-                  <div className="text-lg font-medium leading-none">
-                    {provider.display_name}
-                  </div>
+                  <div className="text-lg font-medium leading-none">{provider.display_name}</div>
                   <div className="flex items-center gap-2">
                     {provider.has_credential ? (
                       <Badge>{t("codeRepository.credentialConfigured")}</Badge>
                     ) : (
-                      <Badge variant="secondary">
-                        {t("codeRepository.credentialMissing")}
-                      </Badge>
+                      <Badge variant="secondary">{t("codeRepository.credentialMissing")}</Badge>
                     )}
                   </div>
                 </div>
@@ -208,10 +199,8 @@ export default function ({ localServer }: { localServer: string }) {
                       : t("codeRepository.notLinked")}
                   </span>
                   <span>
-                    {t("codeRepository.lastSync")}:{" "}
-                    {provider.cr_last_update_status || "-"}
-                    {provider.cr_last_update_status === "Failed" &&
-                    provider.cr_last_update_message
+                    {t("codeRepository.lastSync")}: {provider.cr_last_update_status || "-"}
+                    {provider.cr_last_update_status === "Failed" && provider.cr_last_update_message
                       ? ` (${provider.cr_last_update_message})`
                       : ""}
                   </span>
@@ -231,7 +220,11 @@ export default function ({ localServer }: { localServer: string }) {
                     <Tooltip>
                       <TooltipTrigger
                         render={
-                          <Button size="sm" variant="outline" onClick={() => resync(provider.provider)} />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => resync(provider.provider)}
+                          />
                         }
                       >
                         <RefreshCw data-icon="inline-start" />

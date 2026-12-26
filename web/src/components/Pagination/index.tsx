@@ -23,7 +23,17 @@ import {
 } from "@/components/ui/pagination";
 import { useTranslation } from "@/i18n/useTranslation";
 
-export default function ({ limit, page, total, setPage }: { limit: number, page: number, total: number, setPage: (page: number) => void }) {
+export default function ({
+  limit,
+  page,
+  total,
+  setPage,
+}: {
+  limit: number;
+  page: number;
+  total: number;
+  setPage: (page: number) => void;
+}) {
   const { t } = useTranslation();
   const start = (page - 1) * limit + 1 > total ? total : (page - 1) * limit + 1;
   const end = total > page * limit ? page * limit : total;
@@ -49,7 +59,11 @@ export default function ({ limit, page, total, setPage }: { limit: number, page:
                 e.preventDefault();
                 if (hasPrevious) setPage(page - 1);
               }}
-              className={hasPrevious ? "cursor-pointer" : "cursor-not-allowed opacity-50 hover:bg-transparent"}
+              className={
+                hasPrevious
+                  ? "cursor-pointer"
+                  : "cursor-not-allowed opacity-50 hover:bg-transparent"
+              }
             />
           </PaginationItem>
           {total > 0 && (
@@ -67,11 +81,13 @@ export default function ({ limit, page, total, setPage }: { limit: number, page:
                 e.preventDefault();
                 if (hasNext) setPage(page + 1);
               }}
-              className={hasNext ? "cursor-pointer" : "cursor-not-allowed opacity-50 hover:bg-transparent"}
+              className={
+                hasNext ? "cursor-pointer" : "cursor-not-allowed opacity-50 hover:bg-transparent"
+              }
             />
           </PaginationItem>
         </PaginationContent>
       </ShadPagination>
     </div>
-  )
+  );
 }

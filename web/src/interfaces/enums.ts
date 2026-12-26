@@ -33,7 +33,7 @@ export enum WebhookResourceType {
   Repository = "repository",
   Tag = "tag",
   Artifact = "artifact",
-  Member = "member"
+  Member = "member",
 }
 
 export enum WebhookAction {
@@ -43,5 +43,5 @@ export enum WebhookAction {
   Add = "add",
   Remove = "remove",
   Pull = "pull",
-  Push = "push"
+  Push = "push",
 }

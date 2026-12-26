@@ -27,7 +27,13 @@ const dayjsLocales: Record<Locale, string> = {
 
 // RelativeTime renders a human readable time distance (e.g. "3 hours ago")
 // and reveals the exact timestamp in a tooltip on hover.
-export default function RelativeTime({ time, fallback = "-" }: { time?: string | Date | null; fallback?: string }) {
+export default function RelativeTime({
+  time,
+  fallback = "-",
+}: {
+  time?: string | Date | null;
+  fallback?: string;
+}) {
   const locale = useUiStore((state) => state.locale);
 
   if (!time) {

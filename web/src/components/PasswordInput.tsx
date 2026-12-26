@@ -27,11 +27,7 @@ export default function PasswordInput({ className, ...props }: ComponentProps<ty
 
   return (
     <div className="relative">
-      <Input
-        {...props}
-        type={visible ? "text" : "password"}
-        className={cn("pr-10", className)}
-      />
+      <Input {...props} type={visible ? "text" : "password"} className={cn("pr-10", className)} />
       <button
         type="button"
         tabIndex={-1}

@@ -86,9 +86,7 @@ import { calcUnit } from "@/utils";
 
 export default function ({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
-  const [repositoryList, setRepositoryList] = useState<IRepositoryList>(
-    {} as IRepositoryList,
-  );
+  const [repositoryList, setRepositoryList] = useState<IRepositoryList>({} as IRepositoryList);
   const [refresh, setRefresh] = useState({});
   const [page, setPage] = useState(1);
   const [searchRepository, setSearchRepository] = useState("");
@@ -98,17 +96,14 @@ export default function ({ localServer }: { localServer: string }) {
   // Resolved from ?namespace_id, or looked up from the namespace in the route: interpolating a
   // missing id produced requests such as "/namespaces/null/repositories".
   const namespaceId = useNamespaceId(localServer);
-  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>(
-    {} as INamespaceItem,
-  );
+  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>({} as INamespaceItem);
 
   useEffect(() => {
     if (!namespaceId) return;
     axios
       .get(`${localServer}/api/v1/namespaces/${namespaceId}`)
       .then((response) => {
-        if (response.status == 200)
-          setNamespaceObj(response.data as INamespaceItem);
+        if (response.status == 200) setNamespaceObj(response.data as INamespaceItem);
       })
       .catch(() => {});
   }, [localServer, namespaceId]);
@@ -121,14 +116,12 @@ export default function ({ localServer }: { localServer: string }) {
     }
   }, [repositoryText]);
   const [descriptionText, setDescriptionText] = useState("");
-  const descriptionTextValid =
-    descriptionText === "" || /^.{0,30}$/.test(descriptionText);
+  const descriptionTextValid = descriptionText === "" || /^.{0,30}$/.test(descriptionText);
   const [tagCountLimit, setTagCountLimit] = useState<string | number>(0);
   const [tagCountLimitValid, setTagCountLimitValid] = useState(true);
   useEffect(() => {
     setTagCountLimitValid(
-      Number.isInteger(tagCountLimit) &&
-        parseInt(tagCountLimit.toString()) >= 0,
+      Number.isInteger(tagCountLimit) && parseInt(tagCountLimit.toString()) >= 0,
     );
   }, [tagCountLimit]);
   const [realSizeLimit, setRealSizeLimit] = useState(0);
@@ -136,9 +129,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [sizeLimitValid, setSizeLimitValid] = useState(true);
   const [sizeLimitUnit, setSizeLimitUnit] = useState("MiB");
   useEffect(() => {
-    setSizeLimitValid(
-      Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0,
-    );
+    setSizeLimitValid(Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0);
   }, [sizeLimit]);
   useEffect(() => {
     let sl = 0;
@@ -158,12 +149,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [createRepositoryModal, setCreateRepositoryModal] = useState(false);
 
   const createRepository = () => {
-    if (!(
-      repositoryTextValid &&
-      descriptionTextValid &&
-      sizeLimitValid &&
-      tagCountLimitValid
-    )) {
+    if (!(repositoryTextValid && descriptionTextValid && sizeLimitValid && tagCountLimitValid)) {
       Notification({
         level: "warning",
         title: t("common.formValidateFailed"),
@@ -201,10 +187,7 @@ export default function ({ localServer }: { localServer: string }) {
   const validateRepository = () => {
     if (repositoryText === "") return;
     axios
-      .get(
-        localServer +
-          `/api/v1/validators/reference?reference=${namespace}/${repositoryText}`,
-      )
+      .get(localServer + `/api/v1/validators/reference?reference=${namespace}/${repositoryText}`)
       .then((response) => {
         setRepositoryTextValid(response?.status === 204);
       })
@@ -234,8 +217,7 @@ export default function ({ localServer }: { localServer: string }) {
       localServer +
       `/api/v1/namespaces/${namespaceId}/repositories/?limit=${Settings.PageSize}&page=${page}`;
     if (searchRepository !== "") url += `&name=${searchRepository}`;
-    if (sortName !== "")
-      url += `&sort=${sortName}&method=${sortOrder.toString()}`;
+    if (sortName !== "") url += `&sort=${sortName}&method=${sortOrder.toString()}`;
     axios
       .get(url)
       .then((response) => {
@@ -271,8 +253,7 @@ export default function ({ localServer }: { localServer: string }) {
     userObj.role == UserRole.Admin ||
     userObj.role == UserRole.Root ||
     (namespaceObj.role != undefined &&
-      (namespaceObj.role == NamespaceRole.Admin ||
-        namespaceObj.role == NamespaceRole.Manager));
+      (namespaceObj.role == NamespaceRole.Admin || namespaceObj.role == NamespaceRole.Manager));
 
   return (
     <Fragment>
@@ -382,9 +363,7 @@ export default function ({ localServer }: { localServer: string }) {
                         }}
                       />
                     </TableHead>
-                    <TableHead className="text-center">
-                      {t("common.action")}
-                    </TableHead>
+                    <TableHead className="text-center">{t("common.action")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -402,20 +381,12 @@ export default function ({ localServer }: { localServer: string }) {
               </Table>
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
 
       {/* Create Repository Modal */}
-      <Dialog
-        open={createRepositoryModal}
-        onOpenChange={setCreateRepositoryModal}
-      >
+      <Dialog open={createRepositoryModal} onOpenChange={setCreateRepositoryModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("common.create")} Repository</DialogTitle>
@@ -438,9 +409,7 @@ export default function ({ localServer }: { localServer: string }) {
                 />
               </div>
               {!repositoryTextValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid repository name.
-                </p>
+                <p className="text-xs text-destructive">Not a valid repository name.</p>
               )}
             </div>
             <div className="grid gap-2">
@@ -452,9 +421,7 @@ export default function ({ localServer }: { localServer: string }) {
                 data-invalid={!descriptionTextValid ? true : undefined}
               />
               {!descriptionTextValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid description.
-                </p>
+                <p className="text-xs text-destructive">Not a valid description.</p>
               )}
             </div>
             <div className="grid gap-2">
@@ -466,9 +433,7 @@ export default function ({ localServer }: { localServer: string }) {
                   value={sizeLimit}
                   onChange={(e) =>
                     setSizeLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!sizeLimitValid ? true : undefined}
@@ -491,9 +456,7 @@ export default function ({ localServer }: { localServer: string }) {
                 </Select>
               </div>
               {!sizeLimitValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid size limit.
-                </p>
+                <p className="text-xs text-destructive">Not a valid size limit.</p>
               )}
             </div>
             <div className="grid gap-2">
@@ -504,25 +467,18 @@ export default function ({ localServer }: { localServer: string }) {
                 value={tagCountLimit}
                 onChange={(e) =>
                   setTagCountLimit(
-                    Number.isNaN(parseInt(e.target.value))
-                      ? ""
-                      : parseInt(e.target.value),
+                    Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                   )
                 }
                 data-invalid={!tagCountLimitValid ? true : undefined}
               />
               {!tagCountLimitValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid tag count limit.
-                </p>
+                <p className="text-xs text-destructive">Not a valid tag count limit.</p>
               )}
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateRepositoryModal(false)}
-            >
+            <Button variant="outline" onClick={() => setCreateRepositoryModal(false)}>
               Cancel
             </Button>
             <Button onClick={createRepository}>Create</Button>
@@ -550,39 +506,28 @@ function TableItem({
   const navigate = useNavigate();
 
   const [deleteRepositoryModal, setDeleteRepositoryModal] = useState(false);
-  const [descriptionText, setDescriptionText] = useState(
-    repository.description,
-  );
-  const descriptionTextValid =
-    descriptionText === "" || /^.{0,30}$/.test(descriptionText);
+  const [descriptionText, setDescriptionText] = useState(repository.description);
+  const descriptionTextValid = descriptionText === "" || /^.{0,30}$/.test(descriptionText);
   useEffect(() => {
     if (descriptionText != "") {
     }
   }, [descriptionText]);
-  const [tagCountLimit, setTagCountLimit] = useState<string | number>(
-    repository.tag_limit,
-  );
+  const [tagCountLimit, setTagCountLimit] = useState<string | number>(repository.tag_limit);
   const tagCountLimitValid =
     Number.isInteger(tagCountLimit) && parseInt(tagCountLimit.toString()) >= 0;
   let calcUnitObj = calcUnit(repository.size_limit);
   const [sizeLimit, setSizeLimit] = useState<string | number>(calcUnitObj.size);
-  const sizeLimitValid =
-    Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
+  const sizeLimitValid = Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
   const [sizeLimitUnit, setSizeLimitUnit] = useState(calcUnitObj.unit);
   const realSizeLimit =
     (Number.isInteger(sizeLimit) ? parseInt(sizeLimit.toString()) : 0) *
-    (sizeLimitUnit === "TiB"
-      ? 2 ** 40
-      : sizeLimitUnit === "GiB"
-        ? 2 ** 30
-        : 2 ** 20);
+    (sizeLimitUnit === "TiB" ? 2 ** 40 : sizeLimitUnit === "GiB" ? 2 ** 30 : 2 ** 20);
   const [updateRepositoryModal, setUpdateRepositoryModal] = useState(false);
 
   const canManage =
     user.role == UserRole.Admin ||
     user.role == UserRole.Root ||
-    (ns.role != undefined &&
-      (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
+    (ns.role != undefined && (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
 
   const updateRepository = () => {
     if (!(descriptionTextValid && sizeLimitValid && tagCountLimitValid)) {
@@ -595,15 +540,11 @@ function TableItem({
     }
     setUpdateRepositoryModal(false);
     axios
-      .put(
-        localServer +
-          `/api/v1/namespaces/${ns.id}/repositories/${repository.id}`,
-        {
-          description: descriptionText,
-          size_limit: realSizeLimit,
-          tag_limit: tagCountLimit,
-        } as IRepositoryItem,
-      )
+      .put(localServer + `/api/v1/namespaces/${ns.id}/repositories/${repository.id}`, {
+        description: descriptionText,
+        size_limit: realSizeLimit,
+        tag_limit: tagCountLimit,
+      } as IRepositoryItem)
       .then((response) => {
         if (response.status === 204) setRefresh({});
       })
@@ -619,10 +560,7 @@ function TableItem({
 
   const deleteRepository = () => {
     axios
-      .delete(
-        localServer +
-          `/api/v1/namespaces/${ns.id}/repositories/${repository.id}`,
-      )
+      .delete(localServer + `/api/v1/namespaces/${ns.id}/repositories/${repository.id}`)
       .then((response) => {
         if (response.status === 204) setRefresh({});
       })
@@ -649,31 +587,20 @@ function TableItem({
         >
           <div className="truncate">
             <span>{repository.name}</span>
-            <span className="text-muted-foreground font-normal ml-4">
-              {repository.description}
-            </span>
+            <span className="text-muted-foreground font-normal ml-4">{repository.description}</span>
           </div>
         </TableCell>
         <TableCell className="text-right">
           <Quota current={repository.size} limit={repository.size_limit} />
         </TableCell>
         <TableCell className="text-right">
-          <QuotaSimple
-            current={repository.tag_count}
-            limit={repository.tag_limit}
-          />
+          <QuotaSimple current={repository.tag_count} limit={repository.tag_limit} />
         </TableCell>
         <TableCell className="text-right text-muted-foreground">
-          {dayjs
-            .utc(repository.created_at)
-            .tz(dayjs.tz.guess())
-            .format("YYYY-MM-DD HH:mm:ss")}
+          {dayjs.utc(repository.created_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
         </TableCell>
         <TableCell className="text-right text-muted-foreground">
-          {dayjs
-            .utc(repository.updated_at)
-            .tz(dayjs.tz.guess())
-            .format("YYYY-MM-DD HH:mm:ss")}
+          {dayjs.utc(repository.updated_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
         </TableCell>
         <TableCell className="text-center">
           {canManage && (
@@ -691,9 +618,7 @@ function TableItem({
                 }
               />
               <DropdownMenuContent align="end" className="w-32">
-                <DropdownMenuItem
-                  onClick={() => setUpdateRepositoryModal(true)}
-                >
+                <DropdownMenuItem onClick={() => setUpdateRepositoryModal(true)}>
                   <SquarePen />
                   <span>{t("common.update")}</span>
                 </DropdownMenuItem>
@@ -711,10 +636,7 @@ function TableItem({
       </TableRow>
 
       {/* Update Repository Modal */}
-      <Dialog
-        open={updateRepositoryModal}
-        onOpenChange={setUpdateRepositoryModal}
-      >
+      <Dialog open={updateRepositoryModal} onOpenChange={setUpdateRepositoryModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Update Repository</DialogTitle>
@@ -742,9 +664,7 @@ function TableItem({
                   value={sizeLimit}
                   onChange={(e) =>
                     setSizeLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!sizeLimitValid ? true : undefined}
@@ -775,9 +695,7 @@ function TableItem({
                 value={tagCountLimit}
                 onChange={(e) =>
                   setTagCountLimit(
-                    Number.isNaN(parseInt(e.target.value))
-                      ? ""
-                      : parseInt(e.target.value),
+                    Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                   )
                 }
                 data-invalid={!tagCountLimitValid ? true : undefined}
@@ -785,10 +703,7 @@ function TableItem({
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setUpdateRepositoryModal(false)}
-            >
+            <Button variant="outline" onClick={() => setUpdateRepositoryModal(false)}>
               Cancel
             </Button>
             <Button onClick={updateRepository}>Update</Button>
@@ -797,16 +712,12 @@ function TableItem({
       </Dialog>
 
       {/* Delete Repository Dialog */}
-      <AlertDialog
-        open={deleteRepositoryModal}
-        onOpenChange={setDeleteRepositoryModal}
-      >
+      <AlertDialog open={deleteRepositoryModal} onOpenChange={setDeleteRepositoryModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete repository</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete the repository{" "}
-              <strong>{repository.name}</strong>?
+              Are you sure you want to delete the repository <strong>{repository.name}</strong>?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

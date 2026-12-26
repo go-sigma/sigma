@@ -55,7 +55,9 @@ test("Task page lists GC rules", async () => {
     path: "/namespaces/:namespace/tasks",
   });
   expect(screen.getByRole("heading", { name: "Task" })).toBeTruthy();
-  await waitFor(() => expect(screen.getByText("Garbage collect the empty repositories")).toBeTruthy());
+  await waitFor(() =>
+    expect(screen.getByText("Garbage collect the empty repositories")).toBeTruthy(),
+  );
   expect(screen.getByText("Garbage collect the tags")).toBeTruthy();
   expect(screen.getByText("Garbage collect the artifacts")).toBeTruthy();
 });
@@ -66,18 +68,20 @@ test("Task runners list renders runner results", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 9,
-            status: "Success",
-            message: "",
-            success_count: 3,
-            failed_count: 1,
-            duration: "12s",
-            started_at: "2026-01-01 00:00:00",
-            ended_at: "2026-01-01 00:00:12",
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:12Z",
-          }],
+          items: [
+            {
+              id: 9,
+              status: "Success",
+              message: "",
+              success_count: 3,
+              failed_count: 1,
+              duration: "12s",
+              started_at: "2026-01-01 00:00:00",
+              ended_at: "2026-01-01 00:00:12",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:12Z",
+            },
+          ],
         },
       };
     }
@@ -98,15 +102,17 @@ test("Task records list renders record digests", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 1,
-            repository: "library/alpine",
-            digest: "sha256:record",
-            status: "Success",
-            message: "",
-            created_at: "2026-01-01 00:00:00",
-            updated_at: "2026-01-01 00:00:00",
-          }],
+          items: [
+            {
+              id: 1,
+              repository: "library/alpine",
+              digest: "sha256:record",
+              status: "Success",
+              message: "",
+              created_at: "2026-01-01 00:00:00",
+              updated_at: "2026-01-01 00:00:00",
+            },
+          ],
         },
       };
     }

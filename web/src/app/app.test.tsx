@@ -63,7 +63,9 @@ test("useThemeEffect applies the resolved theme and reacts to media changes", ()
   let listener: (() => void) | undefined;
   const media = {
     matches: false,
-    addEventListener: (_event: string, cb: () => void) => { listener = cb; },
+    addEventListener: (_event: string, cb: () => void) => {
+      listener = cb;
+    },
     removeEventListener: () => {},
   };
   spyOn(window, "matchMedia").mockReturnValue(media as unknown as MediaQueryList);

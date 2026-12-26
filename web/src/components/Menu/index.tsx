@@ -44,18 +44,14 @@ import {
   Sun,
 } from "lucide-react";
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AvatarUpload from "@/components/AvatarUpload";
 import Toast from "@/components/Notification";
 import PasswordInput from "@/components/PasswordInput";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -80,11 +76,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Sidebar,
   SidebarContent,
@@ -101,7 +93,15 @@ import {
 } from "@/components/ui/sidebar";
 import type { MessageKey } from "@/i18n/types";
 import { useTranslation } from "@/i18n/useTranslation";
-import { IEndpoint, IHTTPError, INamespaceItem, INamespaceList, ISystemConfig, IUserSelf, IVersion } from "@/interfaces";
+import {
+  IEndpoint,
+  IHTTPError,
+  INamespaceItem,
+  INamespaceList,
+  ISystemConfig,
+  IUserSelf,
+  IVersion,
+} from "@/interfaces";
 import { Locale, ThemeMode, useUiStore } from "@/stores";
 import { formatBytes, isEmail, Regex } from "@/utils";
 import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request";
@@ -141,10 +141,15 @@ const namespaceSectionIcons: Record<MenuSection, typeof House> = {
   audits: ScrollText,
 };
 
-function switcherNamespaceMeta(ns: { repositoryCount?: number; size?: number }, t: (key: MessageKey) => string) {
+function switcherNamespaceMeta(
+  ns: { repositoryCount?: number; size?: number },
+  t: (key: MessageKey) => string,
+) {
   const parts: string[] = [];
   if (ns.repositoryCount != null) {
-    parts.push(`${ns.repositoryCount} ${ns.repositoryCount === 1 ? t("menu.repository") : t("menu.repositories")}`);
+    parts.push(
+      `${ns.repositoryCount} ${ns.repositoryCount === 1 ? t("menu.repository") : t("menu.repositories")}`,
+    );
   }
   if (ns.size != null) {
     parts.push(formatBytes(ns.size));
@@ -152,7 +157,15 @@ function switcherNamespaceMeta(ns: { repositoryCount?: number; size?: number }, 
   return parts.join(" · ");
 }
 
-function SidebarSubLink({ to, active, children }: { to: string; active?: boolean; children: ReactNode }) {
+function SidebarSubLink({
+  to,
+  active,
+  children,
+}: {
+  to: string;
+  active?: boolean;
+  children: ReactNode;
+}) {
   const location = useLocation();
   // Only the entry of the page that is already open skips the navigation. A repository sub-page
   // highlights "Repository list" without being that page, so the pathname decides whether a click
@@ -165,11 +178,14 @@ function SidebarSubLink({ to, active, children }: { to: string; active?: boolean
         render={
           <Link
             to={to}
-            onClick={isCurrentPage
-              ? (event) => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
-              }
-              : undefined}
+            onClick={
+              isCurrentPage
+                ? (event) => {
+                    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                      event.preventDefault();
+                  }
+                : undefined
+            }
           />
         }
         isActive={active}
@@ -203,15 +219,32 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const locale = useUiStore((state) => state.locale);
   const setLocale = useUiStore((state) => state.setLocale);
   const namespacesActive = item === "namespaces";
-  const settingsGroupActive = item === "settings" || item === "users" || item === "proxy" || item === "replication" || item === "tasks" || item === "webhooks" || item === "coderepos" || item === "audits";
-  const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(null);
-  const settingsScope = settingsGroupActive ? "settings" : namespace ? `namespace:${namespace}` : "other";
-  const settingsOpen = settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
+  const settingsGroupActive =
+    item === "settings" ||
+    item === "users" ||
+    item === "proxy" ||
+    item === "replication" ||
+    item === "tasks" ||
+    item === "webhooks" ||
+    item === "coderepos" ||
+    item === "audits";
+  const [settingsOverride, setSettingsOverride] = useState<{ scope: string; open: boolean } | null>(
+    null,
+  );
+  const settingsScope = settingsGroupActive
+    ? "settings"
+    : namespace
+      ? `namespace:${namespace}`
+      : "other";
+  const settingsOpen =
+    settingsOverride?.scope === settingsScope ? settingsOverride.open : settingsGroupActive;
   const codeRepositoryActive = item === "coderepos";
   const homeActive = item === "home";
   const navigate = useNavigate();
 
-  const [isAnonymous, setIsAnonymous] = useState(() => localStorage.getItem("username") === "sigma-anonymous");
+  const [isAnonymous, setIsAnonymous] = useState(
+    () => localStorage.getItem("username") === "sigma-anonymous",
+  );
   const [userResolved, setUserResolved] = useState(false);
   const [loggedIn, setLoggedIn] = useState(() => !!localStorage.getItem("username"));
   const [, setUserID] = useState(0);
@@ -220,51 +253,61 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [avatar, setAvatar] = useState(() => localStorage.getItem("avatar") || "");
 
   const logout = useCallback(() => {
-    let tokens: string[] = [localStorage.getItem("token") || "", localStorage.getItem("refresh_token") || ""];
-    axios.post(localServer + "/api/v1/users/logout", { tokens }).then(() => {
-      localStorage.removeItem("token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("username");
-      localStorage.removeItem("email");
-      localStorage.removeItem("avatar");
-      setLoggedIn(false);
-      navigate("/login");
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    });
+    let tokens: string[] = [
+      localStorage.getItem("token") || "",
+      localStorage.getItem("refresh_token") || "",
+    ];
+    axios
+      .post(localServer + "/api/v1/users/logout", { tokens })
+      .then(() => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("username");
+        localStorage.removeItem("email");
+        localStorage.removeItem("avatar");
+        setLoggedIn(false);
+        navigate("/login");
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+      });
   }, [localServer, navigate]);
 
   useEffect(() => {
-    axios.get(localServer + "/api/v1/users/self").then(response => {
-      if (response.status === 200) {
-        const user = response.data as IUserSelf;
-        const avatarUrl = user.avatar || "";
-        setUsername(user.username);
-        setEmail(user.email);
-        setAvatar(avatarUrl);
-        setUserID(user.id);
-        localStorage.setItem("username", user.username);
-        localStorage.setItem("email", user.email);
-        if (avatarUrl) {
-          localStorage.setItem("avatar", avatarUrl);
+    axios
+      .get(localServer + "/api/v1/users/self")
+      .then((response) => {
+        if (response.status === 200) {
+          const user = response.data as IUserSelf;
+          const avatarUrl = user.avatar || "";
+          setUsername(user.username);
+          setEmail(user.email);
+          setAvatar(avatarUrl);
+          setUserID(user.id);
+          localStorage.setItem("username", user.username);
+          localStorage.setItem("email", user.email);
+          if (avatarUrl) {
+            localStorage.setItem("avatar", avatarUrl);
+          } else {
+            localStorage.removeItem("avatar");
+          }
+          if (user.role === "Anonymous") {
+            setIsAnonymous(true);
+          }
+          setLoggedIn(user.role !== "Anonymous");
         } else {
-          localStorage.removeItem("avatar");
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
         }
-        if (user.role === "Anonymous") {
-          setIsAnonymous(true);
-        }
-        setLoggedIn(user.role !== "Anonymous");
-      } else {
-        const errorcode = response.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    }).finally(() => {
-      setUserResolved(true);
-    });
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+      })
+      .finally(() => {
+        setUserResolved(true);
+      });
     setupAutoRefreshToken(localServer, logout);
     const visibilitychangeHandler = () => {
       if (document.hidden) {
@@ -272,29 +315,32 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       } else {
         setupAutoRefreshToken(localServer, logout);
       }
-    }
+    };
     document.addEventListener("visibilitychange", visibilitychangeHandler);
     return () => {
       document.removeEventListener("visibilitychange", visibilitychangeHandler);
-    }
+    };
   }, [localServer, logout]);
 
   const [config, setConfig] = useState<ISystemConfig>({
-    daemon: { builder: true }
+    daemon: { builder: true },
   } as ISystemConfig);
 
   useEffect(() => {
-    axios.get(localServer + "/api/v1/systems/config").then(response => {
-      if (response.status === 200) {
-        setConfig(response.data as ISystemConfig);
-      } else {
-        const errorcode = response.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    });
+    axios
+      .get(localServer + "/api/v1/systems/config")
+      .then((response) => {
+        if (response.status === 200) {
+          setConfig(response.data as ISystemConfig);
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+      });
   }, [localServer]);
 
   const [sidebarNamespaceList, setSidebarNamespaceList] = useState<INamespaceItem[]>([]);
@@ -304,35 +350,47 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
       return;
     }
     let cancelled = false;
-    axios.get(`${localServer}/api/v1/namespaces/?limit=100&page=1`).then(response => {
-      if (cancelled) {
-        return;
-      }
-      if (response.status !== 200) {
-        const errorcode = response.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
-        return;
-      }
-      const items = (response.data as INamespaceList).items ?? [];
-      setSidebarNamespaceList(items);
-      if (namespace && !items.some(ns => ns.name === namespace)) {
-        axios.get(`${localServer}/api/v1/namespaces/?limit=100&name=${encodeURIComponent(namespace)}`).then(detailResponse => {
-          if (cancelled || detailResponse.status !== 200) {
-            return;
-          }
-          const match = (detailResponse.data as INamespaceList).items?.find(ns => ns.name === namespace);
-          if (match) {
-            setSidebarNamespaceList(previous => previous.some(ns => ns.name === match.name) ? previous : [...previous, match]);
-          }
-        }).catch(() => { });
-      }
-    }).catch(error => {
-      if (cancelled) {
-        return;
-      }
-      const errorcode = error.response?.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    });
+    axios
+      .get(`${localServer}/api/v1/namespaces/?limit=100&page=1`)
+      .then((response) => {
+        if (cancelled) {
+          return;
+        }
+        if (response.status !== 200) {
+          const errorcode = response.data as IHTTPError;
+          Toast({ level: "warning", title: errorcode.title, message: errorcode.description });
+          return;
+        }
+        const items = (response.data as INamespaceList).items ?? [];
+        setSidebarNamespaceList(items);
+        if (namespace && !items.some((ns) => ns.name === namespace)) {
+          axios
+            .get(
+              `${localServer}/api/v1/namespaces/?limit=100&name=${encodeURIComponent(namespace)}`,
+            )
+            .then((detailResponse) => {
+              if (cancelled || detailResponse.status !== 200) {
+                return;
+              }
+              const match = (detailResponse.data as INamespaceList).items?.find(
+                (ns) => ns.name === namespace,
+              );
+              if (match) {
+                setSidebarNamespaceList((previous) =>
+                  previous.some((ns) => ns.name === match.name) ? previous : [...previous, match],
+                );
+              }
+            })
+            .catch(() => {});
+        }
+      })
+      .catch((error) => {
+        if (cancelled) {
+          return;
+        }
+        const errorcode = error.response?.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+      });
     return () => {
       cancelled = true;
     };
@@ -341,11 +399,14 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [endpoint, setEndpoint] = useState("");
 
   useEffect(() => {
-    axios.get(localServer + `/api/v1/systems/endpoint`).then(response => {
-      if (response.status === 200) {
-        setEndpoint((response.data as IEndpoint).endpoint);
-      }
-    }).catch(() => { });
+    axios
+      .get(localServer + `/api/v1/systems/endpoint`)
+      .then((response) => {
+        if (response.status === 200) {
+          setEndpoint((response.data as IEndpoint).endpoint);
+        }
+      })
+      .catch(() => {});
   }, [localServer]);
 
   // The switcher lists the namespaces returned by the namespace list endpoint;
@@ -354,28 +415,36 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [namespaceSearch, setNamespaceSearch] = useState("");
 
   const switcherNamespaces = useMemo(() => {
-    const items: { id: string; name: string; avatar?: string; repositoryCount?: number; size?: number }[] = sidebarNamespaceList.map(ns => ({
+    const items: {
+      id: string;
+      name: string;
+      avatar?: string;
+      repositoryCount?: number;
+      size?: number;
+    }[] = sidebarNamespaceList.map((ns) => ({
       id: ns.id,
       name: ns.name,
       avatar: ns.avatar,
       repositoryCount: ns.repository_count,
       size: ns.size,
     }));
-    if (namespace && !items.some(ns => ns.name === namespace)) {
+    if (namespace && !items.some((ns) => ns.name === namespace)) {
       items.unshift({ id: namespace_id || "", name: namespace });
     }
     return items;
   }, [sidebarNamespaceList, namespace, namespace_id]);
 
-  const currentSwitcherNamespace = switcherNamespaces.find(ns => ns.name === namespace);
-  const currentNamespaceMeta = currentSwitcherNamespace ? switcherNamespaceMeta(currentSwitcherNamespace, t) : "";
+  const currentSwitcherNamespace = switcherNamespaces.find((ns) => ns.name === namespace);
+  const currentNamespaceMeta = currentSwitcherNamespace
+    ? switcherNamespaceMeta(currentSwitcherNamespace, t)
+    : "";
 
   const filteredSwitcherNamespaces = useMemo(() => {
     const query = namespaceSearch.trim().toLowerCase();
     if (query === "") {
       return switcherNamespaces;
     }
-    return switcherNamespaces.filter(ns => ns.name.toLowerCase().includes(query));
+    return switcherNamespaces.filter((ns) => ns.name.toLowerCase().includes(query));
   }, [switcherNamespaces, namespaceSearch]);
 
   const [updateProfileModal, setUpdateProfileModal] = useState(false);
@@ -384,11 +453,14 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   const [version, setVersion] = useState<IVersion>();
 
   useEffect(() => {
-    axios.get(`${localServer}/api/v1/systems/version`).then(response => {
-      if (response?.status === 200) {
-        setVersion(response.data as IVersion);
-      }
-    }).catch(() => { });
+    axios
+      .get(`${localServer}/api/v1/systems/version`)
+      .then((response) => {
+        if (response?.status === 200) {
+          setVersion(response.data as IVersion);
+        }
+      })
+      .catch(() => {});
   }, [localServer]);
 
   if (isAnonymous) {
@@ -401,7 +473,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" render={<Link to={isAnonymous ? "/namespaces" : "/home"} />}>
+              <SidebarMenuButton
+                size="lg"
+                render={<Link to={isAnonymous ? "/namespaces" : "/home"} />}
+              >
                 <img className="size-8" src="/sigma.svg" alt="sigma" />
                 <span className="text-lg font-semibold">sigma</span>
               </SidebarMenuButton>
@@ -430,7 +505,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
 
               {namespace && (
                 <>
-                  <SidebarMenuItem aria-hidden="true" className="pointer-events-none my-2 h-px w-auto bg-sidebar-border" />
+                  <SidebarMenuItem
+                    aria-hidden="true"
+                    className="pointer-events-none my-2 h-px w-auto bg-sidebar-border"
+                  />
                   <SidebarMenuItem className="pointer-events-none px-2 pb-1">
                     <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                       {t("menu.currentNamespace")}
@@ -443,9 +521,15 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                           <SidebarMenuButton className="h-auto border border-transparent data-[state=open]:border-sidebar-border data-[state=open]:bg-background data-[state=open]:text-sidebar-accent-foreground">
                             <Avatar className="size-6 rounded-md after:rounded-md">
                               {currentSwitcherNamespace?.avatar && (
-                                <AvatarImage src={currentSwitcherNamespace.avatar} alt={namespace} className="rounded-md" />
+                                <AvatarImage
+                                  src={currentSwitcherNamespace.avatar}
+                                  alt={namespace}
+                                  className="rounded-md"
+                                />
                               )}
-                              <AvatarFallback className="rounded-md text-xs">{namespace.charAt(0).toUpperCase()}</AvatarFallback>
+                              <AvatarFallback className="rounded-md text-xs">
+                                {namespace.charAt(0).toUpperCase()}
+                              </AvatarFallback>
                             </Avatar>
                             <span className="flex min-w-0 flex-1 flex-col text-left">
                               <span className="truncate text-sm/tight">{namespace}</span>
@@ -457,7 +541,12 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                           </SidebarMenuButton>
                         }
                       />
-                      <DropdownMenuContent align="start" side="bottom" sideOffset={4} className="min-w-60">
+                      <DropdownMenuContent
+                        align="start"
+                        side="bottom"
+                        sideOffset={4}
+                        className="min-w-60"
+                      >
                         <div className="p-1.5 pb-1">
                           <div className="relative">
                             <Search className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -475,15 +564,31 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                               {t("menu.noNamespaces")}
                             </div>
                           ) : (
-                            filteredSwitcherNamespaces.map(ns => (
+                            filteredSwitcherNamespaces.map((ns) => (
                               <DropdownMenuItem
                                 key={ns.id || ns.name}
-                                onClick={() => navigate(`/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`)}
-                                className={ns.name === namespace ? "bg-selected text-selected-foreground" : ""}
+                                onClick={() =>
+                                  navigate(
+                                    `/namespaces/${ns.name}/repositories${ns.id ? `?namespace_id=${ns.id}` : ""}`,
+                                  )
+                                }
+                                className={
+                                  ns.name === namespace
+                                    ? "bg-selected text-selected-foreground"
+                                    : ""
+                                }
                               >
                                 <Avatar className="size-5 rounded-md after:rounded-md">
-                                  {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-md" />}
-                                  <AvatarFallback className="rounded-md text-[10px]">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
+                                  {ns.avatar && (
+                                    <AvatarImage
+                                      src={ns.avatar}
+                                      alt={ns.name}
+                                      className="rounded-md"
+                                    />
+                                  )}
+                                  <AvatarFallback className="rounded-md text-[10px]">
+                                    {ns.name.charAt(0).toUpperCase()}
+                                  </AvatarFallback>
                                 </Avatar>
                                 <span className="truncate">{ns.name}</span>
                               </DropdownMenuItem>
@@ -516,10 +621,8 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                   </SidebarMenuItem>
                 </>
               )}
-
             </SidebarMenu>
           </SidebarGroup>
-
         </SidebarContent>
 
         <SidebarFooter>
@@ -551,7 +654,9 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                 >
                   <Settings />
                   <span>{t("menu.setting")}</span>
-                  <ChevronRight className={`ml-auto transition-transform duration-200 ${settingsOpen ? "rotate-90" : ""}`} />
+                  <ChevronRight
+                    className={`ml-auto transition-transform duration-200 ${settingsOpen ? "rotate-90" : ""}`}
+                  />
                 </CollapsibleTrigger>
                 <CollapsiblePanel>
                   <SidebarMenuSub>
@@ -571,7 +676,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <FileText />
                       <span>{t("menu.task")}</span>
                     </SidebarSubLink>
-                    <SidebarSubLink to="/settings/webhooks?namespace_id=0" active={item === "webhooks"}>
+                    <SidebarSubLink
+                      to="/settings/webhooks?namespace_id=0"
+                      active={item === "webhooks"}
+                    >
                       <Webhook />
                       <span>{t("menu.webhook")}</span>
                     </SidebarSubLink>
@@ -591,10 +699,19 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
             )}
             <SidebarMenuItem>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="h-auto p-1.5 data-popup-open:bg-sidebar-active data-popup-open:text-sidebar-active-foreground" />}>
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuButton
+                      size="lg"
+                      className="h-auto p-1.5 data-popup-open:bg-sidebar-active data-popup-open:text-sidebar-active-foreground"
+                    />
+                  }
+                >
                   <Avatar className="size-9">
                     {avatar && <AvatarImage src={avatar} alt={username || "sigma"} />}
-                    <AvatarFallback className="text-sm">{(username || "sigma").charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="text-sm">
+                      {(username || "sigma").charAt(0).toUpperCase()}
+                    </AvatarFallback>
                   </Avatar>
                   <span className="truncate text-base font-normal">{username || "sigma"}</span>
                   <ChevronUp className="ml-auto transition-transform duration-200 group-data-popup-open/menu-button:rotate-180" />
@@ -624,7 +741,11 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <DropdownMenuSeparator />
                     </>
                   )}
-                  <DropdownMenuItem render={<a href={`${endpoint}/swagger/index.html`} target="_blank" rel="noreferrer" />}>
+                  <DropdownMenuItem
+                    render={
+                      <a href={`${endpoint}/swagger/index.html`} target="_blank" rel="noreferrer" />
+                    }
+                  >
                     <ExternalLink />
                     <span>{t("menu.apiDocs")}</span>
                   </DropdownMenuItem>
@@ -634,7 +755,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <span>{t("preferences.theme")}</span>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent sideOffset={6} className="w-40">
-                      <DropdownMenuRadioGroup value={themeMode} onValueChange={(value) => setThemeMode(value as ThemeMode)}>
+                      <DropdownMenuRadioGroup
+                        value={themeMode}
+                        onValueChange={(value) => setThemeMode(value as ThemeMode)}
+                      >
                         <DropdownMenuRadioItem value="light">
                           <Sun />
                           <span>{t("preferences.theme.light")}</span>
@@ -656,7 +780,10 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
                       <span>{t("preferences.language")}</span>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent sideOffset={6} className="w-40">
-                      <DropdownMenuRadioGroup value={locale} onValueChange={(value) => setLocale(value as Locale)}>
+                      <DropdownMenuRadioGroup
+                        value={locale}
+                        onValueChange={(value) => setLocale(value as Locale)}
+                      >
                         <DropdownMenuRadioItem value="en-US">
                           <span>{t("preferences.locale.english")}</span>
                         </DropdownMenuRadioItem>
@@ -720,7 +847,9 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
           <DialogHeader>
             <DialogTitle>{t("common.about")}</DialogTitle>
             <DialogDescription className="leading-relaxed">
-              {t("menu.aboutDescription", { version: version?.version || t("common.notAvailable") })}
+              {t("menu.aboutDescription", {
+                version: version?.version || t("common.notAvailable"),
+              })}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -729,7 +858,15 @@ function MenuContent({ localServer, item, namespace, namespace_id, section }: Me
   );
 }
 
-function UpdateProfileModal({ open, onOpenChange, localServer, username: initialUsername, email: initialEmail, avatar: initialAvatar, onUpdated }: {
+function UpdateProfileModal({
+  open,
+  onOpenChange,
+  localServer,
+  username: initialUsername,
+  email: initialEmail,
+  avatar: initialAvatar,
+  onUpdated,
+}: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   localServer: string;
@@ -752,7 +889,11 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
 
   const updateUser = () => {
     if (!(usernameInputValid && emailInputValid)) {
-      Toast({ level: "warning", title: t("common.formValidateFailed"), message: t("common.checkForm") });
+      Toast({
+        level: "warning",
+        title: t("common.formValidateFailed"),
+        message: t("common.checkForm"),
+      });
       return;
     }
     const data: { [key: string]: any } = {};
@@ -760,23 +901,30 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
     if (emailInput.length > 0) data.email = emailInput;
     if (avatarInput !== initialAvatar) data.avatar = avatarInput;
     if (Object.keys(data).length > 0) {
-      axios.put(`${localServer}/api/v1/users/self`, data).then(response => {
-        if (response?.status === 204) {
-          Toast({ level: "success", title: t("common.success"), message: t("menu.profileUpdated") });
-          onOpenChange(false);
-          onUpdated({
-            username: usernameInput || initialUsername,
-            email: emailInput || initialEmail,
-            avatar: avatarInput,
-          });
-        } else {
-          const errorcode = response.data as IHTTPError;
+      axios
+        .put(`${localServer}/api/v1/users/self`, data)
+        .then((response) => {
+          if (response?.status === 204) {
+            Toast({
+              level: "success",
+              title: t("common.success"),
+              message: t("menu.profileUpdated"),
+            });
+            onOpenChange(false);
+            onUpdated({
+              username: usernameInput || initialUsername,
+              email: emailInput || initialEmail,
+              avatar: avatarInput,
+            });
+          } else {
+            const errorcode = response.data as IHTTPError;
+            Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+          }
+        })
+        .catch((error) => {
+          const errorcode = error.response?.data as IHTTPError;
           Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-        }
-      }).catch(error => {
-        const errorcode = error.response?.data as IHTTPError;
-        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-      });
+        });
     }
   };
 
@@ -791,35 +939,47 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
             <Label className="flex items-center gap-1">
               Avatar
               <Tooltip>
-                <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                <TooltipTrigger>
+                  <Info className="size-3.5 text-muted-foreground" />
+                </TooltipTrigger>
                 <TooltipContent>{t("avatar.hint")}</TooltipContent>
               </Tooltip>
             </Label>
-            <AvatarUpload value={avatarInput} fallback={usernameInput || initialUsername} onChange={setAvatarInput} />
+            <AvatarUpload
+              value={avatarInput}
+              fallback={usernameInput || initialUsername}
+              onChange={setAvatarInput}
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="usernameInput">{t("common.username")}</Label>
             <Input
               id="usernameInput"
               value={usernameInput}
-              onChange={e => setUsernameInput(e.target.value)}
+              onChange={(e) => setUsernameInput(e.target.value)}
               data-invalid={!usernameInputValid ? true : undefined}
             />
-            {!usernameInputValid && <p className="text-xs text-destructive">{t("menu.invalidUsername")}</p>}
+            {!usernameInputValid && (
+              <p className="text-xs text-destructive">{t("menu.invalidUsername")}</p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="emailInput">{t("common.email")}</Label>
             <Input
               id="emailInput"
               value={emailInput}
-              onChange={e => setEmailInput(e.target.value)}
+              onChange={(e) => setEmailInput(e.target.value)}
               data-invalid={!emailInputValid ? true : undefined}
             />
-            {!emailInputValid && <p className="text-xs text-destructive">{t("menu.invalidEmail")}</p>}
+            {!emailInputValid && (
+              <p className="text-xs text-destructive">{t("menu.invalidEmail")}</p>
+            )}
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
           <Button onClick={updateUser}>{t("common.update")}</Button>
         </DialogFooter>
       </DialogContent>
@@ -827,7 +987,11 @@ function UpdateProfileModal({ open, onOpenChange, localServer, username: initial
   );
 }
 
-function UpdatePasswordModal({ open, onOpenChange, localServer }: {
+function UpdatePasswordModal({
+  open,
+  onOpenChange,
+  localServer,
+}: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   localServer: string;
@@ -840,27 +1004,40 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
 
   useEffect(() => {
     if (passwordInput.length > 0) {
-      axios.post(`${localServer}/api/v1/validators/password`, { password: passwordInput }).then(response => {
-        setPasswordInputValid(response?.status === 204);
-      }).catch(() => setPasswordInputValid(false));
+      axios
+        .post(`${localServer}/api/v1/validators/password`, { password: passwordInput })
+        .then((response) => {
+          setPasswordInputValid(response?.status === 204);
+        })
+        .catch(() => setPasswordInputValid(false));
     }
   }, [passwordInput, localServer]);
 
-
   const updatePassword = () => {
     if (!(passwordInputValid && repeatPasswordInputValid)) {
-      Toast({ level: "warning", title: t("common.formValidateFailed"), message: t("common.checkForm") });
+      Toast({
+        level: "warning",
+        title: t("common.formValidateFailed"),
+        message: t("common.checkForm"),
+      });
       return;
     }
-    axios.put(`${localServer}/api/v1/users/self/reset-password`, { password: passwordInput }).then(response => {
-      if (response?.status === 204) {
-        Toast({ level: "success", title: t("common.success"), message: t("menu.passwordUpdated") });
-        onOpenChange(false);
-      }
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    });
+    axios
+      .put(`${localServer}/api/v1/users/self/reset-password`, { password: passwordInput })
+      .then((response) => {
+        if (response?.status === 204) {
+          Toast({
+            level: "success",
+            title: t("common.success"),
+            message: t("menu.passwordUpdated"),
+          });
+          onOpenChange(false);
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Toast({ level: "warning", title: errorcode?.title, message: errorcode?.description });
+      });
   };
 
   return (
@@ -876,10 +1053,12 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
               id="passwordInput"
               autoComplete="new-password"
               value={passwordInput}
-              onChange={e => setPasswordInput(e.target.value)}
+              onChange={(e) => setPasswordInput(e.target.value)}
               data-invalid={!passwordInputValid ? true : undefined}
             />
-            {!passwordInputValid && <p className="text-xs text-destructive">{t("menu.invalidPassword")}</p>}
+            {!passwordInputValid && (
+              <p className="text-xs text-destructive">{t("menu.invalidPassword")}</p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="repeatPasswordInput">{t("menu.repeatPassword")}</Label>
@@ -887,14 +1066,18 @@ function UpdatePasswordModal({ open, onOpenChange, localServer }: {
               id="repeatPasswordInput"
               autoComplete="new-password"
               value={repeatPasswordInput}
-              onChange={e => setRepeatPasswordInput(e.target.value)}
+              onChange={(e) => setRepeatPasswordInput(e.target.value)}
               data-invalid={!repeatPasswordInputValid ? true : undefined}
             />
-            {!repeatPasswordInputValid && <p className="text-xs text-destructive">{t("menu.invalidRepeatPassword")}</p>}
+            {!repeatPasswordInputValid && (
+              <p className="text-xs text-destructive">{t("menu.invalidRepeatPassword")}</p>
+            )}
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
           <Button onClick={updatePassword}>{t("common.update")}</Button>
         </DialogFooter>
       </DialogContent>

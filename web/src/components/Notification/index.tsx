@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { toast } from 'sonner';
+import { toast } from "sonner";
 
 import { INotification } from "@/interfaces";
 import { sessionExpiredBurst } from "@/utils/session";

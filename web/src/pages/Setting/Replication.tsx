@@ -283,11 +283,7 @@ export default function ReplicationRules({ localServer }: { localServer: string 
   };
 
   const save = () => {
-    if (
-      form.name.trim().length < 2 ||
-      form.namespaceId === "" ||
-      form.destEndpointId === ""
-    ) {
+    if (form.name.trim().length < 2 || form.namespaceId === "" || form.destEndpointId === "") {
       Notification({
         level: "warning",
         title: t("common.formValidateFailed"),
@@ -325,9 +321,10 @@ export default function ReplicationRules({ localServer }: { localServer: string 
       prune: form.prune,
       enabled: form.enabled,
     };
-    const request = form.id === ""
-      ? axios.post(`${localServer}/api/v1/replication/rules/`, payload)
-      : axios.put(`${localServer}/api/v1/replication/rules/${form.id}`, payload);
+    const request =
+      form.id === ""
+        ? axios.post(`${localServer}/api/v1/replication/rules/`, payload)
+        : axios.put(`${localServer}/api/v1/replication/rules/${form.id}`, payload);
     request
       .then((response) => {
         if (response.status === 201 || response.status === 204) {
@@ -353,43 +350,49 @@ export default function ReplicationRules({ localServer }: { localServer: string 
       .catch(showError);
   };
 
-  const fetchTasks = useCallback((runId: string) => {
-    if (runId === "") {
-      setTasks([]);
-      return;
-    }
-    axios
-      .get(`${localServer}/api/v1/replication/runs/${runId}/tasks/?limit=100&page=1`)
-      .then((response) => {
-        if (response.status === 200) {
-          setTasks((response.data as IReplicationTaskList).items ?? []);
-        } else {
-          showError(response);
-        }
-      })
-      .catch(showError);
-  }, [localServer]);
-
-  const fetchRuns = useCallback((ruleId: string) => {
-    axios
-      .get(`${localServer}/api/v1/replication/runs/?rule_id=${ruleId}&limit=50&page=1`)
-      .then((response) => {
-        if (response.status === 200) {
-          const items = (response.data as IReplicationRunList).items ?? [];
-          setRuns(items);
-          if (items.length > 0) {
-            setSelectedRunId(items[0].id);
-            fetchTasks(items[0].id);
+  const fetchTasks = useCallback(
+    (runId: string) => {
+      if (runId === "") {
+        setTasks([]);
+        return;
+      }
+      axios
+        .get(`${localServer}/api/v1/replication/runs/${runId}/tasks/?limit=100&page=1`)
+        .then((response) => {
+          if (response.status === 200) {
+            setTasks((response.data as IReplicationTaskList).items ?? []);
           } else {
-            setSelectedRunId("");
-            setTasks([]);
+            showError(response);
           }
-        } else {
-          showError(response);
-        }
-      })
-      .catch(showError);
-  }, [localServer, fetchTasks]);
+        })
+        .catch(showError);
+    },
+    [localServer],
+  );
+
+  const fetchRuns = useCallback(
+    (ruleId: string) => {
+      axios
+        .get(`${localServer}/api/v1/replication/runs/?rule_id=${ruleId}&limit=50&page=1`)
+        .then((response) => {
+          if (response.status === 200) {
+            const items = (response.data as IReplicationRunList).items ?? [];
+            setRuns(items);
+            if (items.length > 0) {
+              setSelectedRunId(items[0].id);
+              fetchTasks(items[0].id);
+            } else {
+              setSelectedRunId("");
+              setTasks([]);
+            }
+          } else {
+            showError(response);
+          }
+        })
+        .catch(showError);
+    },
+    [localServer, fetchTasks],
+  );
 
   const openRuns = (item: IReplicationRuleItem) => {
     setRunsRule(item);
@@ -474,13 +477,17 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                   {rules.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell>{item.name}</TableCell>
-                      <TableCell>{namespaceNames.get(item.namespace_id) ?? item.namespace_id}</TableCell>
+                      <TableCell>
+                        {namespaceNames.get(item.namespace_id) ?? item.namespace_id}
+                      </TableCell>
                       <TableCell>
                         {item.source_endpoint_id
-                          ? endpointNames.get(item.source_endpoint_id) ?? item.source_endpoint_id
+                          ? (endpointNames.get(item.source_endpoint_id) ?? item.source_endpoint_id)
                           : t("replication.local")}
                       </TableCell>
-                      <TableCell>{endpointNames.get(item.dest_endpoint_id) ?? item.dest_endpoint_id}</TableCell>
+                      <TableCell>
+                        {endpointNames.get(item.dest_endpoint_id) ?? item.dest_endpoint_id}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline">{t(`replication.${item.trigger_mode}`)}</Badge>
                         {item.trigger_mode === "scheduled" && item.cron && (
@@ -542,39 +549,63 @@ export default function ReplicationRules({ localServer }: { localServer: string 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{form.id === "" ? t("replication.createTitle") : t("replication.updateTitle")}</DialogTitle>
+            <DialogTitle>
+              {form.id === "" ? t("replication.createTitle") : t("replication.updateTitle")}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <FieldLabel required hint={t("replication.hint.name")}>{t("replication.name")}</FieldLabel>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("replication.namePlaceholder")} />
+              <FieldLabel required hint={t("replication.hint.name")}>
+                {t("replication.name")}
+              </FieldLabel>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder={t("replication.namePlaceholder")}
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <FieldLabel required hint={t("replication.hint.namespace")}>{t("replication.namespace")}</FieldLabel>
+                <FieldLabel required hint={t("replication.hint.namespace")}>
+                  {t("replication.namespace")}
+                </FieldLabel>
                 <Select
                   value={form.namespaceId}
                   items={Object.fromEntries(namespaces.map((item) => [item.id, item.name]))}
-                  onValueChange={(v) => { if (v) setForm({ ...form, namespaceId: v }); }}
+                  onValueChange={(v) => {
+                    if (v) setForm({ ...form, namespaceId: v });
+                  }}
                 >
-                  <SelectTrigger className="w-full"><SelectValue placeholder={t("replication.selectNamespace")} /></SelectTrigger>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={t("replication.selectNamespace")} />
+                  </SelectTrigger>
                   <SelectContent className="min-w-0">
                     {namespaces.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <FieldLabel hint={t("replication.hint.triggerMode")}>{t("replication.triggerMode")}</FieldLabel>
+                <FieldLabel hint={t("replication.hint.triggerMode")}>
+                  {t("replication.triggerMode")}
+                </FieldLabel>
                 <Select
                   value={form.triggerMode}
-                  items={{ manual: t("replication.manual"), scheduled: t("replication.scheduled"), event: t("replication.event") }}
+                  items={{
+                    manual: t("replication.manual"),
+                    scheduled: t("replication.scheduled"),
+                    event: t("replication.event"),
+                  }}
                   onValueChange={(v) => {
                     if (v) setForm({ ...form, triggerMode: v as ReplicationTriggerMode });
                   }}
                 >
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent className="min-w-0">
                     <SelectItem value="manual">{t("replication.manual")}</SelectItem>
                     <SelectItem value="scheduled">{t("replication.scheduled")}</SelectItem>
@@ -585,35 +616,51 @@ export default function ReplicationRules({ localServer }: { localServer: string 
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <FieldLabel hint={t("replication.hint.sourceEndpoint")}>{t("replication.sourceEndpoint")}</FieldLabel>
+                <FieldLabel hint={t("replication.hint.sourceEndpoint")}>
+                  {t("replication.sourceEndpoint")}
+                </FieldLabel>
                 <Select
                   value={form.sourceEndpointId}
                   items={{
                     local: t("replication.local"),
                     ...Object.fromEntries(endpoints.map((item) => [item.id, item.name])),
                   }}
-                  onValueChange={(v) => { if (v) setForm({ ...form, sourceEndpointId: v }); }}
+                  onValueChange={(v) => {
+                    if (v) setForm({ ...form, sourceEndpointId: v });
+                  }}
                 >
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent className="min-w-0">
                     <SelectItem value="local">{t("replication.local")}</SelectItem>
                     {endpoints.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <FieldLabel required hint={t("replication.hint.destinationEndpoint")}>{t("replication.destinationEndpoint")}</FieldLabel>
+                <FieldLabel required hint={t("replication.hint.destinationEndpoint")}>
+                  {t("replication.destinationEndpoint")}
+                </FieldLabel>
                 <Select
                   value={form.destEndpointId}
                   items={Object.fromEntries(endpoints.map((item) => [item.id, item.name]))}
-                  onValueChange={(v) => { if (v) setForm({ ...form, destEndpointId: v }); }}
+                  onValueChange={(v) => {
+                    if (v) setForm({ ...form, destEndpointId: v });
+                  }}
                 >
-                  <SelectTrigger className="w-full"><SelectValue placeholder={t("replication.selectDestination")} /></SelectTrigger>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={t("replication.selectDestination")} />
+                  </SelectTrigger>
                   <SelectContent className="min-w-0">
                     {endpoints.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -621,41 +668,84 @@ export default function ReplicationRules({ localServer }: { localServer: string 
             </div>
             {form.triggerMode === "scheduled" && (
               <div className="grid gap-2">
-                <FieldLabel required hint={t("replication.hint.cron")}>{t("replication.cron")}</FieldLabel>
-                <Input value={form.cron} onChange={(e) => setForm({ ...form, cron: e.target.value })} placeholder={t("replication.cronPlaceholder")} />
+                <FieldLabel required hint={t("replication.hint.cron")}>
+                  {t("replication.cron")}
+                </FieldLabel>
+                <Input
+                  value={form.cron}
+                  onChange={(e) => setForm({ ...form, cron: e.target.value })}
+                  placeholder={t("replication.cronPlaceholder")}
+                />
               </div>
             )}
             <div className="grid grid-cols-3 gap-4">
               <div className="grid gap-2">
-                <FieldLabel hint={t("replication.hint.repositoryFilter")}>{t("replication.repositoryFilter")}</FieldLabel>
-                <Input value={form.filterRepo} onChange={(e) => setForm({ ...form, filterRepo: e.target.value })} placeholder={t("replication.repoFilterPlaceholder")} />
+                <FieldLabel hint={t("replication.hint.repositoryFilter")}>
+                  {t("replication.repositoryFilter")}
+                </FieldLabel>
+                <Input
+                  value={form.filterRepo}
+                  onChange={(e) => setForm({ ...form, filterRepo: e.target.value })}
+                  placeholder={t("replication.repoFilterPlaceholder")}
+                />
               </div>
               <div className="grid gap-2">
-                <FieldLabel hint={t("replication.hint.tagFilter")}>{t("replication.tagFilter")}</FieldLabel>
-                <Input value={form.filterTag} onChange={(e) => setForm({ ...form, filterTag: e.target.value })} placeholder={t("replication.tagFilterPlaceholder")} />
+                <FieldLabel hint={t("replication.hint.tagFilter")}>
+                  {t("replication.tagFilter")}
+                </FieldLabel>
+                <Input
+                  value={form.filterTag}
+                  onChange={(e) => setForm({ ...form, filterTag: e.target.value })}
+                  placeholder={t("replication.tagFilterPlaceholder")}
+                />
               </div>
               <div className="grid gap-2">
-                <FieldLabel hint={t("replication.hint.labelFilter")}>{t("replication.labelFilter")}</FieldLabel>
-                <Input value={form.filterLabels} onChange={(e) => setForm({ ...form, filterLabels: e.target.value })} />
+                <FieldLabel hint={t("replication.hint.labelFilter")}>
+                  {t("replication.labelFilter")}
+                </FieldLabel>
+                <Input
+                  value={form.filterLabels}
+                  onChange={(e) => setForm({ ...form, filterLabels: e.target.value })}
+                />
               </div>
             </div>
             <div className="grid gap-3">
               <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="replicationOverride" hint={t("replication.hint.override")}>{t("replication.override")}</FieldLabel>
-                <Switch id="replicationOverride" checked={form.override} onCheckedChange={(v) => setForm({ ...form, override: v })} />
+                <FieldLabel htmlFor="replicationOverride" hint={t("replication.hint.override")}>
+                  {t("replication.override")}
+                </FieldLabel>
+                <Switch
+                  id="replicationOverride"
+                  checked={form.override}
+                  onCheckedChange={(v) => setForm({ ...form, override: v })}
+                />
               </div>
               <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="replicationPrune" hint={t("replication.hint.prune")}>{t("replication.prune")}</FieldLabel>
-                <Switch id="replicationPrune" checked={form.prune} onCheckedChange={(v) => setForm({ ...form, prune: v })} />
+                <FieldLabel htmlFor="replicationPrune" hint={t("replication.hint.prune")}>
+                  {t("replication.prune")}
+                </FieldLabel>
+                <Switch
+                  id="replicationPrune"
+                  checked={form.prune}
+                  onCheckedChange={(v) => setForm({ ...form, prune: v })}
+                />
               </div>
               <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="replicationEnabled" hint={t("replication.hint.enabled")}>{t("replication.enabled")}</FieldLabel>
-                <Switch id="replicationEnabled" checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} />
+                <FieldLabel htmlFor="replicationEnabled" hint={t("replication.hint.enabled")}>
+                  {t("replication.enabled")}
+                </FieldLabel>
+                <Switch
+                  id="replicationEnabled"
+                  checked={form.enabled}
+                  onCheckedChange={(v) => setForm({ ...form, enabled: v })}
+                />
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              {t("common.cancel")}
+            </Button>
             <Button onClick={save}>{t("common.save")}</Button>
           </DialogFooter>
         </DialogContent>
@@ -664,7 +754,10 @@ export default function ReplicationRules({ localServer }: { localServer: string 
       <Dialog open={runsOpen} onOpenChange={setRunsOpen}>
         <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{t("replication.runsTitle")}{runsRule ? ` - ${runsRule.name}` : ""}</DialogTitle>
+            <DialogTitle>
+              {t("replication.runsTitle")}
+              {runsRule ? ` - ${runsRule.name}` : ""}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="max-h-64 overflow-hidden **:data-[slot=table-container]:max-h-64 **:data-[slot=table-container]:overflow-y-auto">
@@ -681,17 +774,28 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                 </TableHeader>
                 <TableBody>
                   {runs.map((run) => (
-                    <TableRow key={run.id} className={selectedRunId === run.id ? "bg-muted/50" : ""}>
+                    <TableRow
+                      key={run.id}
+                      className={selectedRunId === run.id ? "bg-muted/50" : ""}
+                    >
                       <TableCell>{t(`replication.${run.trigger}`)}</TableCell>
-                      <TableCell><Badge variant={statusVariant(run.status)}>{statusLabel(t, run.status)}</Badge></TableCell>
+                      <TableCell>
+                        <Badge variant={statusVariant(run.status)}>
+                          {statusLabel(t, run.status)}
+                        </Badge>
+                      </TableCell>
                       <TableCell>{run.success_count}</TableCell>
                       <TableCell>{run.failed_count}</TableCell>
                       <TableCell>{run.created_at}</TableCell>
                       <TableCell className="text-center">
-                        <Button variant="ghost" size="icon-sm" onClick={() => {
-                          setSelectedRunId(run.id);
-                          fetchTasks(run.id);
-                        }}>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => {
+                            setSelectedRunId(run.id);
+                            fetchTasks(run.id);
+                          }}
+                        >
                           <ListChecks />
                         </Button>
                       </TableCell>
@@ -699,7 +803,9 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                   ))}
                   {runs.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">{t("replication.noRuns")}</TableCell>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground">
+                        {t("replication.noRuns")}
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -723,8 +829,17 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                       <TableCell>{actionLabel(t, task.action)}</TableCell>
                       <TableCell>{task.repository}</TableCell>
                       <TableCell>{task.tag}</TableCell>
-                      <TableCell><Badge variant={statusVariant(task.status)}>{statusLabel(t, task.status)}</Badge></TableCell>
-                      <TableCell className="max-w-64 truncate text-muted-foreground" title={task.message ?? ""}>{task.message ?? "-"}</TableCell>
+                      <TableCell>
+                        <Badge variant={statusVariant(task.status)}>
+                          {statusLabel(t, task.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className="max-w-64 truncate text-muted-foreground"
+                        title={task.message ?? ""}
+                      >
+                        {task.message ?? "-"}
+                      </TableCell>
                       <TableCell className="text-center">
                         {task.status === "Failed" && (
                           <Button variant="ghost" size="icon-sm" onClick={() => retryTask(task)}>
@@ -736,7 +851,9 @@ export default function ReplicationRules({ localServer }: { localServer: string 
                   ))}
                   {tasks.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">{t("replication.selectRun")}</TableCell>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground">
+                        {t("replication.selectRun")}
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>

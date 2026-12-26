@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  EllipsisVerticalIcon,
-  ExclamationTriangleIcon,
-} from "@heroicons/react/20/solid";
+import { EllipsisVerticalIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import axios from "axios";
 import dayjs from "dayjs";
 import humanFormat from "human-format";
@@ -112,10 +109,7 @@ export default function Tag({ localServer }: { localServer: string }) {
   // reference fits the card, and copying it yields exactly what is displayed.
   const pullText = (tag: ITagItem) => {
     const image = `${trimHTTP(endpoint)}/${repository}`;
-    if (
-      tag.artifact.config_media_type ===
-      "application/vnd.cncf.helm.config.v1+json"
-    ) {
+    if (tag.artifact.config_media_type === "application/vnd.cncf.helm.config.v1+json") {
       return `${image} --version ${tag.name}`;
     }
     return `${image}:${tag.name}`;
@@ -126,9 +120,7 @@ export default function Tag({ localServer }: { localServer: string }) {
   const [, setUserObj] = useState<IUserSelf>({} as IUserSelf);
 
   const [deleteTagModal, setDeleteTagModal] = useState(false);
-  const [deleteTagModalTag, setDeleteTagModalTag] = useState<ITagItem>(
-    {} as ITagItem,
-  );
+  const [deleteTagModalTag, setDeleteTagModalTag] = useState<ITagItem>({} as ITagItem);
 
   useEffect(() => {
     axios
@@ -388,26 +380,18 @@ export default function Tag({ localServer }: { localServer: string }) {
               <DialogContent className="sm:max-w-lg">
                 <div className="flex items-start gap-4">
                   <div className="mx-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0">
-                    <ExclamationTriangleIcon
-                      className="size-6 text-red-600"
-                      aria-hidden="true"
-                    />
+                    <ExclamationTriangleIcon className="size-6 text-red-600" aria-hidden="true" />
                   </div>
                   <div className="text-center sm:text-left">
                     <DialogTitle>Delete tag</DialogTitle>
                     <DialogDescription className="mt-2">
                       Are you sure you want to delete the tag{" "}
-                      <span className="text-foreground font-medium">
-                        {deleteTagModalTag.name}
-                      </span>
+                      <span className="text-foreground font-medium">{deleteTagModalTag.name}</span>
                     </DialogDescription>
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDeleteTagModal(false)}
-                  >
+                  <Button variant="outline" onClick={() => setDeleteTagModal(false)}>
                     Cancel
                   </Button>
                   <Button
@@ -425,10 +409,7 @@ export default function Tag({ localServer }: { localServer: string }) {
             <div className="flex flex-col border-b border-border">
               {tagList.items?.map((tag) => {
                 return tag.artifact.type === "cosign" ? null : (
-                  <div
-                    key={tag.id}
-                    className="p-4 border-t border-border"
-                  >
+                  <div key={tag.id} className="p-4 border-t border-border">
                     {/* first row begin */}
                     <div className="flex">
                       <div className="flex-1 flex items-center gap-2">
@@ -469,16 +450,9 @@ export default function Tag({ localServer }: { localServer: string }) {
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="text-gray-500"
-                              >
+                              <Button variant="ghost" size="icon-sm" className="text-gray-500">
                                 <span className="sr-only">Open options</span>
-                                <EllipsisVerticalIcon
-                                  className="size-5"
-                                  aria-hidden="true"
-                                />
+                                <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                               </Button>
                             }
                           />
@@ -502,9 +476,7 @@ export default function Tag({ localServer }: { localServer: string }) {
                     <div className="text-xs text-gray-600 dark:text-gray-400">
                       Last pushed{" "}
                       <span className="font-semibold">
-                        {dayjs().to(
-                          dayjs.utc(tag.pushed_at).tz(dayjs.tz.guess()),
-                        )}
+                        {dayjs().to(dayjs.utc(tag.pushed_at).tz(dayjs.tz.guess()))}
                       </span>
                     </div>
                     <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
@@ -560,12 +532,7 @@ export default function Tag({ localServer }: { localServer: string }) {
               })}
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
     </Fragment>
@@ -620,13 +587,10 @@ function TableItem({
   return (
     <tbody>
       {artifactObj.mediaType === "application/vnd.oci.image.manifest.v1+json" ||
-        artifactObj.mediaType ===
-        "application/vnd.docker.distribution.manifest.v2+json" ||
-        artifact.config_media_type ==
-        "application/vnd.cncf.helm.config.v1+json" ? (
+      artifactObj.mediaType === "application/vnd.docker.distribution.manifest.v2+json" ||
+      artifact.config_media_type == "application/vnd.cncf.helm.config.v1+json" ? (
         <DetailItem artifact={artifact} onOpen={() => onOpen(artifact)} />
-      ) : artifactObj.mediaType ===
-        "application/vnd.docker.distribution.manifest.list.v2+json" ||
+      ) : artifactObj.mediaType === "application/vnd.docker.distribution.manifest.list.v2+json" ||
         artifactObj.mediaType === "application/vnd.oci.image.index.v1+json" ? (
         (artifacts ?? []).map((item: IArtifact) => {
           return (
@@ -654,14 +618,8 @@ function cutDigest(digest: string) {
 
 function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => void }) {
   const sbomObj = parseArtifactJSON<ISbom>(artifact.sbom, {} as ISbom);
-  const vulnerabilityObj = parseArtifactJSON<IVuln>(
-    artifact.vulnerability,
-    {} as IVuln,
-  );
-  const imageConfigObj = parseArtifactJSON<IImageConfig>(
-    artifact.config_raw,
-    {} as IImageConfig,
-  );
+  const vulnerabilityObj = parseArtifactJSON<IVuln>(artifact.vulnerability, {} as IVuln);
+  const imageConfigObj = parseArtifactJSON<IImageConfig>(artifact.config_raw, {} as IImageConfig);
   return (
     <tr className="hover:bg-gray-50 dark:hover:bg-gray-800/60 cursor-pointer" onClick={onOpen}>
       <td className="text-left w-45">
@@ -690,9 +648,9 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
       </td>
       <td className="text-left text-xs w-45">
         {imageConfigObj.os === undefined ||
-          imageConfigObj.architecture === undefined ||
-          imageConfigObj.os === "" ||
-          imageConfigObj.architecture === "" ? (
+        imageConfigObj.architecture === undefined ||
+        imageConfigObj.os === "" ||
+        imageConfigObj.architecture === "" ? (
           "-"
         ) : (
           <span>
@@ -702,9 +660,7 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
       </td>
       <td className="text-left text-xs w-45">Verified</td>
       <td className="text-left text-xs w-45">
-        {(artifact.pull_times || 0) > 0
-          ? dayjs().to(dayjs(artifact.last_pull))
-          : "Never pulled"}
+        {(artifact.pull_times || 0) > 0 ? dayjs().to(dayjs(artifact.last_pull)) : "Never pulled"}
       </td>
       {/* <td className="text-right text-xs w-45">
         {artifact.pull_times}
@@ -723,9 +679,7 @@ function DetailItem({ artifact, onOpen }: { artifact: IArtifact; onOpen: () => v
           {vulnerabilityObj.low || 0} L
         </span>
       </td>
-      <td className="text-right text-xs w-45">
-        {humanFormat(artifact.blob_size || 0)}
-      </td>
+      <td className="text-right text-xs w-45">{humanFormat(artifact.blob_size || 0)}</td>
     </tr>
   );
 }

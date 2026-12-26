@@ -7,9 +7,9 @@ title: CLI 与 AI Agent
 Sigma 提供两种从终端或 AI agent 操作远程服务端的方式。两者都调用同一套 HTTP
 API，因此 web 界面能做的事都可以脚本化。
 
-| 方式 | 适用场景 |
-| --- | --- |
-| `sigma-cli` | 人、CI 流水线、可执行命令的 agent |
+| 方式                       | 适用场景                                |
+| -------------------------- | --------------------------------------- |
+| `sigma-cli`                | 人、CI 流水线、可执行命令的 agent       |
 | `sigma-api-operator` skill | 需要访问 CLI 尚未覆盖的 API 的 AI agent |
 
 Sigma 不再内置 MCP server。无法执行命令的客户端应使用轻量 HTTP 客户端调用
@@ -44,12 +44,12 @@ export SIGMA_PASSWORD='<admin-password>'
 
 全局参数：
 
-| 参数 | 环境变量 | 默认值 |
-| --- | --- | --- |
-| `--server` | `SIGMA_SERVER` | `http://localhost:3000` |
+| 参数                 | 环境变量                 | 默认值                          |
+| -------------------- | ------------------------ | ------------------------------- |
+| `--server`           | `SIGMA_SERVER`           | `http://localhost:3000`         |
 | `--credentials-file` | `SIGMA_CREDENTIALS_FILE` | `~/.sigma/cli-credentials.json` |
-| `--timeout` | – | `30s` |
-| `--debug` | – | `false` |
+| `--timeout`          | –                        | `30s`                           |
+| `--debug`            | –                        | `false`                         |
 
 ## 命令参考
 
@@ -132,15 +132,15 @@ sigma-cli api /api/v1/users/ --include
 
 `api` 常用参数：
 
-| 参数 | 说明 |
-| --- | --- |
-| `-X, --method` | 覆盖 HTTP 方法 |
-| `-f, --raw-field` | 添加字符串字段，格式为 `key=value` |
-| `-F, --field` | 添加带类型的字段（`true`、`false`、`null`、整数），或通过 `@<path>` / `@-` 从文件或 stdin 读取 |
-| `-H, --header` | 添加请求头，格式为 `key:value` |
-| `--input` | 从文件读取原始请求体，使用 `-` 表示 stdin |
-| `-i, --include` | 输出响应状态行和响应头 |
-| `--silent` | 不输出响应体 |
+| 参数              | 说明                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `-X, --method`    | 覆盖 HTTP 方法                                                                                 |
+| `-f, --raw-field` | 添加字符串字段，格式为 `key=value`                                                             |
+| `-F, --field`     | 添加带类型的字段（`true`、`false`、`null`、整数），或通过 `@<path>` / `@-` 从文件或 stdin 读取 |
+| `-H, --header`    | 添加请求头，格式为 `key:value`                                                                 |
+| `--input`         | 从文件读取原始请求体，使用 `-` 表示 stdin                                                      |
+| `-i, --include`   | 输出响应状态行和响应头                                                                         |
+| `--silent`        | 不输出响应体                                                                                   |
 
 所有命令成功时输出 JSON，失败时输出格式化后的错误响应体，因此可以直接和
 `jq` 组合使用：

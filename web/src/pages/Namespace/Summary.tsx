@@ -131,29 +131,30 @@ export default function ({ localServer }: { localServer: string }) {
   }, [localServer, namespaceId]);
 
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  const activity = useMemo(() => activityItems.reduce(
-    (total, item) => ({
-      push: total.push + item.push_count,
-      pull: total.pull + item.pull_count,
-    }),
-    { push: 0, pull: 0 },
-  ), [activityItems]);
+  const activity = useMemo(
+    () =>
+      activityItems.reduce(
+        (total, item) => ({
+          push: total.push + item.push_count,
+          pull: total.pull + item.pull_count,
+        }),
+        { push: 0, pull: 0 },
+      ),
+    [activityItems],
+  );
 
   const formatCount = (value: number) => numberFormatter.format(value);
-  const formatQuota = (current: number, limit: number) => (
-    limit > 0
-      ? `${formatCount(current)} / ${formatCount(limit)}`
-      : formatCount(current)
-  );
+  const formatQuota = (current: number, limit: number) =>
+    limit > 0 ? `${formatCount(current)} / ${formatCount(limit)}` : formatCount(current);
 
   const storageLimit = namespaceObj?.size_limit ?? 0;
   const storageSize = namespaceObj?.size ?? 0;
-  const storagePercent = storageLimit > 0
-    ? Math.min((storageSize / storageLimit) * 100, 100)
-    : undefined;
-  const visibility = namespaceObj?.visibility === "public"
-    ? t("namespace.summary.visibilityPublic")
-    : t("namespace.summary.visibilityPrivate");
+  const storagePercent =
+    storageLimit > 0 ? Math.min((storageSize / storageLimit) * 100, 100) : undefined;
+  const visibility =
+    namespaceObj?.visibility === "public"
+      ? t("namespace.summary.visibilityPublic")
+      : t("namespace.summary.visibilityPrivate");
 
   const [editorState, setEditorState] = useState(false);
 
@@ -179,7 +180,7 @@ export default function ({ localServer }: { localServer: string }) {
             title: t("common.success"),
             message: t("namespace.summary.updateSuccess"),
           });
-          setNamespaceObj((current) => current ? { ...current, overview } : current);
+          setNamespaceObj((current) => (current ? { ...current, overview } : current));
           setEditorState(false);
         } else {
           const errorcode = response.data as IHTTPError;
@@ -224,7 +225,11 @@ export default function ({ localServer }: { localServer: string }) {
                 <CardContent className="flex flex-col gap-4 px-4 sm:flex-row sm:items-center">
                   <Avatar className="size-12 rounded-lg after:rounded-lg">
                     {namespaceObj?.avatar && (
-                      <AvatarImage src={namespaceObj.avatar} alt={namespaceObj.name} className="rounded-lg" />
+                      <AvatarImage
+                        src={namespaceObj.avatar}
+                        alt={namespaceObj.name}
+                        className="rounded-lg"
+                      />
                     )}
                     <AvatarFallback className="rounded-lg text-base">
                       {(namespaceObj?.name || namespace || "?").charAt(0).toUpperCase()}
@@ -246,10 +251,12 @@ export default function ({ localServer }: { localServer: string }) {
                     {namespaceObj && (
                       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span>
-                          {t("namespace.summary.created")} <RelativeTime time={namespaceObj.created_at} />
+                          {t("namespace.summary.created")}{" "}
+                          <RelativeTime time={namespaceObj.created_at} />
                         </span>
                         <span>
-                          {t("namespace.summary.updated")} <RelativeTime time={namespaceObj.updated_at} />
+                          {t("namespace.summary.updated")}{" "}
+                          <RelativeTime time={namespaceObj.updated_at} />
                         </span>
                       </div>
                     )}
@@ -261,7 +268,10 @@ export default function ({ localServer }: { localServer: string }) {
                 <SummaryCard
                   icon={Boxes}
                   label={t("namespace.summary.repositories")}
-                  value={formatQuota(namespaceObj?.repository_count ?? 0, namespaceObj?.repository_limit ?? 0)}
+                  value={formatQuota(
+                    namespaceObj?.repository_count ?? 0,
+                    namespaceObj?.repository_limit ?? 0,
+                  )}
                 />
                 <SummaryCard
                   icon={Tags}
@@ -287,7 +297,9 @@ export default function ({ localServer }: { localServer: string }) {
                         </div>
                         <span>{storagePercent.toFixed(1)}%</span>
                       </div>
-                    ) : t("namespace.summary.limitUnlimited")
+                    ) : (
+                      t("namespace.summary.limitUnlimited")
+                    )
                   }
                 />
                 <SummaryCard
@@ -296,8 +308,12 @@ export default function ({ localServer }: { localServer: string }) {
                   value={`${formatCount(activity.push)} / ${formatCount(activity.pull)}`}
                   footer={
                     <div className="flex items-center justify-between">
-                      <span>{t("namespace.summary.pushes")}: {formatCount(activity.push)}</span>
-                      <span>{t("namespace.summary.pulls")}: {formatCount(activity.pull)}</span>
+                      <span>
+                        {t("namespace.summary.pushes")}: {formatCount(activity.push)}
+                      </span>
+                      <span>
+                        {t("namespace.summary.pulls")}: {formatCount(activity.pull)}
+                      </span>
                     </div>
                   }
                 />
@@ -307,11 +323,7 @@ export default function ({ localServer }: { localServer: string }) {
                 <CardHeader className="flex flex-row items-center justify-between px-4">
                   <CardTitle>{t("namespace.summary.overview")}</CardTitle>
                   {!editorState && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditorState(true)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setEditorState(true)}>
                       <SquarePen />
                       {t("namespace.summary.edit")}
                     </Button>
@@ -328,7 +340,9 @@ export default function ({ localServer }: { localServer: string }) {
                       />
                     </div>
                   ) : overview?.length === 0 ? (
-                    <span className="text-sm text-muted-foreground">{t("namespace.summary.noDescription")}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {t("namespace.summary.noDescription")}
+                    </span>
                   ) : (
                     <Viewer plugins={[gfm()]} value={overview} />
                   )}

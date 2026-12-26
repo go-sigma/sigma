@@ -35,15 +35,17 @@ const layers = {
   pull_times: 1,
   annotations: { "org.opencontainers.image.source": "https://example.com/sigma" },
   config_labels: { "org.opencontainers.image.title": "alpine" },
-  layers: [{
-    index: 1,
-    digest: "sha256:layer1",
-    diff_id: "sha256:diff1",
-    media_type: "application/vnd.oci.image.layer.v1.tar+gzip",
-    size: 1024,
-    command: "RUN apk add curl",
-    created_at: "2026-01-01T00:00:00Z",
-  }],
+  layers: [
+    {
+      index: 1,
+      digest: "sha256:layer1",
+      diff_id: "sha256:diff1",
+      media_type: "application/vnd.oci.image.layer.v1.tar+gzip",
+      size: 1024,
+      command: "RUN apk add curl",
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  ],
 };
 
 const vulnerabilityReport = {
@@ -57,52 +59,55 @@ const vulnerabilityReport = {
   low: 0,
   negligible: 0,
   unknown: 0,
-  items: [{
-    id: "CVE-2026-1111",
-    severity: "High",
-    package: "curl",
-    package_version: "8.0.0",
-    package_type: "apk",
-    package_language: "",
-    purl: "",
-    fix_state: "fixed",
-    fix_versions: ["8.1.0"],
-    fix_date: "2026-01-03",
-    suggested_version: "",
-    description: "curl issue",
-    data_source: "",
-    namespace: "",
-    urls: [],
-    cvss_version: "3.1",
-    cvss_vector: "",
-    cvss_score: 7.5,
-    epss_score: 0,
-    epss_percentile: 0,
-    cwes: [],
-    known_exploited: "",
-    layers: ["sha256:layer1"],
-    paths: [],
-  }],
+  items: [
+    {
+      id: "CVE-2026-1111",
+      severity: "High",
+      package: "curl",
+      package_version: "8.0.0",
+      package_type: "apk",
+      package_language: "",
+      purl: "",
+      fix_state: "fixed",
+      fix_versions: ["8.1.0"],
+      fix_date: "2026-01-03",
+      suggested_version: "",
+      description: "curl issue",
+      data_source: "",
+      namespace: "",
+      urls: [],
+      cvss_version: "3.1",
+      cvss_vector: "",
+      cvss_score: 7.5,
+      epss_score: 0,
+      epss_percentile: 0,
+      cwes: [],
+      known_exploited: "",
+      layers: ["sha256:layer1"],
+      paths: [],
+    },
+  ],
 };
 
 test("Artifact renders pull reference, layer table, and vulnerability tab", async () => {
   mockAxios((_method, url) => {
-    if (url.endsWith("/systems/endpoint")) return { data: { endpoint: "https://registry.example.com" } };
+    if (url.endsWith("/systems/endpoint"))
+      return { data: { endpoint: "https://registry.example.com" } };
     if (url.endsWith("/systems/config")) return { data: { daemon: { builder: true } } };
     if (url.endsWith("/layers")) return { data: layers };
     if (url.endsWith("/vulnerabilities")) return { data: vulnerabilityReport };
   });
 
-  renderWithProviders(
-    <Artifact localServer="http://localhost:3000" />,
-    {
-      route: "/namespaces/library/repository/artifact?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine&digest=sha256%3Aabc",
-      path: "/namespaces/:namespace/repository/artifact",
-    },
-  );
+  renderWithProviders(<Artifact localServer="http://localhost:3000" />, {
+    route:
+      "/namespaces/library/repository/artifact?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine&digest=sha256%3Aabc",
+    path: "/namespaces/:namespace/repository/artifact",
+  });
 
   expect(screen.getByRole("heading", { name: "Artifact" })).toBeTruthy();
-  await waitFor(() => expect(screen.getByText("registry.example.com/alpine@sha256:abc")).toBeTruthy());
+  await waitFor(() =>
+    expect(screen.getByText("registry.example.com/alpine@sha256:abc")).toBeTruthy(),
+  );
   expect(screen.getByText("linux/amd64")).toBeTruthy();
   expect(screen.getByText("Alpine 3.20")).toBeTruthy();
   expect(screen.getByText("RUN apk add curl")).toBeTruthy();

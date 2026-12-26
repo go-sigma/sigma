@@ -34,7 +34,10 @@ export function useNamespaceId(localServer: string, fallbackNamespace = ""): str
   const namespace = params.namespace || fallbackNamespace;
   const [searchParams] = useSearchParams();
   const fromQuery = searchParams.get("namespace_id") || "";
-  const [lookedUp, setLookedUp] = useState<{ namespace: string; id: string }>({ namespace: "", id: "" });
+  const [lookedUp, setLookedUp] = useState<{ namespace: string; id: string }>({
+    namespace: "",
+    id: "",
+  });
 
   useEffect(() => {
     if (fromQuery !== "" || !namespace) {
@@ -46,7 +49,9 @@ export function useNamespaceId(localServer: string, fallbackNamespace = ""): str
         if (response.status !== 200) {
           return;
         }
-        const match = (response.data as INamespaceList).items?.find(item => item.name === namespace);
+        const match = (response.data as INamespaceList).items?.find(
+          (item) => item.name === namespace,
+        );
         if (match) {
           setLookedUp({ namespace, id: match.id });
         }
