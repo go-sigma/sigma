@@ -125,12 +125,25 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		}
 
 		// Only namespace-scoped /api/v1 and /v2 paths are authorized here.
-		// Other /api/v1 paths are denied; non-/api, non-/v2 paths are allowed.
+		// A small set of non-namespaced APIs are allowed explicitly and rely on
+		// their handlers or the namespace check below; other /api/v1 paths are
+		// denied. Non-/api, non-/v2 paths are allowed.
 		isNamespacedAPI := strings.HasPrefix(requestUri, fmt.Sprintf("%s/namespaces/", consts.APIV1))
 		if !isDistribution && !isNamespacedAPI {
 			if strings.HasPrefix(requestUri, consts.APIV1) {
-				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
-				c.Abort()
+				passed, err := authorizeNonNamespacedAPI(c, user, config.Authorizer)
+				if err != nil {
+					slog.Error("authorize failed", "err", err)
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("authorize failed: %v", err)))
+					c.Abort()
+					return
+				}
+				if !passed {
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
+					c.Abort()
+					return
+				}
+				c.Next()
 				return
 			}
 			c.Next()
@@ -160,4 +173,62 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+// authorizeNonNamespacedAPI checks the non-namespaced /api/v1 endpoints that are
+// intentionally reachable by signed-in users. Everything not matched stays
+// denied, so admin-only handlers keep relying on the middleware.
+func authorizeNonNamespacedAPI(c *gin.Context, user *models.User, authorizer authz.Authorizer) (bool, error) {
+	if user.Role == enums.UserRoleAnonymous {
+		return false, nil
+	}
+
+	path := c.Request.URL.Path
+	method := c.Request.Method
+
+	switch {
+	case method == http.MethodGet && (path == consts.APIV1+"/tokens" ||
+		path == consts.APIV1+"/endpoints/available" ||
+		path == consts.APIV1+"/users/"):
+		return true, nil
+	case strings.HasPrefix(path, consts.APIV1+"/coderepos/"):
+		return true, nil
+	case path == consts.APIV1+"/webhooks" || strings.HasPrefix(path, consts.APIV1+"/webhooks/"):
+		// The webhook handlers enforce namespace or admin permissions themselves.
+		return true, nil
+	case method == http.MethodGet && (path == consts.APIV1+"/daemons" || path == consts.APIV1+"/daemons/"):
+		namespaceID := c.Query("namespace_id")
+		if namespaceID == "" || namespaceID == "0" {
+			return false, nil
+		}
+		return authorizer.Namespace(c.Request.Context(), *user, namespaceID, enums.AuthRead)
+	case isDaemonNamespacePath(path):
+		namespaceID := daemonNamespaceID(path)
+		if namespaceID == "" || namespaceID == "0" {
+			return false, nil
+		}
+		auth := enums.AuthManage
+		if method == http.MethodGet || method == http.MethodHead {
+			auth = enums.AuthRead
+		}
+		return authorizer.Namespace(c.Request.Context(), *user, namespaceID, auth)
+	default:
+		return false, nil
+	}
+}
+
+// isDaemonNamespacePath reports whether path targets a namespace-scoped GC daemon.
+// The global blob GC path and all unknown daemon paths stay admin-only.
+func isDaemonNamespacePath(path string) bool {
+	return strings.HasPrefix(path, consts.APIV1+"/daemons/gc-repository/") ||
+		strings.HasPrefix(path, consts.APIV1+"/daemons/gc-tag/") ||
+		strings.HasPrefix(path, consts.APIV1+"/daemons/gc-artifact/")
+}
+
+// daemonNamespaceID extracts the namespace id from a namespace-scoped daemon path.
+func daemonNamespaceID(path string) string {
+	rest := strings.TrimPrefix(path, consts.APIV1+"/daemons/")
+	_, rest, _ = strings.Cut(rest, "/")
+	namespaceID, _, _ := strings.Cut(rest, "/")
+	return namespaceID
 }

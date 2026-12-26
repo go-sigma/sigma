@@ -21,6 +21,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repowebhook "github.com/go-sigma/sigma/pkg/dal/repository/webhook"
@@ -82,6 +83,8 @@ func TestDeleteWebhookLogDeletesLog(t *testing.T) {
 	log := &models.WebhookLog{
 		ID:           ulid.NewString(),
 		WebhookID:    webhook.ID,
+		Action:       enums.WebhookActionCreate,
+		ResourceType: enums.WebhookResourceTypeWebhook,
 		TraceContext: []byte("{}"),
 		ReqHeader:    []byte("{}"),
 		ReqBody:      []byte("{}"),
@@ -99,6 +102,40 @@ func TestDeleteWebhookLogDeletesLog(t *testing.T) {
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 	_, err = repository.Get(t.Context(), string(webhook.ID))
 	require.NoError(t, err)
+}
+
+func TestWebhookLogScopedToWebhook(t *testing.T) {
+	repository := newTestWebhookRepository(t)
+	webhook := createTestWebhook(t, repository)
+	otherWebhook := createTestWebhook(t, repository)
+	log := &models.WebhookLog{
+		ID:           ulid.NewString(),
+		WebhookID:    webhook.ID,
+		Action:       enums.WebhookActionCreate,
+		ResourceType: enums.WebhookResourceTypeWebhook,
+		TraceContext: []byte("{}"),
+		ReqHeader:    []byte("{}"),
+		ReqBody:      []byte("{}"),
+		RespHeader:   []byte("{}"),
+		RespBody:     []byte("{}"),
+	}
+	require.NoError(t, repository.CreateLog(t.Context(), log))
+	service := &service{RepoWebhook: repository}
+
+	_, err := service.GetWebhookLog(t.Context(), string(otherWebhook.ID), string(log.ID))
+	require.Error(t, err)
+	got, err := service.GetWebhookLog(t.Context(), string(webhook.ID), string(log.ID))
+	require.NoError(t, err)
+	require.Equal(t, log.ID, got.ID)
+
+	err = service.DeleteWebhookLog(t.Context(), "user-1", string(otherWebhook.ID), string(log.ID))
+	require.Error(t, err)
+	_, err = repository.GetLog(t.Context(), string(log.ID))
+	require.NoError(t, err)
+
+	require.NoError(t, service.DeleteWebhookLog(t.Context(), "user-1", string(webhook.ID), string(log.ID)))
+	_, err = repository.GetLog(t.Context(), string(log.ID))
+	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
 }
 
 func newTestWebhookRepository(t *testing.T) repowebhook.Webhook {

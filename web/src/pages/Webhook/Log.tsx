@@ -317,6 +317,7 @@ export default function ({ localServer }: { localServer: string }) {
                         userObj={userObj}
                         namespaceObj={namespaceObj}
                         localServer={localServer}
+                        webhookId={webhookId}
                         webhookLogObj={webhookLog}
                         setRefresh={setRefresh}
                       />
@@ -366,6 +367,7 @@ function TableItem({
   index,
   userObj,
   namespaceObj,
+  webhookId,
   webhookLogObj,
   setRefresh,
 }: {
@@ -373,6 +375,7 @@ function TableItem({
   index: number;
   userObj: IUserSelf;
   namespaceObj: INamespaceItem;
+  webhookId: string;
   webhookLogObj: IWebhookLogItem;
   setRefresh: (param: any) => void;
 }) {
@@ -386,7 +389,7 @@ function TableItem({
 
   const webhookLogResend = () => {
     axios
-      .get(`${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}/resend`)
+      .get(`${localServer}/api/v1/webhooks/${webhookId}/logs/${webhookLogObj.id}/resend`)
       .then((response) => {
         if (response.status === 204) {
           setRefresh({});
@@ -411,7 +414,7 @@ function TableItem({
 
   const webhookLogDelete = () => {
     axios
-      .delete(`${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}`)
+      .delete(`${localServer}/api/v1/webhooks/${webhookId}/logs/${webhookLogObj.id}`)
       .then((response) => {
         if (response.status === 204) {
           setRefresh({});

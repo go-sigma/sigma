@@ -128,7 +128,7 @@ func (s *service) GetCodeRepository(ctx context.Context, userID string, provider
 		slog.Error("get code repository failed", "err", err, "repositoryID", id, "id", id)
 		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Code repository(%s) not found: %s", id, err))
 	}
-	if codeRepositoryObj.User3rdParty.Provider != provider {
+	if codeRepositoryObj.User3rdPartyID != user3rdPartyObj.ID || codeRepositoryObj.User3rdParty.Provider != provider {
 		slog.Error("code repository not found", "err", err, "provider", provider.String(), "id", id)
 		return nil, nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository(%s) not found", id))
 	}

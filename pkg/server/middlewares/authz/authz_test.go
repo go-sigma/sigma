@@ -33,8 +33,12 @@ import (
 // method is used, which would mean the test exercised an unexpected path.
 type stubAuthorizer struct {
 	authz.Authorizer
-	allowed bool
-	calls   int
+	allowed          bool
+	calls            int
+	namespaceAllowed bool
+	namespaceCalls   int
+	namespaceID      string
+	namespaceAuth    enums.Auth
 }
 
 func (s *stubAuthorizer) Authorize(_ context.Context, _ string, _ bool, _ string, _ string) (bool, error) {
@@ -42,17 +46,28 @@ func (s *stubAuthorizer) Authorize(_ context.Context, _ string, _ bool, _ string
 	return s.allowed, nil
 }
 
+func (s *stubAuthorizer) Namespace(_ context.Context, _ models.User, namespaceID string, auth enums.Auth) (bool, error) {
+	s.namespaceCalls++
+	s.namespaceID = namespaceID
+	s.namespaceAuth = auth
+	return s.namespaceAllowed, nil
+}
+
 func TestAuthzSelfScopedPaths(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	tests := []struct {
-		name             string
-		role             enums.UserRole
-		method           string
-		path             string
-		authorizerAllows bool
-		wantStatus       int
-		wantCalls        int
+		name               string
+		role               enums.UserRole
+		method             string
+		path               string
+		authorizerAllows   bool
+		namespaceAllows    bool
+		wantStatus         int
+		wantCalls          int
+		wantNamespaceCalls int
+		wantNamespaceID    string
+		wantNamespaceAuth  enums.Auth
 	}{
 		{name: "self profile", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/users/self", wantStatus: http.StatusOK},
 		{name: "self update", role: enums.UserRoleUser, method: http.MethodPut, path: "/api/v1/users/self", wantStatus: http.StatusOK},
@@ -64,7 +79,21 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 		{name: "daily activity", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/activity/daily", wantStatus: http.StatusOK},
 		{name: "daily builds", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/builds/daily", wantStatus: http.StatusOK},
 		{name: "activity heatmap", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/users/01a1/activity/heatmap", wantStatus: http.StatusOK},
-		{name: "user list stays denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusUnauthorized},
+		{name: "user list read allowed", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusOK},
+		{name: "user create stays denied", role: enums.UserRoleUser, method: http.MethodPost, path: "/api/v1/users/", wantStatus: http.StatusUnauthorized},
+		{name: "token endpoint", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/tokens", wantStatus: http.StatusOK},
+		{name: "anonymous token endpoint denied", role: enums.UserRoleAnonymous, method: http.MethodGet, path: "/api/v1/tokens", wantStatus: http.StatusUnauthorized},
+		{name: "endpoints available", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/endpoints/available", wantStatus: http.StatusOK},
+		{name: "endpoints management stays denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/endpoints/", wantStatus: http.StatusUnauthorized},
+		{name: "coderepos allowed", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/coderepos/providers", wantStatus: http.StatusOK},
+		{name: "anonymous coderepos denied", role: enums.UserRoleAnonymous, method: http.MethodGet, path: "/api/v1/coderepos/providers", wantStatus: http.StatusUnauthorized},
+		{name: "webhooks allowed for handler checks", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/webhooks/", wantStatus: http.StatusOK},
+		{name: "daemons namespace list allowed", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/daemons/?namespace_id=ns-1", namespaceAllows: true, wantStatus: http.StatusOK, wantNamespaceCalls: 1, wantNamespaceID: "ns-1", wantNamespaceAuth: enums.AuthRead},
+		{name: "daemons namespace list denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/daemons/?namespace_id=ns-1", wantStatus: http.StatusUnauthorized, wantNamespaceCalls: 1, wantNamespaceID: "ns-1", wantNamespaceAuth: enums.AuthRead},
+		{name: "daemons global list denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/daemons/", wantStatus: http.StatusUnauthorized},
+		{name: "daemon runner create uses manage", role: enums.UserRoleUser, method: http.MethodPost, path: "/api/v1/daemons/gc-repository/ns-1/runners/", namespaceAllows: true, wantStatus: http.StatusOK, wantNamespaceCalls: 1, wantNamespaceID: "ns-1", wantNamespaceAuth: enums.AuthManage},
+		{name: "daemon runners read uses read", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/daemons/gc-tag/ns-1/runners/", namespaceAllows: true, wantStatus: http.StatusOK, wantNamespaceCalls: 1, wantNamespaceID: "ns-1", wantNamespaceAuth: enums.AuthRead},
+		{name: "global blob gc stays denied", role: enums.UserRoleUser, method: http.MethodPut, path: "/api/v1/daemons/gc-blob/0/", namespaceAllows: true, wantStatus: http.StatusUnauthorized},
 		{name: "namespace list with pagination", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/namespaces/?limit=20", wantStatus: http.StatusOK},
 		{name: "anonymous can list namespaces", role: enums.UserRoleAnonymous, method: http.MethodGet, path: "/api/v1/namespaces/", wantStatus: http.StatusOK},
 		{name: "anonymous can head namespaces", role: enums.UserRoleAnonymous, method: http.MethodHead, path: "/api/v1/namespaces/", wantStatus: http.StatusOK},
@@ -80,7 +109,7 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			authorizer := &stubAuthorizer{allowed: test.authorizerAllows}
+			authorizer := &stubAuthorizer{allowed: test.authorizerAllows, namespaceAllowed: test.namespaceAllows}
 			engine := gin.New()
 			engine.Use(func(c *gin.Context) {
 				c.Set(consts.ContextUser, &models.User{ID: "01a1", Role: test.role})
@@ -95,6 +124,9 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 
 			require.Equal(t, test.wantStatus, recorder.Code)
 			require.Equal(t, test.wantCalls, authorizer.calls)
+			require.Equal(t, test.wantNamespaceCalls, authorizer.namespaceCalls)
+			require.Equal(t, test.wantNamespaceID, authorizer.namespaceID)
+			require.Equal(t, test.wantNamespaceAuth, authorizer.namespaceAuth)
 		})
 	}
 }
