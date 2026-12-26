@@ -35,7 +35,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [success, setSuccess] = useState(true);
 
   useEffect(() => {
-    if (code == "") {
+    if (!code) {
       return;
     }
 
