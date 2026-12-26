@@ -227,6 +227,7 @@ func TestAuthorizer(t *testing.T) {
 	nsRepo.EXPECT().GetByName(gomock.Any(), "newns").Return(nil, gorm.ErrRecordNotFound).AnyTimes()
 	nsRepo.EXPECT().Get(gomock.Any(), "1").Return(publicNS, nil).AnyTimes()
 	nsRepo.EXPECT().Get(gomock.Any(), "2").Return(privateNS, nil).AnyTimes()
+	nsRepo.EXPECT().GetByName(gomock.Any(), "1").Return(publicNS, nil).AnyTimes()
 
 	// Setup membership lookups.
 	memberRepo.EXPECT().GetNamespaceMember(gomock.Any(), "1", "100").Return(&models.NamespaceMember{Role: enums.NamespaceRoleReader}, nil).AnyTimes()
@@ -283,6 +284,9 @@ func TestAuthorizer(t *testing.T) {
 
 		// Authenticated on non-existent namespace: allowed (handler returns NAME_UNKNOWN).
 		{name: "auth-newns", userID: "100", isAnonymous: false, uri: "/v2/newns/nginx/manifests/v1", method: http.MethodPut, wantPass: true},
+		// Artifact API paths carry the namespace name in the namespace_id segment.
+		{name: "api-name-fallback-public-read", userID: "100", isAnonymous: false, uri: "/api/v1/namespaces/1/artifacts/sha256:abc", method: http.MethodGet, wantPass: true},
+		{name: "api-name-fallback-reader-write", userID: "100", isAnonymous: false, uri: "/api/v1/namespaces/1/artifacts/sha256:abc", method: http.MethodDelete, wantPass: false},
 	}
 
 	for _, tc := range cases {

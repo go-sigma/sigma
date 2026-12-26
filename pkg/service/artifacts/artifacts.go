@@ -34,16 +34,18 @@ import (
 
 // Service encapsulates artifact-related business logic.
 type Service interface {
-	// ListArtifacts lists artifacts and returns the total count.
-	ListArtifacts(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, int64, error)
-	// GetArtifact gets an artifact by repository name and digest.
-	GetArtifact(ctx context.Context, repository string, digest string) (*models.Artifact, error)
+	// ResolveRepository resolves a namespace/repository name pair and verifies ownership.
+	ResolveRepository(ctx context.Context, namespaceName, repositoryName string) (*models.Repository, error)
+	// ListArtifacts lists artifacts of a repository with pagination.
+	ListArtifacts(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, int64, error)
+	// GetArtifact gets an artifact by repository ID and digest.
+	GetArtifact(ctx context.Context, repositoryID string, digest string) (*models.Artifact, error)
 	// GetArtifactLayers gets an artifact of a repository with the layers of its manifest.
 	GetArtifactLayers(ctx context.Context, namespaceID, repositoryID, digest string) (*api.ArtifactLayers, error)
 	// ListArtifactVulnerabilities gets every vulnerability grype reported for an artifact of a repository.
 	ListArtifactVulnerabilities(ctx context.Context, namespaceID, repositoryID, digest string) (*api.ArtifactVulnerabilities, error)
-	// DeleteArtifact deletes an artifact by repository name and digest (includes: cascade delete blobs and tags).
-	DeleteArtifact(ctx context.Context, repository string, digest string) error
+	// DeleteArtifact deletes an artifact by repository ID and digest (includes: cascade delete blobs and tags).
+	DeleteArtifact(ctx context.Context, repositoryID string, digest string) error
 }
 
 type service struct {
@@ -59,28 +61,42 @@ func NewService(params service) Service {
 	return &params
 }
 
-func (s *service) ListArtifacts(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, int64, error) {
-	artifactObjs, err := s.RepoArtifact.ListArtifact(ctx, req)
+func (s *service) ResolveRepository(ctx context.Context, namespaceName, repositoryName string) (*models.Repository, error) {
+	namespaceObj, err := s.RepoNs.GetByName(ctx, namespaceName)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found", namespaceName))
+		}
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace(%s) failed: %v", namespaceName, err))
+	}
+
+	repositoryObj, err := s.RepoRegistry.GetByName(ctx, repositoryName)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found", repositoryName))
+		}
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository(%s) failed: %v", repositoryName, err))
+	}
+	if repositoryObj.NamespaceID != namespaceObj.ID {
+		return nil, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+	}
+	return repositoryObj, nil
+}
+
+func (s *service) ListArtifacts(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, int64, error) {
+	artifactObjs, err := s.RepoArtifact.ListArtifact(ctx, repositoryID, pagination)
 	if err != nil {
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List artifact from db failed: %v", err))
 	}
-	total, err := s.RepoArtifact.CountArtifact(ctx, req)
+	total, err := s.RepoArtifact.CountArtifact(ctx, repositoryID)
 	if err != nil {
 		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Count artifact from db failed: %v", err))
 	}
 	return artifactObjs, total, nil
 }
 
-func (s *service) GetArtifact(ctx context.Context, repositoryName string, digest string) (*models.Artifact, error) {
-	repositoryObj, err := s.RepoRegistry.GetByName(ctx, repositoryName)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Cannot find repository: %v", err))
-		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository failed: %v", err))
-	}
-
-	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, string(repositoryObj.ID), digest)
+func (s *service) GetArtifact(ctx context.Context, repositoryID string, digest string) (*models.Artifact, error) {
+	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryID, digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact not found: %v", err))
@@ -90,8 +106,8 @@ func (s *service) GetArtifact(ctx context.Context, repositoryName string, digest
 	return artifactObj, nil
 }
 
-func (s *service) DeleteArtifact(ctx context.Context, repositoryName string, digest string) error {
-	err := s.RepoArtifact.DeleteByDigest(ctx, repositoryName, digest)
+func (s *service) DeleteArtifact(ctx context.Context, repositoryID string, digest string) error {
+	err := s.RepoArtifact.DeleteByDigest(ctx, repositoryID, digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact not found: %v", err))

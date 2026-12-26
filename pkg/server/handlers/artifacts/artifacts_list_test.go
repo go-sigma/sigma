@@ -15,6 +15,7 @@
 package artifacts
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	artifactsmocks "github.com/go-sigma/sigma/pkg/service/artifacts/mocks"
 )
@@ -31,14 +33,21 @@ func TestListArtifact(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
 	request := api.ListArtifactRequest{Namespace: "library", Repository: "library/alpine"}
-	service.EXPECT().ListArtifacts(gomock.Any(), request).Return([]*models.Artifact{{
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().ListArtifacts(gomock.Any(), "repository-1", request.Pagination).Return([]*models.Artifact{{
 		ID:     "artifact-1",
 		Digest: "sha256:abc",
 		Size:   123,
 	}}, int64(1), nil)
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).ListArtifact(c, &request)
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer: fakeAuthorizer{repository: func(_ context.Context, _ models.User, _ string, auth enums.Auth) (bool, error) {
+			return auth == enums.AuthRead, nil
+		}},
+	}).ListArtifact(c, &request)
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -50,10 +59,15 @@ func TestListServiceError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
 	request := api.ListArtifactRequest{Namespace: "library", Repository: "library/alpine"}
-	service.EXPECT().ListArtifacts(gomock.Any(), request).Return(nil, int64(0), errors.New("failed"))
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().ListArtifacts(gomock.Any(), "repository-1", request.Pagination).Return(nil, int64(0), errors.New("failed"))
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).ListArtifact(c, &request)
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer:  fakeAuthorizer{repository: func(context.Context, models.User, string, enums.Auth) (bool, error) { return true, nil }},
+	}).ListArtifact(c, &request)
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)

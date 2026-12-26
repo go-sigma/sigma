@@ -43,32 +43,32 @@ func (m *MockArtifactService) EXPECT() *MockArtifactServiceMockRecorder {
 }
 
 // DeleteArtifact mocks base method.
-func (m *MockArtifactService) DeleteArtifact(ctx context.Context, repository, digest string) error {
+func (m *MockArtifactService) DeleteArtifact(ctx context.Context, repositoryID, digest string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteArtifact", ctx, repository, digest)
+	ret := m.ctrl.Call(m, "DeleteArtifact", ctx, repositoryID, digest)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteArtifact indicates an expected call of DeleteArtifact.
-func (mr *MockArtifactServiceMockRecorder) DeleteArtifact(ctx, repository, digest any) *gomock.Call {
+func (mr *MockArtifactServiceMockRecorder) DeleteArtifact(ctx, repositoryID, digest any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteArtifact", reflect.TypeOf((*MockArtifactService)(nil).DeleteArtifact), ctx, repository, digest)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteArtifact", reflect.TypeOf((*MockArtifactService)(nil).DeleteArtifact), ctx, repositoryID, digest)
 }
 
 // GetArtifact mocks base method.
-func (m *MockArtifactService) GetArtifact(ctx context.Context, repository, digest string) (*models.Artifact, error) {
+func (m *MockArtifactService) GetArtifact(ctx context.Context, repositoryID, digest string) (*models.Artifact, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetArtifact", ctx, repository, digest)
+	ret := m.ctrl.Call(m, "GetArtifact", ctx, repositoryID, digest)
 	ret0, _ := ret[0].(*models.Artifact)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetArtifact indicates an expected call of GetArtifact.
-func (mr *MockArtifactServiceMockRecorder) GetArtifact(ctx, repository, digest any) *gomock.Call {
+func (mr *MockArtifactServiceMockRecorder) GetArtifact(ctx, repositoryID, digest any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetArtifact", reflect.TypeOf((*MockArtifactService)(nil).GetArtifact), ctx, repository, digest)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetArtifact", reflect.TypeOf((*MockArtifactService)(nil).GetArtifact), ctx, repositoryID, digest)
 }
 
 // GetArtifactLayers mocks base method.
@@ -102,9 +102,9 @@ func (mr *MockArtifactServiceMockRecorder) ListArtifactVulnerabilities(ctx, name
 }
 
 // ListArtifacts mocks base method.
-func (m *MockArtifactService) ListArtifacts(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, int64, error) {
+func (m *MockArtifactService) ListArtifacts(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListArtifacts", ctx, req)
+	ret := m.ctrl.Call(m, "ListArtifacts", ctx, repositoryID, pagination)
 	ret0, _ := ret[0].([]*models.Artifact)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -112,7 +112,22 @@ func (m *MockArtifactService) ListArtifacts(ctx context.Context, req api.ListArt
 }
 
 // ListArtifacts indicates an expected call of ListArtifacts.
-func (mr *MockArtifactServiceMockRecorder) ListArtifacts(ctx, req any) *gomock.Call {
+func (mr *MockArtifactServiceMockRecorder) ListArtifacts(ctx, repositoryID, pagination any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListArtifacts", reflect.TypeOf((*MockArtifactService)(nil).ListArtifacts), ctx, req)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListArtifacts", reflect.TypeOf((*MockArtifactService)(nil).ListArtifacts), ctx, repositoryID, pagination)
+}
+
+// ResolveRepository mocks base method.
+func (m *MockArtifactService) ResolveRepository(ctx context.Context, namespaceName, repositoryName string) (*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ResolveRepository", ctx, namespaceName, repositoryName)
+	ret0, _ := ret[0].(*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ResolveRepository indicates an expected call of ResolveRepository.
+func (mr *MockArtifactServiceMockRecorder) ResolveRepository(ctx, namespaceName, repositoryName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResolveRepository", reflect.TypeOf((*MockArtifactService)(nil).ResolveRepository), ctx, namespaceName, repositoryName)
 }

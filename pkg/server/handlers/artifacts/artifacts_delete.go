@@ -18,6 +18,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
@@ -39,7 +40,12 @@ import (
 func (h *handler) DeleteArtifact(c *gin.Context, req *api.DeleteArtifactRequest) {
 	ctx := c.Request.Context()
 
-	err := h.ArtifactSvc.DeleteArtifact(ctx, req.Repository, req.Digest)
+	repositoryObj, ok := h.resolveAuthorizedRepository(c, req.Namespace, req.Repository, enums.AuthManage)
+	if !ok {
+		return
+	}
+
+	err := h.ArtifactSvc.DeleteArtifact(ctx, string(repositoryObj.ID), req.Digest)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

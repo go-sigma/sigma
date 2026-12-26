@@ -174,18 +174,11 @@ func TestArtifactRepository(t *testing.T) {
 	require.Equal(t, int64(1), countByRepository[string(fixture.Repository.ID)])
 
 	limit := 10
-	listed, err := repoArtifact.ListArtifact(ctx, api.ListArtifactRequest{
-		Limit:      &limit,
-		Namespace:  fixture.Namespace.Name,
-		Repository: fixture.Repository.Name,
-	})
+	listed, err := repoArtifact.ListArtifact(ctx, string(fixture.Repository.ID), api.Pagination{Limit: &limit})
 	require.NoError(t, err)
 	require.NotEmpty(t, listed)
 
-	total, err := repoArtifact.CountArtifact(ctx, api.ListArtifactRequest{
-		Namespace:  fixture.Namespace.Name,
-		Repository: fixture.Repository.Name,
-	})
+	total, err := repoArtifact.CountArtifact(ctx, string(fixture.Repository.ID))
 	require.NoError(t, err)
 	require.NotZero(t, total)
 
@@ -227,9 +220,35 @@ func TestArtifactRepository(t *testing.T) {
 	require.NoError(t, repoArtifact.Create(ctx, deleteByIDsArtifact))
 	require.NoError(t, repoArtifact.DeleteByIDs(ctx, []string{string(deleteByIDsArtifact.ID)}))
 
-	require.NoError(t, repoArtifact.DeleteByDigest(ctx, fixture.Repository.Name, artifactObj.Digest))
+	require.NoError(t, repoArtifact.DeleteByDigest(ctx, string(fixture.Repository.ID), artifactObj.Digest))
 	err = repoArtifact.DeleteByID(ctx, string(ulid.NewString()))
 	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
+}
+
+func TestArtifactRepositoryDeleteByDigestScopedToRepository(t *testing.T) {
+	fixture := newRegistryFixture(t)
+	ctx := t.Context()
+
+	otherRepo := &models.Repository{
+		ID:          ulid.NewString(),
+		NamespaceID: fixture.Namespace.ID,
+		Name:        fixture.Namespace.Name + "/other",
+	}
+	require.NoError(t, query.Q.Repository.WithContext(ctx).Create(otherRepo))
+
+	digest := "sha256:scoped-delete"
+	first := newRegistryArtifact(string(fixture.Namespace.ID), string(fixture.Repository.ID), digest)
+	second := newRegistryArtifact(string(fixture.Namespace.ID), string(otherRepo.ID), digest)
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, first))
+	require.NoError(t, fixture.ArtifactRepository.Create(ctx, second))
+
+	require.NoError(t, fixture.ArtifactRepository.DeleteByDigest(ctx, string(fixture.Repository.ID), digest))
+
+	_, err := fixture.ArtifactRepository.GetByDigest(ctx, string(fixture.Repository.ID), digest)
+	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
+	got, err := fixture.ArtifactRepository.GetByDigest(ctx, string(otherRepo.ID), digest)
+	require.NoError(t, err)
+	require.Equal(t, second.ID, got.ID)
 }
 
 func TestArtifactRepositoryGetNamespaceSize(t *testing.T) {
