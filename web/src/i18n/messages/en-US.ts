@@ -39,8 +39,10 @@ const enUS = {
   "common.codeRepository": "Code Repository",
   "common.configure": "Configure",
   "common.save": "Save",
-  "codeRepository.description": "Source code management providers used by image builds. Configure an access token or an SSH key once, then pick a repository when creating a build.",
-  "codeRepository.emptyProviders": "No source code provider is configured. Ask an administrator to configure scm.providers.",
+  "codeRepository.description":
+    "Source code management providers used by image builds. Configure an access token or an SSH key once, then pick a repository when creating a build.",
+  "codeRepository.emptyProviders":
+    "No source code provider is configured. Ask an administrator to configure scm.providers.",
   "codeRepository.credentialConfigured": "Credential configured",
   "codeRepository.credentialMissing": "No credential",
   "codeRepository.linkedAccount": "Linked account",
@@ -58,9 +60,12 @@ const enUS = {
   "codeRepository.credentialToken": "Access token",
   "codeRepository.tokenPlaceholder": "personal access token",
   "codeRepository.tokenHint": "The token is stored encrypted and never returned.",
-  "codeRepository.tokenHintGithub": "GitHub needs the repo and read:org scopes. The token is stored encrypted and never returned.",
-  "codeRepository.tokenHintGitlab": "GitLab needs the api and read_repository scopes. The token is stored encrypted and never returned.",
-  "codeRepository.tokenHintGitea": "Gitea needs the read:repository and read:user scopes. The token is stored encrypted and never returned.",
+  "codeRepository.tokenHintGithub":
+    "GitHub needs the repo and read:org scopes. The token is stored encrypted and never returned.",
+  "codeRepository.tokenHintGitlab":
+    "GitLab needs the api and read_repository scopes. The token is stored encrypted and never returned.",
+  "codeRepository.tokenHintGitea":
+    "Gitea needs the read:repository and read:user scopes. The token is stored encrypted and never returned.",
   "common.confirm": "Confirm",
   "common.create": "Create",
   "common.createdAt": "Created At",
@@ -152,7 +157,8 @@ const enUS = {
   "menu.updateProfile": "Update profile",
   "menu.resetPassword": "Reset password",
   "menu.webhook": "Webhook",
-  "menu.aboutDescription": "sigma ({version}) is a painless self-hosted all in one software development service. It includes OCI artifact manager, garbage collection, namespace quota, multiarch artifact, and OCI image build. It is similar to Harbor, but distribution is implemented by sigma itself, and all services can be started with one command.",
+  "menu.aboutDescription":
+    "sigma ({version}) is a painless self-hosted all in one software development service. It includes OCI artifact manager, garbage collection, namespace quota, multiarch artifact, and OCI image build. It is similar to Harbor, but distribution is implemented by sigma itself, and all services can be started with one command.",
   "menu.invalidEmail": "Not a valid email address",
   "menu.invalidPassword": "Not a valid password",
   "menu.invalidRepeatPassword": "The repeated password must match the password",
@@ -161,7 +167,8 @@ const enUS = {
   "pagination.summary": "Showing {start} to {end} of {total} results",
 
   "login.firstLoginTitle": "Set a new password",
-  "login.firstLoginSubtitle": "This account was created with a generated password. Choose a new one to continue.",
+  "login.firstLoginSubtitle":
+    "This account was created with a generated password. Choose a new one to continue.",
   "login.newPassword": "New password",
   "login.confirmPassword": "Confirm password",
   "login.showPassword": "Show password",
@@ -231,11 +238,14 @@ const enUS = {
   "builder.buildOptions": "Build Options",
   "builder.buildOptionsDescription": "The image build options",
   "builder.buildCache": "Build cache",
-  "builder.buildCacheHint": "When enabled, buildkit pushes the layered build result as a registry cache to the {repository} tag of this repository and reuses it on the next build, which makes repeated builds much faster. The first build is always cold. Turning it off stops reading and writing that tag; an existing buildcache artifact has to be removed manually.",
+  "builder.buildCacheHint":
+    "When enabled, buildkit pushes the layered build result as a registry cache to the {repository} tag of this repository and reuses it on the next build, which makes repeated builds much faster. The first build is always cold. Turning it off stops reading and writing that tag; an existing buildcache artifact has to be removed manually.",
   "builder.cronBuild": "Cron build",
   "builder.cronBuildDescription": "Cron build image",
-  "builder.cronExpressionHint": "Five-field cron expression: minute hour day-of-month month day-of-week, evaluated in the server's local time zone. For example 0 2 * * * runs the build every day at 02:00.",
-  "builder.tagTemplateHint": "Builds render the tag as a Go template. Available variable: {{ .ScmBranch }} (the branch being built), plus sprig functions such as {{ now | date \"20060102\" }} and {{ now | unixEpoch }}. For example nightly-{{ .ScmBranch }}.",
+  "builder.cronExpressionHint":
+    "Five-field cron expression: minute hour day-of-month month day-of-week, evaluated in the server's local time zone. For example 0 2 * * * runs the build every day at 02:00.",
+  "builder.tagTemplateHint":
+    'Builds render the tag as a Go template. Available variable: {{ .ScmBranch }} (the branch being built), plus sprig functions such as {{ now | date "20060102" }} and {{ now | unixEpoch }}. For example nightly-{{ .ScmBranch }}.',
   "builder.webhookDescription": "Webhook event trigger image build",
   "builder.configureFirst": "Please configure the builder first",
   "builder.tagTemplate": "Tag template",
@@ -277,7 +287,8 @@ const enUS = {
   "artifact.layer": "Layer",
   "artifact.layerDiffId": "Diff ID",
   "artifact.layerCommand": "Command",
-  "artifact.layersEmpty": "This artifact has no layers. An index only points at the manifests of its platforms.",
+  "artifact.layersEmpty":
+    "This artifact has no layers. An index only points at the manifests of its platforms.",
   "artifact.layersCount": "{count} layers",
   "artifact.vulnerabilitiesCount": "{count} vulnerabilities",
   "artifact.severity": "Severity",
@@ -294,11 +305,13 @@ const enUS = {
   "artifact.layerIntroduced": "Introduced in layer {layer}",
   "artifact.paths": "Paths",
   "artifact.sortHint": "Sorted by severity, then by the date the fix was published.",
-  "artifact.layersHint": "Every layer of the manifest is listed on this page, starting from the base layer, with the command that created it.",
+  "artifact.layersHint":
+    "Every layer of the manifest is listed on this page, starting from the base layer, with the command that created it.",
   "artifact.scanStatus": "Scan status",
   "artifact.scannedAt": "Scanned at",
   "artifact.dbBuiltAt": "Vulnerability database",
-  "artifact.scanPending": "The vulnerability scan of this artifact has not finished yet, so there is nothing to show.",
+  "artifact.scanPending":
+    "The vulnerability scan of this artifact has not finished yet, so there is nothing to show.",
   "artifact.noVulnerabilities": "No known vulnerabilities were found in this artifact.",
   "artifact.noVulnerabilityReport": "No vulnerability report is available for this artifact.",
   "artifact.criticalShort": "C",
@@ -347,13 +360,15 @@ const enUS = {
   "home.activityHeatmapLess": "Less",
   "home.activityHeatmapMore": "More",
   "home.activityTrend": "Pulls and pushes",
-  "home.activityTrendDescription": "Daily image pulls and pushes; pushes are plotted on the right axis.",
+  "home.activityTrendDescription":
+    "Daily image pulls and pushes; pushes are plotted on the right axis.",
   "home.activityTrendPull": "Pulls",
   "home.activityTrendPush": "Pushes",
   "home.range7": "7 days",
   "home.range30": "30 days",
   "home.topNamespaces": "Namespace usage",
-  "home.topNamespacesDescription": "Sorted by quota size (deduplicated blobs per namespace); namespaces near their quota are highlighted.",
+  "home.topNamespacesDescription":
+    "Sorted by quota size (deduplicated blobs per namespace); namespaces near their quota are highlighted.",
   "home.topNamespacesName": "Namespace",
   "home.topNamespacesRepositories": "Repositories",
   "home.topNamespacesTags": "Tags",
@@ -418,17 +433,28 @@ const enUS = {
   "replication.triggered": "Replication run started for {name}",
   "replication.info": "Info",
   "replication.hint.name": "Unique name used to identify this replication rule.",
-  "replication.hint.namespace": "Local Sigma namespace whose repositories and tags are scanned for replication.",
-  "replication.hint.triggerMode": "Manual runs only on demand. Scheduled runs on a cron expression and pushes missing or changed tags. Event runs asynchronously after a tag push or delete in this Sigma instance and only works with the local source.",
-  "replication.hint.sourceEndpoint": "Local uses this Sigma instance and supports event triggers. A remote endpoint pulls from an external registry and only supports manual or scheduled triggers.",
-  "replication.hint.destinationEndpoint": "Registry endpoint receiving the copied tags. It must differ from the source, and the destination namespace must already exist (Sigma never auto-creates it).",
-  "replication.hint.cron": "Standard cron expression, for example */5 * * * *. The scheduler checks due rules periodically and enqueues missing tag pushes.",
-  "replication.hint.repositoryFilter": "Optional regular expression matched against the full repository name such as mirror/app. Empty matches all repositories.",
-  "replication.hint.tagFilter": "Optional regular expression matched against tag names. Empty matches all tags.",
-  "replication.hint.labelFilter": "Reserved for future label-based filtering. The value is stored now but is not enforced yet.",
-  "replication.hint.override": "When enabled, an existing destination tag with a different digest is overwritten. When disabled, the replication task fails instead.",
-  "replication.hint.prune": "Reserved for future full-mirror mode. Manual and scheduled runs currently only push missing or changed tags and never delete extra destination tags.",
-  "replication.hint.enabled": "Disable to stop this rule from being matched by events, schedules, or manual triggers.",
+  "replication.hint.namespace":
+    "Local Sigma namespace whose repositories and tags are scanned for replication.",
+  "replication.hint.triggerMode":
+    "Manual runs only on demand. Scheduled runs on a cron expression and pushes missing or changed tags. Event runs asynchronously after a tag push or delete in this Sigma instance and only works with the local source.",
+  "replication.hint.sourceEndpoint":
+    "Local uses this Sigma instance and supports event triggers. A remote endpoint pulls from an external registry and only supports manual or scheduled triggers.",
+  "replication.hint.destinationEndpoint":
+    "Registry endpoint receiving the copied tags. It must differ from the source, and the destination namespace must already exist (Sigma never auto-creates it).",
+  "replication.hint.cron":
+    "Standard cron expression, for example */5 * * * *. The scheduler checks due rules periodically and enqueues missing tag pushes.",
+  "replication.hint.repositoryFilter":
+    "Optional regular expression matched against the full repository name such as mirror/app. Empty matches all repositories.",
+  "replication.hint.tagFilter":
+    "Optional regular expression matched against tag names. Empty matches all tags.",
+  "replication.hint.labelFilter":
+    "Reserved for future label-based filtering. The value is stored now but is not enforced yet.",
+  "replication.hint.override":
+    "When enabled, an existing destination tag with a different digest is overwritten. When disabled, the replication task fails instead.",
+  "replication.hint.prune":
+    "Reserved for future full-mirror mode. Manual and scheduled runs currently only push missing or changed tags and never delete extra destination tags.",
+  "replication.hint.enabled":
+    "Disable to stop this rule from being matched by events, schedules, or manual triggers.",
   "replication.statusPending": "Pending",
   "replication.statusDoing": "Doing",
   "replication.statusSuccess": "Success",

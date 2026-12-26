@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  EllipsisVerticalIcon,
-  ExclamationTriangleIcon,
-} from "@heroicons/react/24/outline";
+import { EllipsisVerticalIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import axios from "axios";
 import dayjs from "dayjs";
 import { Fragment, useEffect, useState } from "react";
@@ -59,9 +56,7 @@ export default function ({ localServer }: { localServer: string }) {
   const { webhook_id } = useParams<{ webhook_id: string }>();
   const [searchParams] = useSearchParams();
   const namespaceId = searchParams.get("namespace_id");
-  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>(
-    {} as INamespaceItem,
-  );
+  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>({} as INamespaceItem);
   const webhookId = webhook_id || "";
 
   const [page, setPage] = useState(1);
@@ -136,9 +131,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [updatedAtOrder, setUpdatedAtOrder] = useState(IOrder.None);
   const [sortOrder, setSortOrder] = useState(IOrder.None);
   const [sortName, setSortName] = useState("");
-  const [webhookLogList, setWebhookLogList] = useState<IWebhookLogList>(
-    {} as IWebhookLogList,
-  );
+  const [webhookLogList, setWebhookLogList] = useState<IWebhookLogList>({} as IWebhookLogList);
 
   const resetOrder = () => {
     setCreatedAtOrder(IOrder.None);
@@ -149,8 +142,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   useEffect(() => {
     let url =
-      localServer +
-      `/api/v1/webhooks/${webhookId}/logs/?limit=${Settings.PageSize}&page=${page}`;
+      localServer + `/api/v1/webhooks/${webhookId}/logs/?limit=${Settings.PageSize}&page=${page}`;
     if (sortName !== "") {
       url += `&sort=${sortName}&method=${sortOrder.toString()}`;
     }
@@ -232,7 +224,12 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Webhook Log" : "Namespace Webhook Log"}</title>
+          <title>
+            sigma -{" "}
+            {location.pathname.startsWith("/settings")
+              ? "Settings Webhook Log"
+              : "Namespace Webhook Log"}
+          </title>
         </Helmet>
       </HelmetProvider>
       <div
@@ -245,11 +242,7 @@ export default function ({ localServer }: { localServer: string }) {
       <div className="min-h-screen flex overflow-hidden bg-background">
         <IMenu
           localServer={localServer}
-          item={
-            location.pathname.startsWith("/settings")
-              ? "webhooks"
-              : "repositories"
-          }
+          item={location.pathname.startsWith("/settings") ? "webhooks" : "repositories"}
         />
         <div className="flex flex-col flex-1 h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
@@ -333,22 +326,14 @@ export default function ({ localServer }: { localServer: string }) {
               </table>
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
       <Dialog open={webhookPingModal} onOpenChange={setWebhookPingModal}>
         <DialogContent className="sm:max-w-lg">
           <div className="flex items-start gap-4">
             <div className="mx-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0">
-              <ExclamationTriangleIcon
-                className="size-6 text-red-600"
-                aria-hidden="true"
-              />
+              <ExclamationTriangleIcon className="size-6 text-red-600" aria-hidden="true" />
             </div>
             <div className="text-center sm:text-left">
               <DialogTitle>Send webhook ping event</DialogTitle>
@@ -358,10 +343,7 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setWebhookPingModal(false)}
-            >
+            <Button variant="outline" onClick={() => setWebhookPingModal(false)}>
               Cancel
             </Button>
             <Button
@@ -398,16 +380,13 @@ function TableItem({
     userObj.role == UserRole.Admin ||
     userObj.role == UserRole.Root ||
     (namespaceObj.role != undefined &&
-      (namespaceObj.role == NamespaceRole.Admin ||
-        namespaceObj.role == NamespaceRole.Manager));
+      (namespaceObj.role == NamespaceRole.Admin || namespaceObj.role == NamespaceRole.Manager));
   const [webhookLogResendModal, setWebhookLogResendModal] = useState(false);
   const [webhookLogDeleteModal, setWebhookLogDeleteModal] = useState(false);
 
   const webhookLogResend = () => {
     axios
-      .get(
-        `${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}/resend`,
-      )
+      .get(`${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}/resend`)
       .then((response) => {
         if (response.status === 204) {
           setRefresh({});
@@ -432,9 +411,7 @@ function TableItem({
 
   const webhookLogDelete = () => {
     axios
-      .delete(
-        `${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}`,
-      )
+      .delete(`${localServer}/api/v1/webhooks/${webhookLogObj.id}/logs/${webhookLogObj.id}`)
       .then((response) => {
         if (response.status === 204) {
           setRefresh({});
@@ -480,16 +457,10 @@ function TableItem({
         {webhookLogObj.status_code}
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
-        {dayjs
-          .utc(webhookLogObj.created_at)
-          .tz(dayjs.tz.guess())
-          .format("YYYY-MM-DD HH:mm:ss")}
+        {dayjs.utc(webhookLogObj.created_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right cursor-pointer">
-        {dayjs
-          .utc(webhookLogObj.updated_at)
-          .tz(dayjs.tz.guess())
-          .format("YYYY-MM-DD HH:mm:ss")}
+        {dayjs.utc(webhookLogObj.updated_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
       </td>
       <td
         className="pr-3 whitespace-nowrap text-center"
@@ -529,17 +500,11 @@ function TableItem({
           e.preventDefault();
         }}
       >
-        <Dialog
-          open={webhookLogResendModal}
-          onOpenChange={setWebhookLogResendModal}
-        >
+        <Dialog open={webhookLogResendModal} onOpenChange={setWebhookLogResendModal}>
           <DialogContent className="sm:max-w-lg">
             <div className="flex items-start gap-4">
               <div className="mx-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0">
-                <ExclamationTriangleIcon
-                  className="size-6 text-red-600"
-                  aria-hidden="true"
-                />
+                <ExclamationTriangleIcon className="size-6 text-red-600" aria-hidden="true" />
               </div>
               <div className="text-center sm:text-left">
                 <DialogTitle>Resend webhook event</DialogTitle>
@@ -552,10 +517,7 @@ function TableItem({
               </div>
             </div>
             <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setWebhookLogResendModal(false)}
-              >
+              <Button variant="outline" onClick={() => setWebhookLogResendModal(false)}>
                 Cancel
               </Button>
               <Button
@@ -577,17 +539,11 @@ function TableItem({
           e.preventDefault();
         }}
       >
-        <Dialog
-          open={webhookLogDeleteModal}
-          onOpenChange={setWebhookLogDeleteModal}
-        >
+        <Dialog open={webhookLogDeleteModal} onOpenChange={setWebhookLogDeleteModal}>
           <DialogContent className="sm:max-w-lg">
             <div className="flex items-start gap-4">
               <div className="mx-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0">
-                <ExclamationTriangleIcon
-                  className="size-6 text-red-600"
-                  aria-hidden="true"
-                />
+                <ExclamationTriangleIcon className="size-6 text-red-600" aria-hidden="true" />
               </div>
               <div className="text-center sm:text-left">
                 <DialogTitle>Delete webhook log</DialogTitle>
@@ -600,10 +556,7 @@ function TableItem({
               </div>
             </div>
             <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setWebhookLogDeleteModal(false)}
-              >
+              <Button variant="outline" onClick={() => setWebhookLogDeleteModal(false)}>
                 Cancel
               </Button>
               <Button

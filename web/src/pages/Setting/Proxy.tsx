@@ -172,9 +172,10 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
       }
     }
 
-    const request = form.id === ""
-      ? axios.post(`${localServer}/api/v1/endpoints/`, payload)
-      : axios.put(`${localServer}/api/v1/endpoints/${form.id}`, payload);
+    const request =
+      form.id === ""
+        ? axios.post(`${localServer}/api/v1/endpoints/`, payload)
+        : axios.put(`${localServer}/api/v1/endpoints/${form.id}`, payload);
 
     request
       .then((response) => {
@@ -296,25 +297,43 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{form.id === "" ? "Create Proxy Upstream" : "Update Proxy Upstream"}</DialogTitle>
+            <DialogTitle>
+              {form.id === "" ? "Create Proxy Upstream" : "Update Proxy Upstream"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label><span className="text-destructive">*</span>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="dockerhub" />
+              <Label>
+                <span className="text-destructive">*</span>Name
+              </Label>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="dockerhub"
+              />
             </div>
             <div className="grid gap-2">
-              <Label><span className="text-destructive">*</span>Endpoint</Label>
-              <Input value={form.endpoint} onChange={(e) => setForm({ ...form, endpoint: e.target.value })} placeholder="https://registry-1.docker.io" />
+              <Label>
+                <span className="text-destructive">*</span>Endpoint
+              </Label>
+              <Input
+                value={form.endpoint}
+                onChange={(e) => setForm({ ...form, endpoint: e.target.value })}
+                placeholder="https://registry-1.docker.io"
+              />
             </div>
             <div className="grid gap-2">
               <Label>Authentication</Label>
               <Select
                 value={form.authType}
                 items={{ basic: "Username & password", token: "Token" }}
-                onValueChange={(v) => { if (v) setForm({ ...form, authType: v as "basic" | "token" }); }}
+                onValueChange={(v) => {
+                  if (v) setForm({ ...form, authType: v as "basic" | "token" });
+                }}
               >
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent className="min-w-0">
                   <SelectItem value="basic">Username & password</SelectItem>
                   <SelectItem value="token">Token</SelectItem>
@@ -325,7 +344,10 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label>Username</Label>
-                  <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+                  <Input
+                    value={form.username}
+                    onChange={(e) => setForm({ ...form, username: e.target.value })}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label>Password</Label>
@@ -353,10 +375,14 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
                 <Label>TLS verify</Label>
                 <Select
                   value={form.tlsVerify ? "true" : "false"}
-                  items={{ "true": "Enabled", "false": "Disabled" }}
-                  onValueChange={(v) => { if (v) setForm({ ...form, tlsVerify: v === "true" }); }}
+                  items={{ true: "Enabled", false: "Disabled" }}
+                  onValueChange={(v) => {
+                    if (v) setForm({ ...form, tlsVerify: v === "true" });
+                  }}
                 >
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent className="min-w-0">
                     <SelectItem value="true">Enabled</SelectItem>
                     <SelectItem value="false">Disabled</SelectItem>
@@ -365,12 +391,23 @@ export default function RegistryEndpoints({ localServer }: { localServer: string
               </div>
               <div className="grid gap-2">
                 <Label>Retry count</Label>
-                <Input type="number" value={form.retryCount} onChange={(e) => setForm({ ...form, retryCount: Math.max(0, Number.parseInt(e.target.value || "0", 10)) })} />
+                <Input
+                  type="number"
+                  value={form.retryCount}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      retryCount: Math.max(0, Number.parseInt(e.target.value || "0", 10)),
+                    })
+                  }
+                />
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              {t("common.cancel")}
+            </Button>
             <Button onClick={save}>{t("common.save")}</Button>
           </DialogFooter>
         </DialogContent>

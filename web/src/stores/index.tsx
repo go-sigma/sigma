@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -50,7 +50,8 @@ export const useUiStore = create<UIState>()(
       setThemeMode: (mode) => set({ themeMode: mode }),
       setResolvedTheme: (theme) => set({ resolvedTheme: theme }),
       setLocale: (locale) => set({ locale }),
-      toggleLocale: () => set((state) => ({ locale: state.locale === "en-US" ? "zh-CN" : "en-US" })),
+      toggleLocale: () =>
+        set((state) => ({ locale: state.locale === "en-US" ? "zh-CN" : "en-US" })),
     }),
     {
       name: uiPreferencesStorageKey,
@@ -58,6 +59,6 @@ export const useUiStore = create<UIState>()(
         themeMode: state.themeMode,
         locale: state.locale,
       }),
-    }
-  )
+    },
+  ),
 );

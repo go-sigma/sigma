@@ -31,10 +31,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
-import {
-  ICodeRepositoryProviderItem,
-  IHTTPError,
-} from "@/interfaces";
+import { ICodeRepositoryProviderItem, IHTTPError } from "@/interfaces";
 
 function notifyError(error: any) {
   const errorcode = error?.response?.data as IHTTPError;
@@ -124,7 +121,6 @@ export default function ({
               onChange={(e) => setToken(e.target.value)}
             />
           </div>
-
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

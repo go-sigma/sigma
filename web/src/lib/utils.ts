@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 // formatDuration renders a duration in milliseconds the way the build tables and charts show it.
@@ -39,10 +39,7 @@ export function formatDuration(ms: number) {
 
 // runnerDurationMs returns the duration of a build run in milliseconds. The api does not store a
 // duration, so it comes from the span between the start and the end of the run.
-export function runnerDurationMs(runner: {
-  started_at?: number;
-  ended_at?: number;
-}) {
+export function runnerDurationMs(runner: { started_at?: number; ended_at?: number }) {
   if (runner.started_at == null || runner.ended_at == null) {
     return undefined;
   }

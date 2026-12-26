@@ -38,32 +38,47 @@ export default function RepositoryBuilder({ localServer }: { localServer: string
     if (repositoryId === "" || namespaceId === "") {
       return;
     }
-    axios.get(`${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}`).then(response => {
-      if (response?.status === 200) {
-        const repository = response.data as IRepositoryItem;
-        setHasBuilder(Boolean(repository.builder?.id));
-      } else {
-        const errorcode = response.data as IHTTPError;
-        Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Notification({ level: "warning", title: errorcode?.title, message: errorcode?.description });
-    });
+    axios
+      .get(`${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}`)
+      .then((response) => {
+        if (response?.status === 200) {
+          const repository = response.data as IRepositoryItem;
+          setHasBuilder(Boolean(repository.builder?.id));
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Notification({
+            level: "warning",
+            title: errorcode.title,
+            message: errorcode.description,
+          });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Notification({
+          level: "warning",
+          title: errorcode?.title,
+          message: errorcode?.description,
+        });
+      });
   }, [localServer, namespaceId, repositoryId]);
 
   if (hasBuilder === undefined) {
     // Without a repository in the URL there is nothing to look up yet: the form picks one.
-    return repositoryId === "" || namespaceId === ""
-      ? <Suspense fallback={null}><Setup localServer={localServer} embedded /></Suspense>
-      : null;
+    return repositoryId === "" || namespaceId === "" ? (
+      <Suspense fallback={null}>
+        <Setup localServer={localServer} embedded />
+      </Suspense>
+    ) : null;
   }
 
   return (
     <Suspense fallback={null}>
-      {hasBuilder
-        ? <RunnerList localServer={localServer} />
-        : <Setup localServer={localServer} embedded onConfigured={() => setHasBuilder(true)} />}
+      {hasBuilder ? (
+        <RunnerList localServer={localServer} />
+      ) : (
+        <Setup localServer={localServer} embedded onConfigured={() => setHasBuilder(true)} />
+      )}
     </Suspense>
   );
 }

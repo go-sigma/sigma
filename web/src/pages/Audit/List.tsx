@@ -31,23 +31,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { RangeCalendar } from "@/components/ui/calendar";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -137,9 +125,10 @@ function DateTimeRangeField({
     : endDate
       ? { start: endDate, end: endDate }
       : undefined;
-  const display = start === "" && end === ""
-    ? placeholder
-    : `${start === "" ? "..." : formatDateTime(start)} - ${end === "" ? "..." : formatDateTime(end)}`;
+  const display =
+    start === "" && end === ""
+      ? placeholder
+      : `${start === "" ? "..." : formatDateTime(start)} - ${end === "" ? "..." : formatDateTime(end)}`;
 
   const applyRange = (next: DateRange | null) => {
     if (next === null) {
@@ -179,14 +168,21 @@ function DateTimeRangeField({
               type="button"
               className="flex h-10 w-full items-center rounded-lg border border-input bg-transparent px-3 pr-10 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
             >
-              <span className={start === "" && end === "" ? "truncate text-muted-foreground" : "truncate"}>
+              <span
+                className={
+                  start === "" && end === "" ? "truncate text-muted-foreground" : "truncate"
+                }
+              >
                 {display}
               </span>
             </button>
           }
         />
         <CalendarIcon className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] bg-transparent p-0 shadow-none ring-0">
+        <PopoverContent
+          align="start"
+          className="w-auto max-w-[calc(100vw-2rem)] bg-transparent p-0 shadow-none ring-0"
+        >
           <Card size="sm" className="mx-auto w-fit max-w-full">
             <CardContent className="px-0">
               <I18nProvider locale={locale}>
@@ -264,7 +260,8 @@ export default function AuditList({ localServer }: { localServer: string }) {
 
   useEffect(() => {
     if (isSettings) {
-      axios.get(`${localServer}/api/v1/namespaces/?limit=100&page=1`)
+      axios
+        .get(`${localServer}/api/v1/namespaces/?limit=100&page=1`)
         .then((response) => {
           if (response.status === 200) {
             setNamespaces((response.data as INamespaceList).items ?? []);
@@ -300,7 +297,8 @@ export default function AuditList({ localServer }: { localServer: string }) {
     const url = isSettings
       ? `${localServer}/api/v1/audits/`
       : `${localServer}/api/v1/namespaces/${namespaceId}/audits/`;
-    axios.get(url, { params })
+    axios
+      .get(url, { params })
       .then((response) => {
         if (response.status === 200) {
           const data = response.data as IAuditList;
@@ -338,7 +336,9 @@ export default function AuditList({ localServer }: { localServer: string }) {
 
   const namespaceItems = useMemo(() => {
     const result: Record<string, string> = { all: t("audit.allNamespaces") };
-    namespaces.forEach((item) => { result[item.id] = item.name; });
+    namespaces.forEach((item) => {
+      result[item.id] = item.name;
+    });
     return result;
   }, [namespaces, t]);
 
@@ -362,7 +362,9 @@ export default function AuditList({ localServer }: { localServer: string }) {
           </main>
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="p-4">
-              <div className={`grid gap-3 sm:grid-cols-2 ${isSettings ? "xl:grid-cols-[1fr_1fr_1fr_1fr_2fr_auto]" : "xl:grid-cols-[1fr_1fr_1fr_2fr_auto]"}`}>
+              <div
+                className={`grid gap-3 sm:grid-cols-2 ${isSettings ? "xl:grid-cols-[1fr_1fr_1fr_1fr_2fr_auto]" : "xl:grid-cols-[1fr_1fr_1fr_2fr_auto]"}`}
+              >
                 {isSettings && (
                   <div className="relative flex items-center">
                     <Label
@@ -378,11 +380,15 @@ export default function AuditList({ localServer }: { localServer: string }) {
                         if (value) setDraftFilters({ ...draftFilters, namespaceId: value });
                       }}
                     >
-                      <SelectTrigger id="auditNamespace" className="h-10! w-full pl-3"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="auditNamespace" className="h-10! w-full pl-3">
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent className="min-w-0">
                         <SelectItem value="all">{t("audit.allNamespaces")}</SelectItem>
                         {namespaces.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
+                          <SelectItem key={item.id} value={item.id}>
+                            {item.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -401,7 +407,9 @@ export default function AuditList({ localServer }: { localServer: string }) {
                     value={draftFilters.username}
                     onChange={(e) => setDraftFilters({ ...draftFilters, username: e.target.value })}
                     placeholder={t("audit.usernamePlaceholder")}
-                    onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") applyFilters();
+                    }}
                   />
                 </div>
                 <div className="relative flex items-center">
@@ -413,16 +421,23 @@ export default function AuditList({ localServer }: { localServer: string }) {
                   </Label>
                   <Select
                     value={draftFilters.method}
-                    items={{ all: t("audit.allMethods"), ...Object.fromEntries(methods.map((m) => [m, m])) }}
+                    items={{
+                      all: t("audit.allMethods"),
+                      ...Object.fromEntries(methods.map((m) => [m, m])),
+                    }}
                     onValueChange={(value) => {
                       if (value) setDraftFilters({ ...draftFilters, method: value });
                     }}
                   >
-                    <SelectTrigger id="auditMethod" className="h-10! w-full pl-3"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="auditMethod" className="h-10! w-full pl-3">
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent className="min-w-0">
                       <SelectItem value="all">{t("audit.allMethods")}</SelectItem>
                       {methods.map((method) => (
-                        <SelectItem key={method} value={method}>{method}</SelectItem>
+                        <SelectItem key={method} value={method}>
+                          {method}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -439,9 +454,13 @@ export default function AuditList({ localServer }: { localServer: string }) {
                     type="number"
                     className="h-10"
                     value={draftFilters.statusCode}
-                    onChange={(e) => setDraftFilters({ ...draftFilters, statusCode: e.target.value })}
+                    onChange={(e) =>
+                      setDraftFilters({ ...draftFilters, statusCode: e.target.value })
+                    }
                     placeholder={t("audit.statusCodePlaceholder")}
-                    onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") applyFilters();
+                    }}
                   />
                 </div>
                 <DateTimeRangeField
@@ -450,7 +469,9 @@ export default function AuditList({ localServer }: { localServer: string }) {
                   placeholder={t("audit.timeRangePlaceholder")}
                   start={draftFilters.startAt}
                   end={draftFilters.endAt}
-                  onChange={(start, end) => setDraftFilters({ ...draftFilters, startAt: start, endAt: end })}
+                  onChange={(start, end) =>
+                    setDraftFilters({ ...draftFilters, startAt: start, endAt: end })
+                  }
                 />
                 <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1 xl:justify-self-end">
                   <Button
@@ -492,30 +513,42 @@ export default function AuditList({ localServer }: { localServer: string }) {
                       <TableCell>
                         <div className="flex flex-col">
                           <span>{item.username || "-"}</span>
-                          {item.user_role && <span className="text-xs text-muted-foreground">{item.user_role}</span>}
+                          {item.user_role && (
+                            <span className="text-xs text-muted-foreground">{item.user_role}</span>
+                          )}
                         </div>
                       </TableCell>
                       {isSettings && (
                         <TableCell>
-                          {item.namespace_id ? namespaceNames.get(item.namespace_id) ?? item.namespace_id : "-"}
+                          {item.namespace_id
+                            ? (namespaceNames.get(item.namespace_id) ?? item.namespace_id)
+                            : "-"}
                         </TableCell>
                       )}
                       <TableCell>
                         <Badge variant="outline">{item.method}</Badge>
                       </TableCell>
-                      <TableCell className="max-w-80 truncate" title={`${item.path}${item.query ? `?${item.query}` : ""}`}>
+                      <TableCell
+                        className="max-w-80 truncate"
+                        title={`${item.path}${item.query ? `?${item.query}` : ""}`}
+                      >
                         <span className="font-mono text-xs">{item.path}</span>
                       </TableCell>
                       <TableCell>
                         <Badge variant={statusVariant(item.status_code)}>{item.status_code}</Badge>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{item.client_ip || "-"}</TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums">{item.latency_ms} ms</TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums">
+                        {item.latency_ms} ms
+                      </TableCell>
                     </TableRow>
                   ))}
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={isSettings ? 8 : 7} className="py-8 text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={isSettings ? 8 : 7}
+                        className="py-8 text-center text-muted-foreground"
+                      >
                         {t("audit.noRecords")}
                       </TableCell>
                     </TableRow>

@@ -21,8 +21,10 @@ import { useTranslation } from "@/i18n/useTranslation";
 // RepositoryTab names the section of a repository page that is currently shown.
 export type RepositoryTab = "summary" | "builder" | "tags";
 
-const activeTabClass = "z-10 inline-flex items-center border-b border-primary px-1 pt-1 text-sm font-medium text-foreground capitalize cursor-pointer";
-const idleTabClass = "inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground capitalize";
+const activeTabClass =
+  "z-10 inline-flex items-center border-b border-primary px-1 pt-1 text-sm font-medium text-foreground capitalize cursor-pointer";
+const idleTabClass =
+  "inline-flex items-center border-b border-transparent px-1 pt-1 text-sm font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground capitalize";
 
 type RepositoryTabsProps = {
   namespace: string;
@@ -36,7 +38,14 @@ type RepositoryTabsProps = {
 
 // RepositoryTabs is the tab bar shared by the pages of a single repository. The builder and the
 // run list are one page: it shows the setup form until a builder exists and the runs afterwards.
-export default function RepositoryTabs({ namespace, namespaceId, repository, repositoryId, active, showBuilder = true }: RepositoryTabsProps) {
+export default function RepositoryTabs({
+  namespace,
+  namespaceId,
+  repository,
+  repositoryId,
+  active,
+  showBuilder = true,
+}: RepositoryTabsProps) {
   const { t } = useTranslation();
   const isAnonymous = localStorage.getItem("username") === "sigma-anonymous";
 
@@ -46,16 +55,20 @@ export default function RepositoryTabs({ namespace, namespaceId, repository, rep
   const tabs: { key: RepositoryTab; label: string; to: string }[] = [
     { key: "summary", label: t("common.summary"), to: `${base}/summary?${query}` },
     { key: "tags", label: t("common.tagList"), to: `${base}/tags?${query}` },
-    ...(showBuilder && !isAnonymous ? [{
-      key: "builder" as RepositoryTab,
-      label: t("common.builder"),
-      to: `${base}/builder?namespace=${namespace}&namespace_id=${namespaceId}&repository_name=${repository}&repository_id=${repositoryId}&namespace_stick=true&repository_stick=true`,
-    }] : []),
+    ...(showBuilder && !isAnonymous
+      ? [
+          {
+            key: "builder" as RepositoryTab,
+            label: t("common.builder"),
+            to: `${base}/builder?namespace=${namespace}&namespace_id=${namespaceId}&repository_name=${repository}&repository_id=${repositoryId}&namespace_stick=true&repository_stick=true`,
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className="flex space-x-8">
-      {tabs.map(tab => (
+      {tabs.map((tab) => (
         // Every tab is a link, also the active one: a page can highlight a section without being
         // that page (the artifact page highlights "Tag list"), and its tab still has to navigate.
         <Link

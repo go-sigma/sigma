@@ -46,21 +46,36 @@ test("toApiError maps AxiosError and generic errors", () => {
   const plain = toApiError(new Error("boom"));
   expect(plain.title).toBe("Request failed");
   expect(plain.description).toBe("boom");
-  expect(toApiError("nope")).toEqual(new ApiError({ title: "Request failed", description: "unknown request error" }));
+  expect(toApiError("nope")).toEqual(
+    new ApiError({ title: "Request failed", description: "unknown request error" }),
+  );
 });
 
 test("cleanParams removes empty values and keeps falsy ones", () => {
-  expect(cleanParams({ a: "x", b: "", c: undefined, d: null, e: 0, f: false }))
-    .toEqual({ a: "x", e: 0, f: false });
+  expect(cleanParams({ a: "x", b: "", c: undefined, d: null, e: 0, f: false })).toEqual({
+    a: "x",
+    e: 0,
+    f: false,
+  });
 });
 
 test("queryKeys builds stable parameterized keys", () => {
   expect(queryKeys.users.self).toEqual(["users", "self"]);
   expect(queryKeys.namespaces.detail(7)).toEqual(["namespaces", "detail", 7]);
-  expect(queryKeys.repositories.list("ns", { page: 2 }))
-    .toEqual(["repositories", "list", "ns", { page: 2 }]);
-  expect(queryKeys.builders.runners("ns", "repo", "builder", { page: 1 }))
-    .toEqual(["builders", "runners", "ns", "repo", "builder", { page: 1 }]);
+  expect(queryKeys.repositories.list("ns", { page: 2 })).toEqual([
+    "repositories",
+    "list",
+    "ns",
+    { page: 2 },
+  ]);
+  expect(queryKeys.builders.runners("ns", "repo", "builder", { page: 1 })).toEqual([
+    "builders",
+    "runners",
+    "ns",
+    "repo",
+    "builder",
+    { page: 1 },
+  ]);
 });
 
 test("requestData attaches the stored bearer token", async () => {

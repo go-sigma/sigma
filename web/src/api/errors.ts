@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { AxiosError } from 'axios';
+import { AxiosError } from "axios";
 
 import { IHTTPError } from "@/interfaces";
 
@@ -24,7 +24,17 @@ export class ApiError extends Error {
   title: string;
   description: string;
 
-  constructor({ status, code, title, description }: { status?: number; code?: number; title: string; description: string }) {
+  constructor({
+    status,
+    code,
+    title,
+    description,
+  }: {
+    status?: number;
+    code?: number;
+    title: string;
+    description: string;
+  }) {
     super(description);
     this.name = "ApiError";
     this.status = status;

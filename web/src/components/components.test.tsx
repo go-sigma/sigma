@@ -57,7 +57,9 @@ test("Footer, Header, and PasswordInput render and toggle password visibility", 
 
 test("OrderHeader cycles sort order", () => {
   const setOrder = mock(() => {});
-  const { rerender } = render(<OrderHeader text="Name" orderStatus={IOrder.None} setOrder={setOrder} />);
+  const { rerender } = render(
+    <OrderHeader text="Name" orderStatus={IOrder.None} setOrder={setOrder} />,
+  );
   fireEvent.click(screen.getByText("Name"));
   expect(setOrder).toHaveBeenLastCalledWith(IOrder.Asc);
 
@@ -172,7 +174,9 @@ test("CredentialDialog submits a token credential", async () => {
     />,
   );
 
-  fireEvent.change(screen.getByPlaceholderText(/personal access token/i), { target: { value: "ghp_secret" } });
+  fireEvent.change(screen.getByPlaceholderText(/personal access token/i), {
+    target: { value: "ghp_secret" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(capturedMethod).toBe("put");
@@ -183,8 +187,15 @@ test("CredentialDialog submits a token credential", async () => {
 test("BuildDurationChart renders latest duration and empty state", async () => {
   class TestResizeObserver {
     private callback: ResizeObserverCallback;
-    constructor(callback: ResizeObserverCallback) { this.callback = callback; }
-    observe() { this.callback([{ contentRect: { width: 600 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
+    }
+    observe() {
+      this.callback(
+        [{ contentRect: { width: 600 } } as ResizeObserverEntry],
+        this as unknown as ResizeObserver,
+      );
+    }
     unobserve() {}
     disconnect() {}
   }
@@ -198,8 +209,22 @@ test("BuildDurationChart renders latest duration and empty state", async () => {
       return {
         data: {
           items: [
-            { id: "old", tag: "v1", raw_tag: "v1", started_at: 100, ended_at: 5100, created_at: "2026-01-01T00:00:00Z" },
-            { id: "new", tag: "v2", raw_tag: "v2", started_at: 100, ended_at: 2100, created_at: "2026-01-02T00:00:00Z" },
+            {
+              id: "old",
+              tag: "v1",
+              raw_tag: "v1",
+              started_at: 100,
+              ended_at: 5100,
+              created_at: "2026-01-01T00:00:00Z",
+            },
+            {
+              id: "new",
+              tag: "v2",
+              raw_tag: "v2",
+              started_at: 100,
+              ended_at: 2100,
+              created_at: "2026-01-02T00:00:00Z",
+            },
           ],
           total: 2,
         },
@@ -208,14 +233,24 @@ test("BuildDurationChart renders latest duration and empty state", async () => {
   });
 
   const first = renderWithProviders(
-    <BuildDurationChart localServer="http://localhost:3000" namespaceId="ns" repositoryId="repo" builderId="builder" />,
+    <BuildDurationChart
+      localServer="http://localhost:3000"
+      namespaceId="ns"
+      repositoryId="repo"
+      builderId="builder"
+    />,
   );
   await waitFor(() => expect(screen.getByText(/Latest/)).toBeTruthy());
   expect(screen.getByRole("img", { name: "Build duration" })).toBeTruthy();
   first.unmount();
 
   renderWithProviders(
-    <BuildDurationChart localServer="http://localhost:3000" namespaceId="ns" repositoryId="repo" builderId="empty" />,
+    <BuildDurationChart
+      localServer="http://localhost:3000"
+      namespaceId="ns"
+      repositoryId="repo"
+      builderId="empty"
+    />,
   );
   await waitFor(() => expect(screen.getByText("No build has finished yet")).toBeTruthy());
 });

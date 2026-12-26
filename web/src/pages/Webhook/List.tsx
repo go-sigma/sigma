@@ -20,12 +20,7 @@ import dayjs from "dayjs";
 import { EllipsisVertical, SquarePen, Trash2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
-import {
-  useSearchParams,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+import { useSearchParams, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import Header from "@/components/Header";
 import IMenu from "@/components/Menu";
@@ -77,9 +72,7 @@ export default function ({ localServer }: { localServer: string }) {
   const { namespace } = useParams<{ namespace: string }>();
   const [searchParams] = useSearchParams();
   const namespaceId = searchParams.get("namespace_id");
-  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>(
-    {} as INamespaceItem,
-  );
+  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>({} as INamespaceItem);
 
   useEffect(() => {
     if (location.pathname.startsWith("/settings")) {
@@ -188,9 +181,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [updatedAtOrder, setUpdatedAtOrder] = useState(IOrder.None);
   const [sortOrder, setSortOrder] = useState(IOrder.None);
   const [sortName, setSortName] = useState("");
-  const [webhookList, setWebhookList] = useState<IWebhookList>(
-    {} as IWebhookList,
-  );
+  const [webhookList, setWebhookList] = useState<IWebhookList>({} as IWebhookList);
 
   const resetOrder = () => {
     setCreatedAtOrder(IOrder.None);
@@ -198,8 +189,7 @@ export default function ({ localServer }: { localServer: string }) {
   };
 
   const fetchWebhook = useCallback(() => {
-    let requestUrl =
-      localServer + `/api/v1/webhooks/?limit=${Settings.PageSize}&page=${page}`;
+    let requestUrl = localServer + `/api/v1/webhooks/?limit=${Settings.PageSize}&page=${page}`;
     if (sortName !== "") {
       requestUrl += `&sort=${sortName}&method=${sortOrder.toString()}`;
     }
@@ -324,7 +314,10 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Webhooks" : "Namespace Webhooks"}</title>
+          <title>
+            sigma -{" "}
+            {location.pathname.startsWith("/settings") ? "Settings Webhooks" : "Namespace Webhooks"}
+          </title>
         </Helmet>
       </HelmetProvider>
       <div
@@ -337,11 +330,7 @@ export default function ({ localServer }: { localServer: string }) {
       <div className="min-h-screen flex overflow-hidden bg-background">
         <IMenu
           localServer={localServer}
-          item={
-            location.pathname.startsWith("/settings")
-              ? "webhooks"
-              : "repositories"
-          }
+          item={location.pathname.startsWith("/settings") ? "webhooks" : "repositories"}
           namespace={namespace}
           namespace_id={namespaceId || ""}
         />
@@ -350,9 +339,7 @@ export default function ({ localServer }: { localServer: string }) {
             <Header title={t("header.webhook")} />
             <div className="py-4 flex justify-end items-center">
               <div className="px-4">
-                <Button onClick={() => setCreateWebhookModal(true)}>
-                  {t("common.create")}
-                </Button>
+                <Button onClick={() => setCreateWebhookModal(true)}>{t("common.create")}</Button>
               </div>
             </div>
           </main>
@@ -408,12 +395,7 @@ export default function ({ localServer }: { localServer: string }) {
               </Table>
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
       <Dialog open={createWebhookModal} onOpenChange={setCreateWebhookModal}>
@@ -435,9 +417,7 @@ export default function ({ localServer }: { localServer: string }) {
                 className="h-10"
               />
               {!urlValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid URL, max 128 characters.
-                </p>
+                <p className="text-xs text-destructive">Not a valid URL, max 128 characters.</p>
               )}
             </div>
             <div className="grid gap-2">
@@ -451,19 +431,13 @@ export default function ({ localServer }: { localServer: string }) {
                 className="h-10"
               />
               {!secretValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid secret, max 63 characters.
-                </p>
+                <p className="text-xs text-destructive">Not a valid secret, max 63 characters.</p>
               )}
             </div>
             {showSslVerify && (
               <div className="flex items-center justify-between">
                 <Label htmlFor="webhookSslVerify">SSL Verify</Label>
-                <Switch
-                  id="webhookSslVerify"
-                  checked={sslVerify}
-                  onCheckedChange={setSslVerify}
-                />
+                <Switch id="webhookSslVerify" checked={sslVerify} onCheckedChange={setSslVerify} />
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">
@@ -475,18 +449,14 @@ export default function ({ localServer }: { localServer: string }) {
                   value={retryTimes}
                   onChange={(e) =>
                     setRetryTimes(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   aria-invalid={!retryTimesValid || undefined}
                   className="h-10"
                 />
                 {!retryTimesValid && (
-                  <p className="text-xs text-destructive">
-                    Retry times should be between 1 and 5.
-                  </p>
+                  <p className="text-xs text-destructive">Retry times should be between 1 and 5.</p>
                 )}
               </div>
               <div className="grid gap-2">
@@ -497,9 +467,7 @@ export default function ({ localServer }: { localServer: string }) {
                   value={retryDuration}
                   onChange={(e) =>
                     setRetryDuration(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   aria-invalid={!retryDurationValid || undefined}
@@ -518,13 +486,13 @@ export default function ({ localServer }: { localServer: string }) {
                 {[
                   ...(location.pathname.startsWith("/settings")
                     ? [
-                      {
-                        id: "event-namespace",
-                        label: "Namespace Event",
-                        checked: eventNamespace,
-                        setChecked: setEventNamespace,
-                      },
-                    ]
+                        {
+                          id: "event-namespace",
+                          label: "Namespace Event",
+                          checked: eventNamespace,
+                          setChecked: setEventNamespace,
+                        },
+                      ]
                     : []),
                   {
                     id: "event-member",
@@ -576,18 +544,11 @@ export default function ({ localServer }: { localServer: string }) {
             </div>
             <div className="flex items-center justify-between">
               <Label htmlFor="webhookEnable">Enable</Label>
-              <Switch
-                id="webhookEnable"
-                checked={enable}
-                onCheckedChange={setEnable}
-              />
+              <Switch id="webhookEnable" checked={enable} onCheckedChange={setEnable} />
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateWebhookModal(false)}
-            >
+            <Button variant="outline" onClick={() => setCreateWebhookModal(false)}>
               Cancel
             </Button>
             <Button onClick={() => createWebhook()}>Create</Button>
@@ -616,8 +577,7 @@ function TableItem({
     userObj.role == UserRole.Admin ||
     userObj.role == UserRole.Root ||
     (namespaceObj.role != undefined &&
-      (namespaceObj.role == NamespaceRole.Admin ||
-        namespaceObj.role == NamespaceRole.Manager));
+      (namespaceObj.role == NamespaceRole.Admin || namespaceObj.role == NamespaceRole.Manager));
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -650,26 +610,18 @@ function TableItem({
   };
 
   const [enable, setEnable] = useState(webhookObj.enable);
-  const [eventNamespace, setEventNamespace] = useState(
-    webhookObj.event_namespace,
-  );
-  const [eventRepository, setEventRepository] = useState(
-    webhookObj.event_repository,
-  );
+  const [eventNamespace, setEventNamespace] = useState(webhookObj.event_namespace);
+  const [eventRepository, setEventRepository] = useState(webhookObj.event_repository);
   const [eventTag, setEventTag] = useState(webhookObj.event_tag);
   const [eventMember, setEventMember] = useState(webhookObj.event_member);
   const [eventArtifact, setEventArtifact] = useState(webhookObj.event_artifact);
 
-  const [retryTimes, setRetryTimes] = useState<string | number>(
-    webhookObj.retry_times,
-  );
+  const [retryTimes, setRetryTimes] = useState<string | number>(webhookObj.retry_times);
   const retryTimesValid =
     Number.isInteger(retryTimes) &&
     parseInt(retryTimes.toString()) >= 1 &&
     parseInt(retryTimes.toString()) <= 5;
-  const [retryDuration, setRetryDuration] = useState<string | number>(
-    webhookObj.retry_duration,
-  );
+  const [retryDuration, setRetryDuration] = useState<string | number>(webhookObj.retry_duration);
   const retryDurationValid =
     Number.isInteger(retryDuration) &&
     parseInt(retryDuration.toString()) >= 0 &&
@@ -773,16 +725,10 @@ function TableItem({
         {webhookObj.ssl_verify ? "Enable" : "Disable"}
       </TableCell>
       <TableCell className="text-right text-muted-foreground">
-        {dayjs
-          .utc(webhookObj.created_at)
-          .tz(dayjs.tz.guess())
-          .format("YYYY-MM-DD HH:mm:ss")}
+        {dayjs.utc(webhookObj.created_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
       </TableCell>
       <TableCell className="text-right text-muted-foreground">
-        {dayjs
-          .utc(webhookObj.updated_at)
-          .tz(dayjs.tz.guess())
-          .format("YYYY-MM-DD HH:mm:ss")}
+        {dayjs.utc(webhookObj.updated_at).tz(dayjs.tz.guess()).format("YYYY-MM-DD HH:mm:ss")}
       </TableCell>
       <TableCell
         className="text-center"
@@ -938,9 +884,7 @@ function TableItem({
                     value={retryTimes}
                     onChange={(e) =>
                       setRetryTimes(
-                        Number.isNaN(parseInt(e.target.value))
-                          ? ""
-                          : parseInt(e.target.value),
+                        Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                       )
                     }
                   />
@@ -957,12 +901,8 @@ function TableItem({
                         id="gcRepositoryRetentionDaysHelp"
                         onClick={() => {
                           let tooltip = new Tooltip(
-                            document.getElementById(
-                              "tooltip-gc-repository-retention-days",
-                            ),
-                            document.getElementById(
-                              "gcRepositoryRetentionDaysHelp",
-                            ),
+                            document.getElementById("tooltip-gc-repository-retention-days"),
+                            document.getElementById("gcRepositoryRetentionDaysHelp"),
                             { triggerType: "click" },
                           );
                           tooltip.show();
@@ -1000,9 +940,7 @@ function TableItem({
                     value={retryDuration}
                     onChange={(e) =>
                       setRetryDuration(
-                        Number.isNaN(parseInt(e.target.value))
-                          ? ""
-                          : parseInt(e.target.value),
+                        Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                       )
                     }
                   />
@@ -1111,10 +1049,7 @@ function TableItem({
               </div>
             </div>
             <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setUpdateWebhookModal(false)}
-              >
+              <Button variant="outline" onClick={() => setUpdateWebhookModal(false)}>
                 Cancel
               </Button>
               <Button onClick={() => updateWebhook()}>Save</Button>
@@ -1132,26 +1067,18 @@ function TableItem({
           <DialogContent className="sm:max-w-lg">
             <div className="flex items-start gap-4">
               <div className="mx-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0">
-                <ExclamationTriangleIcon
-                  className="size-6 text-red-600"
-                  aria-hidden="true"
-                />
+                <ExclamationTriangleIcon className="size-6 text-red-600" aria-hidden="true" />
               </div>
               <div className="text-center sm:text-left">
                 <DialogTitle>Delete webhook</DialogTitle>
                 <DialogDescription className="mt-2">
                   Are you sure you want to delete the webhook{" "}
-                  <span className="text-foreground font-medium">
-                    {webhookObj.url}
-                  </span>
+                  <span className="text-foreground font-medium">{webhookObj.url}</span>
                 </DialogDescription>
               </div>
             </div>
             <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setDeleteWebhookModal(false)}
-              >
+              <Button variant="outline" onClick={() => setDeleteWebhookModal(false)}>
                 Cancel
               </Button>
               <Button

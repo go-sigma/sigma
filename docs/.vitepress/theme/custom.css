@@ -14,8 +14,11 @@
   --vp-c-brand-soft: rgba(194, 65, 12, 0.14);
 
   --vp-home-hero-name-color: #1b1b1d;
-  --vp-home-hero-image-background-image:
-    radial-gradient(circle at 50% 45%, rgba(249, 157, 28, 0.36), transparent 62%);
+  --vp-home-hero-image-background-image: radial-gradient(
+    circle at 50% 45%,
+    rgba(249, 157, 28, 0.36),
+    transparent 62%
+  );
   --vp-home-hero-image-filter: blur(30px);
 
   --sh-accent: #c2410c;
@@ -36,9 +39,8 @@
 :root {
   /* Nunito from Fontsource (jsDelivr) for all Latin text; CJK falls back to system fonts. */
   --vp-font-family-base:
-    "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    sans-serif;
+    "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
 
 .dark {
@@ -62,8 +64,11 @@
   --vp-c-border: rgba(255, 255, 255, 0.12);
 
   --vp-home-hero-name-color: #fbf7ef;
-  --vp-home-hero-image-background-image:
-    radial-gradient(circle at 50% 45%, rgba(249, 157, 28, 0.44), transparent 62%);
+  --vp-home-hero-image-background-image: radial-gradient(
+    circle at 50% 45%,
+    rgba(249, 157, 28, 0.44),
+    transparent 62%
+  );
 
   --sh-accent: #f99d1c;
   --sh-accent-strong: #fbbf24;
@@ -703,8 +708,7 @@
   border: 1px solid var(--sh-card-line);
   border-radius: 16px;
   background:
-    radial-gradient(600px 240px at 50% 0%, var(--sh-accent-soft), transparent 70%),
-    var(--sh-card);
+    radial-gradient(600px 240px at 50% 0%, var(--sh-accent-soft), transparent 70%), var(--sh-card);
   text-align: center;
 }
 

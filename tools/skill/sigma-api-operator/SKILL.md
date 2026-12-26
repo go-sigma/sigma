@@ -11,9 +11,9 @@ similar automation tool, needs to inspect or manage Sigma resources.
 There are two ways to talk to Sigma. Prefer the CLI; use the HTTP API only for
 resources the CLI does not wrap.
 
-| Path | Use for |
-| --- | --- |
-| `sigma-cli` | namespaces, repositories, tags, artifacts, members, users |
+| Path                      | Use for                                                            |
+| ------------------------- | ------------------------------------------------------------------ |
+| `sigma-cli`               | namespaces, repositories, tags, artifacts, members, users          |
 | HTTP API + `swagger.yaml` | builders, daemons, webhooks, validators, code repositories, tokens |
 
 This skill is distributed with `swagger.yaml`, which describes the Sigma REST API

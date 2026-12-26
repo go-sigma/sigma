@@ -24,7 +24,7 @@ let notifying = false;
 
 /** sessionExpiredBurst reports whether the app is still handling the token expiry burst. */
 export function sessionExpiredBurst() {
-  return expiredAt > 0 && Date.now()-expiredAt < suppressionWindowMs;
+  return expiredAt > 0 && Date.now() - expiredAt < suppressionWindowMs;
 }
 
 /** clearSession drops the stored credentials of the signed out user. */

@@ -63,7 +63,8 @@ test("RunnerLog loads the runner and renders controls", async () => {
   });
 
   renderWithProviders(<RunnerLog localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/repository/runner-logs/run-1?namespace_id=ns-1&repository_id=repo-1",
+    route:
+      "/namespaces/library/repository/runner-logs/run-1?namespace_id=ns-1&repository_id=repo-1",
     path: "/namespaces/:namespace/repository/runner-logs/:runner_id",
   });
 

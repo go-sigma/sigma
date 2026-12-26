@@ -48,7 +48,9 @@ export function readStoredThemeMode(): ThemeMode {
     const stored = window.localStorage.getItem(uiPreferencesStorageKey);
     const parsed = stored ? JSON.parse(stored) : null;
     const themeMode = parsed?.state?.themeMode;
-    return themeMode === "light" || themeMode === "dark" || themeMode === "system" ? themeMode : "system";
+    return themeMode === "light" || themeMode === "dark" || themeMode === "system"
+      ? themeMode
+      : "system";
   } catch {
     return "system";
   }

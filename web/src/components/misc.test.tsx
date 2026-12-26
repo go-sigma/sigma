@@ -50,10 +50,12 @@ test("ShikiDockerfileEditor emits changes and inserts spaces on Tab", async () =
 test("TableItemDropdown opens and invokes item actions", async () => {
   const onClick = mock(() => {});
   renderWithProviders(
-    <TableItemDropdown items={[
-      { name: "Run", onClick },
-      { name: "Disabled", onClick, disable: true },
-    ]} />,
+    <TableItemDropdown
+      items={[
+        { name: "Run", onClick },
+        { name: "Disabled", onClick, disable: true },
+      ]}
+    />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Open options" }));
   await waitFor(() => expect(screen.getByText("Run")).toBeTruthy());
@@ -63,6 +65,12 @@ test("TableItemDropdown opens and invokes item actions", async () => {
 });
 
 test("svg logo components render", () => {
-  const { container } = render(<><SigmaSvg /><DockerSvg /><HelmSvg /></>);
+  const { container } = render(
+    <>
+      <SigmaSvg />
+      <DockerSvg />
+      <HelmSvg />
+    </>,
+  );
   expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(3);
 });

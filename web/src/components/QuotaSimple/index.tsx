@@ -14,29 +14,29 @@
  * limitations under the License.
  */
 
-import humanFormat from 'human-format';
+import humanFormat from "human-format";
 
 import { Badge } from "@/components/ui/badge";
 import Settings from "@/Settings";
 
-export default function ({ current, limit }: { current: number, limit: number }) {
+export default function ({ current, limit }: { current: number; limit: number }) {
   const threshold = limit !== 0 ? (current / limit > 1 ? 1 : current / limit) : 0;
-  const percentage = limit !== 0 ? Math.min((current / limit * 100), 100) : 0;
+  const percentage = limit !== 0 ? Math.min((current / limit) * 100, 100) : 0;
 
   return (
     <div className="text-right text-sm">
-      {
-        limit === 0 ? (
-          <>{humanFormat(current)}</>
-        ) : (
-          <div className="flex items-center justify-end gap-2">
-            <span className="text-sm">{humanFormat(current)} / {humanFormat(limit)}</span>
-            <Badge variant={threshold > Settings.QuotaThreshold ? "destructive" : "secondary"}>
-              {percentage.toFixed(1)}%
-            </Badge>
-          </div>
-        )
-      }
+      {limit === 0 ? (
+        <>{humanFormat(current)}</>
+      ) : (
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-sm">
+            {humanFormat(current)} / {humanFormat(limit)}
+          </span>
+          <Badge variant={threshold > Settings.QuotaThreshold ? "destructive" : "secondary"}>
+            {percentage.toFixed(1)}%
+          </Badge>
+        </div>
+      )}
     </div>
   );
 }

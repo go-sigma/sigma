@@ -28,12 +28,20 @@ test("Login submits credentials and stores the session", async () => {
     if (url.endsWith("/api/v1/users/self")) {
       return { data: { id: 1, username: "sigma", email: "sigma@example.test", role: "Anonymous" } };
     }
-    if (url.endsWith("/api/v1/systems/endpoint")) return { data: { endpoint: "https://registry.example.com" } };
+    if (url.endsWith("/api/v1/systems/endpoint"))
+      return { data: { endpoint: "https://registry.example.com" } };
     if (url.endsWith("/api/v1/systems/config")) {
-      return { data: { daemon: { builder: true }, anonymous: true, oauth2: { github: false, gitlab: false } } };
+      return {
+        data: {
+          daemon: { builder: true },
+          anonymous: true,
+          oauth2: { github: false, gitlab: false },
+        },
+      };
     }
     if (method === "post" && url.endsWith("/api/v1/users/login")) {
-      if (loginBodyStatus === 401) return { status: 401, data: { title: "Unauthorized", description: "bad credentials" } };
+      if (loginBodyStatus === 401)
+        return { status: 401, data: { title: "Unauthorized", description: "bad credentials" } };
       return {
         status: 200,
         data: {
@@ -68,10 +76,18 @@ test("Login shows OAuth buttons when configured", async () => {
       return { data: { id: 1, username: "sigma", email: "sigma@example.test", role: "Anonymous" } };
     }
     if (url.endsWith("/api/v1/systems/config")) {
-      return { data: { daemon: { builder: true }, anonymous: false, oauth2: { github: true, gitlab: true } } };
+      return {
+        data: {
+          daemon: { builder: true },
+          anonymous: false,
+          oauth2: { github: true, gitlab: true },
+        },
+      };
     }
-    if (url.endsWith("/api/v1/oauth2/github/client_id")) return { data: { client_id: "github-id" } };
-    if (url.endsWith("/api/v1/oauth2/gitlab/client_id")) return { data: { client_id: "gitlab-id" } };
+    if (url.endsWith("/api/v1/oauth2/github/client_id"))
+      return { data: { client_id: "github-id" } };
+    if (url.endsWith("/api/v1/oauth2/gitlab/client_id"))
+      return { data: { client_id: "gitlab-id" } };
   });
 
   renderWithProviders(<Login localServer="http://localhost:3000" />, { route: "/login" });

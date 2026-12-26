@@ -15,13 +15,7 @@
  */
 
 import axios from "axios";
-import {
-  CornerDownLeft,
-  EllipsisVertical,
-  Info,
-  SquarePen,
-  Trash2,
-} from "lucide-react";
+import { CornerDownLeft, EllipsisVertical, Info, SquarePen, Trash2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
@@ -78,11 +72,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   IHTTPError,
@@ -95,7 +85,6 @@ import {
 import { NamespaceRole, UserRole } from "@/interfaces/enums";
 import Settings from "@/Settings";
 import { calcUnit } from "@/utils";
-
 
 type ProxyRoute = { key: string; endpoint_id: string; prefix: string };
 
@@ -128,7 +117,10 @@ function ProxyRouteEditor({
             <Select
               value={route.endpoint_id}
               onValueChange={(v) => {
-                if (v) setRoutes(routes.map((item, i) => (i === index ? { ...item, endpoint_id: v } : item)));
+                if (v)
+                  setRoutes(
+                    routes.map((item, i) => (i === index ? { ...item, endpoint_id: v } : item)),
+                  );
               }}
             >
               <SelectTrigger className="flex-1">
@@ -154,11 +146,19 @@ function ProxyRouteEditor({
           <Input
             placeholder="Route prefix, e.g. dockerhub (leave empty to match all)"
             value={route.prefix}
-            onChange={(e) => setRoutes(routes.map((item, i) => (i === index ? { ...item, prefix: e.target.value } : item)))}
+            onChange={(e) =>
+              setRoutes(
+                routes.map((item, i) => (i === index ? { ...item, prefix: e.target.value } : item)),
+              )
+            }
           />
         </div>
       ))}
-      <Button type="button" variant="outline" onClick={() => setRoutes([...routes, newProxyRoute()])}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setRoutes([...routes, newProxyRoute()])}
+      >
         Add upstream route
       </Button>
     </div>
@@ -167,37 +167,25 @@ function ProxyRouteEditor({
 
 export default function Namespace({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
-  const [namespaceList, setNamespaceList] = useState<INamespaceList>(
-    {} as INamespaceList,
-  );
+  const [namespaceList, setNamespaceList] = useState<INamespaceList>({} as INamespaceList);
 
   const [namespaceText, setNamespaceText] = useState("");
-  const namespaceTextValid =
-    namespaceText === "" || /^[a-z][0-9a-z-]{0,20}$/.test(namespaceText);
+  const namespaceTextValid = namespaceText === "" || /^[a-z][0-9a-z-]{0,20}$/.test(namespaceText);
   const [namespaceAvatar, setNamespaceAvatar] = useState("");
   const [descriptionText, setDescriptionText] = useState("");
-  const descriptionTextValid =
-    descriptionText === "" || /^.{0,30}$/.test(descriptionText);
-  const [repositoryCountLimit, setRepositoryCountLimit] = useState<
-    string | number
-  >(0);
+  const descriptionTextValid = descriptionText === "" || /^.{0,30}$/.test(descriptionText);
+  const [repositoryCountLimit, setRepositoryCountLimit] = useState<string | number>(0);
   const repositoryCountLimitValid =
-    Number.isInteger(repositoryCountLimit) &&
-    parseInt(repositoryCountLimit.toString()) >= 0;
+    Number.isInteger(repositoryCountLimit) && parseInt(repositoryCountLimit.toString()) >= 0;
   const [tagCountLimit, setTagCountLimit] = useState<string | number>(0);
   const tagCountLimitValid =
     Number.isInteger(tagCountLimit) && parseInt(tagCountLimit.toString()) >= 0;
   const [sizeLimit, setSizeLimit] = useState<string | number>(0);
-  const sizeLimitValid =
-    Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
+  const sizeLimitValid = Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
   const [sizeLimitUnit, setSizeLimitUnit] = useState("MiB");
   const realSizeLimit =
     (Number.isInteger(sizeLimit) ? parseInt(sizeLimit.toString()) : 0) *
-    (sizeLimitUnit === "TiB"
-      ? 2 ** 40
-      : sizeLimitUnit === "GiB"
-        ? 2 ** 30
-        : 2 ** 20);
+    (sizeLimitUnit === "TiB" ? 2 ** 40 : sizeLimitUnit === "GiB" ? 2 ** 30 : 2 ** 20);
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
   const [proxyEnabled, setProxyEnabled] = useState(false);
   const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>([]);
@@ -211,7 +199,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
           setRegistryEndpoints(response.data as IRegistryEndpointAvailable[]);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
   }, [localServer]);
 
   const [page, setPage] = useState(1);
@@ -237,12 +225,9 @@ export default function Namespace({ localServer }: { localServer: string }) {
   const [createNamespaceModal, setCreateNamespaceModal] = useState(false);
 
   const fetchNamespace = useCallback(() => {
-    let url =
-      localServer +
-      `/api/v1/namespaces/?limit=${Settings.PageSize}&page=${page}`;
+    let url = localServer + `/api/v1/namespaces/?limit=${Settings.PageSize}&page=${page}`;
     if (searchNamespace !== "") url += `&name=${searchNamespace}`;
-    if (sortName !== "")
-      url += `&sort=${sortName}&method=${sortOrder.toString()}`;
+    if (sortName !== "") url += `&sort=${sortName}&method=${sortOrder.toString()}`;
     axios
       .get(url)
       .then((response) => {
@@ -282,7 +267,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
           setUserObj(response.data as IUserSelf);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
   }, [localServer]);
 
   const createNamespace = () => {
@@ -292,7 +277,8 @@ export default function Namespace({ localServer }: { localServer: string }) {
       sizeLimitValid &&
       repositoryCountLimitValid &&
       tagCountLimitValid &&
-      (!proxyEnabled || (proxyRoutes.length > 0 && proxyRoutes.every((route) => route.endpoint_id !== "")))
+      (!proxyEnabled ||
+        (proxyRoutes.length > 0 && proxyRoutes.every((route) => route.endpoint_id !== "")))
     )) {
       Notification({
         level: "warning",
@@ -378,9 +364,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                 </div>
               </div>
               <div className="px-4">
-                <Button onClick={() => setCreateNamespaceModal(true)}>
-                  {t("common.create")}
-                </Button>
+                <Button onClick={() => setCreateNamespaceModal(true)}>{t("common.create")}</Button>
               </div>
             </div>
           </main>
@@ -426,9 +410,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                         }}
                       />
                     </TableHead>
-                    <TableHead className="text-right">
-                      {t("namespace.table.visibility")}
-                    </TableHead>
+                    <TableHead className="text-right">{t("namespace.table.visibility")}</TableHead>
                     <TableHead className="text-right">
                       <OrderHeader
                         text={t("namespace.table.createdAt")}
@@ -453,9 +435,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                         }}
                       />
                     </TableHead>
-                    <TableHead className="text-center">
-                      {t("common.action")}
-                    </TableHead>
+                    <TableHead className="text-center">{t("common.action")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -473,20 +453,12 @@ export default function Namespace({ localServer }: { localServer: string }) {
               </Table>
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
 
       {/* Create Namespace Modal */}
-      <Dialog
-        open={createNamespaceModal}
-        onOpenChange={setCreateNamespaceModal}
-      >
+      <Dialog open={createNamespaceModal} onOpenChange={setCreateNamespaceModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -498,11 +470,17 @@ export default function Namespace({ localServer }: { localServer: string }) {
               <Label className="flex items-center gap-1">
                 Avatar
                 <Tooltip>
-                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipTrigger>
+                    <Info className="size-3.5 text-muted-foreground" />
+                  </TooltipTrigger>
                   <TooltipContent>{t("avatar.hint")}</TooltipContent>
                 </Tooltip>
               </Label>
-              <AvatarUpload value={namespaceAvatar} fallback={namespaceText} onChange={setNamespaceAvatar} />
+              <AvatarUpload
+                value={namespaceAvatar}
+                fallback={namespaceText}
+                onChange={setNamespaceAvatar}
+              />
             </div>
             <div className="grid gap-2">
               <Label>
@@ -592,9 +570,7 @@ export default function Namespace({ localServer }: { localServer: string }) {
                   value={sizeLimit}
                   onChange={(e) =>
                     setSizeLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!sizeLimitValid ? true : undefined}
@@ -631,17 +607,13 @@ export default function Namespace({ localServer }: { localServer: string }) {
                   value={repositoryCountLimit}
                   onChange={(e) =>
                     setRepositoryCountLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!repositoryCountLimitValid ? true : undefined}
                 />
                 {!repositoryCountLimitValid && (
-                  <p className="text-xs text-destructive">
-                    Not a valid repository count limit.
-                  </p>
+                  <p className="text-xs text-destructive">Not a valid repository count limit.</p>
                 )}
               </div>
               <div className="grid gap-2">
@@ -652,26 +624,19 @@ export default function Namespace({ localServer }: { localServer: string }) {
                   value={tagCountLimit}
                   onChange={(e) =>
                     setTagCountLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!tagCountLimitValid ? true : undefined}
                 />
                 {!tagCountLimitValid && (
-                  <p className="text-xs text-destructive">
-                    Not a valid tag count limit.
-                  </p>
+                  <p className="text-xs text-destructive">Not a valid tag count limit.</p>
                 )}
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateNamespaceModal(false)}
-            >
+            <Button variant="outline" onClick={() => setCreateNamespaceModal(false)}>
               Cancel
             </Button>
             <Button onClick={createNamespace}>Create</Button>
@@ -703,35 +668,26 @@ function TableItem({
 
   const [descriptionText, setDescriptionText] = useState(ns.description);
   const [avatarText, setAvatarText] = useState(ns.avatar ?? "");
-  const descriptionTextValid =
-    descriptionText === "" || /^.{0,30}$/.test(descriptionText);
+  const descriptionTextValid = descriptionText === "" || /^.{0,30}$/.test(descriptionText);
   useEffect(() => {
     if (descriptionText != "") {
     }
   }, [descriptionText]);
-  const [repositoryCountLimit, setRepositoryCountLimit] = useState<
-    string | number
-  >(ns.repository_limit);
-  const repositoryCountLimitValid =
-    Number.isInteger(repositoryCountLimit) &&
-    parseInt(repositoryCountLimit.toString()) >= 0;
-  const [tagCountLimit, setTagCountLimit] = useState<string | number>(
-    ns.tag_limit,
+  const [repositoryCountLimit, setRepositoryCountLimit] = useState<string | number>(
+    ns.repository_limit,
   );
+  const repositoryCountLimitValid =
+    Number.isInteger(repositoryCountLimit) && parseInt(repositoryCountLimit.toString()) >= 0;
+  const [tagCountLimit, setTagCountLimit] = useState<string | number>(ns.tag_limit);
   const tagCountLimitValid =
     Number.isInteger(tagCountLimit) && parseInt(tagCountLimit.toString()) >= 0;
   let calcUnitObj = calcUnit(ns.size_limit);
   const [sizeLimit, setSizeLimit] = useState<string | number>(calcUnitObj.size);
-  const sizeLimitValid =
-    Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
+  const sizeLimitValid = Number.isInteger(sizeLimit) && parseInt(sizeLimit.toString()) >= 0;
   const [sizeLimitUnit, setSizeLimitUnit] = useState(calcUnitObj.unit);
   const realSizeLimit =
     (Number.isInteger(sizeLimit) ? parseInt(sizeLimit.toString()) : 0) *
-    (sizeLimitUnit === "TiB"
-      ? 2 ** 40
-      : sizeLimitUnit === "GiB"
-        ? 2 ** 30
-        : 2 ** 20);
+    (sizeLimitUnit === "TiB" ? 2 ** 40 : sizeLimitUnit === "GiB" ? 2 ** 30 : 2 ** 20);
   const [namespaceVisibility, setNamespaceVisibility] = useState("private");
   const [proxyEnabled, setProxyEnabled] = useState(ns.proxy_enabled ?? false);
   const [proxyRoutes, setProxyRoutes] = useState<ProxyRoute[]>(
@@ -741,11 +697,13 @@ function TableItem({
   const canManage =
     user.role == UserRole.Admin ||
     user.role == UserRole.Root ||
-    (ns.role != undefined &&
-      (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
+    (ns.role != undefined && (ns.role == NamespaceRole.Admin || ns.role == NamespaceRole.Manager));
 
   const updateNamespace = () => {
-    if (proxyEnabled && (proxyRoutes.length === 0 || proxyRoutes.some((route) => route.endpoint_id === ""))) {
+    if (
+      proxyEnabled &&
+      (proxyRoutes.length === 0 || proxyRoutes.some((route) => route.endpoint_id === ""))
+    ) {
       Notification({
         level: "warning",
         title: t("common.formValidateFailed"),
@@ -803,24 +761,22 @@ function TableItem({
       <TableRow className="align-middle">
         <TableCell
           className="cursor-pointer"
-          onClick={() =>
-            navigate(
-              `/namespaces/${ns.name}/repositories?namespace_id=${ns.id}`,
-            )
-          }
+          onClick={() => navigate(`/namespaces/${ns.name}/repositories?namespace_id=${ns.id}`)}
         >
           <div className="flex min-w-0 items-center gap-3">
             <Avatar className="size-8 rounded-lg after:rounded-lg">
               {ns.avatar && <AvatarImage src={ns.avatar} alt={ns.name} className="rounded-lg" />}
-              <AvatarFallback className="rounded-lg text-xs">{ns.name.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback className="rounded-lg text-xs">
+                {ns.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
             </Avatar>
             <div className="truncate">
               <span>{ns.name}</span>
-              <span className="text-muted-foreground font-normal ml-4">
-                {ns.description}
-              </span>
+              <span className="text-muted-foreground font-normal ml-4">{ns.description}</span>
               {ns.proxy_enabled && (
-                <Badge variant="outline" className="ml-2">Proxy</Badge>
+                <Badge variant="outline" className="ml-2">
+                  Proxy
+                </Badge>
               )}
             </div>
           </div>
@@ -829,10 +785,7 @@ function TableItem({
           <Quota current={ns.size} limit={ns.size_limit} />
         </TableCell>
         <TableCell className="text-right">
-          <QuotaSimple
-            current={ns.repository_count}
-            limit={ns.repository_limit}
-          />
+          <QuotaSimple current={ns.repository_count} limit={ns.repository_limit} />
         </TableCell>
         <TableCell className="text-right">
           <QuotaSimple current={ns.tag_count} limit={ns.tag_limit} />
@@ -869,7 +822,11 @@ function TableItem({
                     setUpdateNamespaceModal(true);
                     setNamespaceVisibility(ns.visibility);
                     setProxyEnabled(ns.proxy_enabled ?? false);
-                    setProxyRoutes((ns.registry_endpoints ?? []).map((item) => newProxyRoute(item.endpoint_id, item.prefix ?? "")));
+                    setProxyRoutes(
+                      (ns.registry_endpoints ?? []).map((item) =>
+                        newProxyRoute(item.endpoint_id, item.prefix ?? ""),
+                      ),
+                    );
                   }}
                 >
                   <SquarePen />
@@ -889,10 +846,7 @@ function TableItem({
       </TableRow>
 
       {/* Update Namespace Modal */}
-      <Dialog
-        open={updateNamespaceModal}
-        onOpenChange={setUpdateNamespaceModal}
-      >
+      <Dialog open={updateNamespaceModal} onOpenChange={setUpdateNamespaceModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Update Namespace</DialogTitle>
@@ -906,7 +860,9 @@ function TableItem({
               <Label className="flex items-center gap-1">
                 Avatar
                 <Tooltip>
-                  <TooltipTrigger><Info className="size-3.5 text-muted-foreground" /></TooltipTrigger>
+                  <TooltipTrigger>
+                    <Info className="size-3.5 text-muted-foreground" />
+                  </TooltipTrigger>
                   <TooltipContent>{t("avatar.hint")}</TooltipContent>
                 </Tooltip>
               </Label>
@@ -984,9 +940,7 @@ function TableItem({
                   value={sizeLimit}
                   onChange={(e) =>
                     setSizeLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!sizeLimitValid ? true : undefined}
@@ -1009,9 +963,7 @@ function TableItem({
                 </Select>
               </div>
               {!sizeLimitValid && (
-                <p className="text-xs text-destructive">
-                  Not a valid size limit.
-                </p>
+                <p className="text-xs text-destructive">Not a valid size limit.</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -1023,9 +975,7 @@ function TableItem({
                   value={repositoryCountLimit}
                   onChange={(e) =>
                     setRepositoryCountLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!repositoryCountLimitValid ? true : undefined}
@@ -1039,9 +989,7 @@ function TableItem({
                   value={tagCountLimit}
                   onChange={(e) =>
                     setTagCountLimit(
-                      Number.isNaN(parseInt(e.target.value))
-                        ? ""
-                        : parseInt(e.target.value),
+                      Number.isNaN(parseInt(e.target.value)) ? "" : parseInt(e.target.value),
                     )
                   }
                   data-invalid={!tagCountLimitValid ? true : undefined}
@@ -1050,10 +998,7 @@ function TableItem({
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setUpdateNamespaceModal(false)}
-            >
+            <Button variant="outline" onClick={() => setUpdateNamespaceModal(false)}>
               Cancel
             </Button>
             <Button onClick={updateNamespace}>Update</Button>
@@ -1062,16 +1007,12 @@ function TableItem({
       </Dialog>
 
       {/* Delete Namespace Dialog */}
-      <AlertDialog
-        open={deleteNamespaceModal}
-        onOpenChange={setDeleteNamespaceModal}
-      >
+      <AlertDialog open={deleteNamespaceModal} onOpenChange={setDeleteNamespaceModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete namespace</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete the namespace{" "}
-              <strong>{ns.name}</strong>?
+              Are you sure you want to delete the namespace <strong>{ns.name}</strong>?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

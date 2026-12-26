@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { createHighlighterCore, type HighlighterCore } from '@shikijs/core';
-import { createJavaScriptRegexEngine } from '@shikijs/engine-javascript';
-import dockerfile from '@shikijs/langs/dockerfile';
-import githubDark from '@shikijs/themes/github-dark';
-import { ChangeEvent, KeyboardEvent, UIEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { createHighlighterCore, type HighlighterCore } from "@shikijs/core";
+import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
+import dockerfile from "@shikijs/langs/dockerfile";
+import githubDark from "@shikijs/themes/github-dark";
+import { ChangeEvent, KeyboardEvent, UIEvent, useEffect, useMemo, useRef, useState } from "react";
 
 export default function ShikiDockerfileEditor({
   value,
@@ -29,7 +29,6 @@ export default function ShikiDockerfileEditor({
   onChange: (value: string) => void;
   height?: string;
 }) {
-
   const [highlighter, setHighlighter] = useState<HighlighterCore>();
 
   const html = useMemo(
@@ -40,7 +39,7 @@ export default function ShikiDockerfileEditor({
             lang: "dockerfile",
             theme: "github-dark",
           }),
-    [highlighter, value]
+    [highlighter, value],
   );
   const highlightRef = useRef<HTMLDivElement>(null);
 
@@ -51,7 +50,7 @@ export default function ShikiDockerfileEditor({
       engine: createJavaScriptRegexEngine(),
       langs: [dockerfile],
       themes: [githubDark],
-    }).then(nextHighlighter => {
+    }).then((nextHighlighter) => {
       if (!cancelled) {
         setHighlighter(nextHighlighter);
       }

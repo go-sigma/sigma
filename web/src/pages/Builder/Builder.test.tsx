@@ -25,8 +25,15 @@ import BuilderPage from "./index";
 
 class TestResizeObserver {
   private callback: ResizeObserverCallback;
-  constructor(callback: ResizeObserverCallback) { this.callback = callback; }
-  observe() { this.callback([{ contentRect: { width: 600 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+  observe() {
+    this.callback(
+      [{ contentRect: { width: 600 } } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
+  }
   unobserve() {}
   disconnect() {}
 }
@@ -64,7 +71,8 @@ test("Builder page shows the setup form when the repository has no builder", asy
     if (url.endsWith("/api/v1/coderepos/providers")) return { data: { items: [] } };
   });
   renderWithProviders(<BuilderPage localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/repository/builder?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
+    route:
+      "/namespaces/library/repository/builder?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
     path: "/namespaces/:namespace/repository/builder",
   });
   await waitFor(() => expect(screen.getByText("OCI Repository")).toBeTruthy());
@@ -80,23 +88,26 @@ test("RunnerList renders builder runs and duration chart", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: "run-1",
-            builder_id: "builder-1",
-            status: "Success",
-            tag: "v1",
-            raw_tag: "v1",
-            started_at: 100,
-            ended_at: 2100,
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:02Z",
-          }],
+          items: [
+            {
+              id: "run-1",
+              builder_id: "builder-1",
+              status: "Success",
+              tag: "v1",
+              raw_tag: "v1",
+              started_at: 100,
+              ended_at: 2100,
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:02Z",
+            },
+          ],
         },
       };
     }
   });
   renderWithProviders(<RunnerList localServer="http://localhost:3000" />, {
-    route: "/namespaces/library/repository/builder?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
+    route:
+      "/namespaces/library/repository/builder?namespace_id=ns-1&repository_id=repo-1&repository_name=alpine",
     path: "/namespaces/:namespace/repository/builder",
   });
   expect(screen.getByRole("heading", { name: "Builder runners" })).toBeTruthy();

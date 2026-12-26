@@ -191,7 +191,7 @@ export default function AvatarUpload({
   const zoomTo = (nextZoom: number) => {
     setZoom(nextZoom);
     if (cropImage) {
-      setOffset(previous => clampOffset(cropImage, nextZoom, previous));
+      setOffset((previous) => clampOffset(cropImage, nextZoom, previous));
     }
   };
 
@@ -244,12 +244,7 @@ export default function AvatarUpload({
               {t("avatar.upload")}
             </Button>
             {value && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onChange("")}
-              >
+              <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}>
                 {t("avatar.remove")}
               </Button>
             )}
@@ -290,7 +285,9 @@ export default function AvatarUpload({
               />
               <p className="text-center text-xs text-muted-foreground">{t("avatar.cropHint")}</p>
               <div className="flex w-full items-center gap-3">
-                <Label htmlFor="avatar-zoom" className="shrink-0 text-xs">{t("avatar.zoom")}</Label>
+                <Label htmlFor="avatar-zoom" className="shrink-0 text-xs">
+                  {t("avatar.zoom")}
+                </Label>
                 <input
                   id="avatar-zoom"
                   type="range"

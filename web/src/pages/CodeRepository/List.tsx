@@ -45,11 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   ICodeRepositoryItem,
@@ -76,9 +72,7 @@ export default function ({ localServer }: { localServer: string }) {
   const [searchCodeRepo, setSearchCodeRepo] = useState("");
   const [searchCodeRepoEvent, setSearchCodeRepoEvent] = useState(0);
 
-  const [codeRepositoryOwners, setCodeRepositoryOwners] = useState<
-    ICodeRepositoryOwnerItem[]
-  >([]);
+  const [codeRepositoryOwners, setCodeRepositoryOwners] = useState<ICodeRepositoryOwnerItem[]>([]);
   const [organization, setOrganization] = useState("");
 
   const [repositories, setRepositories] = useState<ICodeRepositoryItem[]>([]);
@@ -103,8 +97,7 @@ export default function ({ localServer }: { localServer: string }) {
       .catch(() => {});
   }, [provider, refresh, localServer]);
 
-  const [providerItem, setProviderItem] =
-    useState<ICodeRepositoryProviderItem>();
+  const [providerItem, setProviderItem] = useState<ICodeRepositoryProviderItem>();
   const [refreshUser3rdparty, setRefreshUser3rdparty] = useState({});
   useEffect(() => {
     if (!provider) return;
@@ -146,17 +139,12 @@ export default function ({ localServer }: { localServer: string }) {
         }
       })
       .catch(() => {});
-  }, [
-    provider,
-    organization,
-    page,
-    searchCodeRepoEvent,
-    localServer,
-    searchCodeRepo,
-  ]);
+  }, [provider, organization, page, searchCodeRepoEvent, localServer, searchCodeRepo]);
 
   const setPageAndScrollTop = (nextPage: number) => {
-    coderepoRef?.current?.querySelector<HTMLElement>('[data-slot="table-container"]')?.scrollTo({ top: 0 });
+    coderepoRef?.current
+      ?.querySelector<HTMLElement>('[data-slot="table-container"]')
+      ?.scrollTo({ top: 0 });
     setPage(nextPage);
   };
 
@@ -238,8 +226,7 @@ export default function ({ localServer }: { localServer: string }) {
                       value={searchCodeRepo}
                       onChange={(e) => setSearchCodeRepo(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key == "Enter")
-                          setSearchCodeRepoEvent(searchCodeRepoEvent + 1);
+                        if (e.key == "Enter") setSearchCodeRepoEvent(searchCodeRepoEvent + 1);
                       }}
                       className="h-10 pr-14"
                     />
@@ -276,7 +263,10 @@ export default function ({ localServer }: { localServer: string }) {
               </div>
             </div>
           </main>
-          <div ref={coderepoRef} className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto">
+          <div
+            ref={coderepoRef}
+            className="flex min-h-0 flex-1 overflow-hidden **:data-[slot=table-container]:h-full **:data-[slot=table-container]:overflow-y-auto"
+          >
             <div className="w-full">
               <Table>
                 <TableHeader>
@@ -314,9 +304,7 @@ function TableItem({ repository }: { repository: ICodeRepositoryItem }) {
       >
         <div className="truncate">
           <span className="font-medium">{repository.name}</span>
-          <span className="text-muted-foreground font-normal ml-2">
-            {repository.clone_url}
-          </span>
+          <span className="text-muted-foreground font-normal ml-2">{repository.clone_url}</span>
         </div>
       </TableCell>
       <TableCell className="text-right text-muted-foreground cursor-pointer">

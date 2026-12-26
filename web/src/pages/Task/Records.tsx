@@ -16,8 +16,8 @@
 
 import axios from "axios";
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Helmet, HelmetProvider } from 'react-helmet-async';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Helmet, HelmetProvider } from "react-helmet-async";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
 import IMenu from "@/components/Menu";
@@ -25,14 +25,18 @@ import Notification from "@/components/Notification";
 import Pagination from "@/components/Pagination";
 import { IGcArtifactRecordList, IHTTPError, IOrder } from "@/interfaces";
 import Settings from "@/Settings";
-import { Tooltip } from '@/utils';
+import { Tooltip } from "@/utils";
 
 export default function ({ localServer }: { localServer: string }) {
   const location = useLocation();
 
-  const { namespace, resource, runner_id } = useParams<{ namespace: string, resource: string, runner_id: string }>();
+  const { namespace, resource, runner_id } = useParams<{
+    namespace: string;
+    resource: string;
+    runner_id: string;
+  }>();
   const [searchParams] = useSearchParams();
-  const namespaceId = searchParams.get('namespace_id') || "";
+  const namespaceId = searchParams.get("namespace_id") || "";
 
   const [sortOrder] = useState(IOrder.None);
   const [sortName] = useState("");
@@ -53,23 +57,32 @@ export default function ({ localServer }: { localServer: string }) {
   const [recordList, setRunnerList] = useState<IGcArtifactRecordList>({} as IGcArtifactRecordList);
 
   const fetchNamespace = useCallback(() => {
-    let url = localServer + `/api/v1/daemons/${resource}/${namespaceId}/runners/${runner_id}/records/?limit=${Settings.PageSize}&page=${page}`;
+    let url =
+      localServer +
+      `/api/v1/daemons/${resource}/${namespaceId}/runners/${runner_id}/records/?limit=${Settings.PageSize}&page=${page}`;
     if (sortName !== "") {
-      url += `&sort=${sortName}&method=${sortOrder.toString()}`
+      url += `&sort=${sortName}&method=${sortOrder.toString()}`;
     }
-    axios.get(url).then(response => {
-      if (response?.status === 200) {
-        const recordListData = response.data as IGcArtifactRecordList;
-        setRunnerList(recordListData);
-        setTotal(recordListData.total);
-      } else {
-        const errorcode = response.data as IHTTPError;
+    axios
+      .get(url)
+      .then((response) => {
+        if (response?.status === 200) {
+          const recordListData = response.data as IGcArtifactRecordList;
+          setRunnerList(recordListData);
+          setTotal(recordListData.total);
+        } else {
+          const errorcode = response.data as IHTTPError;
+          Notification({
+            level: "warning",
+            title: errorcode.title,
+            message: errorcode.description,
+          });
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response.data as IHTTPError;
         Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
-      }
-    }).catch(error => {
-      const errorcode = error.response.data as IHTTPError;
-      Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
-    });
+      });
   }, [localServer, resource, namespaceId, runner_id, page, sortName, sortOrder]);
 
   useEffect(() => {
@@ -80,14 +93,24 @@ export default function ({ localServer }: { localServer: string }) {
     <Fragment>
       <HelmetProvider>
         <Helmet>
-          <title>sigma - {location.pathname.startsWith("/settings") ? "Settings Task Records" : "Namespace Task Records"}</title>
+          <title>
+            sigma -{" "}
+            {location.pathname.startsWith("/settings")
+              ? "Settings Task Records"
+              : "Namespace Task Records"}
+          </title>
         </Helmet>
       </HelmetProvider>
       <div className="min-h-screen flex overflow-hidden bg-background">
-        <IMenu localServer={localServer} item={location.pathname == "/settings/tasks" ? "tasks" : "repositories"} namespace={namespace} />
+        <IMenu
+          localServer={localServer}
+          item={location.pathname == "/settings/tasks" ? "tasks" : "repositories"}
+          namespace={namespace}
+        />
         <div className="flex flex-col w-0 flex-1 overflow-hidden h-screen">
           <main className="relative z-0 focus:outline-none" tabIndex={0}>
-            <Header title={location.pathname == "/settings/tasks" ? "Setting - Task" : "Namespace - Task"}
+            <Header
+              title={location.pathname == "/settings/tasks" ? "Setting - Task" : "Namespace - Task"}
               props={
                 location.pathname == "/settings/tasks" ? null : (
                   <div className="flex space-x-8">
@@ -117,7 +140,8 @@ export default function ({ localServer }: { localServer: string }) {
                     </Link>
                   </div>
                 )
-              } />
+              }
+            />
           </main>
           <div className="flex min-h-0 flex-1 overflow-auto">
             <div className="align-middle inline-block min-w-full border-border">
@@ -136,48 +160,60 @@ export default function ({ localServer }: { localServer: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {
-                    recordList.items?.map(record => {
-                      return (
-                        <tr className="border-b" key={record.id}>
-                          <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer">
-                            {record.digest}
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                            <div className="flex items-center space-x-3 lg:pl-2">
-                              <div className="flex">
-                                <div>
-                                  {record.status}
-                                </div>
-                                {
-                                  record.status == "Failed" ? (
-                                    <>
-                                      <div id={`tooltip-message-${record.id}`} role="tooltip" className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700">
-                                        {record.message}
-                                      </div>
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4 block m-auto ml-0.5 text-red-600" id={`target-tooltip-${record.id}`}
-                                        onClick={e => {
-                                          let tooltip = new Tooltip(document.getElementById(`tooltip-message-${record.id}`),
-                                            document.getElementById(`target-tooltip-${record.id}`), { triggerType: "click" });
-                                          tooltip.show();
-                                          e.preventDefault();
-                                        }}
-                                      >
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                      </svg>
-                                    </>
-                                  ) : null
-                                }
-                              </div>
+                  {recordList.items?.map((record) => {
+                    return (
+                      <tr className="border-b" key={record.id}>
+                        <td className="px-6 py-4 max-w-0 w-full whitespace-nowrap text-sm font-normal text-foreground cursor-pointer">
+                          {record.digest}
+                        </td>
+                        <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
+                          <div className="flex items-center space-x-3 lg:pl-2">
+                            <div className="flex">
+                              <div>{record.status}</div>
+                              {record.status == "Failed" ? (
+                                <>
+                                  <div
+                                    id={`tooltip-message-${record.id}`}
+                                    role="tooltip"
+                                    className="absolute z-10 invisible inline-block px-3 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg shadow-sm opacity-0 tooltip dark:bg-gray-700"
+                                  >
+                                    {record.message}
+                                  </div>
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="currentColor"
+                                    className="size-4 block m-auto ml-0.5 text-red-600"
+                                    id={`target-tooltip-${record.id}`}
+                                    onClick={(e) => {
+                                      let tooltip = new Tooltip(
+                                        document.getElementById(`tooltip-message-${record.id}`),
+                                        document.getElementById(`target-tooltip-${record.id}`),
+                                        { triggerType: "click" },
+                                      );
+                                      tooltip.show();
+                                      e.preventDefault();
+                                    }}
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                    />
+                                  </svg>
+                                </>
+                              ) : null}
                             </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
-                            {record.created_at || "-"}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  }
+                          </div>
+                        </td>
+                        <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-muted-foreground text-right">
+                          {record.created_at || "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -188,5 +224,5 @@ export default function ({ localServer }: { localServer: string }) {
         </div>
       </div>
     </Fragment>
-  )
+  );
 }

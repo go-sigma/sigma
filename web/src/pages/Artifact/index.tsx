@@ -82,7 +82,9 @@ export default function Artifact({ localServer }: { localServer: string }) {
 
   const [endpoint, setEndpoint] = useState("");
   const [gotConfig, setGotConfig] = useState(false);
-  const [config, setConfig] = useState<ISystemConfig>({ daemon: { builder: false } } as ISystemConfig);
+  const [config, setConfig] = useState<ISystemConfig>({
+    daemon: { builder: false },
+  } as ISystemConfig);
   const [layers, setLayers] = useState<IArtifactLayers>();
   const [vulnerabilities, setVulnerabilities] = useState<IArtifactVulnerabilities>();
 
@@ -106,20 +108,23 @@ export default function Artifact({ localServer }: { localServer: string }) {
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   const notify = useCallback((error: unknown) => {
-    const errorcode = ((error as { response?: { data?: IHTTPError } }).response?.data ?? {}) as IHTTPError;
+    const errorcode = ((error as { response?: { data?: IHTTPError } }).response?.data ??
+      {}) as IHTTPError;
     Notification({ level: "warning", title: errorcode.title, message: errorcode.description });
   }, []);
 
   useEffect(() => {
-    axios.get(localServer + "/api/v1/systems/endpoint")
-      .then(response => {
+    axios
+      .get(localServer + "/api/v1/systems/endpoint")
+      .then((response) => {
         if (response.status === 200) {
           setEndpoint((response.data as IEndpoint).endpoint);
         }
       })
       .catch(notify);
-    axios.get(localServer + "/api/v1/systems/config")
-      .then(response => {
+    axios
+      .get(localServer + "/api/v1/systems/config")
+      .then((response) => {
         if (response.status === 200) {
           setConfig(response.data as ISystemConfig);
           setGotConfig(true);
@@ -132,8 +137,11 @@ export default function Artifact({ localServer }: { localServer: string }) {
     if (!namespaceId || !repositoryId || digest === "") {
       return;
     }
-    axios.get(`${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/artifacts/${encodeURIComponent(digest)}/layers`)
-      .then(response => {
+    axios
+      .get(
+        `${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/artifacts/${encodeURIComponent(digest)}/layers`,
+      )
+      .then((response) => {
         if (response.status === 200) {
           setLayers(response.data as IArtifactLayers);
         }
@@ -145,8 +153,11 @@ export default function Artifact({ localServer }: { localServer: string }) {
     if (!namespaceId || !repositoryId || digest === "") {
       return;
     }
-    axios.get(`${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/artifacts/${encodeURIComponent(digest)}/vulnerabilities`)
-      .then(response => {
+    axios
+      .get(
+        `${localServer}/api/v1/namespaces/${namespaceId}/repositories/${repositoryId}/artifacts/${encodeURIComponent(digest)}/vulnerabilities`,
+      )
+      .then((response) => {
         if (response.status === 200) {
           setVulnerabilities(response.data as IArtifactVulnerabilities);
         }
@@ -163,14 +174,20 @@ export default function Artifact({ localServer }: { localServer: string }) {
   const distroInfo = useMemo(() => splitDistro(layers?.distro), [layers?.distro]);
   const distroDisplay = distroName(distroInfo.name);
   const distroIcon = distros(distroInfo.name);
-  const vulnerabilityPageCount = Math.max(1, Math.ceil(vulnerabilityRows.length / Settings.PageSize));
+  const vulnerabilityPageCount = Math.max(
+    1,
+    Math.ceil(vulnerabilityRows.length / Settings.PageSize),
+  );
   // The rows can shrink when the report is reloaded, so the page is clamped instead of trusted.
   const vulnerabilityCurrentPage = Math.min(vulnerabilityPage, vulnerabilityPageCount);
   const vulnerabilityPageRows = vulnerabilityRows.slice(
     (vulnerabilityCurrentPage - 1) * Settings.PageSize,
     vulnerabilityCurrentPage * Settings.PageSize,
   );
-  const showPagination = tab === "vulnerabilities" && vulnerabilities?.status === "Success" && vulnerabilityRows.length > 0;
+  const showPagination =
+    tab === "vulnerabilities" &&
+    vulnerabilities?.status === "Success" &&
+    vulnerabilityRows.length > 0;
 
   return (
     <Fragment>
@@ -209,7 +226,9 @@ export default function Artifact({ localServer }: { localServer: string }) {
           <div className="flex-1 overflow-y-auto p-4">
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center gap-1.5">
-                <div className="text-xs font-medium text-muted-foreground">{t("artifact.pullReference")}</div>
+                <div className="text-xs font-medium text-muted-foreground">
+                  {t("artifact.pullReference")}
+                </div>
                 <UITooltip>
                   <TooltipTrigger>
                     <Info className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -235,11 +254,15 @@ export default function Artifact({ localServer }: { localServer: string }) {
               <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3 lg:grid-cols-5">
                 <div className="col-span-2 min-w-0">
                   <dt className="text-xs text-muted-foreground">{t("artifact.digest")}</dt>
-                  <dd className="truncate font-mono text-xs" title={digest}>{digest}</dd>
+                  <dd className="truncate font-mono text-xs" title={digest}>
+                    {digest}
+                  </dd>
                 </div>
                 <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">{t("artifact.mediaType")}</dt>
-                  <dd className="truncate text-xs" title={layers?.media_type}>{layers?.media_type ?? "-"}</dd>
+                  <dd className="truncate text-xs" title={layers?.media_type}>
+                    {layers?.media_type ?? "-"}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("artifact.size")}</dt>
@@ -248,7 +271,11 @@ export default function Artifact({ localServer }: { localServer: string }) {
                 <div className="col-span-2 flex flex-wrap gap-x-8 gap-y-2">
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">{t("artifact.osArch")}</dt>
-                    <dd>{layers === undefined || !layers.os ? "-" : `${layers.os}/${layers.architecture}`}</dd>
+                    <dd>
+                      {layers === undefined || !layers.os
+                        ? "-"
+                        : `${layers.os}/${layers.architecture}`}
+                    </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">{t("artifact.distro")}</dt>
@@ -277,7 +304,7 @@ export default function Artifact({ localServer }: { localServer: string }) {
               </dl>
             </div>
 
-            <Tabs value={tab} onValueChange={value => setTab(String(value))} className="mt-4">
+            <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="mt-4">
               <TabsList>
                 <TabsTrigger value="layers">
                   {t("artifact.layers")}
@@ -439,13 +466,17 @@ function LayersTable({ layers }: { layers?: IArtifactLayers }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {layers.layers.map(layer => (
+          {layers.layers.map((layer) => (
             <tr key={layer.digest} className="align-top">
               <td className="p-3 text-sm text-muted-foreground">{layer.index}</td>
               <td className="p-3">
-                <code className="block break-all font-mono text-xs" title={layer.digest}>{layer.digest}</code>
+                <code className="block break-all font-mono text-xs" title={layer.digest}>
+                  {layer.digest}
+                </code>
               </td>
-              <td className="whitespace-nowrap p-3 text-right text-sm">{humanFormat(layer.size || 0)}</td>
+              <td className="whitespace-nowrap p-3 text-right text-sm">
+                {humanFormat(layer.size || 0)}
+              </td>
               <td className="break-all p-3 text-xs text-muted-foreground">{layer.media_type}</td>
               <td className="p-3">
                 <code className="block whitespace-pre-wrap wrap-break-word font-mono text-xs">

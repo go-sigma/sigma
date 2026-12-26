@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  ChevronUpDownIcon,
-  EllipsisVerticalIcon,
-} from "@heroicons/react/20/solid";
+import { ChevronUpDownIcon, EllipsisVerticalIcon } from "@heroicons/react/20/solid";
 import axios from "axios";
 import { CornerDownLeft } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
@@ -39,12 +36,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,11 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -96,14 +84,9 @@ export default function Member({ localServer }: { localServer: string }) {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [memberSearch, setUsernameSearch] = useState("");
-  const [createUserNamespaceModal, setCreateUserNamespaceModal] =
-    useState(false);
-  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>(
-    {} as INamespaceItem,
-  );
-  const [memberList, setMemberList] = useState<INamespaceRoleList>(
-    {} as INamespaceRoleList,
-  );
+  const [createUserNamespaceModal, setCreateUserNamespaceModal] = useState(false);
+  const [namespaceObj, setNamespaceObj] = useState<INamespaceItem>({} as INamespaceItem);
+  const [memberList, setMemberList] = useState<INamespaceRoleList>({} as INamespaceRoleList);
 
   useEffect(() => {
     if (!namespaceId) {
@@ -186,8 +169,7 @@ export default function Member({ localServer }: { localServer: string }) {
   const [userList, setUserList] = useState<IUserItem[]>();
   const [userSelected, setUserSelected] = useState<IUserItem>({} as IUserItem);
   const userSelectedValid = userSelected.username !== undefined;
-  const [addNamespaceRoleRole, setAddNamespaceRoleRole] =
-    useState("NamespaceReader");
+  const [addNamespaceRoleRole, setAddNamespaceRoleRole] = useState("NamespaceReader");
 
   useEffect(() => {
     let url = `${localServer}/api/v1/users/?limit=${Settings.AutoCompleteSize}&without_admin=true`;
@@ -293,9 +275,7 @@ export default function Member({ localServer }: { localServer: string }) {
                 </div>
               </div>
               <div className="px-4">
-                <Button onClick={() => setCreateUserNamespaceModal(true)}>
-                  Add
-                </Button>
+                <Button onClick={() => setCreateUserNamespaceModal(true)}>Add</Button>
               </div>
             </div>
           </main>
@@ -330,18 +310,10 @@ export default function Member({ localServer }: { localServer: string }) {
               </Table>
             </div>
           </div>
-          <Pagination
-            limit={Settings.PageSize}
-            page={page}
-            setPage={setPage}
-            total={total}
-          />
+          <Pagination limit={Settings.PageSize} page={page} setPage={setPage} total={total} />
         </div>
       </div>
-      <Dialog
-        open={createUserNamespaceModal}
-        onOpenChange={setCreateUserNamespaceModal}
-      >
+      <Dialog open={createUserNamespaceModal} onOpenChange={setCreateUserNamespaceModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogTitle className="border-b pb-4">Add member</DialogTitle>
           <div className="flex flex-col gap-0 mt-4">
@@ -362,10 +334,7 @@ export default function Member({ localServer }: { localServer: string }) {
                 <Popover>
                   <PopoverTrigger
                     render={
-                      <Button
-                        variant="outline"
-                        className="w-full justify-between font-normal"
-                      >
+                      <Button variant="outline" className="w-full justify-between font-normal">
                         {userSelected?.username || "Select user"}
                         <ChevronUpDownIcon
                           className="size-4 text-muted-foreground"
@@ -374,10 +343,7 @@ export default function Member({ localServer }: { localServer: string }) {
                       </Button>
                     }
                   />
-                  <PopoverContent
-                    align="start"
-                    className="w-(--anchor-width) p-0"
-                  >
+                  <PopoverContent align="start" className="w-(--anchor-width) p-0">
                     <Command shouldFilter={false}>
                       <CommandInput
                         placeholder="Search user"
@@ -448,10 +414,7 @@ export default function Member({ localServer }: { localServer: string }) {
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateUserNamespaceModal(false)}
-            >
+            <Button variant="outline" onClick={() => setCreateUserNamespaceModal(false)}>
               Cancel
             </Button>
             <Button onClick={() => addMember()}>Add</Button>
@@ -475,8 +438,7 @@ function TableItem({
   member: INamespaceMemberItem;
   onChanged: () => void;
 }) {
-  const [updateUserNamespaceModal, setUpdateUserNamespaceModal] =
-    useState(false);
+  const [updateUserNamespaceModal, setUpdateUserNamespaceModal] = useState(false);
   const [userSelected] = useState<IUserItem>(userSelectedArg);
   const [addNamespaceRoleRole, setAddNamespaceRoleRole] = useState(member.role);
 
@@ -553,29 +515,17 @@ function TableItem({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-muted-foreground"
-                  >
+                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
                     <span className="sr-only">Open options</span>
-                    <EllipsisVerticalIcon
-                      className="size-5"
-                      aria-hidden="true"
-                    />
+                    <EllipsisVerticalIcon className="size-5" aria-hidden="true" />
                   </Button>
                 }
               />
               <DropdownMenuContent align="end" className="w-28">
-                <DropdownMenuItem
-                  onClick={() => setUpdateUserNamespaceModal(true)}
-                >
+                <DropdownMenuItem onClick={() => setUpdateUserNamespaceModal(true)}>
                   Update
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => deleteMember()}
-                >
+                <DropdownMenuItem variant="destructive" onClick={() => deleteMember()}>
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -584,10 +534,7 @@ function TableItem({
         </TableCell>
       </TableRow>
 
-      <Dialog
-        open={updateUserNamespaceModal}
-        onOpenChange={setUpdateUserNamespaceModal}
-      >
+      <Dialog open={updateUserNamespaceModal} onOpenChange={setUpdateUserNamespaceModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogTitle className="border-b pb-4">Update member</DialogTitle>
           <div className="flex flex-col gap-0 mt-4">
@@ -686,10 +633,7 @@ function TableItem({
             </div>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setUpdateUserNamespaceModal(false)}
-            >
+            <Button variant="outline" onClick={() => setUpdateUserNamespaceModal(false)}>
               Cancel
             </Button>
             <Button onClick={() => updateMember()}>Update</Button>

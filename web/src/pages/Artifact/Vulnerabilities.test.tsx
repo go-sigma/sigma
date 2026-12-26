@@ -21,7 +21,9 @@ import type { IArtifactVulnerabilities, IArtifactVulnerability } from "@/interfa
 
 import Vulnerabilities, { sortVulnerabilities } from "./Vulnerabilities";
 
-function makeVulnerability(overrides: Partial<IArtifactVulnerability> = {}): IArtifactVulnerability {
+function makeVulnerability(
+  overrides: Partial<IArtifactVulnerability> = {},
+): IArtifactVulnerability {
   return {
     id: "CVE-2026-0001",
     severity: "High",
@@ -77,7 +79,7 @@ test("sortVulnerabilities orders by severity then newest fix date", () => {
     makeVulnerability({ id: "unknown", severity: "Unknown", fix_date: "" }),
   ];
 
-  expect(sortVulnerabilities(items).map(item => item.id)).toEqual([
+  expect(sortVulnerabilities(items).map((item) => item.id)).toEqual([
     "critical",
     "high-new",
     "high-old",
@@ -126,11 +128,23 @@ test("Vulnerabilities renders report counts and vulnerability details", () => {
 });
 
 test("Vulnerabilities renders pending and clean states", () => {
-  const pending = render(<Vulnerabilities report={makeReport({ status: "Pending", total: 0 })} rows={[]} layerIndex={new Map()} />);
-  expect(screen.getByText("The vulnerability scan of this artifact has not finished yet, so there is nothing to show.")).toBeTruthy();
+  const pending = render(
+    <Vulnerabilities
+      report={makeReport({ status: "Pending", total: 0 })}
+      rows={[]}
+      layerIndex={new Map()}
+    />,
+  );
+  expect(
+    screen.getByText(
+      "The vulnerability scan of this artifact has not finished yet, so there is nothing to show.",
+    ),
+  ).toBeTruthy();
   pending.unmount();
 
-  render(<Vulnerabilities report={makeReport({ total: 0, high: 0 })} rows={[]} layerIndex={new Map()} />);
+  render(
+    <Vulnerabilities report={makeReport({ total: 0, high: 0 })} rows={[]} layerIndex={new Map()} />,
+  );
   expect(screen.getByText("No known vulnerabilities were found in this artifact.")).toBeTruthy();
   expect(screen.queryByRole("table")).toBeNull();
 });

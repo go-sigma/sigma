@@ -162,7 +162,7 @@ export enum IOrder {
   Asc = "asc",
   Desc = "desc",
   None = "none",
-};
+}
 
 export interface ISizeWithUnit {
   unit: string;
@@ -661,7 +661,7 @@ export interface ISystemConfig {
   oauth2: {
     github: boolean;
     gitlab: boolean;
-  }
+  };
 }
 
 export interface IWebhookItem {
@@ -778,12 +778,7 @@ export interface IRegistryEndpointAvailable {
 
 export type ReplicationTriggerMode = "manual" | "scheduled" | "event";
 
-export type ReplicationRunStatus =
-  | "Pending"
-  | "Doing"
-  | "Success"
-  | "PartialFailed"
-  | "Failed";
+export type ReplicationRunStatus = "Pending" | "Doing" | "Success" | "PartialFailed" | "Failed";
 
 export type ReplicationAction = "push" | "delete";
 

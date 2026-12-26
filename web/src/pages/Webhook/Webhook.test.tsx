@@ -46,22 +46,24 @@ test("Webhook list renders webhooks", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 5,
-            namespace_id: 1,
-            url: "https://hooks.example.test/events",
-            ssl_verify: true,
-            retry_times: 2,
-            retry_duration: 3,
-            enable: true,
-            event_namespace: true,
-            event_repository: true,
-            event_tag: true,
-            event_artifact: true,
-            event_member: true,
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-02T00:00:00Z",
-          }],
+          items: [
+            {
+              id: 5,
+              namespace_id: 1,
+              url: "https://hooks.example.test/events",
+              ssl_verify: true,
+              retry_times: 2,
+              retry_duration: 3,
+              enable: true,
+              event_namespace: true,
+              event_repository: true,
+              event_tag: true,
+              event_artifact: true,
+              event_member: true,
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-02T00:00:00Z",
+            },
+          ],
         },
       };
     }
@@ -81,18 +83,20 @@ test("Webhook logs render request results", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 11,
-            resource_type: "repository",
-            action: "create",
-            status_code: 200,
-            req_header: "{}",
-            req_body: "{}",
-            resp_header: "{}",
-            resp_body: "{}",
-            created_at: "2026-01-01T00:00:00Z",
-            updated_at: "2026-01-01T00:00:00Z",
-          }],
+          items: [
+            {
+              id: 11,
+              resource_type: "repository",
+              action: "create",
+              status_code: 200,
+              req_header: "{}",
+              req_body: "{}",
+              resp_header: "{}",
+              resp_body: "{}",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
         },
       };
     }

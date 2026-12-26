@@ -8,9 +8,9 @@ Sigma exposes two ways to operate a remote server from a terminal or an AI
 agent. Both talk to the same HTTP API, so anything you can do in the Sigma web
 UI can be scripted.
 
-| Path | Best for |
-| --- | --- |
-| `sigma-cli` | Humans, CI pipelines, and shell-capable agents |
+| Path                       | Best for                                                        |
+| -------------------------- | --------------------------------------------------------------- |
+| `sigma-cli`                | Humans, CI pipelines, and shell-capable agents                  |
 | `sigma-api-operator` skill | AI agents that need to discover APIs beyond what the CLI covers |
 
 There is no embedded MCP server. Agents that cannot execute commands should use
@@ -47,12 +47,12 @@ export SIGMA_PASSWORD='<admin-password>'
 
 Global flags:
 
-| Flag | Env | Default |
-| --- | --- | --- |
-| `--server` | `SIGMA_SERVER` | `http://localhost:3000` |
+| Flag                 | Env                      | Default                         |
+| -------------------- | ------------------------ | ------------------------------- |
+| `--server`           | `SIGMA_SERVER`           | `http://localhost:3000`         |
 | `--credentials-file` | `SIGMA_CREDENTIALS_FILE` | `~/.sigma/cli-credentials.json` |
-| `--timeout` | – | `30s` |
-| `--debug` | – | `false` |
+| `--timeout`          | –                        | `30s`                           |
+| `--debug`            | –                        | `false`                         |
 
 ## Command Reference
 
@@ -136,15 +136,15 @@ sigma-cli api /api/v1/users/ --include
 
 Useful `api` flags:
 
-| Flag | Description |
-| --- | --- |
-| `-X, --method` | Override the HTTP method |
-| `-f, --raw-field` | Add a string field in `key=value` format |
-| `-F, --field` | Add a typed field (`true`, `false`, `null`, integers), or read from a file with `@<path>` / `@-` |
-| `-H, --header` | Add a request header in `key:value` format |
-| `--input` | Read the raw request body from a file, or `-` for stdin |
-| `-i, --include` | Print the response status line and headers |
-| `--silent` | Do not print the response body |
+| Flag              | Description                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `-X, --method`    | Override the HTTP method                                                                         |
+| `-f, --raw-field` | Add a string field in `key=value` format                                                         |
+| `-F, --field`     | Add a typed field (`true`, `false`, `null`, integers), or read from a file with `@<path>` / `@-` |
+| `-H, --header`    | Add a request header in `key:value` format                                                       |
+| `--input`         | Read the raw request body from a file, or `-` for stdin                                          |
+| `-i, --include`   | Print the response status line and headers                                                       |
+| `--silent`        | Do not print the response body                                                                   |
 
 All commands print JSON on success and a formatted error body on failure, so
 output composes with `jq`:

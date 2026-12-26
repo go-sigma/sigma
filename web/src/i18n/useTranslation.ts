@@ -34,20 +34,23 @@ function interpolate(message: string, params?: MessageParams) {
 export function useTranslation() {
   const locale = useUiStore((state) => state.locale);
 
-  const t = useCallback((key: MessageKey, params?: MessageParams) => {
-    const messages = messagesByLocale[locale];
-    const fallback = messagesByLocale["en-US"];
-    const message = messages[key] ?? fallback[key];
+  const t = useCallback(
+    (key: MessageKey, params?: MessageParams) => {
+      const messages = messagesByLocale[locale];
+      const fallback = messagesByLocale["en-US"];
+      const message = messages[key] ?? fallback[key];
 
-    if (message === undefined) {
-      if (import.meta.env.DEV) {
-        console.warn(`missing i18n message: ${key}`);
+      if (message === undefined) {
+        if (import.meta.env.DEV) {
+          console.warn(`missing i18n message: ${key}`);
+        }
+        return key;
       }
-      return key;
-    }
 
-    return interpolate(message, params);
-  }, [locale]);
+      return interpolate(message, params);
+    },
+    [locale],
+  );
 
   return { locale, t };
 }

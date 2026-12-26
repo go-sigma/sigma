@@ -1,29 +1,29 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useData } from 'vitepress'
+import { computed } from "vue";
+import { useData } from "vitepress";
 
-const { lang } = useData()
-const isZh = computed(() => String(lang.value).toLowerCase().startsWith('zh'))
+const { lang } = useData();
+const isZh = computed(() => String(lang.value).toLowerCase().startsWith("zh"));
 
 const copy = computed(() =>
   isZh.value
     ? {
-        title: '运行你自己的仓库',
-        lead: '一分钟内部署 sigma，或阅读文档规划生产环境。',
-        primary: '快速开始',
-        primaryHref: '/zh/quickstart',
-        secondary: 'Star on GitHub',
-        secondaryHref: 'https://github.com/go-sigma/sigma',
+        title: "运行你自己的仓库",
+        lead: "一分钟内部署 sigma，或阅读文档规划生产环境。",
+        primary: "快速开始",
+        primaryHref: "/zh/quickstart",
+        secondary: "Star on GitHub",
+        secondaryHref: "https://github.com/go-sigma/sigma",
       }
     : {
-        title: 'Run your own registry',
-        lead: 'Deploy sigma in a minute, or read the docs to plan a production setup.',
-        primary: 'Get started',
-        primaryHref: '/quickstart',
-        secondary: 'Star on GitHub',
-        secondaryHref: 'https://github.com/go-sigma/sigma',
+        title: "Run your own registry",
+        lead: "Deploy sigma in a minute, or read the docs to plan a production setup.",
+        primary: "Get started",
+        primaryHref: "/quickstart",
+        secondary: "Star on GitHub",
+        secondaryHref: "https://github.com/go-sigma/sigma",
       },
-)
+);
 </script>
 
 <template>

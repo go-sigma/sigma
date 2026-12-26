@@ -18,21 +18,32 @@ import { ArrowUp, ArrowDown } from "lucide-react";
 
 import { IOrder } from "@/interfaces";
 
-export default function ({ text, orderStatus, setOrder }: { text: string, orderStatus: IOrder, setOrder: (order: IOrder) => void }) {
+export default function ({
+  text,
+  orderStatus,
+  setOrder,
+}: {
+  text: string;
+  orderStatus: IOrder;
+  setOrder: (order: IOrder) => void;
+}) {
   return (
-    <span className="whitespace-nowrap relative cursor-pointer select-none inline-flex items-center gap-1" onClick={() => {
-      switch (orderStatus) {
-        case IOrder.Asc:
-          setOrder(IOrder.Desc);
-          break;
-        case IOrder.Desc:
-          setOrder(IOrder.None);
-          break;
-        default:
-          setOrder(IOrder.Asc);
-          break;
-      }
-    }}>
+    <span
+      className="whitespace-nowrap relative cursor-pointer select-none inline-flex items-center gap-1"
+      onClick={() => {
+        switch (orderStatus) {
+          case IOrder.Asc:
+            setOrder(IOrder.Desc);
+            break;
+          case IOrder.Desc:
+            setOrder(IOrder.None);
+            break;
+          default:
+            setOrder(IOrder.Asc);
+            break;
+        }
+      }}
+    >
       {text}
       {orderStatus === IOrder.Asc ? (
         <ArrowUp className="size-3 text-gray-500" />

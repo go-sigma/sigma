@@ -14,45 +14,51 @@
  * limitations under the License.
  */
 
-import { lazy, Suspense, useLayoutEffect, type ComponentProps } from 'react';
-import { Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, type ComponentProps } from "react";
+import { Routes, Route, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { apiBaseURL } from './app/config';
-import Menu from './components/Menu';
-import { AppLayoutMenuContext } from './components/Menu/context';
-import { setupAxiosInterceptor } from './utils/request';
+import { apiBaseURL } from "./app/config";
+import Menu from "./components/Menu";
+import { AppLayoutMenuContext } from "./components/Menu/context";
+import { setupAxiosInterceptor } from "./utils/request";
 
-const Artifact = lazy(() => import('./pages/Artifact'));
-const AuditList = lazy(() => import('./pages/Audit/List'));
-const RepositoryBuilder = lazy(() => import('./pages/Builder'));
-const BuildersSetup = lazy(() => import('./pages/Builder/Setup'));
-const BuilderRunnerLog = lazy(() => import('./pages/Builder/RunnerLog'));
-const CodeRepositoryHome = lazy(() => import('./pages/CodeRepository'));
-const CodeRepositoryList = lazy(() => import('./pages/CodeRepository/List'));
-const TaskRecords = lazy(() => import('./pages/Task/Records'));
-const TaskRunners = lazy(() => import('./pages/Task/Runners'));
-const Tasks = lazy(() => import('./pages/Task/Tasks'));
-const Home = lazy(() => import('./pages/Home'));
-const Login = lazy(() => import('./pages/Login'));
-const LoginCallback = lazy(() => import('./pages/Login/Callback'));
-const Namespaces = lazy(() => import('./pages/Namespace'));
-const NamespaceMember = lazy(() => import('./pages/Namespace/Member'));
-const NamespaceSummary = lazy(() => import('./pages/Namespace/Summary'));
-const Repositories = lazy(() => import('./pages/Repository'));
-const Summary = lazy(() => import('./pages/Repository/Summary'));
-const Setting = lazy(() => import('./pages/Setting'));
-const SettingProxy = lazy(() => import('./pages/Setting/Proxy'));
-const SettingReplication = lazy(() => import('./pages/Setting/Replication'));
-const SettingUsers = lazy(() => import('./pages/Setting/Users'));
-const Tag = lazy(() => import('./pages/Tag'));
-const NamespaceWebhooks = lazy(() => import('./pages/Webhook/List'));
-const NamespaceWebhookLogs = lazy(() => import('./pages/Webhook/Log'));
+const Artifact = lazy(() => import("./pages/Artifact"));
+const AuditList = lazy(() => import("./pages/Audit/List"));
+const RepositoryBuilder = lazy(() => import("./pages/Builder"));
+const BuildersSetup = lazy(() => import("./pages/Builder/Setup"));
+const BuilderRunnerLog = lazy(() => import("./pages/Builder/RunnerLog"));
+const CodeRepositoryHome = lazy(() => import("./pages/CodeRepository"));
+const CodeRepositoryList = lazy(() => import("./pages/CodeRepository/List"));
+const TaskRecords = lazy(() => import("./pages/Task/Records"));
+const TaskRunners = lazy(() => import("./pages/Task/Runners"));
+const Tasks = lazy(() => import("./pages/Task/Tasks"));
+const Home = lazy(() => import("./pages/Home"));
+const Login = lazy(() => import("./pages/Login"));
+const LoginCallback = lazy(() => import("./pages/Login/Callback"));
+const Namespaces = lazy(() => import("./pages/Namespace"));
+const NamespaceMember = lazy(() => import("./pages/Namespace/Member"));
+const NamespaceSummary = lazy(() => import("./pages/Namespace/Summary"));
+const Repositories = lazy(() => import("./pages/Repository"));
+const Summary = lazy(() => import("./pages/Repository/Summary"));
+const Setting = lazy(() => import("./pages/Setting"));
+const SettingProxy = lazy(() => import("./pages/Setting/Proxy"));
+const SettingReplication = lazy(() => import("./pages/Setting/Replication"));
+const SettingUsers = lazy(() => import("./pages/Setting/Users"));
+const Tag = lazy(() => import("./pages/Tag"));
+const NamespaceWebhooks = lazy(() => import("./pages/Webhook/List"));
+const NamespaceWebhookLogs = lazy(() => import("./pages/Webhook/Log"));
 
 type AppMenuProps = ComponentProps<typeof Menu>;
 
-function getAppMenuProps(pathname: string, search: string): Omit<AppMenuProps, "localServer" | "persistent"> {
+function getAppMenuProps(
+  pathname: string,
+  search: string,
+): Omit<AppMenuProps, "localServer" | "persistent"> {
   const params = new URLSearchParams(search);
-  const segments = pathname.split("/").filter(Boolean).map(segment => decodeURIComponent(segment));
+  const segments = pathname
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => decodeURIComponent(segment));
   const [section, namespace, detail, resource] = segments;
 
   if (section === "home") {
@@ -171,7 +177,10 @@ export default function App() {
       <Suspense fallback={null}>
         <Routes>
           <Route path="/login" element={<Login localServer={apiBaseURL} />} />
-          <Route path="/login/callback/:provider" element={<LoginCallback localServer={apiBaseURL} />} />
+          <Route
+            path="/login/callback/:provider"
+            element={<LoginCallback localServer={apiBaseURL} />}
+          />
 
           <Route element={<AppLayout />}>
             <Route path="/" element={<Namespaces localServer={apiBaseURL} />} />
@@ -179,42 +188,107 @@ export default function App() {
             <Route path="/home" element={<Home localServer={apiBaseURL} />} />
 
             <Route path="/namespaces" element={<Namespaces localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/namespace-summary" element={<NamespaceSummary localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/members" element={<NamespaceMember localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/audits" element={<AuditList localServer={apiBaseURL} />} />
+            <Route
+              path="/namespaces/:namespace/namespace-summary"
+              element={<NamespaceSummary localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/members"
+              element={<NamespaceMember localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/webhooks"
+              element={<NamespaceWebhooks localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/webhooks/:webhook_id"
+              element={<NamespaceWebhookLogs localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/audits"
+              element={<AuditList localServer={apiBaseURL} />}
+            />
 
-            <Route path="/namespaces/:namespace/tasks" element={<Tasks localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/tasks/:resource/:runner_id/records" element={<TaskRecords localServer={apiBaseURL} />} />
+            <Route
+              path="/namespaces/:namespace/tasks"
+              element={<Tasks localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/tasks/:resource"
+              element={<TaskRunners localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/tasks/:resource/:runner_id/records"
+              element={<TaskRecords localServer={apiBaseURL} />}
+            />
 
-            <Route path="/namespaces/:namespace/repositories" element={<Repositories localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/summary" element={<Summary localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/tags" element={<Tag localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/artifact" element={<Artifact localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/builder" element={<RepositoryBuilder localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/runners" element={<RepositoryBuilder localServer={apiBaseURL} />} />
-            <Route path="/namespaces/:namespace/repository/runner-logs/:runner_id" element={<BuilderRunnerLog localServer={apiBaseURL} />} />
+            <Route
+              path="/namespaces/:namespace/repositories"
+              element={<Repositories localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/summary"
+              element={<Summary localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/tags"
+              element={<Tag localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/artifact"
+              element={<Artifact localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/builder"
+              element={<RepositoryBuilder localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/runners"
+              element={<RepositoryBuilder localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/namespaces/:namespace/repository/runner-logs/:runner_id"
+              element={<BuilderRunnerLog localServer={apiBaseURL} />}
+            />
 
             <Route path="/coderepos" element={<CodeRepositoryHome localServer={apiBaseURL} />} />
-            <Route path="/coderepos/:provider" element={<CodeRepositoryList localServer={apiBaseURL} />} />
+            <Route
+              path="/coderepos/:provider"
+              element={<CodeRepositoryList localServer={apiBaseURL} />}
+            />
 
             <Route path="/builders/setup" element={<BuildersSetup localServer={apiBaseURL} />} />
-            <Route path="/builders/setup/:id" element={<BuildersSetup localServer={apiBaseURL} />} />
+            <Route
+              path="/builders/setup/:id"
+              element={<BuildersSetup localServer={apiBaseURL} />}
+            />
 
             <Route path="/settings" element={<Setting localServer={apiBaseURL} />} />
             <Route path="/settings/users" element={<SettingUsers localServer={apiBaseURL} />} />
             <Route path="/settings/proxy" element={<SettingProxy localServer={apiBaseURL} />} />
-            <Route path="/settings/replication" element={<SettingReplication localServer={apiBaseURL} />} />
-            <Route path="/settings/webhooks" element={<NamespaceWebhooks localServer={apiBaseURL} />} />
-            <Route path="/settings/webhooks/:webhook_id" element={<NamespaceWebhookLogs localServer={apiBaseURL} />} />
+            <Route
+              path="/settings/replication"
+              element={<SettingReplication localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/settings/webhooks"
+              element={<NamespaceWebhooks localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/settings/webhooks/:webhook_id"
+              element={<NamespaceWebhookLogs localServer={apiBaseURL} />}
+            />
             <Route path="/settings/audits" element={<AuditList localServer={apiBaseURL} />} />
             <Route path="/settings/tasks" element={<Tasks localServer={apiBaseURL} />} />
-            <Route path="/settings/tasks/:resource" element={<TaskRunners localServer={apiBaseURL} />} />
-            <Route path="/settings/tasks/:resource/:runner_id/records" element={<TaskRecords localServer={apiBaseURL} />} />
+            <Route
+              path="/settings/tasks/:resource"
+              element={<TaskRunners localServer={apiBaseURL} />}
+            />
+            <Route
+              path="/settings/tasks/:resource/:runner_id/records"
+              element={<TaskRecords localServer={apiBaseURL} />}
+            />
           </Route>
-
         </Routes>
       </Suspense>
     </>

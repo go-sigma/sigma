@@ -41,7 +41,8 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "common.codeRepository": "代码仓库",
   "common.configure": "配置",
   "common.save": "保存",
-  "codeRepository.description": "代码仓库只是构建用到的资源。在这里配置一次访问令牌或 SSH 密钥，之后创建构建时直接选择仓库即可。",
+  "codeRepository.description":
+    "代码仓库只是构建用到的资源。在这里配置一次访问令牌或 SSH 密钥，之后创建构建时直接选择仓库即可。",
   "codeRepository.emptyProviders": "管理员尚未配置任何代码仓库 provider，请先配置 scm.providers。",
   "codeRepository.credentialConfigured": "已配置凭据",
   "codeRepository.credentialMissing": "未配置凭据",
@@ -60,9 +61,12 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "codeRepository.credentialToken": "访问令牌",
   "codeRepository.tokenPlaceholder": "个人访问令牌",
   "codeRepository.tokenHint": "令牌加密存储，接口不会回显。",
-  "codeRepository.tokenHintGithub": "GitHub 需要 repo 与 read:org 权限。令牌加密存储，接口不会回显。",
-  "codeRepository.tokenHintGitlab": "GitLab 需要 api 与 read_repository 权限。令牌加密存储，接口不会回显。",
-  "codeRepository.tokenHintGitea": "Gitea 需要 read:repository 与 read:user 权限。令牌加密存储，接口不会回显。",
+  "codeRepository.tokenHintGithub":
+    "GitHub 需要 repo 与 read:org 权限。令牌加密存储，接口不会回显。",
+  "codeRepository.tokenHintGitlab":
+    "GitLab 需要 api 与 read_repository 权限。令牌加密存储，接口不会回显。",
+  "codeRepository.tokenHintGitea":
+    "Gitea 需要 read:repository 与 read:user 权限。令牌加密存储，接口不会回显。",
   "common.confirm": "确认",
   "common.create": "创建",
   "common.createdAt": "创建时间",
@@ -154,7 +158,8 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "menu.updateProfile": "更新资料",
   "menu.resetPassword": "重置密码",
   "menu.webhook": "Webhook",
-  "menu.aboutDescription": "sigma（{version}）是一个轻量、可自托管的一体化软件开发服务，包含 OCI 制品管理、垃圾回收、命名空间配额、多架构制品和 OCI 镜像构建。它类似 Harbor，但 distribution 由 sigma 自行实现，所有服务都可以通过一个命令启动。",
+  "menu.aboutDescription":
+    "sigma（{version}）是一个轻量、可自托管的一体化软件开发服务，包含 OCI 制品管理、垃圾回收、命名空间配额、多架构制品和 OCI 镜像构建。它类似 Harbor，但 distribution 由 sigma 自行实现，所有服务都可以通过一个命令启动。",
   "menu.invalidEmail": "邮箱地址不合法",
   "menu.invalidPassword": "密码不合法",
   "menu.invalidRepeatPassword": "重复密码必须与密码一致",
@@ -233,11 +238,14 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "builder.buildOptions": "构建选项",
   "builder.buildOptionsDescription": "镜像构建选项",
   "builder.buildCache": "构建缓存",
-  "builder.buildCacheHint": "开启后，buildkit 会把分层的构建结果以 registry cache 的形式推送到本仓库的 {repository} 标签，下次构建自动复用，重复构建会快很多。首次构建没有缓存，必然是全量构建；关闭后不再读写该标签，已经产生的 buildcache 制品需要手动清理。",
+  "builder.buildCacheHint":
+    "开启后，buildkit 会把分层的构建结果以 registry cache 的形式推送到本仓库的 {repository} 标签，下次构建自动复用，重复构建会快很多。首次构建没有缓存，必然是全量构建；关闭后不再读写该标签，已经产生的 buildcache 制品需要手动清理。",
   "builder.cronBuild": "Cron 构建",
   "builder.cronBuildDescription": "按 Cron 规则构建镜像",
-  "builder.cronExpressionHint": "5 段式 Cron 表达式：分 时 日 月 周，按服务端本地时区计算。例如 0 2 * * * 表示每天 02:00 触发构建。",
-  "builder.tagTemplateHint": "构建时按 Go template 渲染标签。可用变量：{{ .ScmBranch }}（当前构建的分支），并支持 sprig 函数，如 {{ now | date \"20060102\" }}、{{ now | unixEpoch }}。例如 nightly-{{ .ScmBranch }}。",
+  "builder.cronExpressionHint":
+    "5 段式 Cron 表达式：分 时 日 月 周，按服务端本地时区计算。例如 0 2 * * * 表示每天 02:00 触发构建。",
+  "builder.tagTemplateHint":
+    '构建时按 Go template 渲染标签。可用变量：{{ .ScmBranch }}（当前构建的分支），并支持 sprig 函数，如 {{ now | date "20060102" }}、{{ now | unixEpoch }}。例如 nightly-{{ .ScmBranch }}。',
   "builder.webhookDescription": "通过 Webhook 事件触发镜像构建",
   "builder.configureFirst": "请先配置构建器",
   "builder.tagTemplate": "标签模板",
@@ -421,15 +429,22 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "replication.info": "说明",
   "replication.hint.name": "用于标识该复制规则的唯一名称。",
   "replication.hint.namespace": "扫描该本地 Sigma 命名空间下的仓库和 Tag 进行复制。",
-  "replication.hint.triggerMode": "手动：仅在手动触发时运行；定时：按 Cron 表达式运行并补推缺失或变更的 Tag；事件：本地 Sigma 出现 Tag 推送或删除后异步触发，且仅支持本地源端。",
-  "replication.hint.sourceEndpoint": "本地表示使用当前 Sigma 实例，支持事件触发；远程 Endpoint 从外部 registry 拉取，仅支持手动或定时触发。",
-  "replication.hint.destinationEndpoint": "接收复制 Tag 的目标 Registry Endpoint。必须与源端不同，且目标端命名空间必须已存在（Sigma 不会自动创建）。",
-  "replication.hint.cron": "标准 Cron 表达式，例如 */5 * * * *。调度器会定期检查并提交缺失 Tag 的推送任务。",
-  "replication.hint.repositoryFilter": "可选正则表达式，匹配完整仓库名（如 mirror/app）；留空表示匹配全部仓库。",
+  "replication.hint.triggerMode":
+    "手动：仅在手动触发时运行；定时：按 Cron 表达式运行并补推缺失或变更的 Tag；事件：本地 Sigma 出现 Tag 推送或删除后异步触发，且仅支持本地源端。",
+  "replication.hint.sourceEndpoint":
+    "本地表示使用当前 Sigma 实例，支持事件触发；远程 Endpoint 从外部 registry 拉取，仅支持手动或定时触发。",
+  "replication.hint.destinationEndpoint":
+    "接收复制 Tag 的目标 Registry Endpoint。必须与源端不同，且目标端命名空间必须已存在（Sigma 不会自动创建）。",
+  "replication.hint.cron":
+    "标准 Cron 表达式，例如 */5 * * * *。调度器会定期检查并提交缺失 Tag 的推送任务。",
+  "replication.hint.repositoryFilter":
+    "可选正则表达式，匹配完整仓库名（如 mirror/app）；留空表示匹配全部仓库。",
   "replication.hint.tagFilter": "可选正则表达式，匹配 Tag 名称；留空表示匹配全部 Tag。",
   "replication.hint.labelFilter": "预留给未来的 Label 过滤，目前仅保存该值，暂不生效。",
-  "replication.hint.override": "开启时，如果目的端已存在同名 Tag 但 digest 不同，会覆盖该 Tag；关闭时任务会失败。",
-  "replication.hint.prune": "预留给未来的完整镜像同步模式。当前手动和定时运行只补齐缺失或变更的 Tag，不会删除目的端多余 Tag。",
+  "replication.hint.override":
+    "开启时，如果目的端已存在同名 Tag 但 digest 不同，会覆盖该 Tag；关闭时任务会失败。",
+  "replication.hint.prune":
+    "预留给未来的完整镜像同步模式。当前手动和定时运行只补齐缺失或变更的 Tag，不会删除目的端多余 Tag。",
   "replication.hint.enabled": "禁用后该规则不会被事件、定时任务或手动触发匹配。",
   "replication.statusPending": "等待中",
   "replication.statusDoing": "执行中",

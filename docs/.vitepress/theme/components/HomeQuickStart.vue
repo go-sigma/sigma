@@ -1,46 +1,46 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { useData } from 'vitepress'
+import { computed, onBeforeUnmount, ref } from "vue";
+import { useData } from "vitepress";
 
-const { lang } = useData()
-const isZh = computed(() => String(lang.value).toLowerCase().startsWith('zh'))
+const { lang } = useData();
+const isZh = computed(() => String(lang.value).toLowerCase().startsWith("zh"));
 
 const startCommand =
-  'docker run -d --name sigma -p 3000:3000 ghcr.io/go-sigma/sigma:nightly-alpine'
+  "docker run -d --name sigma -p 3000:3000 ghcr.io/go-sigma/sigma:nightly-alpine";
 
-const copied = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
+const copied = ref(false);
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(startCommand)
-    copied.value = true
-    clearTimeout(timer)
+    await navigator.clipboard.writeText(startCommand);
+    copied.value = true;
+    clearTimeout(timer);
     timer = setTimeout(() => {
-      copied.value = false
-    }, 1600)
+      copied.value = false;
+    }, 1600);
   } catch {
-    copied.value = false
+    copied.value = false;
   }
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => clearTimeout(timer));
 
 const content = computed(() =>
   isZh.value
     ? {
-        title: '一条命令启动',
-        lead: '拉取镜像即可运行。server、distribution、worker 和 builder 都在同一个容器中，默认使用内置数据库与本地存储。',
-        link: '完整快速开始',
-        linkHref: '/zh/quickstart',
+        title: "一条命令启动",
+        lead: "拉取镜像即可运行。server、distribution、worker 和 builder 都在同一个容器中，默认使用内置数据库与本地存储。",
+        link: "完整快速开始",
+        linkHref: "/zh/quickstart",
       }
     : {
-        title: 'Start in one command',
-        lead: 'Pull the image and run. The server, distribution, worker, and builder all ship in one container, with an embedded database and local storage by default.',
-        link: 'Full quickstart',
-        linkHref: '/quickstart',
+        title: "Start in one command",
+        lead: "Pull the image and run. The server, distribution, worker, and builder all ship in one container, with an embedded database and local storage by default.",
+        link: "Full quickstart",
+        linkHref: "/quickstart",
       },
-)
+);
 </script>
 
 <template>
@@ -65,10 +65,12 @@ const content = computed(() =>
               :aria-label="isZh ? '复制启动命令' : 'Copy start command'"
               @click="copy"
             >
-              {{ copied ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy' }}
+              {{ copied ? (isZh ? "已复制" : "Copied") : isZh ? "复制" : "Copy" }}
             </button>
           </div>
-          <pre class="hs-quick__term-body"><code><span class="c-prompt">$</span> docker run -d --name sigma -p 3000:3000 \
+          <pre
+            class="hs-quick__term-body"
+          ><code><span class="c-prompt">$</span> docker run -d --name sigma -p 3000:3000 \
       ghcr.io/go-sigma/sigma:nightly-alpine</code></pre>
         </figure>
       </div>

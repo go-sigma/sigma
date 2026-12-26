@@ -16,12 +16,7 @@
 
 import { useId, useMemo, useState } from "react";
 
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IDailyActivity } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -56,11 +51,12 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   const points = useMemo(
-    () => (items ?? []).slice(-range).map(item => ({
-      date: item.date,
-      push: item.push_count,
-      pull: item.pull_count,
-    })),
+    () =>
+      (items ?? []).slice(-range).map((item) => ({
+        date: item.date,
+        push: item.push_count,
+        pull: item.pull_count,
+      })),
     [items, range],
   );
 
@@ -82,8 +78,14 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
     const innerHeight = chartHeight - chartPadding.top - chartPadding.bottom;
     // Counts are integers, so the axes are rounded to a multiple of the grid steps; niceCeil
     // would produce fractions like 0.25 pull when the window is empty.
-    const pullMax = Math.max(gridSteps, Math.ceil(Math.max(...points.map(point => point.pull)) / gridSteps) * gridSteps);
-    const pushMax = Math.max(gridSteps, Math.ceil(Math.max(...points.map(point => point.push)) / gridSteps) * gridSteps);
+    const pullMax = Math.max(
+      gridSteps,
+      Math.ceil(Math.max(...points.map((point) => point.pull)) / gridSteps) * gridSteps,
+    );
+    const pushMax = Math.max(
+      gridSteps,
+      Math.ceil(Math.max(...points.map((point) => point.push)) / gridSteps) * gridSteps,
+    );
     const stepX = points.length > 1 ? innerWidth / (points.length - 1) : 0;
     const baseline = chartPadding.top + innerHeight;
 
@@ -95,7 +97,12 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
     }));
 
     const line = (key: "pullY" | "pushY") =>
-      positions.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point[key].toFixed(1)}`).join(" ");
+      positions
+        .map(
+          (point, index) =>
+            `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point[key].toFixed(1)}`,
+        )
+        .join(" ");
 
     const pullLine = line("pullY");
     const area = `${pullLine} L${positions[positions.length - 1].x.toFixed(1)},${baseline} L${positions[0].x.toFixed(1)},${baseline} Z`;
@@ -115,25 +122,39 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
     return { positions, pullLine, pushLine: line("pushY"), area, gridLines, ticks, innerHeight };
   }, [points, width]);
 
-  const hoveredPoint = geometry !== undefined && hovered !== null ? geometry.positions[hovered] : undefined;
-  const tooltipPlacement = hoveredPoint === undefined ? undefined : {
-    left: Math.min(Math.max(hoveredPoint.x, tooltipHalfWidth), Math.max(width - tooltipHalfWidth, tooltipHalfWidth)),
-    top: hoveredPoint.pullY - tooltipGap,
-    above: hoveredPoint.pullY - tooltipGap - 72 >= 0,
-  };
+  const hoveredPoint =
+    geometry !== undefined && hovered !== null ? geometry.positions[hovered] : undefined;
+  const tooltipPlacement =
+    hoveredPoint === undefined
+      ? undefined
+      : {
+          left: Math.min(
+            Math.max(hoveredPoint.x, tooltipHalfWidth),
+            Math.max(width - tooltipHalfWidth, tooltipHalfWidth),
+          ),
+          top: hoveredPoint.pullY - tooltipGap,
+          above: hoveredPoint.pullY - tooltipGap - 72 >= 0,
+        };
 
-  const totals = useMemo(() => points.reduce(
-    (sum, point) => ({ pull: sum.pull + point.pull, push: sum.push + point.push }),
-    { pull: 0, push: 0 },
-  ), [points]);
+  const totals = useMemo(
+    () =>
+      points.reduce(
+        (sum, point) => ({ pull: sum.pull + point.pull, push: sum.push + point.push }),
+        { pull: 0, push: 0 },
+      ),
+    [points],
+  );
 
   return (
     <Card className="h-full gap-[1.2rem]">
       <CardHeader className="cursor-grab select-none active:cursor-grabbing">
-        <CardTitleWithHint title={t("home.activityTrend")} hint={t("home.activityTrendDescription")} />
+        <CardTitleWithHint
+          title={t("home.activityTrend")}
+          hint={t("home.activityTrendDescription")}
+        />
         <CardAction>
           <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
-            {ranges.map(item => (
+            {ranges.map((item) => (
               <button
                 key={item}
                 type="button"
@@ -159,18 +180,25 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 rounded-full bg-primary" />
             {t("home.activityTrendPull")}
-            <span className="font-medium tabular-nums text-foreground">{numberFormatter.format(totals.pull)}</span>
+            <span className="font-medium tabular-nums text-foreground">
+              {numberFormatter.format(totals.pull)}
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-4 border-t border-dashed border-muted-foreground" />
             {t("home.activityTrendPush")}
-            <span className="font-medium tabular-nums text-foreground">{numberFormatter.format(totals.push)}</span>
+            <span className="font-medium tabular-nums text-foreground">
+              {numberFormatter.format(totals.push)}
+            </span>
           </span>
         </div>
 
         <div ref={containerRef} className="relative flex-1">
           {geometry === undefined ? (
-            <div className="flex items-center justify-center text-xs text-muted-foreground" style={{ height: chartHeight }}>
+            <div
+              className="flex items-center justify-center text-xs text-muted-foreground"
+              style={{ height: chartHeight }}
+            >
               {items === undefined ? null : t("home.emptyActivity")}
             </div>
           ) : (
@@ -182,12 +210,15 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                 aria-label={t("home.activityTrend")}
                 className="block text-primary"
                 onMouseLeave={() => setHovered(null)}
-                onMouseMove={event => {
+                onMouseMove={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect();
                   const offsetX = event.clientX - bounds.left;
                   let nearest = 0;
                   for (let index = 1; index < geometry.positions.length; index++) {
-                    if (Math.abs(geometry.positions[index].x - offsetX) < Math.abs(geometry.positions[nearest].x - offsetX)) {
+                    if (
+                      Math.abs(geometry.positions[index].x - offsetX) <
+                      Math.abs(geometry.positions[nearest].x - offsetX)
+                    ) {
                       nearest = index;
                     }
                   }
@@ -201,7 +232,7 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                   </linearGradient>
                 </defs>
 
-                {geometry.gridLines.map(line => (
+                {geometry.gridLines.map((line) => (
                   <g key={line.y}>
                     <line
                       x1={chartPadding.left}
@@ -260,12 +291,22 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                       strokeWidth={1}
                       strokeDasharray="3 3"
                     />
-                    <circle cx={hoveredPoint.x} cy={hoveredPoint.pullY} r={3} className="fill-primary" />
-                    <circle cx={hoveredPoint.x} cy={hoveredPoint.pushY} r={3} className="fill-muted-foreground" />
+                    <circle
+                      cx={hoveredPoint.x}
+                      cy={hoveredPoint.pullY}
+                      r={3}
+                      className="fill-primary"
+                    />
+                    <circle
+                      cx={hoveredPoint.x}
+                      cy={hoveredPoint.pushY}
+                      r={3}
+                      className="fill-muted-foreground"
+                    />
                   </>
                 )}
 
-                {geometry.ticks.map(point => (
+                {geometry.ticks.map((point) => (
                   <text
                     key={point.date}
                     x={point.x}
@@ -286,7 +327,9 @@ export default function ActivityTrend({ items }: ActivityTrendProps) {
                   )}
                   style={{
                     left: tooltipPlacement.left,
-                    top: tooltipPlacement.above ? tooltipPlacement.top : hoveredPoint.pullY + tooltipGap,
+                    top: tooltipPlacement.above
+                      ? tooltipPlacement.top
+                      : hoveredPoint.pullY + tooltipGap,
                   }}
                 >
                   <div className="font-medium text-popover-foreground">

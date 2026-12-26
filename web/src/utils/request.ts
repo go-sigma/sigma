@@ -43,7 +43,11 @@ export const setupAxiosInterceptor = (navigate: NavigateFunction) => {
         }
         // Proxy upstream tests return 401 when the stored upstream credentials are rejected;
         // that is a test result, not an expired sigma session.
-        if (/\/api\/v1\/systems\/proxy\/upstreams\/[^/]+\/test$/.test(error?.response?.config?.url ?? "")) {
+        if (
+          /\/api\/v1\/systems\/proxy\/upstreams\/[^/]+\/test$/.test(
+            error?.response?.config?.url ?? "",
+          )
+        ) {
           return Promise.resolve(error?.response);
         }
         // Every request of the page fails at once when the token expires; report it once and
@@ -62,19 +66,11 @@ export const setupAxiosInterceptor = (navigate: NavigateFunction) => {
   );
   axios.interceptors.request.use((config: any) => {
     const token = localStorage.getItem("token");
-    if (
-      config.headers.Authorization === undefined ||
-      config.headers.Authorization === null
-    ) {
+    if (config.headers.Authorization === undefined || config.headers.Authorization === null) {
       if (token === null) {
-        if (
-          !config.url.endsWith("/api/v1/users/login") &&
-          location.hash != "#/login"
-        ) {
+        if (!config.url.endsWith("/api/v1/users/login") && location.hash != "#/login") {
           navigate("/login");
-          return Promise.reject(
-            new Error("request has been banned by axios interceptor"),
-          );
+          return Promise.reject(new Error("request has been banned by axios interceptor"));
         }
       } else {
         config.headers.Authorization = "Bearer " + token;
@@ -119,10 +115,7 @@ export function refreshToken(localServer: string, onFailed: () => void) {
 }
 
 /** Start the periodic access token refresh. */
-export function setupAutoRefreshToken(
-  localServer: string,
-  onFailed: () => void,
-) {
+export function setupAutoRefreshToken(localServer: string, onFailed: () => void) {
   if (REFRESH_TOKEN_INTERVAL) return;
   REFRESH_TOKEN_INTERVAL = REFRESH_TOKEN_INTERVAL = setInterval(() => {
     refreshToken(localServer, onFailed);

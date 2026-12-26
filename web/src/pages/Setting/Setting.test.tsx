@@ -36,16 +36,18 @@ test("Setting Users renders the fetched user list", async () => {
       return {
         data: {
           total: 1,
-          items: [{
-            id: 10,
-            username: "alice",
-            email: "alice@example.test",
-            status: "Active",
-            last_login: "2026-01-02T03:04:05Z",
-            namespace_count: 2,
-            namespace_limit: 5,
-            created_at: "2026-01-01T00:00:00Z",
-          }],
+          items: [
+            {
+              id: 10,
+              username: "alice",
+              email: "alice@example.test",
+              status: "Active",
+              last_login: "2026-01-02T03:04:05Z",
+              namespace_count: 2,
+              namespace_limit: 5,
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          ],
         },
       };
     }

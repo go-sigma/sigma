@@ -23,7 +23,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { useTranslation } from "@/i18n/useTranslation";
 import { IEndpoint } from "@/interfaces";
 
-
 const copyResetDelay = 1500;
 
 // Remembers that the user dismissed the card so it stays hidden across reloads.
@@ -34,7 +33,9 @@ const dismissedStorageKey = "home.quickstart.dismissed";
 export default function QuickStart({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<string>();
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissedStorageKey) === "1");
+  const [dismissed, setDismissed] = useState(
+    () => localStorage.getItem(dismissedStorageKey) === "1",
+  );
   const [version, setVersion] = useState<{ version: string; git_hash: string }>();
   const [endpoint, setEndpoint] = useState("");
 
@@ -43,23 +44,30 @@ export default function QuickStart({ localServer }: { localServer: string }) {
       return;
     }
     let cancelled = false;
-    axios.get(`${localServer}/api/v1/systems/version`).then(response => {
-      if (!cancelled && response.status === 200) {
-        setVersion(response.data as { version: string; git_hash: string });
-      }
-    }).catch(() => {});
-    axios.get(`${localServer}/api/v1/systems/endpoint`).then(response => {
-      if (!cancelled && response.status === 200) {
-        setEndpoint((response.data as IEndpoint).endpoint ?? "");
-      }
-    }).catch(() => {});
+    axios
+      .get(`${localServer}/api/v1/systems/version`)
+      .then((response) => {
+        if (!cancelled && response.status === 200) {
+          setVersion(response.data as { version: string; git_hash: string });
+        }
+      })
+      .catch(() => {});
+    axios
+      .get(`${localServer}/api/v1/systems/endpoint`)
+      .then((response) => {
+        if (!cancelled && response.status === 200) {
+          setEndpoint((response.data as IEndpoint).endpoint ?? "");
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [dismissed, localServer]);
 
   const registry = useMemo(() => {
-    const base = endpoint !== "" ? endpoint : localServer === "" ? window.location.origin : localServer;
+    const base =
+      endpoint !== "" ? endpoint : localServer === "" ? window.location.origin : localServer;
     return base.replace(/^https?:\/\//, "").replace(/\/+$/, "");
   }, [endpoint, localServer]);
 
@@ -81,7 +89,7 @@ export default function QuickStart({ localServer }: { localServer: string }) {
     }
     setCopied(key);
     window.setTimeout(() => {
-      setCopied(current => (current === key ? undefined : current));
+      setCopied((current) => (current === key ? undefined : current));
     }, copyResetDelay);
   };
 

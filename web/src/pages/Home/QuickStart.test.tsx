@@ -49,8 +49,12 @@ test("QuickStart loads version and endpoint and renders push commands", async ()
     await waitFor(() => {
       expect(screen.getByText("v1.2.3")).toBeTruthy();
       expect(screen.getByText("docker login registry.example.com")).toBeTruthy();
-      expect(screen.getByText("docker tag myapp:latest registry.example.com/library/myapp:latest")).toBeTruthy();
-      expect(screen.getByText("docker push registry.example.com/library/myapp:latest")).toBeTruthy();
+      expect(
+        screen.getByText("docker tag myapp:latest registry.example.com/library/myapp:latest"),
+      ).toBeTruthy();
+      expect(
+        screen.getByText("docker push registry.example.com/library/myapp:latest"),
+      ).toBeTruthy();
     });
     expect(getSpy).toHaveBeenCalledTimes(2);
   } finally {

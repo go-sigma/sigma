@@ -164,8 +164,12 @@ export default function Vulnerabilities({ report, rows, layerIndex }: Vulnerabil
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map(vulnerability => (
-                <VulnerabilityRow key={`${vulnerability.id}-${vulnerability.package}-${vulnerability.package_version}`} vulnerability={vulnerability} layerIndex={layerIndex} />
+              {rows.map((vulnerability) => (
+                <VulnerabilityRow
+                  key={`${vulnerability.id}-${vulnerability.package}-${vulnerability.package_version}`}
+                  vulnerability={vulnerability}
+                  layerIndex={layerIndex}
+                />
               ))}
             </tbody>
           </table>
@@ -175,18 +179,26 @@ export default function Vulnerabilities({ report, rows, layerIndex }: Vulnerabil
   );
 }
 
-function VulnerabilityRow({ vulnerability, layerIndex }: { vulnerability: IArtifactVulnerability; layerIndex: Map<string, number> }) {
+function VulnerabilityRow({
+  vulnerability,
+  layerIndex,
+}: {
+  vulnerability: IArtifactVulnerability;
+  layerIndex: Map<string, number>;
+}) {
   const { t } = useTranslation();
 
-  const link = vulnerability.urls?.find(url => url !== "");
+  const link = vulnerability.urls?.find((url) => url !== "");
   const layer = (vulnerability.layers ?? [])
-    .map(digest => layerIndex.get(digest))
-    .find(index => index !== undefined);
+    .map((digest) => layerIndex.get(digest))
+    .find((index) => index !== undefined);
 
   return (
     <tr className="align-top">
       <td className="px-4 py-3">
-        <span className={`px-2 py-0.5 text-xs font-medium ${severityClass(vulnerability.severity)}`}>
+        <span
+          className={`px-2 py-0.5 text-xs font-medium ${severityClass(vulnerability.severity)}`}
+        >
           {vulnerability.severity === "" ? "Unknown" : vulnerability.severity}
         </span>
         {vulnerability.known_exploited === "" ? null : (
@@ -199,54 +211,87 @@ function VulnerabilityRow({ vulnerability, layerIndex }: { vulnerability: IArtif
         {link === undefined ? (
           <span className="font-mono text-xs">{vulnerability.id}</span>
         ) : (
-          <a className="font-mono text-xs text-primary underline underline-offset-2 hover:text-primary/80" href={link} target="_blank" rel="noreferrer">
+          <a
+            className="font-mono text-xs text-primary underline underline-offset-2 hover:text-primary/80"
+            href={link}
+            target="_blank"
+            rel="noreferrer"
+          >
             {vulnerability.id}
           </a>
         )}
         {vulnerability.description === "" ? null : (
-          <div className="mt-1 text-xs text-muted-foreground line-clamp-2" title={vulnerability.description}>
+          <div
+            className="mt-1 text-xs text-muted-foreground line-clamp-2"
+            title={vulnerability.description}
+          >
             {vulnerability.description}
           </div>
         )}
         {vulnerability.cwes.length === 0 ? null : (
-          <div className="mt-1 text-[11px] text-muted-foreground">{vulnerability.cwes.join(", ")}</div>
+          <div className="mt-1 text-[11px] text-muted-foreground">
+            {vulnerability.cwes.join(", ")}
+          </div>
         )}
       </td>
       <td className="min-w-0 px-2 py-3">
-        <div className="truncate font-mono text-xs" title={vulnerability.package}>{vulnerability.package}</div>
-        <div className="truncate font-mono text-[11px] text-muted-foreground" title={vulnerability.package_version}>
+        <div className="truncate font-mono text-xs" title={vulnerability.package}>
+          {vulnerability.package}
+        </div>
+        <div
+          className="truncate font-mono text-[11px] text-muted-foreground"
+          title={vulnerability.package_version}
+        >
           {vulnerability.package_version}
         </div>
         <div className="truncate text-[11px] text-muted-foreground">
-          {vulnerability.package_type === "" ? vulnerability.package_language : vulnerability.package_type}
+          {vulnerability.package_type === ""
+            ? vulnerability.package_language
+            : vulnerability.package_type}
         </div>
         {layer === undefined ? null : (
-          <div className="mt-1 truncate text-[11px] text-muted-foreground" title={t("artifact.layerIntroduced", { layer })}>
+          <div
+            className="mt-1 truncate text-[11px] text-muted-foreground"
+            title={t("artifact.layerIntroduced", { layer })}
+          >
             {t("artifact.layerIntroduced", { layer })}
           </div>
         )}
       </td>
       <td className="min-w-0 px-2 py-3">
         {vulnerability.fix_versions.length === 0 ? (
-          <div className="truncate text-xs text-muted-foreground" title={t("artifact.notFixed")}>{t("artifact.notFixed")}</div>
+          <div className="truncate text-xs text-muted-foreground" title={t("artifact.notFixed")}>
+            {t("artifact.notFixed")}
+          </div>
         ) : (
           <>
-            <div className="truncate text-xs font-medium text-green-600 dark:text-green-500" title={t("artifact.fixedVersion")}>
+            <div
+              className="truncate text-xs font-medium text-green-600 dark:text-green-500"
+              title={t("artifact.fixedVersion")}
+            >
               {t("artifact.fixedVersion")}
             </div>
-            <div className="truncate font-mono text-xs" title={vulnerability.fix_versions.join(", ")}>
+            <div
+              className="truncate font-mono text-xs"
+              title={vulnerability.fix_versions.join(", ")}
+            >
               {vulnerability.fix_versions.join(", ")}
             </div>
           </>
         )}
         {vulnerability.suggested_version === "" ? null : (
-          <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground" title={vulnerability.suggested_version}>
+          <div
+            className="mt-1 truncate font-mono text-[11px] text-muted-foreground"
+            title={vulnerability.suggested_version}
+          >
             {vulnerability.suggested_version}
           </div>
         )}
       </td>
       <td className="px-4 py-3 text-right">
-        <div className="text-xs tabular-nums">{vulnerability.cvss_score === 0 ? "-" : vulnerability.cvss_score.toFixed(1)}</div>
+        <div className="text-xs tabular-nums">
+          {vulnerability.cvss_score === 0 ? "-" : vulnerability.cvss_score.toFixed(1)}
+        </div>
         {vulnerability.epss_score === 0 ? null : (
           <div className="text-[11px] text-muted-foreground" title={t("artifact.epss")}>
             {t("artifact.epss")} {(vulnerability.epss_score * 100).toFixed(1)}%

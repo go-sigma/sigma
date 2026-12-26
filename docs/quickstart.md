@@ -23,7 +23,7 @@ Run sigma in Docker. If you want to use the builder, Docker version should be us
 The builder will push image to server, so we should link the together, you should create network for them.
 And set the network name `daemon.builder.docker.network` in `config.yaml`.
 
-``` bash
+```bash
 # create network
 docker network create sigma
 # run the sigma in docker

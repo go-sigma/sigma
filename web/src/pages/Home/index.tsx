@@ -25,12 +25,7 @@ import Menu from "@/components/Menu";
 import Notification from "@/components/Notification";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -67,7 +62,7 @@ function loadCardOrder(): DashboardCardKey[] {
       if (
         Array.isArray(parsed) &&
         parsed.length === defaultCardOrder.length &&
-        defaultCardOrder.every(key => parsed.includes(key))
+        defaultCardOrder.every((key) => parsed.includes(key))
       ) {
         return parsed as DashboardCardKey[];
       }
@@ -94,21 +89,31 @@ export default function Home({ localServer }: { localServer: string }) {
   useEffect(() => {
     let cancelled = false;
     const tz = encodeURIComponent(browserTimezone());
-    axios.get(`${localServer}/api/v1/overview?tz=${tz}`).then(response => {
-      if (!cancelled && response.status === 200) {
-        setOverview(response.data as IOverview);
-      }
-    }).catch(error => {
-      const errorcode = error.response?.data as IHTTPError;
-      Notification({ level: "warning", title: t("home.loadFailed"), message: errorcode?.description });
-    });
-    axios.get(`${localServer}/api/v1/activity/daily?days=${activityDays}&tz=${tz}`).then(response => {
-      if (!cancelled && response.status === 200) {
-        setActivity((response.data as IDailyActivityList).items ?? []);
-      }
-    }).catch(() => {
-      // The activity charts simply stay empty; the overview already reported the failure.
-    });
+    axios
+      .get(`${localServer}/api/v1/overview?tz=${tz}`)
+      .then((response) => {
+        if (!cancelled && response.status === 200) {
+          setOverview(response.data as IOverview);
+        }
+      })
+      .catch((error) => {
+        const errorcode = error.response?.data as IHTTPError;
+        Notification({
+          level: "warning",
+          title: t("home.loadFailed"),
+          message: errorcode?.description,
+        });
+      });
+    axios
+      .get(`${localServer}/api/v1/activity/daily?days=${activityDays}&tz=${tz}`)
+      .then((response) => {
+        if (!cancelled && response.status === 200) {
+          setActivity((response.data as IDailyActivityList).items ?? []);
+        }
+      })
+      .catch(() => {
+        // The activity charts simply stay empty; the overview already reported the failure.
+      });
     return () => {
       cancelled = true;
     };
@@ -117,11 +122,13 @@ export default function Home({ localServer }: { localServer: string }) {
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
   const loading = overview === undefined;
-  const formatCount = (value: number | undefined) => (value === undefined ? "—" : numberFormatter.format(value));
+  const formatCount = (value: number | undefined) =>
+    value === undefined ? "—" : numberFormatter.format(value);
 
-  const storagePercent = overview !== undefined && overview.storage.capacity > 0
-    ? Math.min((overview.storage.used / overview.storage.capacity) * 100, 100)
-    : undefined;
+  const storagePercent =
+    overview !== undefined && overview.storage.capacity > 0
+      ? Math.min((overview.storage.used / overview.storage.capacity) * 100, 100)
+      : undefined;
 
   const [cardOrder, setCardOrder] = useState<DashboardCardKey[]>(loadCardOrder);
   const [armedCard, setArmedCard] = useState<DashboardCardKey | null>(null);
@@ -129,7 +136,7 @@ export default function Home({ localServer }: { localServer: string }) {
   const [dragOverCard, setDragOverCard] = useState<DashboardCardKey | null>(null);
 
   const moveCard = (source: DashboardCardKey, target: DashboardCardKey) => {
-    setCardOrder(current => {
+    setCardOrder((current) => {
       const from = current.indexOf(source);
       const to = current.indexOf(target);
       if (from === -1 || to === -1 || from === to) {
@@ -162,7 +169,10 @@ export default function Home({ localServer }: { localServer: string }) {
       <div className="min-h-screen flex overflow-hidden bg-background">
         <Menu item="home" localServer={localServer} />
         <div className="flex flex-col flex-1 h-screen">
-          <main className="relative z-0 flex min-h-0 flex-1 flex-col focus:outline-none" tabIndex={0}>
+          <main
+            className="relative z-0 flex min-h-0 flex-1 flex-col focus:outline-none"
+            tabIndex={0}
+          >
             <Header title={t("header.home")} />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-360 space-y-4 px-[0.8rem] pb-10 pt-4 sm:px-[1.2rem] lg:px-[1.6rem]">
@@ -178,7 +188,9 @@ export default function Home({ localServer }: { localServer: string }) {
                             <div
                               className={cn(
                                 "h-full rounded-full transition-all",
-                                storagePercent >= quotaWarning * 100 ? "bg-destructive" : "bg-primary",
+                                storagePercent >= quotaWarning * 100
+                                  ? "bg-destructive"
+                                  : "bg-primary",
                               )}
                               style={{ width: `${storagePercent}%` }}
                             />
@@ -187,12 +199,17 @@ export default function Home({ localServer }: { localServer: string }) {
                         <div className="text-xs text-muted-foreground">
                           {storagePercent !== undefined
                             ? t("home.metricStorageHint", {
-                              limit: formatBytes(overview?.storage.capacity ?? 0),
-                              percent: storagePercent.toFixed(1),
-                            })
-                            : t(overview?.scope === "global" ? "home.metricStorageNoCapacity" : "home.metricStorageSelfHint", {
-                              used: formatBytes(overview?.storage.used ?? 0),
-                            })}
+                                limit: formatBytes(overview?.storage.capacity ?? 0),
+                                percent: storagePercent.toFixed(1),
+                              })
+                            : t(
+                                overview?.scope === "global"
+                                  ? "home.metricStorageNoCapacity"
+                                  : "home.metricStorageSelfHint",
+                                {
+                                  used: formatBytes(overview?.storage.used ?? 0),
+                                },
+                              )}
                         </div>
                       </div>
                     }
@@ -220,7 +237,9 @@ export default function Home({ localServer }: { localServer: string }) {
                     hint={
                       <span className="inline-flex items-center gap-1">
                         <ArrowUpRight className="size-3.5 text-green-600 dark:text-green-500" />
-                        {t("home.metricPushesDelta", { delta: `${overview?.activity.push_delta ?? 0}%` })}
+                        {t("home.metricPushesDelta", {
+                          delta: `${overview?.activity.push_delta ?? 0}%`,
+                        })}
                       </span>
                     }
                   />
@@ -231,13 +250,14 @@ export default function Home({ localServer }: { localServer: string }) {
                 <div className="grid gap-4 lg:grid-cols-2">
                   {cardOrder.map((cardKey, index) => {
                     const isDragging = draggingCard === cardKey;
-                    const isDragOver = draggingCard !== null && draggingCard !== cardKey && dragOverCard === cardKey;
+                    const isDragOver =
+                      draggingCard !== null && draggingCard !== cardKey && dragOverCard === cardKey;
                     return (
                       <div
                         key={cardKey}
                         data-dashboard-card={cardKey}
                         draggable={armedCard === cardKey}
-                        onPointerDown={e => {
+                        onPointerDown={(e) => {
                           const target = e.target as HTMLElement;
                           const header = target.closest('[data-slot="card-header"]');
                           const isInteractive = target.closest(
@@ -259,7 +279,7 @@ export default function Home({ localServer }: { localServer: string }) {
                             setArmedCard(null);
                           }
                         }}
-                        onDragStart={e => {
+                        onDragStart={(e) => {
                           if (armedCard !== cardKey) {
                             return;
                           }
@@ -272,7 +292,7 @@ export default function Home({ localServer }: { localServer: string }) {
                           setDragOverCard(null);
                           setArmedCard(null);
                         }}
-                        onDragOver={e => {
+                        onDragOver={(e) => {
                           if (!draggingCard) {
                             return;
                           }
@@ -282,7 +302,7 @@ export default function Home({ localServer }: { localServer: string }) {
                             setDragOverCard(cardKey);
                           }
                         }}
-                        onDragLeave={e => {
+                        onDragLeave={(e) => {
                           if (e.currentTarget.contains(e.relatedTarget as Node | null)) {
                             return;
                           }
@@ -290,7 +310,7 @@ export default function Home({ localServer }: { localServer: string }) {
                             setDragOverCard(null);
                           }
                         }}
-                        onDrop={e => {
+                        onDrop={(e) => {
                           if (!draggingCard) {
                             return;
                           }
@@ -307,7 +327,8 @@ export default function Home({ localServer }: { localServer: string }) {
                           "min-w-0 h-full rounded-xl transition-shadow",
                           index < 2 ? "lg:col-span-2" : "lg:col-span-1",
                           isDragging && "opacity-60",
-                          isDragOver && "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
+                          isDragOver &&
+                            "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
                         )}
                       >
                         {cardContents[cardKey]}
@@ -359,10 +380,11 @@ function NamespaceUsageCard({ overview, loading, numberFormatter }: NamespaceUsa
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(overview?.namespaces ?? []).map(namespace => {
-              const percent = namespace.size_limit > 0
-                ? Math.min((namespace.size / namespace.size_limit) * 100, 100)
-                : 0;
+            {(overview?.namespaces ?? []).map((namespace) => {
+              const percent =
+                namespace.size_limit > 0
+                  ? Math.min((namespace.size / namespace.size_limit) * 100, 100)
+                  : 0;
               const nearLimit = namespace.size_limit > 0 && percent >= quotaWarning * 100;
               return (
                 <TableRow
@@ -389,7 +411,10 @@ function NamespaceUsageCard({ overview, loading, numberFormatter }: NamespaceUsa
                       <div className="flex items-center justify-end gap-2">
                         <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className={cn("h-full rounded-full", nearLimit ? "bg-destructive" : "bg-primary")}
+                            className={cn(
+                              "h-full rounded-full",
+                              nearLimit ? "bg-destructive" : "bg-primary",
+                            )}
                             style={{ width: `${percent}%` }}
                           />
                         </div>

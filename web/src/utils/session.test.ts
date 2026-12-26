@@ -16,7 +16,12 @@
 
 import { expect, mock, test } from "bun:test";
 
-import { clearSession, notifySessionExpired, resetSessionExpired, sessionExpiredBurst } from "./session";
+import {
+  clearSession,
+  notifySessionExpired,
+  resetSessionExpired,
+  sessionExpiredBurst,
+} from "./session";
 
 test("clearSession removes stored credentials", () => {
   localStorage.setItem("token", "a");
