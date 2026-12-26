@@ -288,13 +288,13 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 		}
 	}
 
-	refreshToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.Ttl)
+	refreshToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.RefreshTTL)
 	if err != nil {
 		slog.Error("create refresh token failed", "err", err)
 		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 
-	accessToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.RefreshTTL)
+	accessToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.Ttl)
 	if err != nil {
 		slog.Error("create token failed", "err", err)
 		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
