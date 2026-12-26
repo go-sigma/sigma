@@ -30,6 +30,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/logger"
+	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
@@ -56,8 +57,8 @@ type Artifact interface {
 	GetByDigestWithReports(ctx context.Context, repositoryID string, digest string) (*models.Artifact, error)
 	// GetByDigests gets artifacts in a repository with the specified digests
 	GetByDigests(ctx context.Context, repository string, digests []string) ([]*models.Artifact, error)
-	// DeleteByDigest deletes the artifact with the specified repository and digest
-	DeleteByDigest(ctx context.Context, repository, digest string) error
+	// DeleteByDigest deletes the artifact with the specified repository ID and digest
+	DeleteByDigest(ctx context.Context, repositoryID, digest string) error
 	// AssociateBlobs associates blobs with the artifact
 	AssociateBlobs(ctx context.Context, artifact *models.Artifact, blobs []*models.Blob) error
 	// AssociateArtifact associates child artifacts with the artifact
@@ -68,10 +69,10 @@ type Artifact interface {
 	CountByRepository(ctx context.Context, repositoryIDs []string) (map[string]int64, error)
 	// Incr increases the artifact pull count
 	Incr(ctx context.Context, id string) error
-	// ListArtifact lists artifacts by the specified request
-	ListArtifact(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, error)
-	// CountArtifact counts artifacts by the specified request
-	CountArtifact(ctx context.Context, req api.ListArtifactRequest) (int64, error)
+	// ListArtifact lists artifacts of a repository with pagination
+	ListArtifact(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, error)
+	// CountArtifact counts artifacts of a repository
+	CountArtifact(ctx context.Context, repositoryID string) (int64, error)
 	// DeleteByID deletes the artifact with the specified artifact ID
 	DeleteByID(ctx context.Context, id string) error
 	// DeleteByIDs deletes artifacts with the specified artifact IDs
@@ -262,18 +263,22 @@ func (s *artifactRepository) GetByDigests(ctx context.Context, repository string
 		Find()
 }
 
-// DeleteByDigest deletes the artifact with the specified repository and digest
-func (s *artifactRepository) DeleteByDigest(ctx context.Context, repository, digest string) error {
-	artifact, err := s.tx.Artifact.WithContext(ctx).Where(s.tx.Artifact.Digest.Eq(digest)).Preload(s.tx.Artifact.Blobs).First()
+// DeleteByDigest deletes the artifact with the specified repository ID and digest
+func (s *artifactRepository) DeleteByDigest(ctx context.Context, repositoryID, digest string) error {
+	artifact, err := s.tx.Artifact.WithContext(ctx).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID)), s.tx.Artifact.Digest.Eq(digest)).
+		Preload(s.tx.Artifact.Blobs).First()
 	if err != nil {
 		return err
 	}
 	err = s.tx.Transaction(func(tx *query.Query) error {
-		err = tx.Artifact.Blobs.Model(artifact).Delete(artifact.Blobs...)
-		if err != nil {
-			return err
+		if len(artifact.Blobs) > 0 {
+			err = tx.Artifact.Blobs.Model(artifact).Delete(artifact.Blobs...)
+			if err != nil {
+				return err
+			}
 		}
-		_, err = tx.Artifact.WithContext(ctx).Where(tx.Artifact.Digest.Eq(digest)).Delete()
+		_, err = tx.Artifact.WithContext(ctx).Where(tx.Artifact.ID.Eq(artifact.ID)).Delete()
 		if err != nil {
 			return err
 		}
@@ -354,21 +359,22 @@ func (s *artifactRepository) CountByRepository(ctx context.Context, repositoryID
 	return artifactCount, nil
 }
 
-// ListArtifact lists artifacts by the specified request
-func (s *artifactRepository) ListArtifact(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, error) {
+// ListArtifact lists artifacts of a repository with pagination
+func (s *artifactRepository) ListArtifact(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, error) {
+	pagination = utils.NormalizePagination(pagination)
 	return s.tx.Artifact.WithContext(ctx).
-		LeftJoin(s.tx.Repository, s.tx.Repository.ID.EqCol(s.tx.Artifact.RepositoryID), s.tx.Repository.Name.Eq(req.Repository)).
-		LeftJoin(s.tx.Namespace, s.tx.Namespace.Name.EqCol(s.tx.Repository.Name), s.tx.Namespace.Name.Eq(req.Namespace)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Preload(s.tx.Artifact.Tags.Order(s.tx.Tag.UpdatedAt.Desc()).Limit(10)).
-		Where(s.tx.Artifact.ID.Gt(ulid.ID(""))).
-		Limit(ptr.To(req.Limit)).Find()
+		Offset(ptr.To(pagination.Limit) * (ptr.To(pagination.Page) - 1)).
+		Limit(ptr.To(pagination.Limit)).
+		Order(s.tx.Artifact.ID).
+		Find()
 }
 
-// CountArtifact counts artifacts by the specified request
-func (s *artifactRepository) CountArtifact(ctx context.Context, req api.ListArtifactRequest) (int64, error) {
+// CountArtifact counts artifacts of a repository
+func (s *artifactRepository) CountArtifact(ctx context.Context, repositoryID string) (int64, error) {
 	return s.tx.Artifact.WithContext(ctx).
-		LeftJoin(s.tx.Repository, s.tx.Repository.ID.EqCol(s.tx.Artifact.RepositoryID), s.tx.Repository.Name.Eq(req.Repository)).
-		LeftJoin(s.tx.Namespace, s.tx.Namespace.Name.EqCol(s.tx.Repository.Name), s.tx.Namespace.Name.Eq(req.Namespace)).
+		Where(s.tx.Artifact.RepositoryID.Eq(ulid.ID(repositoryID))).
 		Count()
 }
 

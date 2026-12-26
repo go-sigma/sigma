@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
@@ -43,7 +44,12 @@ import (
 func (h *handler) ListArtifact(c *gin.Context, req *api.ListArtifactRequest) {
 	ctx := c.Request.Context()
 
-	artifactObjs, total, err := h.ArtifactSvc.ListArtifacts(ctx, *req)
+	repositoryObj, ok := h.resolveAuthorizedRepository(c, req.Namespace, req.Repository, enums.AuthRead)
+	if !ok {
+		return
+	}
+
+	artifactObjs, total, err := h.ArtifactSvc.ListArtifacts(ctx, string(repositoryObj.ID), req.Pagination)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

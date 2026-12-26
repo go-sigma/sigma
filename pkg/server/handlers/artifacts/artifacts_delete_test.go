@@ -15,6 +15,7 @@
 package artifacts
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"testing"
@@ -23,16 +24,26 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	artifactsmocks "github.com/go-sigma/sigma/pkg/service/artifacts/mocks"
 )
 
 func TestDeleteArtifact(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
-	service.EXPECT().DeleteArtifact(gomock.Any(), "library/alpine", "sha256:abc").Return(nil)
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().DeleteArtifact(gomock.Any(), "repository-1", "sha256:abc").Return(nil)
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).DeleteArtifact(c, &api.DeleteArtifactRequest{
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer: fakeAuthorizer{repository: func(_ context.Context, _ models.User, _ string, auth enums.Auth) (bool, error) {
+			return auth == enums.AuthManage, nil
+		}},
+	}).DeleteArtifact(c, &api.DeleteArtifactRequest{
+		Namespace:  "library",
 		Repository: "library/alpine",
 		Digest:     "sha256:abc",
 	})
@@ -44,14 +55,42 @@ func TestDeleteArtifact(t *testing.T) {
 func TestDeleteServiceError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
-	service.EXPECT().DeleteArtifact(gomock.Any(), "library/alpine", "sha256:abc").Return(errors.New("failed"))
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().DeleteArtifact(gomock.Any(), "repository-1", "sha256:abc").Return(errors.New("failed"))
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).DeleteArtifact(c, &api.DeleteArtifactRequest{
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer:  fakeAuthorizer{repository: func(context.Context, models.User, string, enums.Auth) (bool, error) { return true, nil }},
+	}).DeleteArtifact(c, &api.DeleteArtifactRequest{
+		Namespace:  "library",
 		Repository: "library/alpine",
 		Digest:     "sha256:abc",
 	})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
+}
+
+func TestDeleteArtifactUnauthorized(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	service := artifactsmocks.NewMockArtifactService(ctrl)
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	recorder, c := newArtifactContext()
+
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer: fakeAuthorizer{repository: func(_ context.Context, _ models.User, _ string, auth enums.Auth) (bool, error) {
+			return auth == enums.AuthRead, nil
+		}},
+	}).DeleteArtifact(c, &api.DeleteArtifactRequest{
+		Namespace:  "library",
+		Repository: "library/alpine",
+		Digest:     "sha256:abc",
+	})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
 }

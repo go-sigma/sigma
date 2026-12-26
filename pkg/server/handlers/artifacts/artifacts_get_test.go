@@ -15,6 +15,7 @@
 package artifacts
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -25,6 +26,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	artifactsmocks "github.com/go-sigma/sigma/pkg/service/artifacts/mocks"
 )
@@ -32,14 +35,22 @@ import (
 func TestGetArtifact(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
-	service.EXPECT().GetArtifact(gomock.Any(), "library/alpine", "sha256:abc").Return(&models.Artifact{
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().GetArtifact(gomock.Any(), "repository-1", "sha256:abc").Return(&models.Artifact{
 		ID:     "artifact-1",
 		Digest: "sha256:abc",
 		Size:   123,
 	}, nil)
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).GetArtifact(c, &api.GetArtifactRequest{
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer: fakeAuthorizer{repository: func(_ context.Context, _ models.User, _ string, auth enums.Auth) (bool, error) {
+			return auth == enums.AuthRead, nil
+		}},
+	}).GetArtifact(c, &api.GetArtifactRequest{
+		Namespace:  "library",
 		Repository: "library/alpine",
 		Digest:     "sha256:abc",
 	})
@@ -53,10 +64,16 @@ func TestGetArtifact(t *testing.T) {
 func TestGetServiceError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	service := artifactsmocks.NewMockArtifactService(ctrl)
-	service.EXPECT().GetArtifact(gomock.Any(), "library/alpine", "sha256:abc").Return(nil, errors.New("failed"))
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	service.EXPECT().GetArtifact(gomock.Any(), "repository-1", "sha256:abc").Return(nil, errors.New("failed"))
 	recorder, c := newArtifactContext()
 
-	(&handler{ArtifactSvc: service}).GetArtifact(c, &api.GetArtifactRequest{
+	(&handler{
+		ArtifactSvc: service,
+		Authorizer:  fakeAuthorizer{repository: func(context.Context, models.User, string, enums.Auth) (bool, error) { return true, nil }},
+	}).GetArtifact(c, &api.GetArtifactRequest{
+		Namespace:  "library",
 		Repository: "library/alpine",
 		Digest:     "sha256:abc",
 	})
@@ -65,9 +82,27 @@ func TestGetServiceError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
+func TestGetArtifactUnauthorized(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	service := artifactsmocks.NewMockArtifactService(ctrl)
+	service.EXPECT().ResolveRepository(gomock.Any(), "library", "library/alpine").
+		Return(&models.Repository{ID: "repository-1"}, nil)
+	recorder, c := newArtifactContext()
+
+	(&handler{ArtifactSvc: service, Authorizer: fakeAuthorizer{}}).GetArtifact(c, &api.GetArtifactRequest{
+		Namespace:  "library",
+		Repository: "library/alpine",
+		Digest:     "sha256:abc",
+	})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
+}
+
 func newArtifactContext() (*httptest.ResponseRecorder, *gin.Context) {
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
 	return recorder, c
 }

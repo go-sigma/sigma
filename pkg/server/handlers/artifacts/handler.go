@@ -19,6 +19,7 @@ import (
 	"go.uber.org/dig"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server"
 	"github.com/go-sigma/sigma/pkg/service/artifacts"
@@ -44,6 +45,7 @@ type handler struct {
 	dig.In
 
 	ArtifactSvc artifacts.Service
+	Authorizer  authz.Authorizer
 }
 
 // Initialize registers the handler routes.

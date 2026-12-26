@@ -264,13 +264,24 @@ func (a *authorizer) Artifact(ctx context.Context, user models.User, artifactID 
 func (a *authorizer) lookupNamespace(ctx context.Context, desc ResourceDescriptor) (ns *models.Namespace, found bool, err error) {
 	if desc.NamespaceID != "" {
 		ns, err = a.cacheNsByID.Get(ctx, desc.NamespaceID)
-		if err != nil {
-			if errors.Is(err, cache.ErrNotFound) {
-				return nil, false, nil
-			}
+		if err == nil {
+			return ns, true, nil
+		}
+		if !errors.Is(err, cache.ErrNotFound) {
 			return nil, false, err
 		}
-		return ns, true, nil
+		// Some API paths (the artifact endpoints) carry the namespace name
+		// in the namespace_id segment. Fall back to a name lookup so they are
+		// authorized against the real namespace instead of the unknown-ID
+		// path.
+		ns, err = a.cacheNsByName.Get(ctx, desc.NamespaceID)
+		if err == nil {
+			return ns, true, nil
+		}
+		if errors.Is(err, cache.ErrNotFound) {
+			return nil, false, nil
+		}
+		return nil, false, err
 	}
 	if desc.NamespaceName != "" {
 		ns, err = a.cacheNsByName.Get(ctx, desc.NamespaceName)

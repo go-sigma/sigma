@@ -86,18 +86,18 @@ func (mr *MockArtifactMockRecorder) ClaimVulnerability(ctx, staleBefore any) *go
 }
 
 // CountArtifact mocks base method.
-func (m *MockArtifact) CountArtifact(ctx context.Context, req api.ListArtifactRequest) (int64, error) {
+func (m *MockArtifact) CountArtifact(ctx context.Context, repositoryID string) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CountArtifact", ctx, req)
+	ret := m.ctrl.Call(m, "CountArtifact", ctx, repositoryID)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CountArtifact indicates an expected call of CountArtifact.
-func (mr *MockArtifactMockRecorder) CountArtifact(ctx, req any) *gomock.Call {
+func (mr *MockArtifactMockRecorder) CountArtifact(ctx, repositoryID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountArtifact", reflect.TypeOf((*MockArtifact)(nil).CountArtifact), ctx, req)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountArtifact", reflect.TypeOf((*MockArtifact)(nil).CountArtifact), ctx, repositoryID)
 }
 
 // CountByNamespace mocks base method.
@@ -173,17 +173,17 @@ func (mr *MockArtifactMockRecorder) CreateVulnerability(ctx, vulnerability any) 
 }
 
 // DeleteByDigest mocks base method.
-func (m *MockArtifact) DeleteByDigest(ctx context.Context, repository, digest string) error {
+func (m *MockArtifact) DeleteByDigest(ctx context.Context, repositoryID, digest string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteByDigest", ctx, repository, digest)
+	ret := m.ctrl.Call(m, "DeleteByDigest", ctx, repositoryID, digest)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteByDigest indicates an expected call of DeleteByDigest.
-func (mr *MockArtifactMockRecorder) DeleteByDigest(ctx, repository, digest any) *gomock.Call {
+func (mr *MockArtifactMockRecorder) DeleteByDigest(ctx, repositoryID, digest any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteByDigest", reflect.TypeOf((*MockArtifact)(nil).DeleteByDigest), ctx, repository, digest)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteByDigest", reflect.TypeOf((*MockArtifact)(nil).DeleteByDigest), ctx, repositoryID, digest)
 }
 
 // DeleteByID mocks base method.
@@ -393,18 +393,18 @@ func (mr *MockArtifactMockRecorder) IsArtifactAssociatedWithArtifact(ctx, artifa
 }
 
 // ListArtifact mocks base method.
-func (m *MockArtifact) ListArtifact(ctx context.Context, req api.ListArtifactRequest) ([]*models.Artifact, error) {
+func (m *MockArtifact) ListArtifact(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListArtifact", ctx, req)
+	ret := m.ctrl.Call(m, "ListArtifact", ctx, repositoryID, pagination)
 	ret0, _ := ret[0].([]*models.Artifact)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListArtifact indicates an expected call of ListArtifact.
-func (mr *MockArtifactMockRecorder) ListArtifact(ctx, req any) *gomock.Call {
+func (mr *MockArtifactMockRecorder) ListArtifact(ctx, repositoryID, pagination any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListArtifact", reflect.TypeOf((*MockArtifact)(nil).ListArtifact), ctx, req)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListArtifact", reflect.TypeOf((*MockArtifact)(nil).ListArtifact), ctx, repositoryID, pagination)
 }
 
 // ResolveReferrers mocks base method.
