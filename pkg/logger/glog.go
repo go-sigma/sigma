@@ -26,9 +26,6 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-
-	"github.com/go-sigma/sigma/pkg/api/enums"
-	"github.com/go-sigma/sigma/pkg/config"
 )
 
 // LevelTrace is the log level below Debug. It is used for high frequency
@@ -62,17 +59,24 @@ func (l ZLogger) LogMode(logger.LogLevel) logger.Interface {
 
 // Error is the error log
 func (l ZLogger) Error(ctx context.Context, msg string, opts ...any) {
-	slog.ErrorContext(ctx, fmt.Sprintf(msg, opts...))
+	slog.ErrorContext(ctx, formatZLoggerMessage(msg, opts...))
 }
 
 // Warn is the warn log
 func (l ZLogger) Warn(ctx context.Context, msg string, opts ...any) {
-	slog.WarnContext(ctx, fmt.Sprintf(msg, opts...))
+	slog.WarnContext(ctx, formatZLoggerMessage(msg, opts...))
 }
 
 // Info is the info log
 func (l ZLogger) Info(ctx context.Context, msg string, opts ...any) {
-	slog.InfoContext(ctx, fmt.Sprintf(msg, opts...))
+	slog.InfoContext(ctx, formatZLoggerMessage(msg, opts...))
+}
+
+func formatZLoggerMessage(msg string, opts ...any) string {
+	if len(opts) == 0 {
+		return msg
+	}
+	return fmt.Sprintf(msg, opts...)
 }
 
 // Trace is the trace log
@@ -142,13 +146,13 @@ func normalizeDatabaseTraceFile(file string) (string, bool) {
 }
 
 // databaseTraceCall reports the caller site used for gorm trace logs. When ctx
-// is marked quiet, or the configured log level is not debug/trace, it returns
+// is marked quiet, or the active log level is not debug/trace, it returns
 // "database" without walking the stack.
 func databaseTraceCall(ctx context.Context) string {
 	if databaseTraceQuiet(ctx) {
 		return "database"
 	}
-	return databaseTraceCallFrom(runtime.Callers, func(pcs []uintptr) frameIterator {
+	return databaseTraceCallFrom(ctx, runtime.Callers, func(pcs []uintptr) frameIterator {
 		return runtime.CallersFrames(pcs)
 	})
 }
@@ -156,9 +160,8 @@ func databaseTraceCall(ctx context.Context) string {
 // databaseTraceCallFrom is the testable core of databaseTraceCall. callers and
 // frames are runtime.Callers and runtime.CallersFrames in production and fakes
 // in tests.
-func databaseTraceCallFrom(callers func(skip int, pc []uintptr) int, frames func(pc []uintptr) frameIterator) string {
-	logLevel := config.GetConfig().Log.Level
-	if logLevel != enums.LogLevelDebug && logLevel != enums.LogLevelTrace {
+func databaseTraceCallFrom(ctx context.Context, callers func(skip int, pc []uintptr) int, frames func(pc []uintptr) frameIterator) string {
+	if !slog.Default().Enabled(ctx, slog.LevelDebug) {
 		return "database"
 	}
 

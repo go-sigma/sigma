@@ -76,6 +76,17 @@ func TestFormatLogLineQuotesSQLWithSingleQuote(t *testing.T) {
 	require.NotContains(t, formatted, `\"settings\"`)
 }
 
+func TestFormatLogLineEscapesControlChars(t *testing.T) {
+	line := `time=2026-07-07T21:20:42 level=DEBUG msg="call database" sql="SELECT '` + "\x1b[31mred\x00" + `'" rows=0` + "\n"
+
+	formatted := formatLogLine(line)
+
+	require.Contains(t, formatted, `\x1b`)
+	require.Contains(t, formatted, `\x00`)
+	require.NotContains(t, formatted, "\x1b")
+	require.NotContains(t, formatted, "\x00")
+}
+
 func TestSetLevelAllBranches(t *testing.T) {
 	previous := slog.Default()
 	t.Cleanup(func() { slog.SetDefault(previous) })

@@ -27,9 +27,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-
-	"github.com/go-sigma/sigma/pkg/api/enums"
-	"github.com/go-sigma/sigma/pkg/config"
 )
 
 type MockWriter struct {
@@ -247,19 +244,39 @@ func TestZLoggerTraceRecordNotFound(t *testing.T) {
 	require.Empty(t, writer.Entries)
 }
 
-func TestDatabaseTraceCallDebug(t *testing.T) {
-	cfg := config.GetConfig()
-	previous := cfg.Log.Level
-	t.Cleanup(func() { cfg.Log.Level = previous })
+func TestZLoggerMessageWithPercent(t *testing.T) {
+	writer := NewMockWriter()
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	slog.SetDefault(slog.New(slog.NewJSONHandler(writer, &slog.HandlerOptions{Level: slog.LevelDebug})))
 
-	cfg.Log.Level = enums.LogLevelDebug
+	logError := ZLogger{}.Error
+	logWarn := ZLogger{}.Warn
+	logError(t.Context(), "disk 95% full")
+	logWarn(t.Context(), "warn 50%")
+	ZLogger{}.Info(t.Context(), "info %s %d", "value", 3)
+
+	require.Len(t, writer.Entries, 3)
+	require.Equal(t, "disk 95% full", writer.Entries[0]["msg"])
+	require.Equal(t, "warn 50%", writer.Entries[1]["msg"])
+	require.Equal(t, "info value 3", writer.Entries[2]["msg"])
+}
+
+func TestDatabaseTraceCallDebug(t *testing.T) {
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	require.NotEmpty(t, databaseTraceCall(t.Context()))
 
 	// A quiet context never walks the stack.
 	require.Equal(t, "database", databaseTraceCall(WithQuietDatabaseTrace(t.Context())))
 
-	cfg.Log.Level = enums.LogLevelTrace
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: LevelTrace})))
 	require.NotEmpty(t, databaseTraceCall(t.Context()))
+
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	require.Equal(t, "database", databaseTraceCall(t.Context()))
 }
 
 type fakeFrameIterator struct {
@@ -277,10 +294,9 @@ func (f *fakeFrameIterator) Next() (runtime.Frame, bool) {
 }
 
 func TestDatabaseTraceCallFromAbsolutePath(t *testing.T) {
-	cfg := config.GetConfig()
-	previous := cfg.Log.Level
-	t.Cleanup(func() { cfg.Log.Level = previous })
-	cfg.Log.Level = enums.LogLevelDebug
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: slog.LevelDebug})))
 
 	frames := []runtime.Frame{
 		{File: "/workspace/sigma/pkg/logger/glog.go", Line: 1},
@@ -291,16 +307,15 @@ func TestDatabaseTraceCallFromAbsolutePath(t *testing.T) {
 	frameFunc := func(_ []uintptr) frameIterator {
 		return &fakeFrameIterator{frames: frames}
 	}
-	require.Equal(t, "analytics/analytics.go:3", databaseTraceCallFrom(callers, frameFunc))
+	require.Equal(t, "analytics/analytics.go:3", databaseTraceCallFrom(t.Context(), callers, frameFunc))
 }
 
 func TestDatabaseTraceCallFrom(t *testing.T) {
-	cfg := config.GetConfig()
-	previous := cfg.Log.Level
-	t.Cleanup(func() { cfg.Log.Level = previous })
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
 
 	// At debug level, excluded frames are skipped and the first business frame wins.
-	cfg.Log.Level = enums.LogLevelDebug
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	frames := []runtime.Frame{
 		{File: "github.com/go-sigma/sigma/pkg/logger/glog.go", Line: 1},
 		{File: "github.com/go-sigma/sigma/pkg/dal/query/user.gen.go", Line: 2},
@@ -315,17 +330,17 @@ func TestDatabaseTraceCallFrom(t *testing.T) {
 	frameFunc := func(_ []uintptr) frameIterator {
 		return &fakeFrameIterator{frames: frames}
 	}
-	require.Equal(t, "analytics/analytics.go:8", databaseTraceCallFrom(callers, frameFunc))
+	require.Equal(t, "analytics/analytics.go:8", databaseTraceCallFrom(t.Context(), callers, frameFunc))
 
 	// The walk stops when the stack is exhausted.
-	require.Equal(t, "database", databaseTraceCallFrom(
+	require.Equal(t, "database", databaseTraceCallFrom(t.Context(),
 		func(_ int, _ []uintptr) int { return 0 },
 		func(_ []uintptr) frameIterator { return &fakeFrameIterator{} },
 	))
 
 	// Above debug level the stack is never walked.
-	cfg.Log.Level = enums.LogLevelInfo
-	require.Equal(t, "database", databaseTraceCallFrom(
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	require.Equal(t, "database", databaseTraceCallFrom(t.Context(),
 		func(int, []uintptr) int {
 			t.Fatal("callers must not be invoked above debug level")
 			return 0
