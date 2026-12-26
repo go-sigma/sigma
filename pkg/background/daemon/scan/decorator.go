@@ -72,7 +72,7 @@ func (f factory) Initialize(digCon *dig.Container) error {
 type decoratorArtifactStatus struct {
 	Daemon  enums.Daemon
 	Status  enums.TaskCommonStatus
-	Raw     []byte
+	RawPath string
 	Result  []byte
 	Stdout  []byte
 	Stderr  []byte
@@ -102,7 +102,7 @@ func decorator(runner func(context.Context, params, *models.Artifact, chan decor
 				case enums.DaemonVulnerability:
 					err = repoArtifact.UpdateVulnerability(ctx, id,
 						map[string]any{
-							query.ArtifactVulnerability.Raw.ColumnName().String():     status.Raw,
+							query.ArtifactVulnerability.RawPath.ColumnName().String(): status.RawPath,
 							query.ArtifactVulnerability.Result.ColumnName().String():  status.Result,
 							query.ArtifactVulnerability.Status.ColumnName().String():  status.Status,
 							query.ArtifactVulnerability.Stdout.ColumnName().String():  status.Stdout,
@@ -114,7 +114,7 @@ func decorator(runner func(context.Context, params, *models.Artifact, chan decor
 					err = repoArtifact.UpdateSbom(ctx,
 						id,
 						map[string]any{
-							query.ArtifactSbom.Raw.ColumnName().String():     status.Raw,
+							query.ArtifactSbom.RawPath.ColumnName().String(): status.RawPath,
 							query.ArtifactSbom.Result.ColumnName().String():  status.Result,
 							query.ArtifactSbom.Status.ColumnName().String():  status.Status,
 							query.ArtifactSbom.Stdout.ColumnName().String():  status.Stdout,

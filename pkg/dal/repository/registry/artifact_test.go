@@ -201,7 +201,7 @@ func TestArtifactRepository(t *testing.T) {
 	sbom := &models.ArtifactSbom{
 		ID:         ulid.NewString(),
 		ArtifactID: artifactObj.ID,
-		Raw:        []byte("sbom"),
+		RawPath:    "sbom",
 		Status:     enums.TaskCommonStatusPending,
 	}
 	require.NoError(t, repoArtifact.CreateSbom(ctx, sbom))
@@ -215,7 +215,7 @@ func TestArtifactRepository(t *testing.T) {
 	vulnerability := &models.ArtifactVulnerability{
 		ID:         ulid.NewString(),
 		ArtifactID: artifactObj.ID,
-		Raw:        []byte("vulnerability"),
+		RawPath:    "vulnerability",
 		Status:     enums.TaskCommonStatusPending,
 	}
 	require.NoError(t, repoArtifact.CreateVulnerability(ctx, vulnerability))
@@ -277,7 +277,7 @@ func TestArtifactRepositoryGetByDigestWithReports(t *testing.T) {
 	require.NoError(t, fixture.ArtifactRepository.CreateVulnerability(ctx, &models.ArtifactVulnerability{
 		ID:         ulid.NewString(),
 		ArtifactID: artifactObj.ID,
-		Raw:        []byte("sigma/vulnerabilities/report.json.gz"),
+		RawPath:    "sigma/vulnerabilities/report.json.gz",
 		Status:     enums.TaskCommonStatusSuccess,
 	}))
 
@@ -285,7 +285,7 @@ func TestArtifactRepositoryGetByDigestWithReports(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, artifactObj.ID, got.ID)
 	require.Equal(t, []byte("sbom"), got.Sbom.Result)
-	require.Equal(t, []byte("sigma/vulnerabilities/report.json.gz"), got.Vulnerability.Raw)
+	require.Equal(t, "sigma/vulnerabilities/report.json.gz", got.Vulnerability.RawPath)
 	require.Equal(t, enums.TaskCommonStatusSuccess, got.Vulnerability.Status)
 
 	_, err = fixture.ArtifactRepository.GetByDigestWithReports(ctx, string(fixture.Repository.ID), "sha256:missing")

@@ -88,7 +88,7 @@ type ArtifactSbom struct {
 	ID        ulid.ID               `gorm:"primaryKey"`
 
 	ArtifactID ulid.ID
-	Raw        []byte
+	RawPath    string `gorm:"size:512"`
 	Result     []byte
 	Status     enums.TaskCommonStatus
 	Stdout     []byte
@@ -106,8 +106,8 @@ type ArtifactVulnerability struct {
 	ID        ulid.ID               `gorm:"primaryKey"`
 
 	ArtifactID ulid.ID
-	Version    int64 // is the vuln db built time
-	Raw        []byte
+	Version    int64  // is the vuln db built time
+	RawPath    string `gorm:"size:512"`
 	Result     []byte
 	Status     enums.TaskCommonStatus
 	Stdout     []byte

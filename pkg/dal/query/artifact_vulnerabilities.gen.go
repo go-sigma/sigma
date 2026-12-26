@@ -33,7 +33,7 @@ func newArtifactVulnerability(db *gorm.DB, opts ...gen.DOOption) artifactVulnera
 	_artifactVulnerability.ID = field.NewField(tableName, "id")
 	_artifactVulnerability.ArtifactID = field.NewField(tableName, "artifact_id")
 	_artifactVulnerability.Version = field.NewInt64(tableName, "version")
-	_artifactVulnerability.Raw = field.NewBytes(tableName, "raw")
+	_artifactVulnerability.RawPath = field.NewString(tableName, "raw_path")
 	_artifactVulnerability.Result = field.NewBytes(tableName, "result")
 	_artifactVulnerability.Status = field.NewField(tableName, "status")
 	_artifactVulnerability.Stdout = field.NewBytes(tableName, "stdout")
@@ -296,7 +296,7 @@ type artifactVulnerability struct {
 	ID         field.Field
 	ArtifactID field.Field
 	Version    field.Int64
-	Raw        field.Bytes
+	RawPath    field.String
 	Result     field.Bytes
 	Status     field.Field
 	Stdout     field.Bytes
@@ -325,7 +325,7 @@ func (a *artifactVulnerability) updateTableName(table string) *artifactVulnerabi
 	a.ID = field.NewField(table, "id")
 	a.ArtifactID = field.NewField(table, "artifact_id")
 	a.Version = field.NewInt64(table, "version")
-	a.Raw = field.NewBytes(table, "raw")
+	a.RawPath = field.NewString(table, "raw_path")
 	a.Result = field.NewBytes(table, "result")
 	a.Status = field.NewField(table, "status")
 	a.Stdout = field.NewBytes(table, "stdout")
@@ -366,7 +366,7 @@ func (a *artifactVulnerability) fillFieldMap() {
 	a.fieldMap["id"] = a.ID
 	a.fieldMap["artifact_id"] = a.ArtifactID
 	a.fieldMap["version"] = a.Version
-	a.fieldMap["raw"] = a.Raw
+	a.fieldMap["raw_path"] = a.RawPath
 	a.fieldMap["result"] = a.Result
 	a.fieldMap["status"] = a.Status
 	a.fieldMap["stdout"] = a.Stdout

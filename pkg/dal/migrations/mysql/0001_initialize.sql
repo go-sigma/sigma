@@ -210,7 +210,7 @@ CREATE INDEX `artifacts_idx_referrer_digest` ON `artifacts` (`repository_id`, `r
 CREATE TABLE IF NOT EXISTS `artifact_sboms` (
   `id` binary(16) PRIMARY KEY,
   `artifact_id` binary(16) NOT NULL,
-  `raw` MEDIUMBLOB,
+  `raw_path` varchar(512),
   `result` MEDIUMBLOB,
   `status` varchar(64) NOT NULL,
   `stdout` MEDIUMBLOB,
@@ -226,7 +226,7 @@ CREATE TABLE IF NOT EXISTS `artifact_vulnerabilities` (
   `id` binary(16) PRIMARY KEY,
   `artifact_id` binary(16) NOT NULL,
   `version` bigint,
-  `raw` MEDIUMBLOB,
+  `raw_path` varchar(512),
   `result` MEDIUMBLOB,
   `status` varchar(64) NOT NULL,
   `stdout` MEDIUMBLOB,

@@ -32,7 +32,7 @@ func newArtifactSbom(db *gorm.DB, opts ...gen.DOOption) artifactSbom {
 	_artifactSbom.DeletedAt = field.NewUint(tableName, "deleted_at")
 	_artifactSbom.ID = field.NewField(tableName, "id")
 	_artifactSbom.ArtifactID = field.NewField(tableName, "artifact_id")
-	_artifactSbom.Raw = field.NewBytes(tableName, "raw")
+	_artifactSbom.RawPath = field.NewString(tableName, "raw_path")
 	_artifactSbom.Result = field.NewBytes(tableName, "result")
 	_artifactSbom.Status = field.NewField(tableName, "status")
 	_artifactSbom.Stdout = field.NewBytes(tableName, "stdout")
@@ -294,7 +294,7 @@ type artifactSbom struct {
 	DeletedAt  field.Uint
 	ID         field.Field
 	ArtifactID field.Field
-	Raw        field.Bytes
+	RawPath    field.String
 	Result     field.Bytes
 	Status     field.Field
 	Stdout     field.Bytes
@@ -322,7 +322,7 @@ func (a *artifactSbom) updateTableName(table string) *artifactSbom {
 	a.DeletedAt = field.NewUint(table, "deleted_at")
 	a.ID = field.NewField(table, "id")
 	a.ArtifactID = field.NewField(table, "artifact_id")
-	a.Raw = field.NewBytes(table, "raw")
+	a.RawPath = field.NewString(table, "raw_path")
 	a.Result = field.NewBytes(table, "result")
 	a.Status = field.NewField(table, "status")
 	a.Stdout = field.NewBytes(table, "stdout")
@@ -362,7 +362,7 @@ func (a *artifactSbom) fillFieldMap() {
 	a.fieldMap["deleted_at"] = a.DeletedAt
 	a.fieldMap["id"] = a.ID
 	a.fieldMap["artifact_id"] = a.ArtifactID
-	a.fieldMap["raw"] = a.Raw
+	a.fieldMap["raw_path"] = a.RawPath
 	a.fieldMap["result"] = a.Result
 	a.fieldMap["status"] = a.Status
 	a.fieldMap["stdout"] = a.Stdout

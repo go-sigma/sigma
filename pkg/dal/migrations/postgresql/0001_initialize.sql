@@ -251,7 +251,7 @@ CREATE INDEX "artifacts_idx_referrer_digest" ON "artifacts" ("repository_id", "r
 CREATE TABLE IF NOT EXISTS "artifact_sboms" (
   "id" bytea PRIMARY KEY,
   "artifact_id" bytea NOT NULL,
-  "raw" bytea,
+  "raw_path" varchar(512),
   "result" bytea,
   "status" varchar(64) NOT NULL,
   "stdout" bytea,
@@ -273,7 +273,7 @@ CREATE TABLE IF NOT EXISTS "artifact_vulnerabilities" (
   "id" bytea PRIMARY KEY,
   "artifact_id" bytea NOT NULL,
   "version" bigint,
-  "raw" bytea,
+  "raw_path" varchar(512),
   "result" bytea,
   "status" varchar(64) NOT NULL,
   "stdout" bytea,

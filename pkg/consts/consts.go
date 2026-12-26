@@ -46,6 +46,9 @@ const (
 	// Vulnerabilities represents vulnerability reports in storage.
 	// file always represent like: sigma/vulnerabilities/{artifact_id}.json.gz
 	Vulnerabilities = "sigma/vulnerabilities"
+	// Sboms represents sbom reports in storage.
+	// file always represent like: sigma/sboms/{artifact_id}.spdx.json.gz
+	Sboms = "sigma/sboms"
 	// BlobUploads represent blob uploads
 	// file always represent like: blob_uploads/{upload_id}
 	BlobUploads = "blob_uploads"
