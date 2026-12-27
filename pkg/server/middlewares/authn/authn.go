@@ -96,10 +96,10 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 			return
 		}
 
-		requestUri := c.Request.RequestURI
+		requestPath := c.Request.URL.Path
 
 		var isDistribution bool
-		if strings.HasPrefix(requestUri, "/v2/") {
+		if strings.HasPrefix(requestPath, "/v2/") {
 			isDistribution = true
 		}
 

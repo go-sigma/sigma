@@ -498,3 +498,15 @@ func TestAuthAnonymousDisabled(t *testing.T) {
 		}
 	}
 }
+
+func TestAuthnEncodedDistributionPath(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	runner := gin.New()
+	runner.Use(AuthnWithConfig(Config{Config: &config.Configuration{}}))
+	runner.GET("/*path", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	rec := httptest.NewRecorder()
+	runner.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/%762/library/alpine/manifests/latest", nil))
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+	require.Contains(t, rec.Body.String(), `"errors"`)
+}

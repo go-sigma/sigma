@@ -215,12 +215,12 @@ func genSkipper() authn.Skipper {
 		skipAuthns = append(skipAuthns, fmt.Sprintf("get:/api/v1/oauth2/%s/redirect_callback", strings.ToLower(field.Name)))
 	}
 	return func(c *gin.Context) bool {
-		requestUri := c.Request.RequestURI
+		requestPath := c.Request.URL.Path
 		requestMethod := c.Request.Method
-		if !(strings.HasPrefix(requestUri, "/v2/") || strings.HasPrefix(requestUri, consts.APIV1)) { // nolint: staticcheck
+		if !(strings.HasPrefix(requestPath, "/v2/") || strings.HasPrefix(requestPath, consts.APIV1)) { // nolint: staticcheck
 			return true
 		}
-		return slices.Contains(skipAuthns, strings.ToLower(fmt.Sprintf("%s:%s", requestMethod, requestUri)))
+		return slices.Contains(skipAuthns, strings.ToLower(fmt.Sprintf("%s:%s", requestMethod, requestPath)))
 	}
 }
 
@@ -234,12 +234,12 @@ func genAuthzSkipper() authz.Skipper {
 		skipAuthzs = append(skipAuthzs, fmt.Sprintf("get:/api/v1/oauth2/%s/redirect_callback", strings.ToLower(field.Name)))
 	}
 	return func(c *gin.Context) bool {
-		requestUri := c.Request.RequestURI
+		requestPath := c.Request.URL.Path
 		requestMethod := c.Request.Method
-		if !(strings.HasPrefix(requestUri, "/v2/") || strings.HasPrefix(requestUri, consts.APIV1)) { // nolint: staticcheck
+		if !(strings.HasPrefix(requestPath, "/v2/") || strings.HasPrefix(requestPath, consts.APIV1)) { // nolint: staticcheck
 			return true
 		}
-		return slices.Contains(skipAuthzs, strings.ToLower(fmt.Sprintf("%s:%s", requestMethod, requestUri)))
+		return slices.Contains(skipAuthzs, strings.ToLower(fmt.Sprintf("%s:%s", requestMethod, requestPath)))
 	}
 }
 
