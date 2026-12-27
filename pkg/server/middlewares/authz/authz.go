@@ -84,11 +84,11 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		}
 
 		requester := c.Request
-		requestUri := strings.TrimSpace(requester.RequestURI)
+		requestPath := strings.TrimSpace(requester.URL.Path)
 		requestMethod := requester.Method
 
 		var isDistribution bool
-		if strings.HasPrefix(requestUri, "/v2") {
+		if strings.HasPrefix(requestPath, "/v2") {
 			isDistribution = true
 		}
 
@@ -128,9 +128,9 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		// A small set of non-namespaced APIs are allowed explicitly and rely on
 		// their handlers or the namespace check below; other /api/v1 paths are
 		// denied. Non-/api, non-/v2 paths are allowed.
-		isNamespacedAPI := strings.HasPrefix(requestUri, fmt.Sprintf("%s/namespaces/", consts.APIV1))
+		isNamespacedAPI := strings.HasPrefix(requestPath, fmt.Sprintf("%s/namespaces/", consts.APIV1))
 		if !isDistribution && !isNamespacedAPI {
-			if strings.HasPrefix(requestUri, consts.APIV1) {
+			if strings.HasPrefix(requestPath, consts.APIV1) {
 				passed, err := authorizeNonNamespacedAPI(c, user, config.Authorizer)
 				if err != nil {
 					slog.Error("authorize failed", "err", err)
@@ -151,7 +151,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 		}
 
 		isAnonymous := user.Role == enums.UserRoleAnonymous
-		passed, err := config.Authorizer.Authorize(c.Request.Context(), string(user.ID), isAnonymous, requestUri, requestMethod)
+		passed, err := config.Authorizer.Authorize(c.Request.Context(), string(user.ID), isAnonymous, requestPath, requestMethod)
 		if err != nil {
 			slog.Error("authorize failed", "err", err)
 			if isDistribution {

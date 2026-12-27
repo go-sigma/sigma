@@ -47,3 +47,29 @@ func TestEtagSkipper(t *testing.T) {
 		require.Equal(t, tt.skip, etagSkipper(c), "%s %s", tt.method, tt.target)
 	}
 }
+
+func TestAuthSkippersUseDecodedPath(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	authnSkipper := genSkipper()
+	authzSkipper := genAuthzSkipper()
+
+	tests := []struct {
+		method string
+		target string
+		skip   bool
+	}{
+		{http.MethodGet, "/%61pi/v1/users/", false},
+		{http.MethodGet, "/%61pi/v1/users/self", false},
+		{http.MethodGet, "/%762/foo/bar", false},
+		{http.MethodGet, "/api/v1/users/", false},
+		{http.MethodGet, "/api/v1/users/token?service=sigma", true},
+		{http.MethodGet, "/api/v1/oauth2/github/callback?code=abc&state=xyz", true},
+		{http.MethodGet, "/metrics", true},
+	}
+	for _, tt := range tests {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(tt.method, tt.target, nil)
+		require.Equal(t, tt.skip, authnSkipper(c), "authn %s %s", tt.method, tt.target)
+		require.Equal(t, tt.skip, authzSkipper(c), "authz %s %s", tt.method, tt.target)
+	}
+}

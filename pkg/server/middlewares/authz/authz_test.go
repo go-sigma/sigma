@@ -105,6 +105,8 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 		{name: "namespace allowed by authorizer", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/namespaces/01a1", authorizerAllows: true, wantStatus: http.StatusOK, wantCalls: 1},
 		{name: "namespace denied by authorizer", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/namespaces/01a1", wantStatus: http.StatusUnauthorized, wantCalls: 1},
 		{name: "admin bypasses the authorizer", role: enums.UserRoleAdmin, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusOK},
+		{name: "encoded password reset denied", role: enums.UserRoleUser, method: http.MethodPut, path: "/%61pi/v1/users/01a1/reset-password", wantStatus: http.StatusUnauthorized},
+		{name: "encoded namespace denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/%61pi/v1/namespaces/01a1", wantStatus: http.StatusUnauthorized, wantCalls: 1},
 	}
 
 	for _, test := range tests {
