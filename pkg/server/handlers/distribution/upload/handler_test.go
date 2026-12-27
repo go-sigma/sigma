@@ -75,7 +75,7 @@ func TestFactoryPostUploadWithQuery(t *testing.T) {
 	authorizer := authz.NewMockAuthorizer(ctrl)
 	svc.EXPECT().GetNamespaceByName(gomock.Any(), "test").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
-	svc.EXPECT().PostUpload(gomock.Any(), "test/test/blobs/uploads", "", gomock.Any(), "application/octet-stream").Return("upload-1", nil)
+	svc.EXPECT().PostUpload(gomock.Any(), "test/test", "", gomock.Any(), "application/octet-stream").Return("upload-1", nil)
 
 	recorder, c := newUploadContext(t, http.MethodPost, "/v2/test/test/blobs/uploads/?foo=bar", nil)
 	c.Request.Host = "registry.example.com"

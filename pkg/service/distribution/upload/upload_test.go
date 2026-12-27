@@ -54,8 +54,8 @@ func TestUploadQueries(t *testing.T) {
 
 	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "upload-1").
-		Return(&models.BlobUpload{ID: "part-1"}, nil)
-	upload, err := service.GetUpload(t.Context(), "upload-1")
+		Return(&models.BlobUpload{ID: "part-1", Repository: "library/alpine"}, nil)
+	upload, err := service.GetUpload(t.Context(), "upload-1", "library/alpine")
 	require.NoError(t, err)
 	require.Equal(t, "part-1", string(upload.ID))
 }
@@ -99,7 +99,7 @@ func TestDeleteUpload(t *testing.T) {
 		RepoBlob: repoBlob,
 		Storage:  storageDriver,
 	}
-	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1"}
+	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", Repository: "library/alpine"}
 	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "upload-1").
 		Return(upload, nil)
@@ -110,12 +110,12 @@ func TestDeleteUpload(t *testing.T) {
 		UploadDeleteByUploadID(gomock.Any(), "upload-1").
 		Return(nil)
 
-	require.NoError(t, service.DeleteUpload(t.Context(), "upload-1"))
+	require.NoError(t, service.DeleteUpload(t.Context(), "upload-1", "library/alpine"))
 
 	repoBlob.EXPECT().
 		UploadGetLastPart(gomock.Any(), "missing").
 		Return(nil, errors.New("missing"))
-	require.Error(t, service.DeleteUpload(t.Context(), "missing"))
+	require.Error(t, service.DeleteUpload(t.Context(), "missing", "library/alpine"))
 }
 
 func TestPostUploadSingleShot(t *testing.T) {
@@ -174,7 +174,7 @@ func TestPatchUpload(t *testing.T) {
 	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
 	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
-	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
+	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0, Repository: "library/alpine"}
 	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
 	repoBlob.EXPECT().UploadTotalSizeByUploadID(gomock.Any(), "upload-1").Return(int64(10), nil)
 	storageDriver.EXPECT().
@@ -220,7 +220,7 @@ func TestPutUploadBlobExists(t *testing.T) {
 	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
 
 	dgest := digest.FromBytes([]byte("content")).String()
-	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
+	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0, Repository: "library/alpine"}
 	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
 	repoBlob.EXPECT().Exists(gomock.Any(), dgest).Return(true, nil)
 	storageDriver.EXPECT().AbortUpload(gomock.Any(), gomock.Any(), "storage-upload-1").Return(nil)
@@ -237,7 +237,7 @@ func TestPutUploadInvalidRepositoryName(t *testing.T) {
 	svc := &service{RepoBlob: repoBlob}
 
 	dgest := digest.FromBytes([]byte("content")).String()
-	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0}
+	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", PartNumber: 0, Repository: "UPPER"}
 	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil)
 	repoBlob.EXPECT().Exists(gomock.Any(), dgest).Return(false, nil)
 
@@ -310,4 +310,25 @@ func TestPutUploadSuccess(t *testing.T) {
 	blobObj, err := repoBlob.FindByDigest(t.Context(), dgest)
 	require.NoError(t, err)
 	require.Equal(t, int64(10)+int64(len(content)), blobObj.Size)
+}
+
+func TestUploadRepositoryMismatch(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoBlob := reporegistrymocks.NewMockBlob(ctrl)
+	svc := &service{RepoBlob: repoBlob}
+	upload := &models.BlobUpload{UploadID: "storage-upload-1", FileID: "file-1", Repository: "other/repo"}
+	repoBlob.EXPECT().UploadGetLastPart(gomock.Any(), "upload-1").Return(upload, nil).Times(4)
+
+	_, err := svc.GetUpload(t.Context(), "upload-1", "library/alpine")
+	require.Equal(t, errcode.DSErrCodeBlobUploadUnknown, err)
+
+	_, _, err = svc.PatchUpload(t.Context(), "upload-1", bytes.NewReader([]byte("part")), "library/alpine")
+	require.Equal(t, errcode.DSErrCodeBlobUploadUnknown, err)
+
+	dgest := digest.FromBytes([]byte("content")).String()
+	_, _, err = svc.PutUpload(t.Context(), "upload-1", dgest, nil, "library/alpine", "application/octet-stream", 0)
+	require.Equal(t, errcode.DSErrCodeBlobUploadUnknown, err)
+
+	err = svc.DeleteUpload(t.Context(), "upload-1", "library/alpine")
+	require.Equal(t, errcode.DSErrCodeBlobUploadUnknown, err)
 }

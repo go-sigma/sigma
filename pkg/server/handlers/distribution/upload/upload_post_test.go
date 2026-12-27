@@ -35,7 +35,7 @@ func TestPostUpload(t *testing.T) {
 	authorizer := authz.NewMockAuthorizer(ctrl)
 	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
-	svc.EXPECT().PostUpload(gomock.Any(), "library/alpine/blobs/uploads", "", gomock.Any(), "application/octet-stream").Return("upload-1", nil)
+	svc.EXPECT().PostUpload(gomock.Any(), "library/alpine", "", gomock.Any(), "application/octet-stream").Return("upload-1", nil)
 	recorder, c := newUploadContext(t, http.MethodPost, "/v2/library/alpine/blobs/uploads/", strings.NewReader("layer"))
 	c.Request.Host = "registry.example.com"
 	c.Request.Header.Set(consts.HeaderContentType, "application/octet-stream")
@@ -97,7 +97,7 @@ func TestPostUploadMountFallback(t *testing.T) {
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthRead).Return(true, nil)
 	svc.EXPECT().CanMountBlob(gomock.Any(), "test/test2", mountDigest).Return(false, nil)
-	svc.EXPECT().PostUpload(gomock.Any(), "test/test/blobs/uploads", "", gomock.Any(), "").Return("upload-1", nil)
+	svc.EXPECT().PostUpload(gomock.Any(), "test/test", "", gomock.Any(), "").Return("upload-1", nil)
 
 	recorder, c := newUploadContext(t, http.MethodPost, "/v2/test/test/blobs/uploads/?mount="+mountDigest+"&from=test/test2", nil)
 	c.Request.Host = "registry.example.com"

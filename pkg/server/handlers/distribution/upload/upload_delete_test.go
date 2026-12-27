@@ -22,6 +22,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/authz"
+	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	uploadmocks "github.com/go-sigma/sigma/pkg/service/distribution/upload/mocks"
 )
 
@@ -39,13 +43,35 @@ func TestDeleteUpload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			svc := uploadmocks.NewMockDistributionUploadService(ctrl)
-			svc.EXPECT().DeleteUpload(gomock.Any(), "upload-1").Return(tt.serviceErr)
+			authorizer := authz.NewMockAuthorizer(ctrl)
+			svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
+			authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
+			svc.EXPECT().DeleteUpload(gomock.Any(), "upload-1", "library/alpine").Return(tt.serviceErr)
 			recorder, c := newUploadContext(t, http.MethodDelete, "/v2/library/alpine/blobs/uploads/upload-1", nil)
+			c.Set(consts.ContextUser, &models.User{ID: "user-1"})
 
-			(&handler{UploadSvc: svc}).DeleteUpload(c)
+			(&handler{UploadSvc: svc, Authorizer: authorizer}).DeleteUpload(c)
 			c.Writer.WriteHeaderNow()
 
 			require.Equal(t, tt.wantStatus, recorder.Code)
 		})
 	}
+}
+
+func TestDeleteUploadAuthorization(t *testing.T) {
+	recorder, c := newUploadContext(t, http.MethodDelete, "/v2/library/alpine/blobs/uploads/upload-1", nil)
+	(&handler{}).DeleteUpload(c)
+	c.Writer.WriteHeaderNow()
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
+
+	ctrl := gomock.NewController(t)
+	svc := uploadmocks.NewMockDistributionUploadService(ctrl)
+	authorizer := authz.NewMockAuthorizer(ctrl)
+	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
+	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(false, nil)
+	recorder, c = newUploadContext(t, http.MethodDelete, "/v2/library/alpine/blobs/uploads/upload-1", nil)
+	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
+	(&handler{UploadSvc: svc, Authorizer: authorizer}).DeleteUpload(c)
+	c.Writer.WriteHeaderNow()
+	require.Equal(t, http.StatusForbidden, recorder.Code)
 }

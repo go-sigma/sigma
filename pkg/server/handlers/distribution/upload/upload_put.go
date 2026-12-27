@@ -15,21 +15,15 @@
 package upload
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/opencontainers/go-digest"
-	"gorm.io/gorm"
 
-	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
-	"github.com/go-sigma/sigma/pkg/distribution/reference"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
-	"github.com/go-sigma/sigma/pkg/server/validators"
 	"github.com/go-sigma/sigma/pkg/utils"
 )
 
@@ -43,48 +37,16 @@ func (h *handler) PutUpload(c *gin.Context) {
 	}
 
 	uri := c.Request.URL.Path
+
+	repository, uploadID, ok := parseUploadPath(uri)
+	if !ok {
+		errcode.NewDSError(c, errcode.DSErrCodeManifestWithNamespace)
+		return
+	}
+	if !h.authorizeUploadRepository(c, user, repository) {
+		return
+	}
 	c.Writer.Header().Set(consts.HeaderLocation, fmt.Sprintf("%s://%s%s", utils.Scheme(c), c.Request.Host, uri))
-
-	uploadID := strings.TrimPrefix(uri[strings.LastIndex(uri, "/"):], "/")
-	if strings.Contains(uploadID, "/") {
-		errcode.NewDSError(c, errcode.DSErrCodeBlobUploadInvalid)
-		return
-	}
-
-	repository := strings.TrimPrefix(strings.TrimSuffix(uri[:strings.LastIndex(uri, "/")], "/blobs"), "/v2/")
-	_, namespace, _, _, err := reference.Parse(repository)
-	if err != nil {
-		slog.Error("repository must container a valid namespace", "err", err, "repository", repository)
-		errcode.NewDSError(c, errcode.DSErrCodeManifestWithNamespace)
-		return
-	}
-	namespaceObj, err := h.UploadSvc.GetNamespaceByName(ctx, namespace)
-	if err != nil {
-		slog.Error("get namespace by name failed", "err", err, "repository", repository)
-		errcode.NewDSError(c, errcode.DSErrCodeNameUnknown)
-		return
-	}
-	if !(validators.ValidateNamespaceRaw(namespace) && validators.ValidateRepositoryRaw(repository)) { // nolint: staticcheck
-		slog.Error("repository must container a valid namespace", "err", err, "repository", repository)
-		errcode.NewDSError(c, errcode.DSErrCodeManifestWithNamespace)
-		return
-	}
-
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("resource not found", "err", err)
-			errcode.NewDSError(c, errcode.GenDSErrCodeResourceNotFound(err))
-			return
-		}
-		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
-		return
-	}
-	if !authChecked {
-		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", namespaceObj.ID)
-		errcode.NewDSError(c, errcode.DSErrCodeDenied)
-		return
-	}
 
 	dgest, err := digest.Parse(c.Query("digest"))
 	if err != nil {

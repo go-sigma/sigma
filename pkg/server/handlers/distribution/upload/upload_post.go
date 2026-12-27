@@ -16,7 +16,6 @@ package upload
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -24,7 +23,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/opencontainers/go-digest"
-	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
@@ -48,38 +46,12 @@ func (h *handler) PostUpload(c *gin.Context) {
 	uri := c.Request.URL.Path
 	protocol := utils.Scheme(c)
 
-	repository := strings.TrimPrefix(strings.TrimSuffix(uri[:strings.LastIndex(uri, "/")], "/blobs"), "/v2/")
-	_, namespace, _, _, err := reference.Parse(repository)
-	if err != nil {
-		slog.Error("repository must container a valid namespace", "err", err, "repository", repository)
+	repository, _, ok := parseUploadPath(uri)
+	if !ok {
 		errcode.NewDSError(c, errcode.DSErrCodeManifestWithNamespace)
 		return
 	}
-	if !(validators.ValidateNamespaceRaw(namespace) && validators.ValidateRepositoryRaw(repository)) { // nolint: staticcheck
-		slog.Error("repository must container a valid namespace", "err", err, "repository", repository)
-		errcode.NewDSError(c, errcode.DSErrCodeManifestWithNamespace)
-		return
-	}
-	namespaceObj, err := h.UploadSvc.GetNamespaceByName(ctx, namespace)
-	if err != nil {
-		slog.Error("get namespace by name failed", "err", err, "repository", repository)
-		errcode.NewDSError(c, errcode.DSErrCodeNameUnknown)
-		return
-	}
-
-	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("resource not found", "err", err)
-			errcode.NewDSError(c, errcode.GenDSErrCodeResourceNotFound(err))
-			return
-		}
-		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
-		return
-	}
-	if !authChecked {
-		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", namespaceObj.ID)
-		errcode.NewDSError(c, errcode.DSErrCodeDenied)
+	if !h.authorizeUploadRepository(c, user, repository) {
 		return
 	}
 
@@ -88,7 +60,7 @@ func (h *handler) PostUpload(c *gin.Context) {
 	// not to mount falls back to a regular upload, which is what the distribution spec
 	// expects from a registry that cannot serve the mount.
 	if mount, from := c.Query("mount"), c.Query("from"); mount != "" && from != "" {
-		if h.mountBlob(c, ctx, user, strings.TrimSuffix(repository, "/blobs/uploads"), mount, from) {
+		if h.mountBlob(c, ctx, user, repository, mount, from) {
 			return
 		}
 	}
