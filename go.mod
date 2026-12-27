@@ -22,9 +22,9 @@ require (
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/dustin/go-humanize v1.1.0
 	github.com/fatih/color v1.19.0
-	github.com/gin-contrib/cors v1.7.12
-	github.com/gin-contrib/pprof v1.5.9
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-contrib/cors v1.7.13
+	github.com/gin-contrib/pprof v1.5.10
+	github.com/gin-gonic/gin v1.13.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-redsync/redsync/v4 v4.18.2
@@ -33,7 +33,7 @@ require (
 	github.com/google/go-github/v74 v74.0.0
 	github.com/hako/durafmt v0.0.0-20210608085754-5c1018a4e16b
 	github.com/hibiken/asynq v0.26.0
-	github.com/jackc/pgx/v5 v5.14.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/jinzhu/copier v0.4.0
 	github.com/lmittmann/tint v1.2.1
 	github.com/moby/buildkit v0.35.2
