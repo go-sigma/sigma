@@ -37,7 +37,7 @@ func TestPutUpload(t *testing.T) {
 	authorizer := authz.NewMockAuthorizer(ctrl)
 	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
-	svc.EXPECT().PutUpload(gomock.Any(), "upload-1", uploadDigest, gomock.Any(), "library/alpine/blobs/uploads", "application/octet-stream", int64(5)).Return(int64(10), int64(5), nil)
+	svc.EXPECT().PutUpload(gomock.Any(), "upload-1", uploadDigest, gomock.Any(), "library/alpine", "application/octet-stream", int64(5)).Return(int64(10), int64(5), nil)
 	path := "/v2/library/alpine/blobs/uploads/upload-1?digest=" + uploadDigest
 	recorder, c := newUploadContext(t, http.MethodPut, path, strings.NewReader("layer"))
 	c.Request.Host = "registry.example.com"

@@ -35,7 +35,7 @@ func TestPatchUpload(t *testing.T) {
 	authorizer := authz.NewMockAuthorizer(ctrl)
 	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), "namespace-1", enums.AuthManage).Return(true, nil)
-	svc.EXPECT().PatchUpload(gomock.Any(), "upload-1", gomock.Any(), "library/alpine/blobs/uploads").Return(int64(10), int64(5), nil)
+	svc.EXPECT().PatchUpload(gomock.Any(), "upload-1", gomock.Any(), "library/alpine").Return(int64(10), int64(5), nil)
 	recorder, c := newUploadContext(t, http.MethodPatch, "/v2/library/alpine/blobs/uploads/upload-1", strings.NewReader("layer"))
 	c.Request.Host = "registry.example.com"
 	c.Set(consts.ContextUser, &models.User{ID: "user-1"})

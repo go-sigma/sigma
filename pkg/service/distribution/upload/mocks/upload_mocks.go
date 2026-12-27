@@ -58,17 +58,17 @@ func (mr *MockDistributionUploadServiceMockRecorder) CanMountBlob(ctx, sourceRep
 }
 
 // DeleteUpload mocks base method.
-func (m *MockDistributionUploadService) DeleteUpload(ctx context.Context, uploadID string) error {
+func (m *MockDistributionUploadService) DeleteUpload(ctx context.Context, uploadID, repositoryName string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteUpload", ctx, uploadID)
+	ret := m.ctrl.Call(m, "DeleteUpload", ctx, uploadID, repositoryName)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteUpload indicates an expected call of DeleteUpload.
-func (mr *MockDistributionUploadServiceMockRecorder) DeleteUpload(ctx, uploadID any) *gomock.Call {
+func (mr *MockDistributionUploadServiceMockRecorder) DeleteUpload(ctx, uploadID, repositoryName any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUpload", reflect.TypeOf((*MockDistributionUploadService)(nil).DeleteUpload), ctx, uploadID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUpload", reflect.TypeOf((*MockDistributionUploadService)(nil).DeleteUpload), ctx, uploadID, repositoryName)
 }
 
 // GetNamespaceByName mocks base method.
@@ -87,18 +87,18 @@ func (mr *MockDistributionUploadServiceMockRecorder) GetNamespaceByName(ctx, nam
 }
 
 // GetUpload mocks base method.
-func (m *MockDistributionUploadService) GetUpload(ctx context.Context, uploadID string) (*models.BlobUpload, error) {
+func (m *MockDistributionUploadService) GetUpload(ctx context.Context, uploadID, repositoryName string) (*models.BlobUpload, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetUpload", ctx, uploadID)
+	ret := m.ctrl.Call(m, "GetUpload", ctx, uploadID, repositoryName)
 	ret0, _ := ret[0].(*models.BlobUpload)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetUpload indicates an expected call of GetUpload.
-func (mr *MockDistributionUploadServiceMockRecorder) GetUpload(ctx, uploadID any) *gomock.Call {
+func (mr *MockDistributionUploadServiceMockRecorder) GetUpload(ctx, uploadID, repositoryName any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUpload", reflect.TypeOf((*MockDistributionUploadService)(nil).GetUpload), ctx, uploadID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUpload", reflect.TypeOf((*MockDistributionUploadService)(nil).GetUpload), ctx, uploadID, repositoryName)
 }
 
 // PatchUpload mocks base method.

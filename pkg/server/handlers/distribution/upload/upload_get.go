@@ -16,25 +16,37 @@ package upload
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 // GetUpload handles the get upload request
 func (h *handler) GetUpload(c *gin.Context) {
 	ctx := c.Request.Context()
 
+	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
+	if needRet {
+		return
+	}
+
 	uri := c.Request.URL.Path
-	uploadID := strings.TrimPrefix(uri[strings.LastIndex(uri, "/"):], "/")
+	repository, uploadID, ok := parseUploadPath(uri)
+	if !ok {
+		errcode.NewDSError(c, errcode.DSErrCodeBlobUploadUnknown)
+		return
+	}
+	if !h.authorizeUploadRepository(c, user, repository) {
+		return
+	}
 
 	c.Writer.Header().Set(consts.UploadUUID, uploadID)
 	c.Writer.Header().Set(consts.HeaderLocation, uri)
 
-	_, err := h.UploadSvc.GetUpload(ctx, uploadID)
+	_, err := h.UploadSvc.GetUpload(ctx, uploadID, repository)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewDSError(c, e)

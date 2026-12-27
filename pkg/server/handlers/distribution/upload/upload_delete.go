@@ -16,21 +16,32 @@ package upload
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 // DeleteUpload handles the delete upload request
 func (h *handler) DeleteUpload(c *gin.Context) {
 	ctx := c.Request.Context()
 
-	uri := c.Request.URL.Path
-	uploadID := strings.TrimPrefix(uri[strings.LastIndex(uri, "/"):], "/")
+	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
+	if needRet {
+		return
+	}
 
-	err := h.UploadSvc.DeleteUpload(ctx, uploadID)
+	repository, uploadID, ok := parseUploadPath(c.Request.URL.Path)
+	if !ok {
+		errcode.NewDSError(c, errcode.DSErrCodeBlobUploadUnknown)
+		return
+	}
+	if !h.authorizeUploadRepository(c, user, repository) {
+		return
+	}
+
+	err := h.UploadSvc.DeleteUpload(ctx, uploadID, repository)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewDSError(c, e)

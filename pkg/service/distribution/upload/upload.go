@@ -59,10 +59,10 @@ type Service interface {
 	PatchUpload(ctx context.Context, uploadID string, body io.Reader, repositoryName string) (int64, int64, error)
 	// PutUpload completes an upload session and commits the blob. Returns (sizeBefore, sizeUploaded, error).
 	PutUpload(ctx context.Context, uploadID string, digestStr string, body io.Reader, repositoryName string, contentType string, contentLength int64) (int64, int64, error)
-	// GetUpload gets upload status.
-	GetUpload(ctx context.Context, uploadID string) (*models.BlobUpload, error)
-	// DeleteUpload cancels an upload session.
-	DeleteUpload(ctx context.Context, uploadID string) error
+	// GetUpload gets upload status for the given repository.
+	GetUpload(ctx context.Context, uploadID string, repositoryName string) (*models.BlobUpload, error)
+	// DeleteUpload cancels an upload session for the given repository.
+	DeleteUpload(ctx context.Context, uploadID string, repositoryName string) error
 }
 
 type service struct {
@@ -250,12 +250,26 @@ func (s *service) PostUpload(ctx context.Context, repositoryName string, digestS
 	return uploadID, nil
 }
 
-// PatchUpload appends data to an upload session. Returns (sizeBefore, sizeUploaded, error).
-func (s *service) PatchUpload(ctx context.Context, uploadID string, body io.Reader, repositoryName string) (int64, int64, error) {
+// getUploadForRepository loads the latest upload part and verifies that the
+// session belongs to the repository addressed by the request.
+func (s *service) getUploadForRepository(ctx context.Context, uploadID, repositoryName string) (*models.BlobUpload, error) {
 	uploadObj, err := s.RepoBlob.UploadGetLastPart(ctx, uploadID)
 	if err != nil {
 		slog.Error("get blob upload record failed", "err", err)
-		return 0, 0, errcode.DSErrCodeUnknown
+		return nil, errcode.DSErrCodeUnknown
+	}
+	if uploadObj.Repository != repositoryName {
+		slog.Warn("blob upload repository mismatch", "uploadID", uploadID, "repository", repositoryName)
+		return nil, errcode.DSErrCodeBlobUploadUnknown
+	}
+	return uploadObj, nil
+}
+
+// PatchUpload appends data to an upload session. Returns (sizeBefore, sizeUploaded, error).
+func (s *service) PatchUpload(ctx context.Context, uploadID string, body io.Reader, repositoryName string) (int64, int64, error) {
+	uploadObj, err := s.getUploadForRepository(ctx, uploadID, repositoryName)
+	if err != nil {
+		return 0, 0, err
 	}
 
 	sizeBefore, err := s.RepoBlob.UploadTotalSizeByUploadID(ctx, uploadID)
@@ -299,10 +313,9 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 		return 0, 0, errcode.DSErrCodeDigestInvalid
 	}
 
-	uploadObj, err := s.RepoBlob.UploadGetLastPart(ctx, uploadID)
+	uploadObj, err := s.getUploadForRepository(ctx, uploadID, repositoryName)
 	if err != nil {
-		slog.Error("get blob upload record failed", "err", err)
-		return 0, 0, errcode.DSErrCodeUnknown
+		return 0, 0, err
 	}
 	srcPath := fmt.Sprintf("%s/%s", consts.BlobUploads, uploadObj.FileID)
 
@@ -439,17 +452,16 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 	return sizeBefore, sizeUploaded, nil
 }
 
-// GetUpload gets upload status.
-func (s *service) GetUpload(ctx context.Context, uploadID string) (*models.BlobUpload, error) {
-	return s.RepoBlob.UploadGetLastPart(ctx, uploadID)
+// GetUpload gets upload status for the given repository.
+func (s *service) GetUpload(ctx context.Context, uploadID string, repositoryName string) (*models.BlobUpload, error) {
+	return s.getUploadForRepository(ctx, uploadID, repositoryName)
 }
 
-// DeleteUpload cancels an upload session.
-func (s *service) DeleteUpload(ctx context.Context, uploadID string) error {
-	uploadObj, err := s.RepoBlob.UploadGetLastPart(ctx, uploadID)
+// DeleteUpload cancels an upload session for the given repository.
+func (s *service) DeleteUpload(ctx context.Context, uploadID string, repositoryName string) error {
+	uploadObj, err := s.getUploadForRepository(ctx, uploadID, repositoryName)
 	if err != nil {
-		slog.Error("get blob upload record failed", "err", err)
-		return errcode.DSErrCodeUnknown
+		return err
 	}
 	srcPath := fmt.Sprintf("%s/%s", consts.BlobUploads, uploadObj.FileID)
 	err = s.Storage.AbortUpload(ctx, srcPath, uploadObj.UploadID)
