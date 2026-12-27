@@ -1275,6 +1275,9 @@ definitions:
       client_id:
         example: "1234567890"
         type: string
+      state:
+        example: 01ARZ3NDEKTSV4RRFFQ69G5FAV
+        type: string
     type: object
   api.OverviewActivity:
     properties:
@@ -2809,7 +2812,7 @@ info:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0
   title: sigma
-  version: 1.0.0
+  version: 1.1.0
 paths:
   /activity/daily:
     get:
