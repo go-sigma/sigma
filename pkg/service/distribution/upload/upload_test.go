@@ -146,6 +146,31 @@ func TestPostUploadSingleShot(t *testing.T) {
 	require.Equal(t, int64(len(content)), blobObj.Size)
 }
 
+func TestPostUploadSingleShotDigestMismatch(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	testkit.InitRepository(t)
+	repoBlob := reporegistry.NewBlob()
+	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
+	svc := &service{RepoBlob: repoBlob, Storage: storageDriver}
+
+	content := []byte("hello world")
+	wrongDigest := digest.FromBytes([]byte("different content")).String()
+
+	storageDriver.EXPECT().Upload(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ string, body io.Reader) error {
+			_, _ = io.ReadAll(body)
+			return nil
+		})
+	storageDriver.EXPECT().Delete(gomock.Any(), gomock.Any()).Return(nil)
+
+	uploadID, err := svc.PostUpload(t.Context(), "library/alpine", wrongDigest, bytes.NewReader(content), "application/octet-stream")
+	require.Empty(t, uploadID)
+	require.Equal(t, errcode.DSErrCodeBlobUploadDigestMismatch, err)
+
+	_, err = repoBlob.FindByDigest(t.Context(), wrongDigest)
+	require.ErrorIs(t, err, gorm.ErrRecordNotFound)
+}
+
 func TestPostUploadWithoutDigest(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repoBlob := reporegistrymocks.NewMockBlob(ctrl)

@@ -172,13 +172,19 @@ func (s *service) PostUpload(ctx context.Context, repositoryName string, digestS
 			return "", errcode.DSErrCodeBlobUploadInvalid
 		}
 
-		countReader := counter.NewCounter(body)
+		verifier := dgest.Verifier()
+		countReader := counter.NewCounter(io.TeeReader(body, verifier))
 
 		srcPath := fmt.Sprintf("%s/%s", consts.BlobUploads, fileID)
 		err = s.Storage.Upload(ctx, srcPath, countReader)
 		if err != nil {
 			slog.Error("upload blob failed", "err", err)
 			return "", errcode.DSErrCodeBlobUploadInvalid
+		}
+		if !verifier.Verified() {
+			slog.Error("single-shot blob upload digest mismatch", "digest", dgest.String())
+			_ = s.Storage.Delete(ctx, srcPath)
+			return "", errcode.DSErrCodeBlobUploadDigestMismatch
 		}
 		size := countReader.Count()
 
