@@ -55,7 +55,7 @@ func (h *handler) DeleteTag(c *gin.Context, req *api.DeleteTagRequest) {
 		return
 	}
 
-	authChecked, err := h.Authorizer.Tag(ctx, *user, req.ID, enums.AuthRead)
+	authChecked, err := h.Authorizer.Tag(ctx, *user, req.ID, enums.AuthManage)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("namespace not found", "err", err, "NamespaceID", req.NamespaceID)

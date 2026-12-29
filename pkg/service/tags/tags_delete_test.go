@@ -26,6 +26,7 @@ import (
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	workqmocks "github.com/go-sigma/sigma/pkg/infra/workq/mocks"
+	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/storage/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils"
@@ -68,4 +69,31 @@ func TestDeleteTagPublishesReplicationEvent(t *testing.T) {
 	require.Error(t, svc.DeleteTag(ctx, string(ulid.NewString()), string(repo.ID), string(tag.ID)))
 	require.Error(t, svc.DeleteTag(ctx, string(ns.ID), string(ulid.NewString()), string(tag.ID)))
 	require.Error(t, svc.DeleteTag(ctx, string(ns.ID), string(repo.ID), string(ulid.NewString())))
+}
+
+func TestDeleteTagRejectsTagFromAnotherRepository(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+	svc := &service{
+		RepoNs:       reponamespace.NewNamespace(),
+		RepoRegistry: reporegistry.NewRepository(),
+		RepoTag:      reporegistry.NewTag(),
+	}
+	ns := &models.Namespace{ID: ulid.NewString(), Name: "mirror", Visibility: enums.VisibilityPrivate}
+	require.NoError(t, svc.RepoNs.Create(ctx, ns))
+	ownRepo := &models.Repository{ID: ulid.NewString(), NamespaceID: ns.ID, Name: "mirror/own"}
+	require.NoError(t, svc.RepoRegistry.Create(ctx, ownRepo))
+	victimRepo := &models.Repository{ID: ulid.NewString(), NamespaceID: ns.ID, Name: "mirror/victim"}
+	require.NoError(t, svc.RepoRegistry.Create(ctx, victimRepo))
+	victimTag := &models.Tag{ID: ulid.NewString(), RepositoryID: victimRepo.ID, Name: "latest"}
+	require.NoError(t, svc.RepoTag.Create(ctx, victimTag))
+
+	err := svc.DeleteTag(ctx, string(ns.ID), string(ownRepo.ID), string(victimTag.ID))
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+
+	_, err = svc.RepoTag.GetByID(ctx, string(victimTag.ID))
+	require.NoError(t, err)
 }
