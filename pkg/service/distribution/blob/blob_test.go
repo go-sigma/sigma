@@ -19,6 +19,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -29,6 +30,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	reponamespacemocks "github.com/go-sigma/sigma/pkg/dal/repository/namespace/mocks"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
@@ -36,6 +38,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	storagemocks "github.com/go-sigma/sigma/pkg/storage/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
+	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -262,4 +265,67 @@ func TestGetBlobReaderError(t *testing.T) {
 	require.Nil(t, blob)
 	require.Empty(t, redirect)
 	require.Equal(t, errcode.DSErrCodeUnknown, err)
+}
+
+func TestValidateProxyResponseDigest(t *testing.T) {
+	dgest := digest.FromString("expected")
+	header := http.Header{}
+	require.NoError(t, validateProxyResponseDigest(header, dgest))
+
+	header.Set(consts.ContentDigest, dgest.String())
+	require.NoError(t, validateProxyResponseDigest(header, dgest))
+
+	header.Set(consts.ContentDigest, digest.FromString("other").String())
+	require.Equal(t, errcode.DSErrCodeDigestInvalid, validateProxyResponseDigest(header, dgest))
+
+	header.Set(consts.ContentDigest, "not-a-digest")
+	require.Equal(t, errcode.DSErrCodeDigestInvalid, validateProxyResponseDigest(header, dgest))
+}
+
+func TestCacheProxyBlobDigestMismatch(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
+	svc := &service{Storage: storageDriver}
+
+	requested := digest.FromString("expected")
+	content := []byte("malicious content")
+	blobPath := utils.GenBlobPathByDigest(requested)
+	storageDriver.EXPECT().Upload(gomock.Any(), blobPath, gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ string, body io.Reader) error {
+			_, err := io.ReadAll(body)
+			return err
+		})
+	storageDriver.EXPECT().Delete(gomock.Any(), blobPath).Return(nil)
+
+	svc.cacheProxyBlob(t.Context(), requested, requested.String(), int64(len(content)), "application/octet-stream", bytes.NewReader(content))
+}
+
+func TestCacheProxyBlobSuccess(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	testkit.InitRepository(t)
+	repoBlob := reporegistry.NewBlob()
+	storageDriver := storagemocks.NewMockStorageDriver(ctrl)
+	svc := &service{
+		Config:   &config.Configuration{},
+		RepoBlob: repoBlob,
+		Storage:  storageDriver,
+	}
+
+	content := []byte("verified proxied blob")
+	dgest := digest.FromBytes(content)
+	blobPath := utils.GenBlobPathByDigest(dgest)
+	storageDriver.EXPECT().Upload(gomock.Any(), blobPath, gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ string, body io.Reader) error {
+			data, err := io.ReadAll(body)
+			require.Equal(t, content, data)
+			return err
+		})
+
+	svc.cacheProxyBlob(t.Context(), dgest, dgest.String(), int64(len(content)), "application/octet-stream", bytes.NewReader(content))
+
+	blobObj, err := repoBlob.FindByDigest(t.Context(), dgest.String())
+	require.NoError(t, err)
+	require.Equal(t, dgest.String(), blobObj.Digest)
+	require.Equal(t, int64(len(content)), blobObj.Size)
+	require.Equal(t, "application/octet-stream", blobObj.ContentType)
 }
