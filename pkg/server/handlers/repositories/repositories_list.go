@@ -16,7 +16,6 @@ package repositories
 
 import (
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -27,7 +26,6 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // ListRepositories handles the list repositories request
@@ -84,51 +82,11 @@ func (h *handler) ListRepositories(c *gin.Context, req *api.ListRepositoryReques
 		}
 		if builderMap != nil && builderMap[string(repository.ID)] != nil {
 			builderObj := builderMap[string(repository.ID)]
-			platforms := []enums.OciPlatform{}
-			for p := range strings.SplitSeq(builderObj.BuildkitPlatforms, ",") {
-				platforms = append(platforms, enums.OciPlatform(p))
-			}
 			var scmProvider *enums.ScmProvider
-			if repository.Builder.CodeRepository != nil {
+			if repository.Builder != nil && repository.Builder.CodeRepository != nil {
 				scmProvider = new(enums.ScmProvider(repository.Builder.CodeRepository.User3rdParty.Provider.String()))
 			}
-			repositoryObj.Builder = &api.BuilderItem{
-				ID:           string(builderObj.ID),
-				RepositoryID: string(builderObj.RepositoryID),
-
-				Source: builderObj.Source,
-
-				CodeRepositoryID: ulid.StringPtr(builderObj.CodeRepositoryID),
-
-				Dockerfile: new(string(builderObj.Dockerfile)),
-
-				ScmRepository:     builderObj.ScmRepository,
-				ScmCredentialType: builderObj.ScmCredentialType,
-				ScmSshKey:         builderObj.ScmSshKey,
-				ScmToken:          builderObj.ScmToken,
-				ScmUsername:       builderObj.ScmUsername,
-				ScmPassword:       builderObj.ScmPassword,
-				ScmProvider:       scmProvider,
-
-				ScmBranch: builderObj.ScmBranch,
-
-				ScmDepth:     builderObj.ScmDepth,
-				ScmSubmodule: builderObj.ScmSubmodule,
-
-				CronRule:        builderObj.CronRule,
-				CronBranch:      builderObj.CronBranch,
-				CronTagTemplate: builderObj.CronTagTemplate,
-
-				WebhookBranchName:        builderObj.WebhookBranchName,
-				WebhookBranchTagTemplate: builderObj.WebhookBranchTagTemplate,
-				WebhookTagTagTemplate:    builderObj.WebhookTagTagTemplate,
-
-				BuildkitInsecureRegistries: strings.Split(builderObj.BuildkitInsecureRegistries, ","),
-				BuildkitContext:            builderObj.BuildkitContext,
-				BuildkitDockerfile:         builderObj.BuildkitDockerfile,
-				BuildkitPlatforms:          platforms,
-				BuildkitBuildArgs:          builderObj.BuildkitBuildArgs,
-			}
+			repositoryObj.Builder = newBuilderItem(builderObj, scmProvider)
 		}
 		resp = append(resp, repositoryObj)
 	}
