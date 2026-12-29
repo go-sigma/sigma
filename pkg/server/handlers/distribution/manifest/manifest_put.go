@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/opencontainers/go-digest"
@@ -36,7 +37,10 @@ import (
 
 // PutManifest handles the put manifest request
 func (h *handler) PutManifest(c *gin.Context) {
-	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
+	ctx := c.Request.Context()
+	if h.Config != nil {
+		ctx = utils.WithVerifiedReplicationOrigin(ctx, h.Config.Replication.OriginSecret, c.Request, time.Now())
+	}
 
 	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
 	if needRet {

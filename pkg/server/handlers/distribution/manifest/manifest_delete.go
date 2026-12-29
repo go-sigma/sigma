@@ -19,6 +19,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/opencontainers/go-digest"
@@ -36,7 +37,10 @@ import (
 // if reference is a tag, just delete the tag
 // if reference is a digest, delete the artifact and all of the tags that reference it
 func (h *handler) DeleteManifest(c *gin.Context) {
-	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
+	ctx := c.Request.Context()
+	if h.Config != nil {
+		ctx = utils.WithVerifiedReplicationOrigin(ctx, h.Config.Replication.OriginSecret, c.Request, time.Now())
+	}
 
 	user, needRet := utils.GetUserFromCtx(c, utils.UserCtxErrorDistribution)
 	if needRet {

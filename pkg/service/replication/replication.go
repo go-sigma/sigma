@@ -22,6 +22,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -38,7 +39,6 @@ import (
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
-	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repoendpoint "github.com/go-sigma/sigma/pkg/dal/repository/endpoint"
@@ -685,12 +685,11 @@ func (s *service) sourceClient(ctx context.Context, endpointID *ulid.ID) (client
 }
 
 type copyContext struct {
-	ctx        context.Context
-	repo       string
-	sourceCli  clients.Clients
-	destCli    clients.Clients
-	destHeader http.Header
-	visited    map[string]struct{}
+	ctx       context.Context
+	repo      string
+	sourceCli clients.Clients
+	destCli   clients.Clients
+	visited   map[string]struct{}
 }
 
 func isManifestMediaType(mediaType string) bool {
@@ -707,12 +706,8 @@ func (s *service) execute(ctx context.Context, task *models.ReplicationTask, rul
 	if err != nil {
 		return fmt.Errorf("create destination client failed: %w", err)
 	}
-	originHost := s.originHost()
-	header := http.Header{}
-	if originHost != "" {
-		header.Set(consts.HeaderReplicationOrigin, originHost)
-	}
 	if task.Action == enums.ReplicationActionDelete {
+		header := s.replicationHeaders(http.MethodDelete, manifestRequestPath(task.Repository, task.Tag))
 		if err := destCli.DeleteManifest(ctx, task.Repository, task.Tag, header); err != nil {
 			return fmt.Errorf("delete destination tag failed: %w", err)
 		}
@@ -723,12 +718,11 @@ func (s *service) execute(ctx context.Context, task *models.ReplicationTask, rul
 		return fmt.Errorf("create source client failed: %w", err)
 	}
 	cc := &copyContext{
-		ctx:        ctx,
-		repo:       task.Repository,
-		sourceCli:  sourceCli,
-		destCli:    destCli,
-		destHeader: header,
-		visited:    make(map[string]struct{}),
+		ctx:       ctx,
+		repo:      task.Repository,
+		sourceCli: sourceCli,
+		destCli:   destCli,
+		visited:   make(map[string]struct{}),
 	}
 	if task.Tag != "" {
 		exists, err := destCli.HeadManifest(ctx, task.Repository, task.Tag)
@@ -750,6 +744,7 @@ func (s *service) execute(ctx context.Context, task *models.ReplicationTask, rul
 		if err != nil {
 			return err
 		}
+		header := s.replicationHeaders(http.MethodPut, manifestRequestPath(task.Repository, task.Tag))
 		if err := destCli.PutManifest(ctx, task.Repository, task.Tag, mediaType, raw, header); err != nil {
 			return fmt.Errorf("push destination tag failed: %w", err)
 		}
@@ -787,7 +782,8 @@ func (s *service) copyManifest(cc *copyContext, digestStr string) error {
 			return err
 		}
 	}
-	if err := cc.destCli.PutManifest(cc.ctx, cc.repo, digestStr, mediaType, raw, cc.destHeader); err != nil {
+	header := s.replicationHeaders(http.MethodPut, manifestRequestPath(cc.repo, digestStr))
+	if err := cc.destCli.PutManifest(cc.ctx, cc.repo, digestStr, mediaType, raw, header); err != nil {
 		return fmt.Errorf("push manifest %s failed: %w", digestStr, err)
 	}
 	return nil
@@ -903,6 +899,9 @@ func (s *service) sameAsLocal(endpoint string) bool {
 }
 
 func (s *service) originHost() string {
+	if s.Config == nil {
+		return ""
+	}
 	endpoint := strings.TrimSpace(s.Config.HTTP.Endpoint)
 	if endpoint == "" {
 		return ""
@@ -912,4 +911,17 @@ func (s *service) originHost() string {
 		return ""
 	}
 	return u.Host
+}
+
+func manifestRequestPath(repository, reference string) string {
+	return path.Join("/v2/", repository, "manifests", reference)
+}
+
+func (s *service) replicationHeaders(method, requestPath string) http.Header {
+	header := http.Header{}
+	if s.Config == nil {
+		return header
+	}
+	utils.SetReplicationHeaders(header, s.Config.Replication.OriginSecret, method, requestPath, s.originHost(), time.Now())
+	return header
 }

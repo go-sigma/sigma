@@ -20,6 +20,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/authz"
+	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server"
 	"github.com/go-sigma/sigma/pkg/service/tags"
@@ -40,6 +41,7 @@ var _ Handler = &handler{}
 type handler struct {
 	dig.In
 
+	Config     *config.Configuration
 	TagSvc     tags.Service
 	Authorizer authz.Authorizer
 }
