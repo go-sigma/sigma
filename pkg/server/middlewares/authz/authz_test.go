@@ -59,6 +59,7 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 	tests := []struct {
 		name               string
 		role               enums.UserRole
+		status             enums.UserStatus
 		method             string
 		path               string
 		authorizerAllows   bool
@@ -105,6 +106,8 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 		{name: "namespace allowed by authorizer", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/namespaces/01a1", authorizerAllows: true, wantStatus: http.StatusOK, wantCalls: 1},
 		{name: "namespace denied by authorizer", role: enums.UserRoleUser, method: http.MethodGet, path: "/api/v1/namespaces/01a1", wantStatus: http.StatusUnauthorized, wantCalls: 1},
 		{name: "admin bypasses the authorizer", role: enums.UserRoleAdmin, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusOK},
+		{name: "inactive user denied", role: enums.UserRoleUser, status: enums.UserStatusInactive, method: http.MethodGet, path: "/api/v1/overview", wantStatus: http.StatusUnauthorized},
+		{name: "inactive admin denied", role: enums.UserRoleRoot, status: enums.UserStatusInactive, method: http.MethodGet, path: "/api/v1/users/", wantStatus: http.StatusUnauthorized},
 		{name: "encoded password reset denied", role: enums.UserRoleUser, method: http.MethodPut, path: "/%61pi/v1/users/01a1/reset-password", wantStatus: http.StatusUnauthorized},
 		{name: "encoded namespace denied", role: enums.UserRoleUser, method: http.MethodGet, path: "/%61pi/v1/namespaces/01a1", wantStatus: http.StatusUnauthorized, wantCalls: 1},
 	}
@@ -114,7 +117,7 @@ func TestAuthzSelfScopedPaths(t *testing.T) {
 			authorizer := &stubAuthorizer{allowed: test.authorizerAllows, namespaceAllowed: test.namespaceAllows}
 			engine := gin.New()
 			engine.Use(func(c *gin.Context) {
-				c.Set(consts.ContextUser, &models.User{ID: "01a1", Role: test.role})
+				c.Set(consts.ContextUser, &models.User{ID: "01a1", Role: test.role, Status: test.status})
 				c.Next()
 			})
 			engine.Use(AuthzWithConfig(Config{Authorizer: authorizer}))

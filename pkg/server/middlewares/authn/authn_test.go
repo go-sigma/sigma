@@ -31,6 +31,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/dig"
+	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/app/bootstrap"
@@ -38,11 +39,14 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	dalredis "github.com/go-sigma/sigma/pkg/dal/redis"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
+	repousermocks "github.com/go-sigma/sigma/pkg/dal/repository/user/mocks"
 	"github.com/go-sigma/sigma/pkg/infra/cache"
 	"github.com/go-sigma/sigma/pkg/infra/ratelimit"
 	"github.com/go-sigma/sigma/pkg/logger"
 	"github.com/go-sigma/sigma/pkg/service/password"
+	passwordmocks "github.com/go-sigma/sigma/pkg/service/password/mocks"
 	"github.com/go-sigma/sigma/pkg/service/token"
+	tokenmocks "github.com/go-sigma/sigma/pkg/service/token/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 
@@ -509,4 +513,55 @@ func TestAuthnEncodedDistributionPath(t *testing.T) {
 	runner.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/%762/library/alpine/manifests/latest", nil))
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 	require.Contains(t, rec.Body.String(), `"errors"`)
+}
+
+func TestAuthRejectsInactiveUser(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctrl := gomock.NewController(t)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	passwordSvc := passwordmocks.NewMockService(ctrl)
+	tokenSvc := tokenmocks.NewMockService(ctrl)
+	hashed := "hashed"
+	inactiveUser := &models.User{
+		ID:       "user-1",
+		Username: "sigma",
+		Password: &hashed,
+		Status:   enums.UserStatusInactive,
+	}
+	cfg := &config.Configuration{
+		Auth: config.ConfigurationAuth{
+			Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
+			Jwt: config.ConfigurationAuthJwt{
+				PrivateKey: privateKeyString,
+			},
+		},
+	}
+	middleware := AuthnWithConfig(Config{
+		Config:         cfg,
+		TokenSvc:       tokenSvc,
+		PasswordSvc:    passwordSvc,
+		UserRepository: repoUser,
+	})
+	router := gin.New()
+	router.Use(middleware)
+	router.GET("/", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	// Basic authentication with valid credentials is rejected for an inactive account.
+	repoUser.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(inactiveUser, nil)
+	passwordSvc.EXPECT().Verify("password", "hashed").Return(true)
+	repoUser.EXPECT().Get(gomock.Any(), "user-1").Return(inactiveUser, nil)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.SetBasicAuth("sigma", "password")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+
+	// A valid unexpired bearer token is rejected for an inactive account.
+	tokenSvc.EXPECT().Validate(gomock.Any(), "token-1").Return("jti-1", "user-1", time.Now().Add(time.Hour), nil)
+	repoUser.EXPECT().Get(gomock.Any(), "user-1").Return(inactiveUser, nil)
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer token-1")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }

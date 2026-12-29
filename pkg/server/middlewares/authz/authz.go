@@ -99,6 +99,16 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		if user.Status == enums.UserStatusInactive {
+			slog.Warn("user is inactive", "userID", user.ID)
+			if isDistribution {
+				errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
+			} else {
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "User is inactive")
+			}
+			c.Abort()
+			return
+		}
 		// admin or root can access all resources
 		if user.Role == enums.UserRoleAdmin || user.Role == enums.UserRoleRoot {
 			slog.Log(c.Request.Context(), logger.LevelTrace, "skipping auth middleware, allowing admin and root can access all of resources")
