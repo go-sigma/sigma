@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -31,7 +30,6 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 // GetRepository handles the get repository request
@@ -91,52 +89,11 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 
 	var builderItemObj *api.BuilderItem
 	if repositoryObj.Builder != nil {
-		platforms := []enums.OciPlatform{}
-		for p := range strings.SplitSeq(repositoryObj.Builder.BuildkitPlatforms, ",") {
-			platforms = append(platforms, enums.OciPlatform(p))
-		}
-
 		var scmProvider *enums.ScmProvider
 		if repositoryObj.Builder.CodeRepository != nil {
 			scmProvider = new(enums.ScmProvider(repositoryObj.Builder.CodeRepository.User3rdParty.Provider.String()))
 		}
-		builderItemObj = &api.BuilderItem{
-			ID:           string(repositoryObj.Builder.ID),
-			RepositoryID: string(repositoryObj.Builder.RepositoryID),
-
-			Source: repositoryObj.Builder.Source,
-
-			CodeRepositoryID: ulid.StringPtr(repositoryObj.Builder.CodeRepositoryID),
-
-			Dockerfile: new(string(repositoryObj.Builder.Dockerfile)),
-
-			ScmRepository:     repositoryObj.Builder.ScmRepository,
-			ScmCredentialType: repositoryObj.Builder.ScmCredentialType,
-			ScmSshKey:         repositoryObj.Builder.ScmSshKey,
-			ScmToken:          repositoryObj.Builder.ScmToken,
-			ScmUsername:       repositoryObj.Builder.ScmUsername,
-			ScmPassword:       repositoryObj.Builder.ScmPassword,
-			ScmProvider:       scmProvider,
-
-			ScmBranch: repositoryObj.Builder.ScmBranch,
-
-			ScmDepth:     repositoryObj.Builder.ScmDepth,
-			ScmSubmodule: repositoryObj.Builder.ScmSubmodule,
-
-			CronRule:        repositoryObj.Builder.CronRule,
-			CronBranch:      repositoryObj.Builder.CronBranch,
-			CronTagTemplate: repositoryObj.Builder.CronTagTemplate,
-
-			WebhookBranchName:        repositoryObj.Builder.WebhookBranchName,
-			WebhookBranchTagTemplate: repositoryObj.Builder.WebhookBranchTagTemplate,
-			WebhookTagTagTemplate:    repositoryObj.Builder.WebhookTagTagTemplate,
-
-			BuildkitInsecureRegistries: strings.Split(repositoryObj.Builder.BuildkitInsecureRegistries, ","),
-			BuildkitContext:            repositoryObj.Builder.BuildkitContext,
-			BuildkitDockerfile:         repositoryObj.Builder.BuildkitDockerfile,
-			BuildkitPlatforms:          platforms,
-			BuildkitBuildArgs:          repositoryObj.Builder.BuildkitBuildArgs,
-		}
+		builderItemObj = newBuilderItem(repositoryObj.Builder, scmProvider)
 	}
 
 	c.JSON(http.StatusOK, api.RepositoryItem{

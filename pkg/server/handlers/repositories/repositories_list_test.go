@@ -104,6 +104,52 @@ func TestListRepositoriesReturnsInternalError(t *testing.T) {
 	require.Equal(t, errcode.HTTPErrCodeInternalError.Code, gjson.Get(rec.Body.String(), "code").String())
 }
 
+func TestListRepositoriesNeverReturnsBuilderCredentials(t *testing.T) {
+	require.NoError(t, validators.Initialize())
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	builderObj := &models.Builder{
+		ID:                 "20",
+		RepositoryID:       "20",
+		ScmRepository:      new("https://github.com/go-sigma/sigma.git"),
+		ScmUsername:        new("sigma"),
+		ScmToken:           new("scm-token-value"),
+		ScmPassword:        new("scm-password-value"),
+		ScmSshKey:          new("scm-ssh-key-value"),
+		BuildkitPlatforms:  "linux/amd64",
+		BuildkitDockerfile: new("Dockerfile"),
+	}
+	serviceObj := repositoriesmocks.NewMockRepositoryService(ctrl)
+	serviceObj.EXPECT().
+		ListRepositories(gomock.Any(), "123", "10", gomock.Any(), gomock.Any(), gomock.Any()).
+		Return([]*models.Repository{
+			{
+				ID:          "20",
+				NamespaceID: "10",
+				Name:        "library/busybox",
+				Builder:     builderObj,
+			},
+		}, map[string]*models.Builder{"20": builderObj}, int64(1), nil)
+
+	router := newRepositoriesTestRouter(handler{RepoSvc: serviceObj}, &models.User{ID: "123"})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/namespaces/10/repositories/?page=1&limit=100", nil)
+
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	body := rec.Body.String()
+	require.Equal(t, "sigma", gjson.Get(body, "items.0.builder.scm_username").String())
+	require.False(t, gjson.Get(body, "items.0.builder.scm_token").Exists())
+	require.False(t, gjson.Get(body, "items.0.builder.scm_password").Exists())
+	require.False(t, gjson.Get(body, "items.0.builder.scm_ssh_key").Exists())
+	require.NotContains(t, body, "scm-token-value")
+	require.NotContains(t, body, "scm-password-value")
+	require.NotContains(t, body, "scm-ssh-key-value")
+}
+
 func newRepositoriesTestRouter(h handler, user *models.User) *gin.Engine {
 	router := testkit.NewGin()
 	router.Use(func(c *gin.Context) {

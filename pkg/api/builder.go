@@ -79,10 +79,7 @@ type BuilderItem struct {
 	// source SelfCodeRepository
 	ScmRepository     *string                  `json:"scm_repository" example:"https://github.com/go-sigma/sigma.git"`
 	ScmCredentialType *enums.ScmCredentialType `json:"scm_credential_type" example:"ssh"`
-	ScmSshKey         *string                  `json:"scm_ssh_key" example:"xxxx"`
-	ScmToken          *string                  `json:"scm_token" example:"xxxx"`
 	ScmUsername       *string                  `json:"scm_username" example:"sigma"`
-	ScmPassword       *string                  `json:"scm_password" example:"sigma"`
 	ScmProvider       *enums.ScmProvider       `json:"scm_provider" example:"github"`
 
 	ScmBranch *string `json:"scm_branch" example:"main"`

@@ -345,9 +345,6 @@ definitions:
       scm_depth:
         example: 0
         type: integer
-      scm_password:
-        example: sigma
-        type: string
       scm_provider:
         allOf:
           - $ref: "#/definitions/enums.ScmProvider"
@@ -356,15 +353,9 @@ definitions:
         description: source SelfCodeRepository
         example: https://github.com/go-sigma/sigma.git
         type: string
-      scm_ssh_key:
-        example: xxxx
-        type: string
       scm_submodule:
         example: false
         type: boolean
-      scm_token:
-        example: xxxx
-        type: string
       scm_username:
         example: sigma
         type: string
