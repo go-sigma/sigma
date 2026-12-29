@@ -179,6 +179,9 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 		}
 		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get tag from db failed: %v", err))
 	}
+	if tagObj.RepositoryID != repositoryObj.ID {
+		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Tag(%s) not found", id))
+	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		return reporegistry.NewTag(tx).DeleteByID(ctx, id)
 	})

@@ -80,6 +80,7 @@ func newTagContext(t *testing.T) (*httptest.ResponseRecorder, *gin.Context) {
 
 type fakeAuthorizer struct {
 	tag        bool
+	tagAuth    enums.Auth
 	repository bool
 }
 
@@ -105,8 +106,8 @@ func (f fakeAuthorizer) Repository(context.Context, models.User, string, enums.A
 	return f.repository, nil
 }
 
-func (f fakeAuthorizer) Tag(context.Context, models.User, string, enums.Auth) (bool, error) {
-	return f.tag, nil
+func (f fakeAuthorizer) Tag(_ context.Context, _ models.User, _ string, auth enums.Auth) (bool, error) {
+	return f.tag && (f.tagAuth == "" || auth == f.tagAuth), nil
 }
 
 func (fakeAuthorizer) Artifact(context.Context, models.User, string, enums.Auth) (bool, error) {

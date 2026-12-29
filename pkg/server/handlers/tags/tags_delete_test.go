@@ -22,6 +22,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	tagsmocks "github.com/go-sigma/sigma/pkg/service/tags/mocks"
 )
 
@@ -33,7 +34,7 @@ func TestDeleteTag(t *testing.T) {
 	recorder, c := newTagContext(t)
 	(&handler{
 		TagSvc:     tagSvc,
-		Authorizer: fakeAuthorizer{tag: true},
+		Authorizer: fakeAuthorizer{tag: true, tagAuth: enums.AuthManage},
 	}).DeleteTag(c, &api.DeleteTagRequest{NamespaceID: "namespace-1", RepositoryID: "repository-1", ID: "tag-1"})
 	c.Writer.WriteHeaderNow()
 
