@@ -43,6 +43,10 @@ const (
 	HeaderIfNoneMatch = "If-None-Match"
 	// HeaderReplicationOrigin carries the host of the Sigma instance that originated a replication push or delete.
 	HeaderReplicationOrigin = "X-Sigma-Replication-Origin"
+	// HeaderReplicationTimestamp carries the Unix timestamp used to sign a replication request.
+	HeaderReplicationTimestamp = "X-Sigma-Replication-Timestamp"
+	// HeaderReplicationSignature carries the HMAC-SHA256 signature of a replication request.
+	HeaderReplicationSignature = "X-Sigma-Replication-Signature"
 	// HeaderUserAgent is the canonical "User-Agent" header.
 	HeaderUserAgent = "User-Agent"
 )

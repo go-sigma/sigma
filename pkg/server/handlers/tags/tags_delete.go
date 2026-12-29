@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -46,7 +47,10 @@ import (
 //	@Failure	404	{object}	errcode.ErrCode
 //	@Failure	500	{object}	errcode.ErrCode
 func (h *handler) DeleteTag(c *gin.Context, req *api.DeleteTagRequest) {
-	ctx := utils.WithReplicationOrigin(c.Request.Context(), c.GetHeader(consts.HeaderReplicationOrigin))
+	ctx := c.Request.Context()
+	if h.Config != nil {
+		ctx = utils.WithVerifiedReplicationOrigin(ctx, h.Config.Replication.OriginSecret, c.Request, time.Now())
+	}
 
 	user, ok := utils.GetFromCtx[*models.User](c, consts.ContextUser)
 	if !ok {

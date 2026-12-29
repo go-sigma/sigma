@@ -175,6 +175,12 @@ proxy:
   username: ""
   password: ""
 
+replication:
+  # shared HMAC secret used to sign and verify replication origin headers between sigma instances.
+  # leave empty to ignore replication origin headers (unsigned or invalid headers are always ignored).
+  # generate a random secret with: openssl rand -base64 32
+  originSecret: ""
+
 # daemon task config
 daemon:
   builder:
@@ -530,6 +536,12 @@ listed here.
 | `redis.poolSize`     | `SIGMA_REDIS_POOLSIZE`     | `0`     |
 | `redis.url`          | `SIGMA_REDIS_URL`          | `""`    |
 | `redis.username`     | `SIGMA_REDIS_USERNAME`     | `""`    |
+
+#### replication
+
+| config path                | environment variable             | default |
+| -------------------------- | -------------------------------- | ------- |
+| `replication.originSecret` | `SIGMA_REPLICATION_ORIGINSECRET` | `""`    |
 
 #### storage
 

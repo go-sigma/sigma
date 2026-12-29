@@ -75,7 +75,10 @@ func newTestEnv(t *testing.T) *testEnv {
 	storage := storagemocks.NewMockStorageDriver(ctrl)
 	endpointSvc := svcendpointmocks.NewMockEndpointService(ctrl)
 	svc := &service{
-		Config:          &config.Configuration{HTTP: config.ConfigurationHTTP{Endpoint: "https://sigma.local"}},
+		Config: &config.Configuration{
+			HTTP:        config.ConfigurationHTTP{Endpoint: "https://sigma.local"},
+			Replication: config.ConfigurationReplication{OriginSecret: "test-origin-secret"},
+		},
 		RepoReplication: replicationrepo.NewReplication(),
 		RepoEndpoint:    repoendpoint.NewEndpoint(),
 		RepoNs:          reponamespace.NewNamespace(),
@@ -440,6 +443,8 @@ func TestExecutePushAndDeleteTask(t *testing.T) {
 	require.Equal(t, enums.ReplicationRunStatusSuccess, gotRun.Status)
 	_ = parsed
 	require.Equal(t, "sigma.local", registry.putHeaders.Get(consts.HeaderReplicationOrigin))
+	require.NotEmpty(t, registry.putHeaders.Get(consts.HeaderReplicationTimestamp))
+	require.NotEmpty(t, registry.putHeaders.Get(consts.HeaderReplicationSignature))
 	require.Contains(t, registry.tags, env.tag.Name)
 	require.Len(t, registry.blobs, len(env.blobs))
 
@@ -455,6 +460,8 @@ func TestExecutePushAndDeleteTask(t *testing.T) {
 	require.Equal(t, enums.TaskCommonStatusSuccess, gotTask.Status, msg)
 	require.Contains(t, registry.deleted, env.tag.Name)
 	require.Equal(t, "sigma.local", registry.deleteHeaders.Get(consts.HeaderReplicationOrigin))
+	require.NotEmpty(t, registry.deleteHeaders.Get(consts.HeaderReplicationTimestamp))
+	require.NotEmpty(t, registry.deleteHeaders.Get(consts.HeaderReplicationSignature))
 }
 
 func TestExecuteRemoteSourceCopiesReferrers(t *testing.T) {

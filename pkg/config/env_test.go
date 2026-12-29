@@ -121,6 +121,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 		"SIGMA_AUTH_LOGINRATELIMIT_WINDOW=10m",
 		"SIGMA_AUTH_OAUTH2_GITHUB_CLIENTSECRET=github-secret",
 		"SIGMA_AUTH_CREDENTIALKEY=credential-key",
+		"SIGMA_REPLICATION_ORIGINSECRET=replication-secret",
 		"SIGMA_TRACE_ENABLED=true",
 		"SIGMA_TRACE_SAMPLERATIO=0.25",
 		"SIGMA_ANALYTICS_ENABLED=true",
@@ -153,6 +154,7 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 	require.True(t, cfg.Storage.S3.ForcePathStyle)
 	require.False(t, cfg.Proxy.TlsVerify)
 	require.Equal(t, 5, cfg.Proxy.RetryCount)
+	require.Equal(t, "replication-secret", cfg.Replication.OriginSecret)
 	require.True(t, cfg.Daemon.Builder.Enabled)
 	require.Equal(t, enums.BuilderTypeDocker, cfg.Daemon.Builder.Type)
 	require.Equal(t, "ghcr.io/go-sigma/sigma-builder:nightly-alpine", cfg.Daemon.Builder.Image)

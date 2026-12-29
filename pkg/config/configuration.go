@@ -58,22 +58,23 @@ func GetConfig() *Configuration {
 
 // Configuration is the root configuration object; it aggregates every YAML section and is exposed as a singleton by GetConfig.
 type Configuration struct {
-	Log       ConfigurationLog       `yaml:"log"`
-	Database  ConfigurationDatabase  `yaml:"database" mapstructure:"DATABASE"`
-	Redis     ConfigurationRedis     `yaml:"redis"`
-	Cache     ConfigurationCache     `yaml:"cache"`
-	WorkQueue ConfigurationWorkQueue `yaml:"workqueue"`
-	Locker    ConfigurationLocker    `yaml:"locker"`
-	Namespace ConfigurationNamespace `yaml:"namespace"`
-	HTTP      ConfigurationHTTP      `yaml:"http"`
-	Storage   ConfigurationStorage   `yaml:"storage"`
-	Proxy     ConfigurationProxy     `yaml:"proxy"`
-	Daemon    ConfigurationDaemon    `yaml:"daemon"`
-	Auth      ConfigurationAuth      `yaml:"auth"`
-	Scm       ConfigurationScm       `yaml:"scm"`
-	Audit     ConfigurationAudit     `yaml:"audit"`
-	Trace     ConfigurationTrace     `yaml:"trace"`
-	Analytics ConfigurationAnalytics `yaml:"analytics"`
+	Log         ConfigurationLog         `yaml:"log"`
+	Database    ConfigurationDatabase    `yaml:"database" mapstructure:"DATABASE"`
+	Redis       ConfigurationRedis       `yaml:"redis"`
+	Cache       ConfigurationCache       `yaml:"cache"`
+	WorkQueue   ConfigurationWorkQueue   `yaml:"workqueue"`
+	Locker      ConfigurationLocker      `yaml:"locker"`
+	Namespace   ConfigurationNamespace   `yaml:"namespace"`
+	HTTP        ConfigurationHTTP        `yaml:"http"`
+	Storage     ConfigurationStorage     `yaml:"storage"`
+	Proxy       ConfigurationProxy       `yaml:"proxy"`
+	Replication ConfigurationReplication `yaml:"replication"`
+	Daemon      ConfigurationDaemon      `yaml:"daemon"`
+	Auth        ConfigurationAuth        `yaml:"auth"`
+	Scm         ConfigurationScm         `yaml:"scm"`
+	Audit       ConfigurationAudit       `yaml:"audit"`
+	Trace       ConfigurationTrace       `yaml:"trace"`
+	Analytics   ConfigurationAnalytics   `yaml:"analytics"`
 }
 
 // WithDefaults applies defaults to all top-level configuration sections.
@@ -698,6 +699,13 @@ func (c *ConfigurationProxy) WithDefaults() {
 	if c.RetryCount == 0 {
 		c.RetryCount = defaultProxyRetryCount
 	}
+}
+
+// ConfigurationReplication configures replication peer trust.
+type ConfigurationReplication struct {
+	// OriginSecret is the shared HMAC secret used to sign and verify replication origin headers.
+	// When empty, replication origin headers are ignored.
+	OriginSecret string `yaml:"originSecret"`
 }
 
 // ConfigurationDaemonGc configures the garbage collection daemon, including retention, schedule, batch sizes and lock behaviour.

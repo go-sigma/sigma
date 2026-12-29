@@ -16,9 +16,11 @@ package manifest
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -31,6 +33,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	manifestmocks "github.com/go-sigma/sigma/pkg/service/distribution/manifest/mocks"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 func TestPutManifest(t *testing.T) {
@@ -55,6 +58,90 @@ func TestPutManifest(t *testing.T) {
 	require.Equal(t, http.StatusCreated, recorder.Code)
 	require.Equal(t, "/v2/"+testRepositoryName+"/manifests/"+testManifestDigest, recorder.Header().Get(consts.HeaderLocation))
 	require.Equal(t, testManifestDigest, recorder.Header().Get(consts.ContentDigest))
+}
+
+func TestPutManifestReplicationOriginRequiresValidSignature(t *testing.T) {
+	const secret = "shared-secret"
+	target := "/v2/" + testRepositoryName + "/manifests/" + testTagName
+	body := []byte(`{"schemaVersion":2}`)
+
+	tests := []struct {
+		name       string
+		forged     bool
+		wantOrigin string
+	}{
+		{name: "forged origin ignored", forged: true, wantOrigin: ""},
+		{name: "signed origin accepted", wantOrigin: "sigma-a.example.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			svc := manifestmocks.NewMockDistributionManifestService(ctrl)
+			authorizer := authz.NewMockAuthorizer(ctrl)
+			svc.EXPECT().GetNamespaceByName(gomock.Any(), testNamespaceName).
+				Return(&models.Namespace{ID: testNamespaceID, Name: testNamespaceName}, nil)
+			authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), testNamespaceID, enums.AuthRead).Return(true, nil)
+			svc.EXPECT().PutManifest(gomock.Any(), testUserID, testNamespaceID, testRepositoryName, testTagName, body, testManifestContentType).
+				DoAndReturn(func(ctx context.Context, _, _, _, _ string, _ []byte, _ string) (string, error) {
+					require.Equal(t, tt.wantOrigin, utils.ReplicationOrigin(ctx))
+					return testManifestDigest, nil
+				})
+
+			recorder, c := newManifestContext(t, http.MethodPut, target, bytes.NewReader(body))
+			c.Request.Header.Set(consts.HeaderContentType, testManifestContentType)
+			if tt.forged {
+				c.Request.Header.Set(consts.HeaderReplicationOrigin, "sigma-a.example.com")
+			} else {
+				utils.SetReplicationHeaders(c.Request.Header, secret, http.MethodPut, target, "sigma-a.example.com", time.Now())
+			}
+
+			h := &handler{
+				Config:      &config.Configuration{Replication: config.ConfigurationReplication{OriginSecret: secret}},
+				ManifestSvc: svc,
+				Authorizer:  authorizer,
+			}
+			h.PutManifest(c)
+			c.Writer.WriteHeaderNow()
+
+			require.Equal(t, http.StatusCreated, recorder.Code)
+		})
+	}
+}
+
+func TestDeleteManifestReplicationOriginRequiresValidSignature(t *testing.T) {
+	const secret = "shared-secret"
+	target := "/v2/" + testRepositoryName + "/manifests/" + testTagName
+
+	ctrl := gomock.NewController(t)
+	svc := manifestmocks.NewMockDistributionManifestService(ctrl)
+	authorizer := authz.NewMockAuthorizer(ctrl)
+	svc.EXPECT().GetNamespaceByName(gomock.Any(), testNamespaceName).
+		Return(&models.Namespace{ID: testNamespaceID, Name: testNamespaceName}, nil).Times(2)
+	authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), testNamespaceID, enums.AuthManage).
+		Return(true, nil).Times(2)
+	var origins []string
+	svc.EXPECT().DeleteManifest(gomock.Any(), testNamespaceID, testRepositoryName, testTagName, testUserID).
+		DoAndReturn(func(ctx context.Context, _, _, _, _ string) error {
+			origins = append(origins, utils.ReplicationOrigin(ctx))
+			return nil
+		}).Times(2)
+
+	h := &handler{
+		Config:      &config.Configuration{Replication: config.ConfigurationReplication{OriginSecret: secret}},
+		ManifestSvc: svc,
+		Authorizer:  authorizer,
+	}
+	_, c := newManifestContext(t, http.MethodDelete, target, nil)
+	c.Request.Header.Set(consts.HeaderReplicationOrigin, "sigma-a.example.com")
+	h.DeleteManifest(c)
+	c.Writer.WriteHeaderNow()
+
+	_, c = newManifestContext(t, http.MethodDelete, target, nil)
+	utils.SetReplicationHeaders(c.Request.Header, secret, http.MethodDelete, target, "sigma-a.example.com", time.Now())
+	h.DeleteManifest(c)
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, []string{"", "sigma-a.example.com"}, origins)
 }
 
 func TestPutManifestErrors(t *testing.T) {
