@@ -166,7 +166,7 @@ func (h *handler) ListGcArtifactRunners(c *gin.Context, req *api.ListGcArtifactR
 func (h *handler) ListGcArtifactRecords(c *gin.Context, req *api.ListGcArtifactRecordsRequest) {
 	ctx := c.Request.Context()
 
-	recordObjs, total, err := h.DaemonSvc.ListGcArtifactRecords(ctx, req.RunnerID, req.Pagination, req.Sortable)
+	recordObjs, total, err := h.DaemonSvc.ListGcArtifactRecords(ctx, req.NamespaceID, req.RunnerID, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
