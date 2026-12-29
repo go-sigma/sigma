@@ -444,6 +444,10 @@ func TestCreateBuilderSealsCodeRepositoryCredentials(t *testing.T) {
 	repoCode.EXPECT().Get(gomock.Any(), codeRepositoryID).Return(&models.CodeRepository{
 		ID:             ulid.ID(codeRepositoryID),
 		User3rdPartyID: ulid.ID(user3rdPartyID),
+		User3rdParty: models.User3rdParty{
+			ID:     ulid.ID(user3rdPartyID),
+			UserID: ulid.ID(userID),
+		},
 	}, nil)
 	repoCode.EXPECT().GetCloneCredential(gomock.Any(), user3rdPartyID).Return(&models.CodeRepositoryCloneCredential{
 		Type:  enums.ScmCredentialTypeToken,
@@ -471,6 +475,93 @@ func TestCreateBuilderSealsCodeRepositoryCredentials(t *testing.T) {
 	require.Equal(t, "builder-sealed-token", ptr.To(stored.ScmToken))
 	require.Nil(t, stored.ScmPassword)
 	require.Nil(t, stored.ScmSshKey)
+}
+
+func TestCreateBuilderRejectsOtherUsersCodeRepository(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+
+	ctrl := gomock.NewController(t)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoCode := repocoderepomocks.NewMockCodeRepository(ctrl)
+
+	userID := ulid.NewString().String()
+	namespaceID := ulid.NewString().String()
+	repositoryID := ulid.NewString().String()
+	codeRepositoryID := ulid.NewString().String()
+	user3rdPartyID := ulid.NewString().String()
+	repositoryObj := &models.Repository{ID: ulid.ID(repositoryID), NamespaceID: ulid.ID(namespaceID), Name: "library/test"}
+	repoRegistry.EXPECT().Get(gomock.Any(), repositoryID).Return(repositoryObj, nil)
+	repoCode.EXPECT().Get(gomock.Any(), codeRepositoryID).Return(&models.CodeRepository{
+		ID:             ulid.ID(codeRepositoryID),
+		User3rdPartyID: ulid.ID(user3rdPartyID),
+		User3rdParty: models.User3rdParty{
+			ID:     ulid.ID(user3rdPartyID),
+			UserID: ulid.ID(ulid.NewString().String()),
+		},
+	}, nil)
+
+	svc := &service{
+		RepoRegistry: repoRegistry,
+		RepoCode:     repoCode,
+		RepoBuilder:  repobuilder.NewBuilder(),
+	}
+	err := svc.CreateBuilder(ctx, userID, api.CreateBuilderRequest{
+		NamespaceID:      namespaceID,
+		RepositoryID:     repositoryID,
+		Source:           enums.BuilderSourceCodeRepository,
+		CodeRepositoryID: &codeRepositoryID,
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+
+	count, err := query.Q.Builder.WithContext(ctx).Where(query.Q.Builder.RepositoryID.Eq(ulid.ID(repositoryID))).Count()
+	require.NoError(t, err)
+	require.Zero(t, count)
+}
+
+func TestUpdateBuilderRejectsOtherUsersCodeRepository(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+
+	ctrl := gomock.NewController(t)
+	repoCode := repocoderepomocks.NewMockCodeRepository(ctrl)
+
+	userID := ulid.NewString().String()
+	repositoryID := ulid.NewString().String()
+	builderID := ulid.NewString().String()
+	codeRepositoryID := ulid.NewString().String()
+	user3rdPartyID := ulid.NewString().String()
+	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(&models.Builder{
+		ID:           ulid.ID(builderID),
+		RepositoryID: ulid.ID(repositoryID),
+		Source:       enums.BuilderSourceSelfCodeRepository,
+	}))
+	repoCode.EXPECT().Get(gomock.Any(), codeRepositoryID).Return(&models.CodeRepository{
+		ID:             ulid.ID(codeRepositoryID),
+		User3rdPartyID: ulid.ID(user3rdPartyID),
+		User3rdParty: models.User3rdParty{
+			ID:     ulid.ID(user3rdPartyID),
+			UserID: ulid.ID(ulid.NewString().String()),
+		},
+	}, nil)
+
+	svc := &service{
+		RepoBuilder: repobuilder.NewBuilder(),
+		RepoCode:    repoCode,
+	}
+	err := svc.UpdateBuilder(ctx, userID, builderID, api.UpdateBuilderRequest{
+		RepositoryID:     repositoryID,
+		BuilderID:        builderID,
+		Source:           enums.BuilderSourceCodeRepository,
+		CodeRepositoryID: &codeRepositoryID,
+	})
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
 }
 
 func TestUpdateBuilderSealsScmCredentials(t *testing.T) {

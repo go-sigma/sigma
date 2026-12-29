@@ -195,6 +195,26 @@ func (s *service) ResolveRepository(ctx context.Context, namespaceID, repository
 	return repositoryObj, nil
 }
 
+// getOwnedCodeRepository loads a code repository and verifies it is bound to the caller's
+// third-party account. The id is user input, so a repository owned by another account must
+// be indistinguishable from a missing one.
+func (s *service) getOwnedCodeRepository(ctx context.Context, userID, codeRepositoryID string) (*models.CodeRepository, error) {
+	codeRepositoryObj, err := s.RepoCode.Get(ctx, codeRepositoryID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			slog.Error("get code repository by id not found", "err", err, "code_repository_id", codeRepositoryID)
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get code repository by id(%s) not found", codeRepositoryID))
+		}
+		slog.Error("get code repository by id failed", "err", err, "code_repository_id", codeRepositoryID)
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository by id(%s) failed: %v", codeRepositoryID, err))
+	}
+	if string(codeRepositoryObj.User3rdParty.UserID) != userID {
+		slog.Warn("code repository does not belong to caller", "code_repository_id", codeRepositoryID, "user_id", userID)
+		return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get code repository by id(%s) not found", codeRepositoryID))
+	}
+	return codeRepositoryObj, nil
+}
+
 func (s *service) CreateBuilder(ctx context.Context, userID string, req api.CreateBuilderRequest) error {
 	if err := createBuilderValidator(req); err != nil {
 		return err
@@ -259,26 +279,23 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 		BuildkitBuildArgs:          req.BuildkitBuildArgs,
 		BuildkitCacheEnabled:       req.BuildkitCacheEnabled,
 	}
-	if builderObj.Source == enums.BuilderSourceCodeRepository && req.ScmCredentialType == nil {
-		codeRepositoryObj, err := s.RepoCode.Get(ctx, ptr.To(req.CodeRepositoryID))
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				slog.Error("get code repository by id not found", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
-				return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get code repository by id(%s) not found: %v", ptr.To(req.CodeRepositoryID), err))
-			}
-			slog.Error("get code repository by id failed", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository by id(%s) failed: %v", ptr.To(req.CodeRepositoryID), err))
-		}
-		credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
+	if builderObj.Source == enums.BuilderSourceCodeRepository {
+		codeRepositoryObj, err := s.getOwnedCodeRepository(ctx, userID, ptr.To(req.CodeRepositoryID))
 		if err != nil {
 			return err
 		}
-		scmCredentialType := credentialObj.Type
-		builderObj.ScmCredentialType = &scmCredentialType
-		builderObj.ScmUsername = credentialObj.Username
-		builderObj.ScmPassword = credentialObj.Password
-		builderObj.ScmSshKey = credentialObj.SshKey
-		builderObj.ScmToken = credentialObj.Token
+		if req.ScmCredentialType == nil {
+			credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
+			if err != nil {
+				return err
+			}
+			scmCredentialType := credentialObj.Type
+			builderObj.ScmCredentialType = &scmCredentialType
+			builderObj.ScmUsername = credentialObj.Username
+			builderObj.ScmPassword = credentialObj.Password
+			builderObj.ScmSshKey = credentialObj.SshKey
+			builderObj.ScmToken = credentialObj.Token
+		}
 	}
 	if err = s.sealBuilderCredentialFields(builderObj); err != nil {
 		return err
@@ -359,39 +376,39 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		query.Builder.BuildkitBuildArgs.ColumnName().String():          req.BuildkitBuildArgs,
 		query.Builder.BuildkitCacheEnabled.ColumnName().String():       req.BuildkitCacheEnabled,
 	}
-	if req.Source == enums.BuilderSourceCodeRepository && req.ScmCredentialType == nil {
-		codeRepositoryObj, err := s.RepoCode.Get(ctx, ptr.To(req.CodeRepositoryID))
+	if req.Source == enums.BuilderSourceCodeRepository {
+		if req.CodeRepositoryID == nil {
+			return errcode.HTTPErrCodeBadRequest.Detail("parameter 'code_repository_id' is invalid")
+		}
+		codeRepositoryObj, err := s.getOwnedCodeRepository(ctx, userID, ptr.To(req.CodeRepositoryID))
 		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				slog.Error("get code repository by id not found", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
-				return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get code repository by id(%s) not found: %v", ptr.To(req.CodeRepositoryID), err))
+			return err
+		}
+		if req.ScmCredentialType == nil {
+			credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
+			if err != nil {
+				return err
 			}
-			slog.Error("get code repository by id failed", "err", err, "CodeRepositoryID", ptr.To(req.CodeRepositoryID))
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository by id(%s) failed: %v", ptr.To(req.CodeRepositoryID), err))
+			scmCredentialType := credentialObj.Type
+			updates[query.Builder.ScmCredentialType.ColumnName().String()] = &scmCredentialType
+			updates[query.Builder.ScmUsername.ColumnName().String()] = credentialObj.Username
+			var sealedCredentialToken, sealedCredentialPassword, sealedCredentialSshKey *string
+			sealedCredentialToken, err = s.sealBuilderCredential("scm token", credentialObj.Token)
+			if err != nil {
+				return err
+			}
+			sealedCredentialPassword, err = s.sealBuilderCredential("scm password", credentialObj.Password)
+			if err != nil {
+				return err
+			}
+			sealedCredentialSshKey, err = s.sealBuilderCredential("scm ssh key", credentialObj.SshKey)
+			if err != nil {
+				return err
+			}
+			updates[query.Builder.ScmToken.ColumnName().String()] = sealedCredentialToken
+			updates[query.Builder.ScmPassword.ColumnName().String()] = sealedCredentialPassword
+			updates[query.Builder.ScmSshKey.ColumnName().String()] = sealedCredentialSshKey
 		}
-		credentialObj, err := s.decryptedCredential(ctx, string(codeRepositoryObj.User3rdPartyID))
-		if err != nil {
-			return err
-		}
-		scmCredentialType := credentialObj.Type
-		updates[query.Builder.ScmCredentialType.ColumnName().String()] = &scmCredentialType
-		updates[query.Builder.ScmUsername.ColumnName().String()] = credentialObj.Username
-		var sealedCredentialToken, sealedCredentialPassword, sealedCredentialSshKey *string
-		sealedCredentialToken, err = s.sealBuilderCredential("scm token", credentialObj.Token)
-		if err != nil {
-			return err
-		}
-		sealedCredentialPassword, err = s.sealBuilderCredential("scm password", credentialObj.Password)
-		if err != nil {
-			return err
-		}
-		sealedCredentialSshKey, err = s.sealBuilderCredential("scm ssh key", credentialObj.SshKey)
-		if err != nil {
-			return err
-		}
-		updates[query.Builder.ScmToken.ColumnName().String()] = sealedCredentialToken
-		updates[query.Builder.ScmPassword.ColumnName().String()] = sealedCredentialPassword
-		updates[query.Builder.ScmSshKey.ColumnName().String()] = sealedCredentialSshKey
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
