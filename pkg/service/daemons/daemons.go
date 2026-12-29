@@ -54,8 +54,8 @@ type Service interface {
 	CreateGcArtifactRunner(ctx context.Context, req api.CreateGcArtifactRunnerRequest) error
 	// ListGcArtifactRunners lists GC artifact runners by namespace ID
 	ListGcArtifactRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRunner, int64, error)
-	// ListGcArtifactRecords lists GC artifact records by runner ID
-	ListGcArtifactRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error)
+	// ListGcArtifactRecords lists GC artifact records by runner ID within the namespace rule
+	ListGcArtifactRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error)
 
 	// --- GcRepository ---
 
@@ -65,8 +65,8 @@ type Service interface {
 	CreateGcRepositoryRunner(ctx context.Context, req api.CreateGcRepositoryRunnerRequest) error
 	// ListGcRepositoryRunners lists GC repository runners by namespace ID
 	ListGcRepositoryRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRunner, int64, error)
-	// ListGcRepositoryRecords lists GC repository records by runner ID
-	ListGcRepositoryRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error)
+	// ListGcRepositoryRecords lists GC repository records by runner ID within the namespace rule
+	ListGcRepositoryRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error)
 
 	// --- GcTag ---
 
@@ -278,12 +278,44 @@ func (s *service) ListGcArtifactRunners(ctx context.Context, namespaceID string,
 	return runnerObjs, total, nil
 }
 
-// ListGcArtifactRecords lists GC artifact records by runner ID
-func (s *service) ListGcArtifactRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error) {
+// ListGcArtifactRecords lists GC artifact records by runner ID within the namespace rule
+func (s *service) ListGcArtifactRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcArtifactRecord, int64, error) {
+	return s.listGcRecords(ctx, enums.DaemonGcArtifact, namespaceID, runnerID, pagination, sort)
+}
+
+// listGcRecords verifies that the runner belongs to the GC rule of the requested namespace
+// before listing its records.
+func (s *service) listGcRecords(ctx context.Context, daemon enums.Daemon, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRecord, int64, error) {
+	var nsID *string
+	if namespaceID != "" {
+		nsID = &namespaceID
+	}
+	ruleObj, err := s.RepoDaemon.GetGcRule(ctx, daemon, nsID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			slog.Error("get gc rule not found", "err", err, "daemon", daemon, "namespace_id", namespaceID)
+			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc rule not found: %v", err))
+		}
+		slog.Error("get gc rule failed", "err", err, "daemon", daemon, "namespace_id", namespaceID)
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc rule failed: %v", err))
+	}
+	runnerObj, err := s.RepoDaemon.GetGcRunner(ctx, runnerID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			slog.Error("get gc runner not found", "err", err, "daemon", daemon, "runner_id", runnerID)
+			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc runner not found: %v", err))
+		}
+		slog.Error("get gc runner failed", "err", err, "daemon", daemon, "runner_id", runnerID)
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get gc runner failed: %v", err))
+	}
+	if runnerObj.RuleID != ruleObj.ID {
+		slog.Warn("gc runner does not belong to namespace rule", "daemon", daemon, "runner_id", runnerID, "namespace_id", namespaceID)
+		return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get gc runner(%s) not found", runnerID))
+	}
 	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
 	if err != nil {
-		slog.Error("list gc artifact records failed", "err", err, "ruleID", runnerID)
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc artifact records failed: %v", err))
+		slog.Error("list gc records failed", "err", err, "daemon", daemon, "runner_id", runnerID)
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc records failed: %v", err))
 	}
 	return recordObjs, total, nil
 }
@@ -422,14 +454,9 @@ func (s *service) ListGcRepositoryRunners(ctx context.Context, namespaceID strin
 	return runnerObjs, total, nil
 }
 
-// ListGcRepositoryRecords lists GC repository records by runner ID
-func (s *service) ListGcRepositoryRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error) {
-	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
-	if err != nil {
-		slog.Error("list gc repository records failed", "err", err, "ruleID", runnerID)
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc repository records failed: %v", err))
-	}
-	return recordObjs, total, nil
+// ListGcRepositoryRecords lists GC repository records by runner ID within the namespace rule
+func (s *service) ListGcRepositoryRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRepositoryRecord, int64, error) {
+	return s.listGcRecords(ctx, enums.DaemonGcRepository, namespaceID, runnerID, pagination, sort)
 }
 
 // ===================== GcTag =====================

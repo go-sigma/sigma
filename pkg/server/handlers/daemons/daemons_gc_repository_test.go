@@ -130,8 +130,9 @@ func TestListGcRepositoryRecords(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
 	serviceObj.EXPECT().
-		ListGcRepositoryRecords(gomock.Any(), "2", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRecord, int64, error) {
+		ListGcRepositoryRecords(gomock.Any(), "1", "2", gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcRecord, int64, error) {
+			require.Equal(t, "1", namespaceID)
 			require.Equal(t, "2", runnerID)
 			return []*models.DaemonGcRecord{{
 				ID:        "3",
@@ -145,7 +146,7 @@ func TestListGcRepositoryRecords(t *testing.T) {
 		})
 
 	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).ListGcRepositoryRecords(c, &api.ListGcRepositoryRecordsRequest{RunnerID: "2"})
+	(&handler{DaemonSvc: serviceObj}).ListGcRepositoryRecords(c, &api.ListGcRepositoryRecordsRequest{NamespaceID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -157,11 +158,11 @@ func TestListGcRepositoryRecordsReturnsInternalError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := daemonsmocks.NewMockDaemonService(ctrl)
 	serviceObj.EXPECT().
-		ListGcRepositoryRecords(gomock.Any(), "2", gomock.Any(), gomock.Any()).
+		ListGcRepositoryRecords(gomock.Any(), "1", "2", gomock.Any(), gomock.Any()).
 		Return(nil, int64(0), errors.New("list failed"))
 
 	recorder, c := newDaemonsContext(t)
-	(&handler{DaemonSvc: serviceObj}).ListGcRepositoryRecords(c, &api.ListGcRepositoryRecordsRequest{RunnerID: "2"})
+	(&handler{DaemonSvc: serviceObj}).ListGcRepositoryRecords(c, &api.ListGcRepositoryRecordsRequest{NamespaceID: "1", RunnerID: "2"})
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)

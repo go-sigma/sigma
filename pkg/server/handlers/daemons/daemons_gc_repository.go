@@ -166,7 +166,7 @@ func (h *handler) ListGcRepositoryRunners(c *gin.Context, req *api.ListGcReposit
 func (h *handler) ListGcRepositoryRecords(c *gin.Context, req *api.ListGcRepositoryRecordsRequest) {
 	ctx := c.Request.Context()
 
-	recordObjs, total, err := h.DaemonSvc.ListGcRepositoryRecords(ctx, req.RunnerID, req.Pagination, req.Sortable)
+	recordObjs, total, err := h.DaemonSvc.ListGcRepositoryRecords(ctx, req.NamespaceID, req.RunnerID, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

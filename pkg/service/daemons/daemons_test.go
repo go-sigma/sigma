@@ -28,6 +28,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repodaemonmocks "github.com/go-sigma/sigma/pkg/dal/repository/daemon/mocks"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 var testNamespace = "namespace-1"
@@ -164,27 +165,37 @@ func TestListGcRunners(t *testing.T) {
 func TestListGcRecords(t *testing.T) {
 	ctx := t.Context()
 	tests := []struct {
-		name string
-		call func(*service) ([]*models.DaemonGcRecord, int64, error)
+		name   string
+		daemon enums.Daemon
+		scoped bool
+		call   func(*service) ([]*models.DaemonGcRecord, int64, error)
 	}{
-		{"artifact", func(s *service) ([]*models.DaemonGcRecord, int64, error) {
-			return s.ListGcArtifactRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
+		{"artifact", enums.DaemonGcArtifact, true, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+			return s.ListGcArtifactRecords(ctx, testNamespace, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"repository", func(s *service) ([]*models.DaemonGcRecord, int64, error) {
-			return s.ListGcRepositoryRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
+		{"repository", enums.DaemonGcRepository, true, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+			return s.ListGcRepositoryRecords(ctx, testNamespace, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"tag", func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+		{"tag", enums.DaemonGcTag, false, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
 			return s.ListGcTagRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"blob", func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+		{"blob", enums.DaemonGcBlob, false, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
 			return s.ListGcBlobRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
 	}
 
 	for _, tt := range tests {
+		expectScope := func(repo *repodaemonmocks.MockDaemon, ruleID string) {
+			if !tt.scoped {
+				return
+			}
+			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
+			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(&models.DaemonGcRunner{ID: "runner-1", RuleID: ulid.ID(ruleID)}, nil)
+		}
 		t.Run(tt.name+"_success", func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			repo := repodaemonmocks.NewMockDaemon(ctrl)
+			expectScope(repo, "rule-1")
 			repo.EXPECT().ListGcRecords(gomock.Any(), "runner-1", gomock.Any(), gomock.Any()).Return([]*models.DaemonGcRecord{{ID: "record-1"}}, int64(1), nil)
 
 			got, total, err := tt.call(&service{RepoDaemon: repo})
@@ -195,10 +206,40 @@ func TestListGcRecords(t *testing.T) {
 		t.Run(tt.name+"_list_error", func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			repo := repodaemonmocks.NewMockDaemon(ctrl)
+			expectScope(repo, "rule-1")
 			repo.EXPECT().ListGcRecords(gomock.Any(), "runner-1", gomock.Any(), gomock.Any()).Return(nil, int64(0), errors.New("db error"))
 
 			_, _, err := tt.call(&service{RepoDaemon: repo})
 			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
+		})
+		if !tt.scoped {
+			continue
+		}
+		t.Run(tt.name+"_rule_not_found", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			repo := repodaemonmocks.NewMockDaemon(ctrl)
+			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+
+			_, _, err := tt.call(&service{RepoDaemon: repo})
+			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
+		})
+		t.Run(tt.name+"_runner_not_found", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			repo := repodaemonmocks.NewMockDaemon(ctrl)
+			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
+			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(nil, gorm.ErrRecordNotFound)
+
+			_, _, err := tt.call(&service{RepoDaemon: repo})
+			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
+		})
+		t.Run(tt.name+"_runner_from_other_rule", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			repo := repodaemonmocks.NewMockDaemon(ctrl)
+			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
+			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(&models.DaemonGcRunner{ID: "runner-1", RuleID: "rule-2"}, nil)
+
+			_, _, err := tt.call(&service{RepoDaemon: repo})
+			requireErrCode(t, err, errcode.HTTPErrCodeNotFound.Code)
 		})
 	}
 }
