@@ -468,9 +468,9 @@ CREATE TABLE IF NOT EXISTS `builders` (
   `scm_credential_type` varchar(16),
   `scm_repository` varchar(256),
   `scm_ssh_key` BLOB,
-  `scm_token` varchar(256),
+  `scm_token` TEXT,
   `scm_username` varchar(30),
-  `scm_password` varchar(30),
+  `scm_password` TEXT,
   -- source CodeRepository
   `code_repository_id` blob,
   -- source Dockerfile

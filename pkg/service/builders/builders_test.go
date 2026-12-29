@@ -31,9 +31,11 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
 	repobuildermocks "github.com/go-sigma/sigma/pkg/dal/repository/builder/mocks"
+	repocoderepomocks "github.com/go-sigma/sigma/pkg/dal/repository/coderepo/mocks"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	reporegistrymocks "github.com/go-sigma/sigma/pkg/dal/repository/registry/mocks"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	credentialmocks "github.com/go-sigma/sigma/pkg/service/credential/mocks"
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/compress"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
@@ -348,4 +350,174 @@ func TestRerunRunnerRejectsOtherBuilderRunner(t *testing.T) {
 	code, ok := errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, errcode.HTTPErrCodeNotFound.Code, code.Code)
+}
+
+func TestSealBuilderCredentialFields(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+	credSvc.EXPECT().Seal("plain-token").Return("sealed-token", nil)
+	credSvc.EXPECT().Seal("plain-ssh-key").Return("sealed-ssh-key", nil)
+	credSvc.EXPECT().Seal("plain-password").Return("sealed-password", nil)
+
+	builderObj := &models.Builder{
+		ScmToken:    new("plain-token"),
+		ScmSshKey:   new("plain-ssh-key"),
+		ScmPassword: new("plain-password"),
+	}
+	require.NoError(t, (&service{SvcCredential: credSvc}).sealBuilderCredentialFields(builderObj))
+	require.Equal(t, "sealed-token", ptr.To(builderObj.ScmToken))
+	require.Equal(t, "sealed-ssh-key", ptr.To(builderObj.ScmSshKey))
+	require.Equal(t, "sealed-password", ptr.To(builderObj.ScmPassword))
+
+	empty := &models.Builder{ScmToken: nil, ScmPassword: new("")}
+	require.NoError(t, (&service{SvcCredential: credSvc}).sealBuilderCredentialFields(empty))
+	require.Nil(t, empty.ScmToken)
+	require.NotNil(t, empty.ScmPassword)
+	require.Empty(t, *empty.ScmPassword)
+
+	credSvc.EXPECT().Seal("boom").Return("", errors.New("seal failed"))
+	_, err := (&service{SvcCredential: credSvc}).sealBuilderCredential("scm token", new("boom"))
+	require.Error(t, err)
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, errcode.HTTPErrCodeInternalError.Code, code.Code)
+}
+
+func TestCreateBuilderSealsScmCredentials(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+
+	ctrl := gomock.NewController(t)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+
+	userID := ulid.NewString().String()
+	namespaceID := ulid.NewString().String()
+	repositoryID := ulid.NewString().String()
+	repositoryObj := &models.Repository{ID: ulid.ID(repositoryID), NamespaceID: ulid.ID(namespaceID), Name: "library/test"}
+	repoRegistry.EXPECT().Get(gomock.Any(), repositoryID).Return(repositoryObj, nil)
+	credSvc.EXPECT().Seal("plain-token").Return("sealed-token", nil)
+	credSvc.EXPECT().Seal("plain-ssh-key").Return("sealed-ssh-key", nil)
+	credSvc.EXPECT().Seal("plain-password").Return("sealed-password", nil)
+
+	credentialType := enums.ScmCredentialTypeUsername
+	svc := &service{
+		RepoRegistry:  repoRegistry,
+		RepoBuilder:   repobuilder.NewBuilder(),
+		SvcCredential: credSvc,
+	}
+	require.NoError(t, svc.CreateBuilder(ctx, userID, api.CreateBuilderRequest{
+		NamespaceID:       namespaceID,
+		RepositoryID:      repositoryID,
+		Source:            enums.BuilderSourceSelfCodeRepository,
+		ScmCredentialType: &credentialType,
+		ScmUsername:       new("sigma"),
+		ScmToken:          new("plain-token"),
+		ScmSshKey:         new("plain-ssh-key"),
+		ScmPassword:       new("plain-password"),
+	}))
+
+	stored, err := query.Q.Builder.WithContext(ctx).Where(query.Q.Builder.RepositoryID.Eq(ulid.ID(repositoryID))).First()
+	require.NoError(t, err)
+	require.Equal(t, "sealed-token", ptr.To(stored.ScmToken))
+	require.Equal(t, "sealed-ssh-key", ptr.To(stored.ScmSshKey))
+	require.Equal(t, "sealed-password", ptr.To(stored.ScmPassword))
+	require.Equal(t, "sigma", ptr.To(stored.ScmUsername))
+}
+
+func TestCreateBuilderSealsCodeRepositoryCredentials(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+
+	ctrl := gomock.NewController(t)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	repoCode := repocoderepomocks.NewMockCodeRepository(ctrl)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+
+	userID := ulid.NewString().String()
+	namespaceID := ulid.NewString().String()
+	repositoryID := ulid.NewString().String()
+	codeRepositoryID := ulid.NewString().String()
+	user3rdPartyID := ulid.NewString().String()
+	repositoryObj := &models.Repository{ID: ulid.ID(repositoryID), NamespaceID: ulid.ID(namespaceID), Name: "library/test"}
+	repoRegistry.EXPECT().Get(gomock.Any(), repositoryID).Return(repositoryObj, nil)
+	repoCode.EXPECT().Get(gomock.Any(), codeRepositoryID).Return(&models.CodeRepository{
+		ID:             ulid.ID(codeRepositoryID),
+		User3rdPartyID: ulid.ID(user3rdPartyID),
+	}, nil)
+	repoCode.EXPECT().GetCloneCredential(gomock.Any(), user3rdPartyID).Return(&models.CodeRepositoryCloneCredential{
+		Type:  enums.ScmCredentialTypeToken,
+		Token: new("clone-sealed-token"),
+	}, nil)
+	credSvc.EXPECT().Open("clone-sealed-token").Return("plain-token", nil)
+	credSvc.EXPECT().Seal("plain-token").Return("builder-sealed-token", nil)
+
+	svc := &service{
+		RepoRegistry:  repoRegistry,
+		RepoCode:      repoCode,
+		RepoBuilder:   repobuilder.NewBuilder(),
+		SvcCredential: credSvc,
+	}
+	require.NoError(t, svc.CreateBuilder(ctx, userID, api.CreateBuilderRequest{
+		NamespaceID:      namespaceID,
+		RepositoryID:     repositoryID,
+		Source:           enums.BuilderSourceCodeRepository,
+		CodeRepositoryID: &codeRepositoryID,
+	}))
+
+	stored, err := query.Q.Builder.WithContext(ctx).Where(query.Q.Builder.RepositoryID.Eq(ulid.ID(repositoryID))).First()
+	require.NoError(t, err)
+	require.Equal(t, enums.ScmCredentialTypeToken, ptr.To(stored.ScmCredentialType))
+	require.Equal(t, "builder-sealed-token", ptr.To(stored.ScmToken))
+	require.Nil(t, stored.ScmPassword)
+	require.Nil(t, stored.ScmSshKey)
+}
+
+func TestUpdateBuilderSealsScmCredentials(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+
+	ctrl := gomock.NewController(t)
+	repoRegistry := reporegistrymocks.NewMockRepository(ctrl)
+	credSvc := credentialmocks.NewMockCredentialService(ctrl)
+
+	repositoryID := ulid.NewString().String()
+	builderID := ulid.NewString().String()
+	require.NoError(t, query.Q.Builder.WithContext(ctx).Create(&models.Builder{
+		ID:           ulid.ID(builderID),
+		RepositoryID: ulid.ID(repositoryID),
+		Source:       enums.BuilderSourceSelfCodeRepository,
+	}))
+	repoRegistry.EXPECT().Get(gomock.Any(), repositoryID).Return(&models.Repository{
+		ID:          ulid.ID(repositoryID),
+		NamespaceID: ulid.NewString(),
+		Name:        "library/test",
+	}, nil)
+	credSvc.EXPECT().Seal("plain-ssh-key").Return("sealed-ssh-key", nil)
+	credSvc.EXPECT().Seal("plain-token").Return("sealed-token", nil)
+	credSvc.EXPECT().Seal("plain-password").Return("sealed-password", nil)
+
+	credentialType := enums.ScmCredentialTypeUsername
+	svc := &service{
+		RepoRegistry:  repoRegistry,
+		RepoBuilder:   repobuilder.NewBuilder(),
+		SvcCredential: credSvc,
+	}
+	require.NoError(t, svc.UpdateBuilder(ctx, ulid.NewString().String(), builderID, api.UpdateBuilderRequest{
+		RepositoryID:      repositoryID,
+		BuilderID:         builderID,
+		Source:            enums.BuilderSourceSelfCodeRepository,
+		ScmCredentialType: &credentialType,
+		ScmUsername:       new("sigma"),
+		ScmToken:          new("plain-token"),
+		ScmSshKey:         new("plain-ssh-key"),
+		ScmPassword:       new("plain-password"),
+	}))
+
+	stored, err := query.Q.Builder.WithContext(ctx).Where(query.Q.Builder.ID.Eq(ulid.ID(builderID))).First()
+	require.NoError(t, err)
+	require.Equal(t, "sealed-token", ptr.To(stored.ScmToken))
+	require.Equal(t, "sealed-ssh-key", ptr.To(stored.ScmSshKey))
+	require.Equal(t, "sealed-password", ptr.To(stored.ScmPassword))
+	require.Equal(t, "sigma", ptr.To(stored.ScmUsername))
 }

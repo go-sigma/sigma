@@ -280,6 +280,9 @@ func (s *service) CreateBuilder(ctx context.Context, userID string, req api.Crea
 		builderObj.ScmSshKey = credentialObj.SshKey
 		builderObj.ScmToken = credentialObj.Token
 	}
+	if err = s.sealBuilderCredentialFields(builderObj); err != nil {
+		return err
+	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
 		err = repoBuilder.Create(ctx, builderObj)
@@ -317,16 +320,29 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		return errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Dockerfile base64 decode failed: %v", err))
 	}
 
+	sealedSshKey, err := s.sealBuilderCredential("scm ssh key", req.ScmSshKey)
+	if err != nil {
+		return err
+	}
+	sealedToken, err := s.sealBuilderCredential("scm token", req.ScmToken)
+	if err != nil {
+		return err
+	}
+	sealedPassword, err := s.sealBuilderCredential("scm password", req.ScmPassword)
+	if err != nil {
+		return err
+	}
+
 	updates := map[string]any{
 		query.Builder.Source.ColumnName().String():                     req.Source,
 		query.Builder.CodeRepositoryID.ColumnName().String():           req.CodeRepositoryID,
 		query.Builder.Dockerfile.ColumnName().String():                 compressedDockerfile,
 		query.Builder.ScmRepository.ColumnName().String():              req.ScmRepository,
 		query.Builder.ScmCredentialType.ColumnName().String():          req.ScmCredentialType,
-		query.Builder.ScmSshKey.ColumnName().String():                  req.ScmSshKey,
-		query.Builder.ScmToken.ColumnName().String():                   req.ScmToken,
+		query.Builder.ScmSshKey.ColumnName().String():                  sealedSshKey,
+		query.Builder.ScmToken.ColumnName().String():                   sealedToken,
 		query.Builder.ScmUsername.ColumnName().String():                req.ScmUsername,
-		query.Builder.ScmPassword.ColumnName().String():                req.ScmPassword,
+		query.Builder.ScmPassword.ColumnName().String():                sealedPassword,
 		query.Builder.ScmBranch.ColumnName().String():                  req.ScmBranch,
 		query.Builder.ScmDepth.ColumnName().String():                   req.ScmDepth,
 		query.Builder.ScmSubmodule.ColumnName().String():               req.ScmSubmodule,
@@ -359,10 +375,23 @@ func (s *service) UpdateBuilder(ctx context.Context, userID string, builderID st
 		}
 		scmCredentialType := credentialObj.Type
 		updates[query.Builder.ScmCredentialType.ColumnName().String()] = &scmCredentialType
-		updates[query.Builder.ScmToken.ColumnName().String()] = credentialObj.Token
 		updates[query.Builder.ScmUsername.ColumnName().String()] = credentialObj.Username
-		updates[query.Builder.ScmPassword.ColumnName().String()] = credentialObj.Password
-		updates[query.Builder.ScmSshKey.ColumnName().String()] = credentialObj.SshKey
+		var sealedCredentialToken, sealedCredentialPassword, sealedCredentialSshKey *string
+		sealedCredentialToken, err = s.sealBuilderCredential("scm token", credentialObj.Token)
+		if err != nil {
+			return err
+		}
+		sealedCredentialPassword, err = s.sealBuilderCredential("scm password", credentialObj.Password)
+		if err != nil {
+			return err
+		}
+		sealedCredentialSshKey, err = s.sealBuilderCredential("scm ssh key", credentialObj.SshKey)
+		if err != nil {
+			return err
+		}
+		updates[query.Builder.ScmToken.ColumnName().String()] = sealedCredentialToken
+		updates[query.Builder.ScmPassword.ColumnName().String()] = sealedCredentialPassword
+		updates[query.Builder.ScmSshKey.ColumnName().String()] = sealedCredentialSshKey
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoBuilder := repobuilder.NewBuilder(tx)
@@ -656,6 +685,39 @@ func (s *service) StopRunner(ctx context.Context, req api.GetRunnerStop) error {
 		}
 		return nil
 	})
+}
+
+// sealBuilderCredential encrypts one plaintext builder SCM secret with the credential
+// master key. Nil and empty values are stored as-is so an unset credential stays unset.
+func (s *service) sealBuilderCredential(name string, plaintext *string) (*string, error) {
+	if plaintext == nil || *plaintext == "" {
+		return plaintext, nil
+	}
+	sealed, err := s.SvcCredential.Seal(*plaintext)
+	if err != nil {
+		slog.Error("seal builder credential failed", "err", err, "field", name)
+		return nil, errcode.HTTPErrCodeInternalError.Detail("Seal builder credential failed")
+	}
+	return &sealed, nil
+}
+
+// sealBuilderCredentialFields seals every secret SCM credential field of a builder.
+func (s *service) sealBuilderCredentialFields(builderObj *models.Builder) error {
+	for _, field := range []struct {
+		name string
+		dst  **string
+	}{
+		{name: "scm token", dst: &builderObj.ScmToken},
+		{name: "scm ssh key", dst: &builderObj.ScmSshKey},
+		{name: "scm password", dst: &builderObj.ScmPassword},
+	} {
+		sealed, err := s.sealBuilderCredential(field.name, *field.dst)
+		if err != nil {
+			return err
+		}
+		*field.dst = sealed
+	}
+	return nil
 }
 
 // decryptedCredential returns the SCM credential of a third-party user with its

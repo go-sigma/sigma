@@ -36,6 +36,7 @@ import (
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	"github.com/go-sigma/sigma/pkg/infra/workq"
+	svccredential "github.com/go-sigma/sigma/pkg/service/credential"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
@@ -52,6 +53,7 @@ type params struct {
 	HandlerRegistry      workq.HandlerRegistry
 	BuilderRepository    repobuilder.Builder
 	RepositoryRepository reporegistry.Repository
+	SvcCredential        svccredential.Service
 }
 
 // Initialize initializes the builder daemon, which is used to build the image.
@@ -77,6 +79,7 @@ func builderRunner(p params) func(ctx context.Context, data []byte) error {
 		b := taskRunner{
 			repoBuilder:    p.BuilderRepository,
 			repoRepository: p.RepositoryRepository,
+			svcCredential:  p.SvcCredential,
 		}
 		return b.run(ctx, payload)
 	}
@@ -85,6 +88,20 @@ func builderRunner(p params) func(ctx context.Context, data []byte) error {
 type taskRunner struct {
 	repoBuilder    repobuilder.Builder
 	repoRepository reporegistry.Repository
+	svcCredential  svccredential.Service
+}
+
+// openBuilderCredential decrypts one sealed builder SCM secret for use by the build
+// runner. Nil and empty values stay unset.
+func (b taskRunner) openBuilderCredential(field *string) (*string, error) {
+	if field == nil || *field == "" {
+		return field, nil
+	}
+	plaintext, err := b.svcCredential.Open(*field)
+	if err != nil {
+		return nil, fmt.Errorf("open builder scm credential: %w", err)
+	}
+	return &plaintext, nil
 }
 
 func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) error {
@@ -195,26 +212,40 @@ func (b taskRunner) run(ctx context.Context, payload api.DaemonBuilderPayload) e
 
 		switch ptr.To(builderObj.ScmCredentialType) {
 		case enums.ScmCredentialTypeSsh:
-			buildConfig.Builder.ScmSshKey = builderObj.ScmSshKey // nolint: staticcheck
+			buildConfig.Builder.ScmSshKey, err = b.openBuilderCredential(builderObj.ScmSshKey) // nolint: staticcheck
+			if err != nil {
+				slog.Error("open builder scm ssh key failed", "err", err, "builder_id", payload.BuilderID)
+				return err
+			}
 			if builderObj.CodeRepository != nil {
 				buildConfig.Builder.ScmRepository = new(builderObj.CodeRepository.SshUrl) // nolint: staticcheck
 			}
 		case enums.ScmCredentialTypeToken:
-			buildConfig.Builder.ScmToken = builderObj.ScmToken // nolint: staticcheck
+			buildConfig.Builder.ScmToken, err = b.openBuilderCredential(builderObj.ScmToken) // nolint: staticcheck
+			if err != nil {
+				slog.Error("open builder scm token failed", "err", err, "builder_id", payload.BuilderID)
+				return err
+			}
 			if builderObj.CodeRepository != nil {
 				buildConfig.Builder.ScmRepository = new(builderObj.CodeRepository.CloneUrl) // nolint: staticcheck
 			}
 		case enums.ScmCredentialTypeUsername:
-			buildConfig.Builder.ScmUsername = builderObj.ScmUsername // nolint: staticcheck
-			buildConfig.Builder.ScmPassword = builderObj.ScmPassword // nolint: staticcheck
+			buildConfig.Builder.ScmUsername = builderObj.ScmUsername                               // nolint: staticcheck
+			buildConfig.Builder.ScmPassword, err = b.openBuilderCredential(builderObj.ScmPassword) // nolint: staticcheck
+			if err != nil {
+				slog.Error("open builder scm password failed", "err", err, "builder_id", payload.BuilderID)
+				return err
+			}
 
 			if builderObj.CodeRepository != nil {
 				buildConfig.Builder.ScmRepository = new(builderObj.CodeRepository.CloneUrl) // nolint: staticcheck
 			}
 		}
 
-		scmProvider := enums.ScmProvider(builderObj.CodeRepository.User3rdParty.Provider.String())
-		buildConfig.ScmProvider = &scmProvider
+		if builderObj.CodeRepository != nil {
+			scmProvider := enums.ScmProvider(builderObj.CodeRepository.User3rdParty.Provider.String())
+			buildConfig.ScmProvider = &scmProvider
+		}
 	}
 
 	if payload.Action == enums.DaemonBuilderActionStart || payload.Action == enums.DaemonBuilderActionRestart {
