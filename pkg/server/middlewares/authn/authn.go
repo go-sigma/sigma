@@ -25,6 +25,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/consts"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
@@ -227,6 +228,18 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				errcode.NewDSError(c, errcode.DSErrCodeUnknown)
 			} else {
 				errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, err.Error())
+			}
+			c.Abort()
+			return
+		}
+
+		if userObj.Status == enums.UserStatusInactive {
+			slog.Warn("user is inactive", "userID", userObj.ID)
+			c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
+			if isDistribution {
+				errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
+			} else {
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "User is inactive")
 			}
 			c.Abort()
 			return

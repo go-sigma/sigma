@@ -288,6 +288,11 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 		}
 	}
 
+	if err := ensureUserActive(&user3rdPartyObj.User); err != nil {
+		slog.Error("user is inactive", "userID", user3rdPartyObj.User.ID)
+		return "", "", "", "", "", err
+	}
+
 	refreshToken, err := s.SvcToken.New(string(user3rdPartyObj.User.ID), s.Config.Auth.Jwt.RefreshTTL)
 	if err != nil {
 		slog.Error("create refresh token failed", "err", err)
@@ -366,6 +371,17 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 		slog.Error("get user failed", "err", err)
 		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user failed: %v", err))
 	}
+	if err = ensureUserActive(userObj); err != nil {
+		slog.Error("user is inactive", "userID", userObj.ID)
+		return nil, err
+	}
 
 	return userObj, nil
+}
+
+func ensureUserActive(user *models.User) error {
+	if user != nil && user.Status == enums.UserStatusInactive {
+		return errcode.HTTPErrCodeUnauthorized.Detail("User is inactive")
+	}
+	return nil
 }

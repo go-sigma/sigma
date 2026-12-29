@@ -142,6 +142,20 @@ func TestTryGetUser(t *testing.T) {
 			wantErrCode: errcode.HTTPErrCodeUnauthorized.Code,
 		},
 		{
+			name:          "basic_inactive_user",
+			authorization: sigmaBasicAuth,
+			setup: func(ctrl *gomock.Controller) *service {
+				userRepo := repousermocks.NewMockUser(ctrl)
+				passwordSvc := passwordmocks.NewMockService(ctrl)
+				user := &models.User{ID: "user-1", Username: "sigma", Password: &hashedPassword, Status: enums.UserStatusInactive}
+				userRepo.EXPECT().GetByUsername(gomock.Any(), "sigma").Return(user, nil)
+				passwordSvc.EXPECT().Verify("password", "hashed").Return(true)
+				userRepo.EXPECT().Get(gomock.Any(), "user-1").Return(user, nil)
+				return &service{RepoUser: userRepo, SvcPassword: passwordSvc}
+			},
+			wantErrCode: errcode.HTTPErrCodeUnauthorized.Code,
+		},
+		{
 			name:          "basic_get_user_error",
 			authorization: sigmaBasicAuth,
 			setup: func(ctrl *gomock.Controller) *service {
@@ -167,6 +181,19 @@ func TestTryGetUser(t *testing.T) {
 				return &service{RepoUser: userRepo, SvcToken: tokenSvc}
 			},
 			wantID: "user-1",
+		},
+		{
+			name:          "bearer_inactive_user",
+			authorization: "Bearer token-123",
+			setup: func(ctrl *gomock.Controller) *service {
+				userRepo := repousermocks.NewMockUser(ctrl)
+				tokenSvc := tokenmocks.NewMockService(ctrl)
+				user := &models.User{ID: "user-1", Username: "sigma", Status: enums.UserStatusInactive}
+				tokenSvc.EXPECT().Validate(gomock.Any(), "token-123").Return("jti", "user-1", time.Time{}, nil)
+				userRepo.EXPECT().Get(gomock.Any(), "user-1").Return(user, nil)
+				return &service{RepoUser: userRepo, SvcToken: tokenSvc}
+			},
+			wantErrCode: errcode.HTTPErrCodeUnauthorized.Code,
 		},
 		{
 			name:          "bearer_validate_error",
@@ -218,4 +245,11 @@ func TestCallbackRejectsUserLookupFailure(t *testing.T) {
 
 	_, _, _, _, _, err := svc.Callback(t.Context(), enums.ProviderGithub, "code", "endpoint", sigmaBasicAuth)
 	requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
+}
+
+func TestEnsureUserActive(t *testing.T) {
+	require.NoError(t, ensureUserActive(nil))
+	require.NoError(t, ensureUserActive(&models.User{Status: enums.UserStatusActive}))
+	err := ensureUserActive(&models.User{Status: enums.UserStatusInactive})
+	requireErrCode(t, err, errcode.HTTPErrCodeUnauthorized.Code)
 }
