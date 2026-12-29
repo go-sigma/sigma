@@ -259,6 +259,11 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 				return nil, nil, "", errcode.DSErrCodeUnknown
 			}
 			contentType := header.Get(consts.HeaderContentType)
+			if err := validateProxyResponseDigest(header, dgest); err != nil {
+				slog.Error("proxy blob response digest mismatch", "err", err, "digest", digestStr)
+				_ = bodyReader.Close()
+				return nil, nil, "", err
+			}
 			blobSize, err := strconv.ParseInt(header.Get(consts.HeaderContentLength), 10, 64)
 			if err != nil {
 				slog.Error("parse content length failed", "err", err, "digest", digestStr)
@@ -274,38 +279,7 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 			uploadCtx, cancelUpload := context.WithCancel(context.WithoutCancel(ctx))
 			go func() {
 				defer cancelUpload()
-				uploadErr := s.Storage.Upload(uploadCtx, utils.GenBlobPathByDigest(dgest), io.LimitReader(pipeReader, blobSize))
-				if uploadErr != nil {
-					slog.Error("upload blob failed", "err", uploadErr, "digest", digestStr)
-					return
-				}
-				capacity := int64(0)
-				if s.Config != nil {
-					capacity = s.Config.Storage.Capacity.Bytes()
-				}
-				createErr := query.Q.Transaction(func(tx *query.Query) error {
-					if err := reporegistry.NewQuotaUsage(tx).ReserveGlobal(uploadCtx, blobSize, capacity); err != nil {
-						return err
-					}
-					return reporegistry.NewBlob(tx).Create(uploadCtx, &models.Blob{
-						ID:          ulid.NewString(),
-						Digest:      digestStr,
-						Size:        blobSize,
-						ContentType: contentType,
-						PushedAt:    time.Now().UnixMilli(),
-					})
-				})
-				if createErr != nil {
-					slog.Error("create blob failed", "err", createErr, "digest", digestStr)
-					// The transaction rolled back both the row and the
-					// reservation. If no other row owns this digest, remove the
-					// cached object.
-					if exists, err := s.RepoBlob.Exists(uploadCtx, digestStr); err == nil && !exists {
-						if delErr := s.Storage.Delete(uploadCtx, utils.GenBlobPathByDigest(dgest)); delErr != nil {
-							slog.Error("delete orphan proxy blob failed", "err", delErr, "digest", digestStr)
-						}
-					}
-				}
+				s.cacheProxyBlob(uploadCtx, dgest, digestStr, blobSize, contentType, pipeReader)
 			}()
 			blob = &models.Blob{
 				ID:          ulid.NewString(),
@@ -340,6 +314,66 @@ func (s *service) GetBlob(ctx context.Context, namespaceID string, digestStr str
 		return nil, nil, "", errcode.DSErrCodeUnknown
 	}
 	return reader, blob, "", nil
+}
+
+// validateProxyResponseDigest rejects a proxied blob response whose declared
+// content digest does not match the requested digest. A missing header is
+// allowed because the body is still verified while it is cached.
+func validateProxyResponseDigest(header http.Header, expected digest.Digest) error {
+	raw := strings.TrimSpace(header.Get(consts.ContentDigest))
+	if raw == "" {
+		return nil
+	}
+	got, err := digest.Parse(raw)
+	if err != nil || got != expected {
+		return errcode.DSErrCodeDigestInvalid
+	}
+	return nil
+}
+
+// cacheProxyBlob streams a proxied blob into the content-addressed store only
+// after verifying its content digest and then creates the blob row.
+func (s *service) cacheProxyBlob(ctx context.Context, dgest digest.Digest, digestStr string, blobSize int64, contentType string, reader io.Reader) {
+	verifier := dgest.Verifier()
+	uploadErr := s.Storage.Upload(ctx, utils.GenBlobPathByDigest(dgest), io.TeeReader(io.LimitReader(reader, blobSize), verifier))
+	if uploadErr != nil {
+		slog.Error("upload blob failed", "err", uploadErr, "digest", digestStr)
+		return
+	}
+	if !verifier.Verified() {
+		slog.Error("proxy blob digest mismatch", "digest", digestStr)
+		if delErr := s.Storage.Delete(ctx, utils.GenBlobPathByDigest(dgest)); delErr != nil {
+			slog.Error("delete invalid proxy blob failed", "err", delErr, "digest", digestStr)
+		}
+		return
+	}
+	capacity := int64(0)
+	if s.Config != nil {
+		capacity = s.Config.Storage.Capacity.Bytes()
+	}
+	createErr := query.Q.Transaction(func(tx *query.Query) error {
+		if err := reporegistry.NewQuotaUsage(tx).ReserveGlobal(ctx, blobSize, capacity); err != nil {
+			return err
+		}
+		return reporegistry.NewBlob(tx).Create(ctx, &models.Blob{
+			ID:          ulid.NewString(),
+			Digest:      digestStr,
+			Size:        blobSize,
+			ContentType: contentType,
+			PushedAt:    time.Now().UnixMilli(),
+		})
+	})
+	if createErr != nil {
+		slog.Error("create blob failed", "err", createErr, "digest", digestStr)
+		// The transaction rolled back both the row and the
+		// reservation. If no other row owns this digest, remove the
+		// cached object.
+		if exists, err := s.RepoBlob.Exists(ctx, digestStr); err == nil && !exists {
+			if delErr := s.Storage.Delete(ctx, utils.GenBlobPathByDigest(dgest)); delErr != nil {
+				slog.Error("delete orphan proxy blob failed", "err", delErr, "digest", digestStr)
+			}
+		}
+	}
 }
 
 // proxyReadCloser wraps a TeeReader, the upstream body and the pipe feeding the
