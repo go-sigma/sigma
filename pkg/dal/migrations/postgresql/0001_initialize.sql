@@ -506,9 +506,9 @@ CREATE TABLE IF NOT EXISTS "builders" (
   "scm_credential_type" varchar(16),
   "scm_repository" varchar(256),
   "scm_ssh_key" bytea,
-  "scm_token" varchar(256),
+  "scm_token" text,
   "scm_username" varchar(30),
-  "scm_password" varchar(30),
+  "scm_password" text,
   -- source CodeRepository
   "code_repository_id" bytea,
   -- source Dockerfile

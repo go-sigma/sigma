@@ -41,6 +41,8 @@ type Builder struct {
 	// source Dockerfile
 	Dockerfile []byte
 	// source SelfCodeRepository
+	// ScmToken, ScmSshKey and ScmPassword are sealed with the credential master
+	// key (see pkg/service/credential) before they are stored.
 	ScmRepository     *string
 	ScmCredentialType *enums.ScmCredentialType
 	ScmToken          *string
