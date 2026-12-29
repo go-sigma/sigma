@@ -138,6 +138,29 @@ func TestValidators(t *testing.T) {
 	}
 }
 
+func TestGetTagDoesNotLeakEnvironmentOrRenderedValue(t *testing.T) {
+	const envValue = "sigma-validator-tag-marker"
+	t.Setenv("SIGMA_TEST_VALIDATOR_TAG_MARKER", envValue)
+
+	for _, tag := range []string{
+		`{{ env "SIGMA_TEST_VALIDATOR_TAG_MARKER" }}/`,
+		`{{ expandenv "$SIGMA_TEST_VALIDATOR_TAG_MARKER" }}/`,
+		"rendered-invalid-tag/",
+	} {
+		t.Run(tag, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			context, _ := gin.CreateTestContext(recorder)
+			h := &handler{}
+			h.GetTag(context, &api.GetValidatorTagRequest{Tag: tag})
+			require.Equal(t, http.StatusBadRequest, recorder.Code)
+			body := recorder.Body.String()
+			require.NotContains(t, body, envValue)
+			require.NotContains(t, body, "rendered-invalid-tag")
+			require.Contains(t, body, "tag template is invalid")
+		})
+	}
+}
+
 func hasRoute(routes gin.RoutesInfo, method, path string) bool {
 	for _, route := range routes {
 		if route.Method == method && route.Path == path {

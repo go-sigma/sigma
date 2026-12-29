@@ -276,6 +276,8 @@ func TestValidateFunctions(t *testing.T) {
 		{"tag template ok", "is_valid_tag_template", "nightly-{{ .ScmBranch }}-{{ now | unixEpoch }}", true},
 		{"tag template bad syntax", "is_valid_tag_template", "{{", false},
 		{"tag template invalid rendered tag", "is_valid_tag_template", "bad/tag", false},
+		{"tag template env rejected", "is_valid_tag_template", `{{ env "SIGMA_AUTH_JWT_PRIVATEKEY" }}`, false},
+		{"tag template network rejected", "is_valid_tag_template", `{{ getHostByName "example.com" }}`, false},
 
 		{"build args ok", "is_valid_buildkit_build_args", "a=b,c=d", true},
 		{"build args empty value", "is_valid_buildkit_build_args", "a=", true},

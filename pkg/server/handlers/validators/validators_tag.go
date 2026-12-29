@@ -15,7 +15,6 @@
 package validators
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -41,11 +40,11 @@ func (h *handler) GetTag(c *gin.Context, req *api.GetValidatorTagRequest) {
 	sample := api.BuildTagOption{ScmBranch: "main", ScmTag: "v0.1", ScmRef: "581758eb7d96ae4d113649668fa96acc74d46e7f"}
 	tag, err := utils.RenderTagTemplate(req.Tag, sample)
 	if err != nil {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("Render tag template failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "tag template is invalid")
 		return
 	}
 	if !consts.TagRegexp.MatchString(tag) {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("Tag %q is invalid", tag))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "tag template is invalid")
 		return
 	}
 	c.Status(http.StatusNoContent)
