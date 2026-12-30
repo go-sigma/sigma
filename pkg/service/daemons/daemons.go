@@ -76,8 +76,8 @@ type Service interface {
 	CreateGcTagRunner(ctx context.Context, req api.CreateGcTagRunnerRequest) error
 	// ListGcTagRunners lists GC tag runners by namespace ID
 	ListGcTagRunners(ctx context.Context, namespaceID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRunner, int64, error)
-	// ListGcTagRecords lists GC tag records by runner ID
-	ListGcTagRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error)
+	// ListGcTagRecords lists GC tag records by runner ID within the namespace rule
+	ListGcTagRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error)
 
 	// --- GcBlob ---
 
@@ -87,7 +87,7 @@ type Service interface {
 	CreateGcBlobRunner(ctx context.Context, userID string, req api.CreateGcBlobRunnerRequest) error
 	// ListGcBlobRunners lists global GC blob runners
 	ListGcBlobRunners(ctx context.Context, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRunner, int64, error)
-	// ListGcBlobRecords lists global GC blob records by runner ID
+	// ListGcBlobRecords lists global GC blob records by runner ID within the global rule
 	ListGcBlobRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRecord, int64, error)
 }
 
@@ -601,14 +601,9 @@ func (s *service) ListGcTagRunners(ctx context.Context, namespaceID string, pagi
 	return runnerObjs, total, nil
 }
 
-// ListGcTagRecords lists GC tag records by runner ID
-func (s *service) ListGcTagRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error) {
-	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
-	if err != nil {
-		slog.Error("list gc tag records failed", "err", err, "RuleID", runnerID)
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc tag records failed: %v", err))
-	}
-	return recordObjs, total, nil
+// ListGcTagRecords lists GC tag records by runner ID within the namespace rule
+func (s *service) ListGcTagRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error) {
+	return s.listGcRecords(ctx, enums.DaemonGcTag, namespaceID, runnerID, pagination, sort)
 }
 
 // ===================== GcBlob =====================
@@ -742,12 +737,7 @@ func (s *service) ListGcBlobRunners(ctx context.Context, pagination api.Paginati
 	return runnerObjs, total, nil
 }
 
-// ListGcBlobRecords lists global GC blob records by runner ID
+// ListGcBlobRecords lists global GC blob records by runner ID within the global rule
 func (s *service) ListGcBlobRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcBlobRecord, int64, error) {
-	recordObjs, total, err := s.RepoDaemon.ListGcRecords(ctx, runnerID, pagination, sort)
-	if err != nil {
-		slog.Error("list gc blob records failed", "err", err, "RuleID", runnerID)
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List gc blob records failed: %v", err))
-	}
-	return recordObjs, total, nil
+	return s.listGcRecords(ctx, enums.DaemonGcBlob, "", runnerID, pagination, sort)
 }

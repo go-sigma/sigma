@@ -167,28 +167,24 @@ func TestListGcRecords(t *testing.T) {
 	tests := []struct {
 		name   string
 		daemon enums.Daemon
-		scoped bool
 		call   func(*service) ([]*models.DaemonGcRecord, int64, error)
 	}{
-		{"artifact", enums.DaemonGcArtifact, true, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+		{"artifact", enums.DaemonGcArtifact, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
 			return s.ListGcArtifactRecords(ctx, testNamespace, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"repository", enums.DaemonGcRepository, true, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+		{"repository", enums.DaemonGcRepository, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
 			return s.ListGcRepositoryRecords(ctx, testNamespace, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"tag", enums.DaemonGcTag, false, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
-			return s.ListGcTagRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
+		{"tag", enums.DaemonGcTag, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+			return s.ListGcTagRecords(ctx, testNamespace, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
-		{"blob", enums.DaemonGcBlob, false, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
+		{"blob", enums.DaemonGcBlob, func(s *service) ([]*models.DaemonGcRecord, int64, error) {
 			return s.ListGcBlobRecords(ctx, "runner-1", api.Pagination{}, api.Sortable{})
 		}},
 	}
 
 	for _, tt := range tests {
 		expectScope := func(repo *repodaemonmocks.MockDaemon, ruleID string) {
-			if !tt.scoped {
-				return
-			}
 			repo.EXPECT().GetGcRule(gomock.Any(), tt.daemon, gomock.Any()).Return(&models.DaemonGcRule{ID: "rule-1"}, nil)
 			repo.EXPECT().GetGcRunner(gomock.Any(), "runner-1").Return(&models.DaemonGcRunner{ID: "runner-1", RuleID: ulid.ID(ruleID)}, nil)
 		}
@@ -212,9 +208,6 @@ func TestListGcRecords(t *testing.T) {
 			_, _, err := tt.call(&service{RepoDaemon: repo})
 			requireErrCode(t, err, errcode.HTTPErrCodeInternalError.Code)
 		})
-		if !tt.scoped {
-			continue
-		}
 		t.Run(tt.name+"_rule_not_found", func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			repo := repodaemonmocks.NewMockDaemon(ctrl)
