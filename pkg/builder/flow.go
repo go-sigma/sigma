@@ -44,6 +44,9 @@ func (f *BuildFlow) Run() error {
 	if err := env.Parse(f); err != nil {
 		return err
 	}
+	if err := f.fetchSecrets(); err != nil {
+		return err
+	}
 	if err := f.checker(); err != nil {
 		return err
 	}

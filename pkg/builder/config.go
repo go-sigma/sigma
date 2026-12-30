@@ -23,7 +23,8 @@ type Config struct {
 	BuilderID string `env:"BUILDER_ID,notEmpty"`
 	RunnerID  string `env:"RUNNER_ID,notEmpty"`
 
-	Authorization     string `env:"AUTHORIZATION,notEmpty"`
+	RunnerSecretToken string `env:"RUNNER_SECRET_TOKEN,notEmpty"`
+	Authorization     string `env:"AUTHORIZATION"`
 	Endpoint          string `env:"ENDPOINT,notEmpty"`
 	EndpointTLSVerify bool   `env:"ENDPOINT_TLS_VERIFY" envDefault:"true"`
 	Repository        string `env:"REPOSITORY,notEmpty"`
@@ -56,7 +57,7 @@ type Config struct {
 	BuildkitBuildArgs          []string            `env:"BUILDKIT_BUILD_ARGS" envSeparator:","`
 	BuildkitCacheEnabled       bool                `env:"BUILDKIT_CACHE_ENABLED"`
 
-	SigningPrivateKey string `env:"SIGNING_PRIVATE_KEY,notEmpty"`
+	SigningPrivateKey string `env:"SIGNING_PRIVATE_KEY"`
 
 	ExtraHosts []string `env:"EXTRA_HOSTS" envSeparator:","`
 }

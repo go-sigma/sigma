@@ -21,6 +21,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/artifacts"
 	"github.com/go-sigma/sigma/pkg/service/audits"
 	"github.com/go-sigma/sigma/pkg/service/builders"
+	svcbuildersecret "github.com/go-sigma/sigma/pkg/service/buildersecret"
 	"github.com/go-sigma/sigma/pkg/service/coderepos"
 	"github.com/go-sigma/sigma/pkg/service/credential"
 	"github.com/go-sigma/sigma/pkg/service/daemons"
@@ -54,6 +55,7 @@ func InitDigContainer(digCon *dig.Container) error {
 		digCon.Provide(builders.NewService),
 		digCon.Provide(coderepos.NewService),
 		digCon.Provide(credential.New),
+		digCon.Provide(svcbuildersecret.NewService),
 		digCon.Provide(daemons.NewService),
 		digCon.Provide(systems.NewService),
 		digCon.Provide(oauth2.NewService),

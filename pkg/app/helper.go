@@ -213,7 +213,7 @@ func etagSkipper(c *gin.Context) bool {
 	return reqPath != consts.APIV1 && !strings.HasPrefix(reqPath, consts.APIV1+"/")
 }
 
-var skipAuthns = []string{"get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create"}
+var skipAuthns = []string{"get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create", "post:/api/v1/builder/secrets"}
 
 func genSkipper() authn.Skipper {
 	var oauth2 = reflect.TypeFor[config.ConfigurationAuthOauth2]()
@@ -232,7 +232,7 @@ func genSkipper() authn.Skipper {
 	}
 }
 
-var skipAuthzs = []string{"post:/api/v1/users/login", "get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create"}
+var skipAuthzs = []string{"post:/api/v1/users/login", "get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create", "post:/api/v1/builder/secrets"}
 
 func genAuthzSkipper() authz.Skipper {
 	var oauth2 = reflect.TypeFor[config.ConfigurationAuthOauth2]()
