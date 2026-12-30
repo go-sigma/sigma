@@ -34,9 +34,10 @@ import (
 	repobuilder "github.com/go-sigma/sigma/pkg/dal/repository/builder"
 	reposetting "github.com/go-sigma/sigma/pkg/dal/repository/setting"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
+	svcbuildersecret "github.com/go-sigma/sigma/pkg/service/buildersecret"
+	svccredential "github.com/go-sigma/sigma/pkg/service/credential"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/utils"
-	"github.com/go-sigma/sigma/pkg/utils/crypt"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
@@ -135,33 +136,37 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 		return nil, err
 	}
 
-	builderKey := fmt.Sprintf("%s-%s", builderConfig.BuilderID, builderConfig.RunnerID)
-	// seal encrypts one secret with AES-256-GCM, so the builder process can prove
-	// the value was produced by this instance and was not tampered with.
-	seal := func(name, value string) (string, error) {
-		sealed, err := crypt.Seal(builderKey, value)
-		if err != nil {
-			return "", fmt.Errorf("seal %s failed: %w", name, err)
-		}
-		return sealed, nil
-	}
-
-	sealedAuthorization, err := seal("authorization", authorization)
+	credentialSvc, err := svccredential.New(svccredential.Params{
+		Config:            config,
+		SettingRepository: reposetting.NewSetting(),
+	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create credential service failed: %w", err)
 	}
-	sealedSigningPrivateKey, err := seal("signing private key", string(privateKey.Val))
+	secretSvc := svcbuildersecret.NewService(svcbuildersecret.Params{
+		Credential:        credentialSvc,
+		SettingRepository: reposetting.NewSetting(),
+	})
+	runnerSecrets := api.BuilderSecretResponse{
+		Authorization:       authorization,
+		SigningPrivateKey:   string(privateKey.Val),
+		ScmSshKey:           builderConfig.ScmSshKey,
+		ScmToken:            builderConfig.ScmToken,
+		ScmPassword:         builderConfig.ScmPassword,
+		OciRegistryPassword: builderConfig.OciRegistryPassword,
+	}
+	secretToken, err := secretSvc.Store(ctx, builderConfig.RunnerID, runnerSecrets)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("store builder secrets failed: %w", err)
 	}
 
 	buildConfigEnvs := []string{
 		fmt.Sprintf("BUILDER_ID=%s", builderConfig.BuilderID),
 		fmt.Sprintf("RUNNER_ID=%s", builderConfig.RunnerID),
+		fmt.Sprintf("RUNNER_SECRET_TOKEN=%s", secretToken),
 
 		fmt.Sprintf("ENDPOINT=%s", config.HTTP.BuilderEndpoint()),
 		fmt.Sprintf("ENDPOINT_TLS_VERIFY=%t", config.Daemon.Builder.TLSVerifyEnabled()),
-		fmt.Sprintf("AUTHORIZATION=%s", sealedAuthorization),
 		fmt.Sprintf("REPOSITORY=%s", builderConfig.Repository),
 		fmt.Sprintf("TAG=%s", builderConfig.Tag),
 
@@ -179,8 +184,6 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 		fmt.Sprintf("BUILDKIT_PLATFORMS=%s", utils.StringsJoin(builderConfig.BuildkitPlatforms, ",")),
 		fmt.Sprintf("BUILDKIT_BUILD_ARGS=%s", strings.Join(builderConfig.BuildkitBuildArgs, ",")),
 		fmt.Sprintf("BUILDKIT_CACHE_ENABLED=%t", builderConfig.BuildkitCacheEnabled),
-
-		fmt.Sprintf("SIGNING_PRIVATE_KEY=%s", sealedSigningPrivateKey),
 	}
 	if builderConfig.Dockerfile != nil {
 		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("DOCKERFILE=%s", ptr.To(builderConfig.Dockerfile)))
@@ -205,42 +208,6 @@ func BuildEnv(builderConfig Config) ([]string, error) {
 	}
 	if builderConfig.ScmUsername != nil {
 		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("SCM_USERNAME=%s", ptr.To(builderConfig.ScmUsername)))
-	}
-	if builderConfig.ScmPassword != nil {
-		var sealedPassword string
-		sealedPassword, err = seal("scm password", ptr.To(builderConfig.ScmPassword))
-		if err != nil {
-			return nil, err
-		}
-		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("SCM_PASSWORD=%s", sealedPassword))
-	}
-	if builderConfig.ScmSshKey != nil {
-		var sealedSshKey string
-		sealedSshKey, err = seal("scm ssh key", ptr.To(builderConfig.ScmSshKey))
-		if err != nil {
-			return nil, err
-		}
-		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("SCM_SSH_KEY=%s", sealedSshKey))
-	}
-	if builderConfig.ScmToken != nil {
-		var sealedToken string
-		sealedToken, err = seal("scm token", ptr.To(builderConfig.ScmToken))
-		if err != nil {
-			return nil, err
-		}
-		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("SCM_TOKEN=%s", sealedToken))
-	}
-	if len(builderConfig.OciRegistryPassword) != 0 {
-		sealedPasswords := make([]string, 0, len(builderConfig.OciRegistryPassword))
-		for _, password := range builderConfig.OciRegistryPassword {
-			var sealedPassword string
-			sealedPassword, err = seal("oci registry password", password)
-			if err != nil {
-				return nil, err
-			}
-			sealedPasswords = append(sealedPasswords, sealedPassword)
-		}
-		buildConfigEnvs = append(buildConfigEnvs, fmt.Sprintf("OCI_REGISTRY_PASSWORD=%s", strings.Join(sealedPasswords, ",")))
 	}
 	if len(builderConfig.ExtraHosts) > 0 {
 		buildConfigEnvs = append(buildConfigEnvs,

@@ -19,20 +19,13 @@ import (
 	"strings"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
-	"github.com/go-sigma/sigma/pkg/utils/crypt"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
-// checker 校验并解密构建参数
+// checker validates the build parameters.
 func (f *BuildFlow) checker() error {
-	var err error
-
-	if f.Authorization != "" {
-		authorization, err := crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), f.Authorization)
-		if err != nil {
-			return err
-		}
-		f.Authorization = authorization
+	if f.Authorization == "" {
+		return fmt.Errorf("AUTHORIZATION should be set")
 	}
 
 	if f.Source != enums.BuilderSourceDockerfile && (f.ScmCredentialType == nil || !f.ScmCredentialType.IsValid()) {
@@ -42,23 +35,9 @@ func (f *BuildFlow) checker() error {
 	if f.ScmCredentialType != nil && ptr.To(f.ScmCredentialType) == enums.ScmCredentialTypeSsh && ptr.To(f.ScmSshKey) == "" {
 		return fmt.Errorf("SCM_SSH_KEY should be set, if SCM_CREDENTIAL_TYPE is 'ssh'")
 	}
-	if ptr.To(f.ScmSshKey) != "" {
-		scmSshKey, err := crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), ptr.To(f.ScmSshKey))
-		if err != nil {
-			return fmt.Errorf("decrypt ssh key failed: %v", err)
-		}
-		f.ScmSshKey = new(scmSshKey)
-	}
 
 	if f.ScmCredentialType != nil && ptr.To(f.ScmCredentialType) == enums.ScmCredentialTypeToken && ptr.To(f.ScmToken) == "" {
 		return fmt.Errorf("env SCM_TOKEN should be set, if SCM_CREDENTIAL_TYPE is 'token'")
-	}
-	if ptr.To(f.ScmToken) != "" {
-		scmToken, err := crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), ptr.To(f.ScmToken))
-		if err != nil {
-			return fmt.Errorf("decrypt scm token failed: %v", err)
-		}
-		f.ScmToken = new(scmToken)
 	}
 
 	if f.ScmCredentialType != nil && ptr.To(f.ScmCredentialType) == enums.ScmCredentialTypeToken &&
@@ -67,13 +46,6 @@ func (f *BuildFlow) checker() error {
 	}
 	if f.ScmCredentialType != nil && ptr.To(f.ScmCredentialType) == enums.ScmCredentialTypeUsername && (ptr.To(f.ScmUsername) == "" || ptr.To(f.ScmPassword) == "") {
 		return fmt.Errorf("env SCM_USERNAME and SCM_PASSWORD should be set, if SCM_CREDENTIAL_TYPE is 'username'")
-	}
-	if ptr.To(f.ScmPassword) != "" {
-		scmPassword, err := crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), ptr.To(f.ScmPassword))
-		if err != nil {
-			return fmt.Errorf("decrypt scm password failed: %v", err)
-		}
-		f.ScmPassword = new(scmPassword)
 	}
 
 	if f.Source != enums.BuilderSourceDockerfile && (f.ScmProvider == nil || !f.ScmProvider.IsValid()) {
@@ -89,18 +61,9 @@ func (f *BuildFlow) checker() error {
 		return fmt.Errorf("env OCI_REGISTRY_DOMAIN length should equal OCI_REGISTRY_USERNAME and OCI_REGISTRY_PASSWORD")
 	}
 
-	for index, password := range f.OciRegistryPassword {
-		f.OciRegistryPassword[index], err = crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), password)
-		if err != nil {
-			return fmt.Errorf("decrypt oci registry password failed: %v", err)
-		}
+	if f.SigningPrivateKey == "" {
+		return fmt.Errorf("SIGNING_PRIVATE_KEY should be set")
 	}
-
-	signingPrivateKey, err := crypt.Open(fmt.Sprintf("%s-%s", f.BuilderID, f.RunnerID), f.SigningPrivateKey)
-	if err != nil {
-		return fmt.Errorf("decrypt signing private key failed: %v", err)
-	}
-	f.SigningPrivateKey = signingPrivateKey
 
 	return nil
 }
