@@ -211,9 +211,9 @@ func (mr *MockDaemonServiceMockRecorder) ListGcRules(ctx, namespaceID any) *gomo
 }
 
 // ListGcTagRecords mocks base method.
-func (m *MockDaemonService) ListGcTagRecords(ctx context.Context, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error) {
+func (m *MockDaemonService) ListGcTagRecords(ctx context.Context, namespaceID, runnerID string, pagination api.Pagination, sort api.Sortable) ([]*models.DaemonGcTagRecord, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListGcTagRecords", ctx, runnerID, pagination, sort)
+	ret := m.ctrl.Call(m, "ListGcTagRecords", ctx, namespaceID, runnerID, pagination, sort)
 	ret0, _ := ret[0].([]*models.DaemonGcTagRecord)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -221,9 +221,9 @@ func (m *MockDaemonService) ListGcTagRecords(ctx context.Context, runnerID strin
 }
 
 // ListGcTagRecords indicates an expected call of ListGcTagRecords.
-func (mr *MockDaemonServiceMockRecorder) ListGcTagRecords(ctx, runnerID, pagination, sort any) *gomock.Call {
+func (mr *MockDaemonServiceMockRecorder) ListGcTagRecords(ctx, namespaceID, runnerID, pagination, sort any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcTagRecords", reflect.TypeOf((*MockDaemonService)(nil).ListGcTagRecords), ctx, runnerID, pagination, sort)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGcTagRecords", reflect.TypeOf((*MockDaemonService)(nil).ListGcTagRecords), ctx, namespaceID, runnerID, pagination, sort)
 }
 
 // ListGcTagRunners mocks base method.

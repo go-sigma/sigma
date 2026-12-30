@@ -166,7 +166,7 @@ func (h *handler) ListGcTagRunners(c *gin.Context, req *api.ListGcTagRunnersRequ
 func (h *handler) ListGcTagRecords(c *gin.Context, req *api.ListGcTagRecordsRequest) {
 	ctx := c.Request.Context()
 
-	recordObjs, total, err := h.DaemonSvc.ListGcTagRecords(ctx, req.RunnerID, req.Pagination, req.Sortable)
+	recordObjs, total, err := h.DaemonSvc.ListGcTagRecords(ctx, req.NamespaceID, req.RunnerID, req.Pagination, req.Sortable)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)
