@@ -15,6 +15,7 @@
 package middlewares
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -36,6 +37,28 @@ import (
 	"github.com/go-sigma/sigma/pkg/testkit"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
+
+type recordingLimiter struct {
+	counts map[string]int64
+	calls  []string
+}
+
+func (l *recordingLimiter) Count(_ context.Context, key string) (int64, error) {
+	l.calls = append(l.calls, "count:"+key)
+	return l.counts[key], nil
+}
+
+func (l *recordingLimiter) Incr(_ context.Context, key string) error {
+	l.calls = append(l.calls, "incr:"+key)
+	l.counts[key]++
+	return nil
+}
+
+func (l *recordingLimiter) Reset(_ context.Context, key string) error {
+	l.calls = append(l.calls, "reset:"+key)
+	l.counts[key] = 0
+	return nil
+}
 
 func TestRedirectRepositoryRequiresAuthenticatedReadAccess(t *testing.T) {
 	require.NotNil(t, testkit.InitRepository(t))
@@ -122,5 +145,78 @@ func TestRedirectRepositoryRequiresAuthenticatedReadAccess(t *testing.T) {
 		engine.ServeHTTP(recorder, req)
 		require.Equal(t, http.StatusNotFound, recorder.Code)
 		require.Empty(t, recorder.Header().Get("Location"))
+	})
+
+	t.Run("basic auth failure is counted by the login rate limiter", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		tokenSvc := tokenmocks.NewMockService(ctrl)
+		userRepo := repousermocks.NewMockUser(ctrl)
+		passwordSvc := passwordmocks.NewMockService(ctrl)
+		limiter := &recordingLimiter{counts: map[string]int64{}}
+		userID := ulid.NewString()
+		userRepo.EXPECT().GetByUsername(gomock.Any(), "alice").Return(&models.User{
+			ID:       userID,
+			Password: new("hash"),
+			Status:   enums.UserStatusActive,
+		}, nil)
+		passwordSvc.EXPECT().Verify("wrong", "hash").Return(false)
+
+		engine := newEngine(RedirectRepositoryConfig{
+			Config: &config.Configuration{
+				HTTP: config.ConfigurationHTTP{Endpoint: "https://sigma.test"},
+				Auth: config.ConfigurationAuth{RateLimit: config.ConfigurationAuthRateLimit{
+					MaxFailures: 1,
+					Delay:       time.Millisecond,
+				}},
+			},
+			TokenSvc:       tokenSvc,
+			PasswordSvc:    passwordSvc,
+			UserRepository: userRepo,
+			RateLimiter:    limiter,
+		})
+		req := httptest.NewRequest(http.MethodGet, "/library/alpine", nil)
+		req.SetBasicAuth("alice", "wrong")
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, req)
+		require.Equal(t, http.StatusNotFound, recorder.Code)
+		require.Equal(t, []string{"count:alice", "incr:alice"}, limiter.calls)
+	})
+
+	t.Run("basic auth success resets the login failure counter", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		tokenSvc := tokenmocks.NewMockService(ctrl)
+		userRepo := repousermocks.NewMockUser(ctrl)
+		passwordSvc := passwordmocks.NewMockService(ctrl)
+		authorizer := authz.NewMockAuthorizer(ctrl)
+		limiter := &recordingLimiter{counts: map[string]int64{"alice": 2}}
+		userID := ulid.NewString()
+		userRepo.EXPECT().GetByUsername(gomock.Any(), "alice").Return(&models.User{
+			ID:       userID,
+			Password: new("hash"),
+			Status:   enums.UserStatusActive,
+		}, nil)
+		passwordSvc.EXPECT().Verify("correct", "hash").Return(true)
+		authorizer.EXPECT().Namespace(gomock.Any(), gomock.Any(), string(namespaceID), enums.AuthRead).Return(true, nil)
+
+		engine := newEngine(RedirectRepositoryConfig{
+			Config: &config.Configuration{
+				HTTP: config.ConfigurationHTTP{Endpoint: "https://sigma.test"},
+				Auth: config.ConfigurationAuth{RateLimit: config.ConfigurationAuthRateLimit{
+					MaxFailures: 1,
+					Delay:       time.Millisecond,
+				}},
+			},
+			TokenSvc:       tokenSvc,
+			PasswordSvc:    passwordSvc,
+			UserRepository: userRepo,
+			Authorizer:     authorizer,
+			RateLimiter:    limiter,
+		})
+		req := httptest.NewRequest(http.MethodGet, "/library/alpine", nil)
+		req.SetBasicAuth("alice", "correct")
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, req)
+		require.Equal(t, http.StatusTemporaryRedirect, recorder.Code)
+		require.Equal(t, []string{"count:alice", "reset:alice"}, limiter.calls)
 	})
 }
