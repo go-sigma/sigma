@@ -177,7 +177,7 @@ func TestListWebhook(t *testing.T) {
 				ID:              "1",
 				NamespaceID:     nil,
 				URL:             "http://example.com/hook",
-				Secret:          nil,
+				Secret:          new("top-secret"),
 				SslVerify:       true,
 				RetryTimes:      3,
 				RetryDuration:   5,
@@ -200,6 +200,7 @@ func TestListWebhook(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.Contains(t, recorder.Body.String(), `"total":1`)
 	require.Contains(t, recorder.Body.String(), `"url":"http://example.com/hook"`)
+	require.NotContains(t, recorder.Body.String(), `"secret"`)
 }
 
 func TestListWebhookWithNamespace(t *testing.T) {
@@ -214,7 +215,9 @@ func TestListWebhookWithNamespace(t *testing.T) {
 		})
 
 	authorizer := fakeAuthorizer{
-		namespace: func(context.Context, models.User, string, enums.Auth) (bool, error) {
+		namespace: func(_ context.Context, _ models.User, namespaceID string, auth enums.Auth) (bool, error) {
+			require.Equal(t, "1", namespaceID)
+			require.Equal(t, enums.AuthManage, auth)
 			return true, nil
 		},
 	}
@@ -252,7 +255,7 @@ func TestGetWebhook(t *testing.T) {
 			ID:              "1",
 			NamespaceID:     nil,
 			URL:             "http://example.com/hook",
-			Secret:          nil,
+			Secret:          new("top-secret"),
 			SslVerify:       true,
 			RetryTimes:      3,
 			RetryDuration:   5,
@@ -274,6 +277,7 @@ func TestGetWebhook(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.Contains(t, recorder.Body.String(), `"id":"1"`)
 	require.Contains(t, recorder.Body.String(), `"url":"http://example.com/hook"`)
+	require.NotContains(t, recorder.Body.String(), `"secret"`)
 }
 
 func TestGetWebhookReturnsUnauthorizedForNonAdmin(t *testing.T) {
