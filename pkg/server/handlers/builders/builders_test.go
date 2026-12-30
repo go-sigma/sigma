@@ -330,6 +330,18 @@ func TestGetRunnerStopReturnsInternalError(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 }
 
+func TestGetRunnerLogRejectsAnonymousUser(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	serviceObj := buildersmocks.NewMockBuilderService(ctrl)
+
+	recorder, c := newBuildersContext(t)
+	c.Set(consts.ContextUser, &models.User{ID: "anon", Role: enums.UserRoleAnonymous})
+	newBuilderHandler(serviceObj).GetRunnerLog(c, &api.GetRunnerLog{RepositoryID: "1", BuilderID: "1", RunnerID: "2"})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
+}
+
 func TestGetRunnerLogReturnsInternalErrorWhenBuilderLookupFails(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	serviceObj := buildersmocks.NewMockBuilderService(ctrl)

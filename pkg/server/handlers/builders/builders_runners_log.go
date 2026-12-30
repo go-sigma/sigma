@@ -48,7 +48,12 @@ import (
 func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 	ctx := c.Request.Context()
 
-	if _, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead); !ok {
+	user, ok := h.resolveAuthorizedRepository(c, req.NamespaceID, req.RepositoryID, enums.AuthRead)
+	if !ok {
+		return
+	}
+	if user.Role == enums.UserRoleAnonymous {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Anonymous users cannot access build logs")
 		return
 	}
 	if !h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID) {
