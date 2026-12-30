@@ -87,6 +87,7 @@ const zhCN: Record<keyof typeof enUS, string> = {
   "common.namespace": "命名空间",
   "common.namespaces": "命名空间",
   "common.next": "下一页",
+  "common.currentPassword": "当前密码",
   "common.password": "密码",
   "common.previous": "上一页",
   "common.private": "私有",

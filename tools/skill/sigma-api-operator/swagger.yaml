@@ -1704,12 +1704,17 @@ definitions:
     type: object
   api.PutUserSelfResetPasswordRequest:
     properties:
+      current_password:
+        example: Old@123
+        maxLength: 128
+        type: string
       password:
         example: Admin@123
         maxLength: 20
         minLength: 5
         type: string
     required:
+      - current_password
       - password
     type: object
   api.PutWebhookRequest:

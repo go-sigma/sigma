@@ -105,6 +105,7 @@ import {
 import { Locale, ThemeMode, useUiStore } from "@/stores";
 import { formatBytes, isEmail, Regex } from "@/utils";
 import { setupAutoRefreshToken, teardownAutoRefreshToken } from "@/utils/request";
+import { clearSession } from "@/utils/session";
 
 import { AppLayoutMenuContext } from "./context";
 
@@ -997,6 +998,8 @@ function UpdatePasswordModal({
   localServer: string;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [currentPasswordInput, setCurrentPasswordInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordInputValid, setPasswordInputValid] = useState(true);
   const [repeatPasswordInput, setRepeatPasswordInput] = useState("");
@@ -1023,15 +1026,20 @@ function UpdatePasswordModal({
       return;
     }
     axios
-      .put(`${localServer}/api/v1/users/self/reset-password`, { password: passwordInput })
+      .put(`${localServer}/api/v1/users/self/reset-password`, {
+        current_password: currentPasswordInput,
+        password: passwordInput,
+      })
       .then((response) => {
         if (response?.status === 204) {
+          clearSession();
           Toast({
             level: "success",
             title: t("common.success"),
             message: t("menu.passwordUpdated"),
           });
           onOpenChange(false);
+          navigate("/login");
         }
       })
       .catch((error) => {
@@ -1047,6 +1055,15 @@ function UpdatePasswordModal({
           <DialogTitle>{t("menu.resetPassword")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label htmlFor="currentPasswordInput">{t("common.currentPassword")}</Label>
+            <PasswordInput
+              id="currentPasswordInput"
+              autoComplete="current-password"
+              value={currentPasswordInput}
+              onChange={(e) => setCurrentPasswordInput(e.target.value)}
+            />
+          </div>
           <div className="grid gap-2">
             <Label htmlFor="passwordInput">{t("common.password")}</Label>
             <PasswordInput

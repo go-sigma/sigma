@@ -122,7 +122,8 @@ type PostUserLogoutRequest struct {
 
 // PutUserSelfResetPasswordRequest is the request for resetting the current user's password.
 type PutUserSelfResetPasswordRequest struct {
-	Password string `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"Admin@123"`
+	CurrentPassword string `json:"current_password" validate:"required,max=128" example:"Old@123"`
+	Password        string `json:"password" validate:"required,min=5,max=20,is_valid_password" example:"Admin@123"`
 }
 
 // PostUserResetPasswordPasswordRequest is the request for resetting another user's password.

@@ -24,6 +24,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -39,7 +40,9 @@ import (
 //go:generate go tool mockgen -destination=mocks/token_mocks.go -package=mocks github.com/go-sigma/sigma/pkg/service/token Service
 
 const (
-	expireVal = "1"
+	expireVal          = "1"
+	revokedUserPrefix  = "user-revoked:"
+	issuedAtMillisJson = "iat_ms"
 )
 
 var (
@@ -51,7 +54,8 @@ var (
 type JWTClaims struct {
 	jwt.RegisteredClaims
 
-	UID string `json:"uid"`
+	UID        string `json:"uid"`
+	IssuedAtMs int64  `json:"iat_ms,omitempty"`
 }
 
 // Valid validates the claims.
@@ -67,6 +71,8 @@ type Service interface {
 	Validate(ctx context.Context, token string) (string, string, time.Time, error)
 	// Revoke revokes the token until expireAt.
 	Revoke(ctx context.Context, id string, expireAt time.Time) error
+	// RevokeUser revokes all tokens for the user issued at or before before.
+	RevokeUser(ctx context.Context, uid string, before time.Time) error
 }
 
 type service struct {
@@ -153,13 +159,14 @@ func NewWithConfig(configuration *config.Configuration, redisClientFactory dalre
 func (s *service) New(id string, expire time.Duration) (string, error) {
 	now := time.Now()
 	claims := JWTClaims{
-		Subject:   id,
-		Issuer:    consts.AppName,
-		ExpiresAt: jwt.NewNumericDate(now.Add(expire)),
-		NotBefore: jwt.NewNumericDate(now),
-		IssuedAt:  jwt.NewNumericDate(now),
-		ID:        ulid.NewString().String(),
-		UID:       id,
+		Subject:    id,
+		Issuer:     consts.AppName,
+		ExpiresAt:  jwt.NewNumericDate(now.Add(expire)),
+		NotBefore:  jwt.NewNumericDate(now),
+		IssuedAt:   jwt.NewNumericDate(now),
+		ID:         ulid.NewString().String(),
+		UID:        id,
+		IssuedAtMs: now.UnixMilli(),
 	}
 	token, err := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims).SignedString(s.privateKey)
 	if err != nil {
@@ -201,7 +208,40 @@ func (s *service) Validate(ctx context.Context, token string) (string, string, t
 		return "", "", time.Time{}, ErrRevoked
 	}
 
+	revokedBefore, err := s.cacheCli.Get(ctx, revokedUserPrefix+result)
+	if err != nil && !errors.Is(err, cache.ErrNotFound) {
+		return "", "", time.Time{}, err
+	}
+	if revokedBefore != "" {
+		revokedBeforeMs, parseErr := strconv.ParseInt(revokedBefore, 10, 64)
+		if parseErr != nil {
+			return "", "", time.Time{}, fmt.Errorf("invalid user token revocation marker")
+		}
+		tokenIssuedAtMs, issuedErr := tokenIssuedAtMillis(jwtToken.Claims)
+		if issuedErr != nil {
+			return "", "", time.Time{}, issuedErr
+		}
+		if tokenIssuedAtMs < revokedBeforeMs {
+			return "", "", time.Time{}, ErrRevoked
+		}
+	}
+
 	return id, result, expiresAt.Time, nil
+}
+
+func tokenIssuedAtMillis(claims jwt.Claims) (int64, error) {
+	mapClaims, ok := claims.(jwt.MapClaims)
+	if !ok {
+		return 0, fmt.Errorf("invalid token claims")
+	}
+	if rawMs, ok := mapClaims[issuedAtMillisJson].(float64); ok && rawMs > 0 {
+		return int64(rawMs), nil
+	}
+	issuedAt, err := claims.GetIssuedAt()
+	if err != nil || issuedAt == nil {
+		return 0, fmt.Errorf("invalid token issued-at")
+	}
+	return issuedAt.Unix() * 1000, nil
 }
 
 // Revoke revokes the token until expireAt.
@@ -214,4 +254,13 @@ func (s *service) Revoke(ctx context.Context, id string, expireAt time.Time) err
 		return nil
 	}
 	return s.cacheCli.Set(ctx, id, expireVal, ttl)
+}
+
+// RevokeUser revokes all tokens for the user issued before before.
+func (s *service) RevokeUser(ctx context.Context, uid string, before time.Time) error {
+	ttl := max(s.Config.Auth.Jwt.Ttl, s.Config.Auth.Jwt.RefreshTTL) + time.Minute
+	if ttl <= 0 {
+		return nil
+	}
+	return s.cacheCli.Set(ctx, revokedUserPrefix+uid, strconv.FormatInt(before.UnixMilli(), 10), ttl)
 }

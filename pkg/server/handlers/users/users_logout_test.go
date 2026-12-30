@@ -24,6 +24,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	usersmocks "github.com/go-sigma/sigma/pkg/service/users/mocks"
 )
 
@@ -38,6 +39,22 @@ func TestLogout(t *testing.T) {
 
 	(&handler{UserSvc: service}).Logout(c, &api.PostUserLogoutRequest{
 		Tokens: []string{"access-token", "refresh-token"},
+	})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+}
+
+func TestSelfResetPassword(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	service := usersmocks.NewMockUserService(ctrl)
+	service.EXPECT().SelfResetPassword(gomock.Any(), "user-1", "OldPass1", "NewPass1").Return(nil)
+	recorder, c := newUserContext()
+	c.Set(consts.ContextUser, &models.User{ID: "user-1"})
+
+	(&handler{UserSvc: service}).SelfResetPassword(c, &api.PutUserSelfResetPasswordRequest{
+		CurrentPassword: "OldPass1",
+		Password:        "NewPass1",
 	})
 	c.Writer.WriteHeaderNow()
 

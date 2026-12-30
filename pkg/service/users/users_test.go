@@ -26,10 +26,14 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/dal/models"
+	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	repousermocks "github.com/go-sigma/sigma/pkg/dal/repository/user/mocks"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	svcpassword "github.com/go-sigma/sigma/pkg/service/password"
 	passwordmocks "github.com/go-sigma/sigma/pkg/service/password/mocks"
 	tokenmocks "github.com/go-sigma/sigma/pkg/service/token/mocks"
+	"github.com/go-sigma/sigma/pkg/testkit"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestListUsers(t *testing.T) {
@@ -86,6 +90,39 @@ func TestLogoutRequiresJTIAndMapsValidationFailure(t *testing.T) {
 	code, ok = errcode.AsType[errcode.ErrCode](err)
 	require.True(t, ok)
 	require.Equal(t, "INTERNAL_ERROR", code.Code)
+}
+
+func TestSelfResetPasswordRequiresCurrentPasswordAndRevokesTokens(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+	ctrl := gomock.NewController(t)
+	tokenSvc := tokenmocks.NewMockService(ctrl)
+	passwordSvc := svcpassword.New(4)
+	repoUser := repouser.NewUser()
+	userID := ulid.NewString()
+	oldHash, err := passwordSvc.Hash("OldPass1")
+	require.NoError(t, err)
+	require.NoError(t, repoUser.Create(ctx, &models.User{
+		ID:                     userID,
+		Username:               "alice",
+		Password:               new(oldHash),
+		PasswordChangeRequired: true,
+	}))
+	svc := &service{RepoUser: repoUser, SvcPassword: passwordSvc, SvcToken: tokenSvc}
+
+	err = svc.SelfResetPassword(ctx, string(userID), "WrongPass1", "NewPass1")
+	code, ok := errcode.AsType[errcode.ErrCode](err)
+	require.True(t, ok)
+	require.Equal(t, "UNAUTHORIZED", code.Code)
+
+	tokenSvc.EXPECT().RevokeUser(gomock.Any(), string(userID), gomock.Any()).Return(nil)
+	require.NoError(t, svc.SelfResetPassword(ctx, string(userID), "OldPass1", "NewPass1"))
+
+	updated, err := repoUser.Get(ctx, string(userID))
+	require.NoError(t, err)
+	require.False(t, updated.PasswordChangeRequired)
+	require.True(t, passwordSvc.Verify("NewPass1", *updated.Password))
+	require.False(t, passwordSvc.Verify("OldPass1", *updated.Password))
 }
 
 func TestSignupUsesAccessAndRefreshTTL(t *testing.T) {
