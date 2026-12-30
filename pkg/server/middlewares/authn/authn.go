@@ -257,22 +257,40 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 // reached the configured failure threshold. It never rejects the request, and
 // the wait honors context cancellation so a disconnected client returns early.
 func (c *Config) ratelimitDelay(ctx context.Context, username string) {
-	if c.RateLimiter == nil || c.Config == nil {
+	DelayLoginAttempt(ctx, c.RateLimiter, c.Config, username)
+}
+
+// recordLoginFailure increments the failure count for username. Backend errors
+// are tolerated so a store outage never breaks authentication.
+func (c *Config) recordLoginFailure(ctx context.Context, username string) {
+	RecordLoginFailure(ctx, c.RateLimiter, username)
+}
+
+// resetLoginFailure clears the failure count for username after a successful login.
+func (c *Config) resetLoginFailure(ctx context.Context, username string) {
+	ResetLoginFailure(ctx, c.RateLimiter, username)
+}
+
+// DelayLoginAttempt slows down a login attempt once the username has reached
+// the configured failure threshold. It never rejects the request, and the wait
+// honors context cancellation so a disconnected client returns early.
+func DelayLoginAttempt(ctx context.Context, limiter ratelimit.Limiter, cfg *config.Configuration, username string) {
+	if limiter == nil || cfg == nil {
 		return
 	}
-	cfg := c.Config.Auth.RateLimit
-	if cfg.MaxFailures <= 0 || cfg.Delay <= 0 {
+	rateCfg := cfg.Auth.RateLimit
+	if rateCfg.MaxFailures <= 0 || rateCfg.Delay <= 0 {
 		return
 	}
-	count, err := c.RateLimiter.Count(ctx, username)
+	count, err := limiter.Count(ctx, username)
 	if err != nil {
 		slog.Warn("login rate limit count failed", "err", err)
 		return
 	}
-	if count < int64(cfg.MaxFailures) {
+	if count < int64(rateCfg.MaxFailures) {
 		return
 	}
-	delay := min(cfg.Delay, maxRateLimitDelay)
+	delay := min(rateCfg.Delay, maxRateLimitDelay)
 	ratelimit.RecordDelayed()
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
@@ -282,23 +300,23 @@ func (c *Config) ratelimitDelay(ctx context.Context, username string) {
 	}
 }
 
-// recordLoginFailure increments the failure count for username. Backend errors
+// RecordLoginFailure increments the failure count for username. Backend errors
 // are tolerated so a store outage never breaks authentication.
-func (c *Config) recordLoginFailure(ctx context.Context, username string) {
-	if c.RateLimiter == nil {
+func RecordLoginFailure(ctx context.Context, limiter ratelimit.Limiter, username string) {
+	if limiter == nil {
 		return
 	}
-	if err := c.RateLimiter.Incr(ctx, username); err != nil {
+	if err := limiter.Incr(ctx, username); err != nil {
 		slog.Warn("record login failure failed", "err", err)
 	}
 }
 
-// resetLoginFailure clears the failure count for username after a successful login.
-func (c *Config) resetLoginFailure(ctx context.Context, username string) {
-	if c.RateLimiter == nil {
+// ResetLoginFailure clears the failure count for username after a successful login.
+func ResetLoginFailure(ctx context.Context, limiter ratelimit.Limiter, username string) {
+	if limiter == nil {
 		return
 	}
-	if err := c.RateLimiter.Reset(ctx, username); err != nil {
+	if err := limiter.Reset(ctx, username); err != nil {
 		slog.Warn("reset login failure failed", "err", err)
 	}
 }

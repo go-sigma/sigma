@@ -31,6 +31,8 @@ import (
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
+	"github.com/go-sigma/sigma/pkg/infra/ratelimit"
+	"github.com/go-sigma/sigma/pkg/server/middlewares/authn"
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 )
@@ -43,6 +45,7 @@ type RedirectRepositoryConfig struct {
 	PasswordSvc    password.Service
 	UserRepository repouser.User
 	Authorizer     authzsvc.Authorizer
+	RateLimiter    ratelimit.Limiter
 }
 
 // RedirectRepository redirect to frontend repository when request path is a docker pull path
@@ -117,11 +120,18 @@ func authenticateRedirectRequest(ctx context.Context, req *http.Request, params 
 		if !ok {
 			return nil
 		}
+		authn.DelayLoginAttempt(ctx, params.RateLimiter, params.Config, username)
 		user, err := params.UserRepository.GetByUsername(ctx, username)
-		if err != nil || user.Password == nil || user.Status == enums.UserStatusInactive {
+		if err != nil || user.Password == nil {
+			authn.RecordLoginFailure(ctx, params.RateLimiter, username)
 			return nil
 		}
 		if !params.PasswordSvc.Verify(pwd, *user.Password) {
+			authn.RecordLoginFailure(ctx, params.RateLimiter, username)
+			return nil
+		}
+		authn.ResetLoginFailure(ctx, params.RateLimiter, username)
+		if user.Status == enums.UserStatusInactive {
 			return nil
 		}
 		return user
