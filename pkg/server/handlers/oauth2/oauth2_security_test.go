@@ -86,6 +86,24 @@ func TestRedirectCallbackRejectsExternalEndpoint(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
+func TestRedirectCallbackRejectsRequestHostOrigin(t *testing.T) {
+	cfg := &config.Configuration{HTTP: config.ConfigurationHTTP{Endpoint: "https://sigma.example.test"}}
+	h := &handler{Config: cfg}
+	recorder, c := newOAuth2Context(t, "/api/v1/oauth2/github/redirect_callback")
+	c.Request.Host = "evil.example"
+	c.Request.AddCookie(&http.Cookie{Name: oauth2StateCookieName(enums.ProviderGithub), Value: "github:state-1", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+
+	h.RedirectCallback(c, &api.Oauth2CallbackRequest{
+		Provider: enums.ProviderGithub,
+		Code:     "code-1",
+		State:    "state-1",
+		Endpoint: "https://evil.example",
+	})
+
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	require.Empty(t, recorder.Header().Get("Location"))
+}
+
 func TestRedirectCallbackUsesAllowedEndpointAndEscapesQuery(t *testing.T) {
 	cfg := &config.Configuration{HTTP: config.ConfigurationHTTP{Endpoint: "https://sigma.example.test"}}
 	h := &handler{Config: cfg}

@@ -83,6 +83,7 @@ http:
   # this endpoint will be used to generate the token service url in auth middleware,
   # you can leave it blank and it will use http://127.0.0.1:3000 as internal domain by default,
   # because the front page need show this endpoint.
+  # it is also the only allowed origin for OAuth2 callback redirects; request Host is never trusted.
   endpoint:
   # in some cases, daemon may pull image and scan it, but we don't want to pull image from public registry domain,
   # so use this internal domain to pull image from registry.
