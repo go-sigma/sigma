@@ -29,7 +29,7 @@ func TestFetchSecrets(t *testing.T) {
 	var got api.PostBuilderSecretRequest
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodPost, r.Method)
-		require.Equal(t, builderSecretsPath, r.URL.Path)
+		require.Equal(t, builderExchangePath, r.URL.Path)
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
 		_ = json.NewEncoder(w).Encode(api.BuilderSecretResponse{
 			Authorization:       "auth-token",
@@ -40,7 +40,7 @@ func TestFetchSecrets(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	flow := &BuildFlow{Config: Config{
+	flow := &BuildFlow{Config{
 		RunnerID:          "runner-1",
 		RunnerSecretToken: "one-time-token",
 		Endpoint:          server.URL + "/",
@@ -61,7 +61,7 @@ func TestFetchSecretsRejectsFailure(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	flow := &BuildFlow{Config: Config{
+	flow := &BuildFlow{Config{
 		RunnerID:          "runner-1",
 		RunnerSecretToken: "one-time-token",
 		Endpoint:          server.URL,

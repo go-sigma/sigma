@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	builderSecretsPath    = "/api/v1/builder/secrets"
+	builderExchangePath   = "/api/v1/builder/secrets"
 	builderSecretsLimit   = 4 << 20
 	builderSecretsTimeout = 30 * time.Second
 )
@@ -47,7 +47,7 @@ func (f *BuildFlow) fetchSecrets() error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), builderSecretsTimeout)
 	defer cancel()
-	url := strings.TrimRight(f.Endpoint, "/") + builderSecretsPath
+	url := strings.TrimRight(f.Endpoint, "/") + builderExchangePath
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("create builder secret request: %w", err)
