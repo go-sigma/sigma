@@ -18,14 +18,18 @@ import (
 	"context"
 	"time"
 
-	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/infra/cache"
 )
 
-// cachePrefix namespaces failed-login records in the shared cache.
+// cachePrefix namespaces rate limit records in the shared cache.
 const cachePrefix = "login-failure"
 
-// FailureRecord is the cached failed-attempt counter for a username.
+// Config configures a cache-backed counter limiter.
+type Config struct {
+	Window time.Duration
+}
+
+// FailureRecord is the cached attempt counter for a key.
 type FailureRecord struct {
 	Count int64 `json:"count"`
 }
@@ -48,7 +52,7 @@ type cacheLimiter struct {
 
 // New returns a cache-backed Limiter. The cache backend (inmemory or redis) is
 // selected by config.cache.type.
-func New(cfg *config.ConfigurationAuthLoginRateLimit, params cache.Params) (Limiter, error) {
+func New(cfg Config, params cache.Params) (Limiter, error) {
 	c, err := cache.New(params, cachePrefix, func(context.Context, string) (FailureRecord, error) {
 		return FailureRecord{}, nil
 	})

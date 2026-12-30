@@ -36,9 +36,9 @@ const (
 	defaultHTTPTimeoutWrite      = time.Hour
 	defaultHTTPTimeoutIdle       = 2 * time.Minute
 
-	defaultAuthLoginRateLimitMaxFailures = 5
-	defaultAuthLoginRateLimitWindow      = 5 * time.Minute
-	defaultAuthLoginRateLimitDelay       = time.Second
+	defaultAuthRateLimitMaxFailures = 5
+	defaultAuthRateLimitWindow      = 5 * time.Minute
+	defaultAuthRateLimitDelay       = time.Second
 
 	defaultProxyRetryCount        = 3
 	defaultDatabaseConnectTimeout = 10 * time.Second
@@ -85,7 +85,7 @@ type Configuration struct {
 func (c *Configuration) WithDefaults() {
 	c.HTTP.WithDefaults()
 	c.Auth.Jwt.WithDefaults()
-	c.Auth.LoginRateLimit.WithDefaults()
+	c.Auth.RateLimit.WithDefaults()
 	c.Namespace.WithDefaults()
 	c.Daemon.WithDefaults()
 	c.Audit.Cleanup.WithDefaults()
@@ -1049,14 +1049,20 @@ type ConfigurationAuthAnonymous struct {
 	Enabled bool `yaml:"enabled"`
 }
 
+// ConfigurationAuthSignup controls whether public self-registration is enabled.
+type ConfigurationAuthSignup struct {
+	Enabled bool `yaml:"enabled"`
+}
+
 // ConfigurationAuth configures authentication: the admin account, token service, JWT, OAuth2 providers and anonymous access.
 type ConfigurationAuth struct {
-	Anonymous      ConfigurationAuthAnonymous      `yaml:"anonymous"`
-	Admin          ConfigurationAuthAdmin          `yaml:"admin"`
-	Token          ConfigurationAuthToken          `yaml:"token"`
-	Oauth2         ConfigurationAuthOauth2         `yaml:"oauth2"`
-	Jwt            ConfigurationAuthJwt            `yaml:"jwt"`
-	LoginRateLimit ConfigurationAuthLoginRateLimit `yaml:"loginRateLimit"`
+	Anonymous ConfigurationAuthAnonymous `yaml:"anonymous"`
+	Signup    ConfigurationAuthSignup    `yaml:"signup"`
+	Admin     ConfigurationAuthAdmin     `yaml:"admin"`
+	Token     ConfigurationAuthToken     `yaml:"token"`
+	Oauth2    ConfigurationAuthOauth2    `yaml:"oauth2"`
+	Jwt       ConfigurationAuthJwt       `yaml:"jwt"`
+	RateLimit ConfigurationAuthRateLimit `yaml:"ratelimit"`
 	// CredentialKey is the master key used to encrypt SCM credentials at rest
 	// (AES-256-GCM). When empty, sigma generates a random key on first start and
 	// stores it in the settings table. Rotating it makes all stored SCM
@@ -1064,8 +1070,8 @@ type ConfigurationAuth struct {
 	CredentialKey string `yaml:"credentialKey"`
 }
 
-// ConfigurationAuthLoginRateLimit configures failed-login throttling by username.
-type ConfigurationAuthLoginRateLimit struct {
+// ConfigurationAuthRateLimit configures authentication and signup throttling.
+type ConfigurationAuthRateLimit struct {
 	Enabled     *bool         `yaml:"enabled"`
 	MaxFailures int           `yaml:"maxFailures"`
 	Window      time.Duration `yaml:"window"`
@@ -1073,19 +1079,19 @@ type ConfigurationAuthLoginRateLimit struct {
 }
 
 // IsEnabled reports whether failed-login throttling is enabled.
-func (c ConfigurationAuthLoginRateLimit) IsEnabled() bool {
+func (c ConfigurationAuthRateLimit) IsEnabled() bool {
 	return c.Enabled == nil || *c.Enabled
 }
 
 // WithDefaults applies default values for auth login rate limiting.
-func (c *ConfigurationAuthLoginRateLimit) WithDefaults() {
+func (c *ConfigurationAuthRateLimit) WithDefaults() {
 	if c.MaxFailures == 0 {
-		c.MaxFailures = defaultAuthLoginRateLimitMaxFailures
+		c.MaxFailures = defaultAuthRateLimitMaxFailures
 	}
 	if c.Window == 0 {
-		c.Window = defaultAuthLoginRateLimitWindow
+		c.Window = defaultAuthRateLimitWindow
 	}
 	if c.Delay == 0 {
-		c.Delay = defaultAuthLoginRateLimitDelay
+		c.Delay = defaultAuthRateLimitDelay
 	}
 }

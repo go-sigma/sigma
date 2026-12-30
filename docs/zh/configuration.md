@@ -214,6 +214,9 @@ auth:
   anonymous:
     # anonymous will disabled if auth.anonymous.enabled set false
     enabled: true
+  signup:
+    # allow public self-registration through POST /api/v1/users/signup
+    enabled: false
   admin:
     username: sigma
     # 留空表示首次启动时随机生成密码。生成的密码只会打印一次到服务端日志，例如：
@@ -246,14 +249,14 @@ auth:
       enabled: false
       clientId: "4df6efcf8c319efb73e8116c72d881c559ccaf822096220a13cee3047b05ed70"
       clientSecret: "94ceddf22fc1560f33caec6be32c9c61a91719bd2df3b5127ccd43187192f95b"
-  # throttle failed logins by username: once maxFailures is reached, each
-  # authentication attempt is delayed by delay instead of being rejected
-  loginRateLimit:
+  # throttle authentication and signup attempts: once maxFailures is reached in
+  # the window, login attempts are delayed by delay and signup is rejected with 429
+  ratelimit:
     enabled: true
     maxFailures: 5
-    # failure counter window; it resets after this with no failures
+    # counter window; it resets after this with no failures
     window: 5m
-    # fixed delay applied to every authentication attempt after maxFailures
+    # fixed delay applied to login authentication attempts after maxFailures
     delay: 1s
   # master key used to encrypt source code credentials (access tokens, ssh keys,
   # passwords) at rest. when empty, sigma generates one on first start and stores it in
@@ -375,14 +378,15 @@ analytics:
 | `auth.admin.password`             | `SIGMA_AUTH_ADMIN_PASSWORD`             | `""`    |
 | `auth.admin.username`             | `SIGMA_AUTH_ADMIN_USERNAME`             | `""`    |
 | `auth.anonymous.enabled`          | `SIGMA_AUTH_ANONYMOUS_ENABLED`          | `false` |
+| `auth.signup.enabled`             | `SIGMA_AUTH_SIGNUP_ENABLED`             | `false` |
 | `auth.credentialKey`              | `SIGMA_AUTH_CREDENTIALKEY`              | `""`    |
 | `auth.jwt.privateKey`             | `SIGMA_AUTH_JWT_PRIVATEKEY`             | `""`    |
 | `auth.jwt.refreshTTL`             | `SIGMA_AUTH_JWT_REFRESHTTL`             | `24h`   |
 | `auth.jwt.ttl`                    | `SIGMA_AUTH_JWT_TTL`                    | `1h`    |
-| `auth.loginRateLimit.delay`       | `SIGMA_AUTH_LOGINRATELIMIT_DELAY`       | `1s`    |
-| `auth.loginRateLimit.enabled`     | `SIGMA_AUTH_LOGINRATELIMIT_ENABLED`     | `true`  |
-| `auth.loginRateLimit.maxFailures` | `SIGMA_AUTH_LOGINRATELIMIT_MAXFAILURES` | `5`     |
-| `auth.loginRateLimit.window`      | `SIGMA_AUTH_LOGINRATELIMIT_WINDOW`      | `5m`    |
+| `auth.ratelimit.delay`       | `SIGMA_AUTH_RATELIMIT_DELAY`       | `1s`    |
+| `auth.ratelimit.enabled`     | `SIGMA_AUTH_RATELIMIT_ENABLED`     | `true`  |
+| `auth.ratelimit.maxFailures` | `SIGMA_AUTH_RATELIMIT_MAXFAILURES` | `5`     |
+| `auth.ratelimit.window`      | `SIGMA_AUTH_RATELIMIT_WINDOW`      | `5m`    |
 | `auth.oauth2.gitea.clientId`      | `SIGMA_AUTH_OAUTH2_GITEA_CLIENTID`      | `""`    |
 | `auth.oauth2.gitea.clientSecret`  | `SIGMA_AUTH_OAUTH2_GITEA_CLIENTSECRET`  | `""`    |
 | `auth.oauth2.gitea.enabled`       | `SIGMA_AUTH_OAUTH2_GITEA_ENABLED`       | `false` |

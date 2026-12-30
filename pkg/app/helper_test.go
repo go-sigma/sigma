@@ -64,6 +64,10 @@ func TestAuthSkippersUseDecodedPath(t *testing.T) {
 		{http.MethodGet, "/api/v1/users/", false},
 		{http.MethodGet, "/api/v1/users/token?service=sigma", true},
 		{http.MethodGet, "/api/v1/oauth2/github/callback?code=abc&state=xyz", true},
+		{http.MethodPost, "/api/v1/users/signup", true},
+		{http.MethodPost, "/api/v1/users/create", true},
+		{http.MethodGet, "/api/v1/users/signup", false},
+		{http.MethodGet, "/api/v1/users/create", false},
 		{http.MethodGet, "/metrics", true},
 	}
 	for _, tt := range tests {

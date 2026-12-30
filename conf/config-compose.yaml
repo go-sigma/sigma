@@ -214,7 +214,7 @@ auth:
     github:
       clientId: "e5f9fa9e372dfac66aed"
       clientSecret: "49ab83f4d0665f8579516f7a3f2f753a6a57189b"
-  loginRateLimit:
+  ratelimit:
     enabled: true
     maxFailures: 5
     window: 5m

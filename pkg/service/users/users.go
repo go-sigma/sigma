@@ -238,7 +238,7 @@ func (s *service) Signup(ctx context.Context, req api.PostUserSignupRequest, ttl
 	_, err = s.RepoUser.GetByUsername(ctx, req.Username)
 	if err == nil {
 		slog.Error("username already exists")
-		return nil, "", "", errcode.HTTPErrCodeConflict.Detail("username already exists")
+		return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail("Unable to complete signup")
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		slog.Error("get user by username failed", "err", err)

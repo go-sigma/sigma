@@ -6332,7 +6332,7 @@ paths:
       tags:
         - User
   /users/create:
-    get:
+    post:
       consumes:
         - application/json
       parameters:
@@ -6510,7 +6510,7 @@ paths:
       tags:
         - User
   /users/signup:
-    get:
+    post:
       consumes:
         - application/json
       parameters:
