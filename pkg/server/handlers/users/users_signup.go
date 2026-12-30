@@ -29,14 +29,19 @@ import (
 //	@Tags		User
 //	@Accept		json
 //	@Produce	json
-//	@Router		/users/signup [get]
-//	@Router		/users/create [get]
+//	@Router		/users/signup [post]
+//	@Router		/users/create [post]
 //	@Param		message	body		api.PostUserSignupRequest	true	"Signup object"
 //	@Success	200		{object}	api.PostUserLoginResponse
 //	@Failure	400		{object}	errcode.ErrCode
 //	@Failure	500		{object}	errcode.ErrCode
 func (h *handler) Signup(c *gin.Context, req *api.PostUserSignupRequest) {
 	ctx := c.Request.Context()
+
+	if h.Config == nil || !h.Config.Auth.Signup.Enabled {
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Registration is disabled")
+		return
+	}
 
 	_, accessToken, refreshToken, err := h.UserSvc.Signup(ctx, *req, h.Config.Auth.Jwt.Ttl, h.Config.Auth.Jwt.RefreshTTL)
 	if err != nil {

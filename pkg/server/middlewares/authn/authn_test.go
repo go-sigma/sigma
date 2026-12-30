@@ -392,7 +392,7 @@ func TestAuthWithConfig(t *testing.T) {
 							Jwt: config.ConfigurationAuthJwt{
 								PrivateKey: privateKeyString,
 							},
-							LoginRateLimit: config.ConfigurationAuthLoginRateLimit{
+							RateLimit: config.ConfigurationAuthRateLimit{
 								MaxFailures: 2,
 								Window:      time.Minute,
 								Delay:       5 * time.Millisecond,
@@ -425,13 +425,11 @@ func TestAuthWithConfig(t *testing.T) {
 			},
 			genAuthConfig: func(t *testing.T, c *dig.Container) Config {
 				cfg := genAuthConfig(t, c, nil)
-				limiter, lerr := ratelimit.New(&config.ConfigurationAuthLoginRateLimit{
-					MaxFailures: 2,
-					Window:      time.Minute,
-					Delay:       5 * time.Millisecond,
+				limiter, lerr := ratelimit.New(ratelimit.Config{
+					Window: cfg.Config.Auth.RateLimit.Window,
 				}, cache.Params{Config: cfg.Config})
 				require.NoError(t, lerr)
-				cfg.LoginRateLimiter = limiter
+				cfg.RateLimiter = limiter
 				return cfg
 			},
 			afterCheck: func(t *testing.T, digCon *dig.Container, middleware gin.HandlerFunc) {
@@ -479,33 +477,33 @@ func (s *stubLoginLimiter) Count(context.Context, string) (int64, error) { retur
 func (s *stubLoginLimiter) Incr(context.Context, string) error           { s.count++; return nil }
 func (s *stubLoginLimiter) Reset(context.Context, string) error          { s.count = 0; return nil }
 
-func TestLoginRateLimitDelay(t *testing.T) {
+func TestRateLimitDelay(t *testing.T) {
 	const delay = 40 * time.Millisecond
 	cfg := &config.Configuration{
 		Auth: config.ConfigurationAuth{
 			Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
-			LoginRateLimit: config.ConfigurationAuthLoginRateLimit{
+			RateLimit: config.ConfigurationAuthRateLimit{
 				MaxFailures: 2,
 				Delay:       delay,
 			},
 		},
 	}
 	limiter := &stubLoginLimiter{}
-	c := &Config{Config: cfg, LoginRateLimiter: limiter}
+	c := &Config{Config: cfg, RateLimiter: limiter}
 
 	start := time.Now()
-	c.loginRateLimitDelay(t.Context(), "alice")
+	c.ratelimitDelay(t.Context(), "alice")
 	require.Less(t, time.Since(start), delay)
 
 	limiter.count = 2
 	start = time.Now()
-	c.loginRateLimitDelay(t.Context(), "alice")
+	c.ratelimitDelay(t.Context(), "alice")
 	require.GreaterOrEqual(t, time.Since(start), delay)
 
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 	start = time.Now()
-	c.loginRateLimitDelay(canceled, "alice")
+	c.ratelimitDelay(canceled, "alice")
 	require.Less(t, time.Since(start), delay)
 }
 

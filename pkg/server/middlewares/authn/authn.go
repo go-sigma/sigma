@@ -37,8 +37,8 @@ import (
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
-// maxLoginRateLimitDelay caps the delay applied to throttled login attempts.
-const maxLoginRateLimitDelay = 5 * time.Second
+// maxRateLimitDelay caps the delay applied to throttled login attempts.
+const maxRateLimitDelay = 5 * time.Second
 
 // Skipper defines a function to skip middleware.
 type Skipper func(c *gin.Context) bool
@@ -55,8 +55,8 @@ type Config struct {
 	PasswordSvc password.Service
 	// UserRepository creates user repositories.
 	UserRepository repouser.User
-	// LoginRateLimiter limits failed login attempts per username. Nil disables.
-	LoginRateLimiter ratelimit.Limiter
+	// RateLimiter limits failed login attempts per username. Nil disables.
+	RateLimiter ratelimit.Limiter
 }
 
 // AuthnConfig holds options for the authentication middleware; Skip disables authentication entirely when true.
@@ -130,7 +130,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				return
 			}
 
-			config.loginRateLimitDelay(ctx, username)
+			config.ratelimitDelay(ctx, username)
 
 			user, err := repoUser.GetByUsername(ctx, username)
 			if err != nil {
@@ -253,18 +253,18 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 	}
 }
 
-// loginRateLimitDelay slows down authentication attempts once the username has
+// ratelimitDelay slows down authentication attempts once the username has
 // reached the configured failure threshold. It never rejects the request, and
 // the wait honors context cancellation so a disconnected client returns early.
-func (c *Config) loginRateLimitDelay(ctx context.Context, username string) {
-	if c.LoginRateLimiter == nil || c.Config == nil {
+func (c *Config) ratelimitDelay(ctx context.Context, username string) {
+	if c.RateLimiter == nil || c.Config == nil {
 		return
 	}
-	cfg := c.Config.Auth.LoginRateLimit
+	cfg := c.Config.Auth.RateLimit
 	if cfg.MaxFailures <= 0 || cfg.Delay <= 0 {
 		return
 	}
-	count, err := c.LoginRateLimiter.Count(ctx, username)
+	count, err := c.RateLimiter.Count(ctx, username)
 	if err != nil {
 		slog.Warn("login rate limit count failed", "err", err)
 		return
@@ -272,7 +272,7 @@ func (c *Config) loginRateLimitDelay(ctx context.Context, username string) {
 	if count < int64(cfg.MaxFailures) {
 		return
 	}
-	delay := min(cfg.Delay, maxLoginRateLimitDelay)
+	delay := min(cfg.Delay, maxRateLimitDelay)
 	ratelimit.RecordDelayed()
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
@@ -285,20 +285,20 @@ func (c *Config) loginRateLimitDelay(ctx context.Context, username string) {
 // recordLoginFailure increments the failure count for username. Backend errors
 // are tolerated so a store outage never breaks authentication.
 func (c *Config) recordLoginFailure(ctx context.Context, username string) {
-	if c.LoginRateLimiter == nil {
+	if c.RateLimiter == nil {
 		return
 	}
-	if err := c.LoginRateLimiter.Incr(ctx, username); err != nil {
+	if err := c.RateLimiter.Incr(ctx, username); err != nil {
 		slog.Warn("record login failure failed", "err", err)
 	}
 }
 
 // resetLoginFailure clears the failure count for username after a successful login.
 func (c *Config) resetLoginFailure(ctx context.Context, username string) {
-	if c.LoginRateLimiter == nil {
+	if c.RateLimiter == nil {
 		return
 	}
-	if err := c.LoginRateLimiter.Reset(ctx, username); err != nil {
+	if err := c.RateLimiter.Reset(ctx, username); err != nil {
 		slog.Warn("reset login failure failed", "err", err)
 	}
 }

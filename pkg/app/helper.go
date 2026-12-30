@@ -160,25 +160,26 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 		UserRepository: params.UserRepository,
 		Authorizer:     params.Authorizer,
 	}))
-	var loginRateLimiter ratelimit.Limiter
-	if params.Config.Auth.LoginRateLimit.IsEnabled() {
-		l, lerr := ratelimit.New(&params.Config.Auth.LoginRateLimit, cache.Params{
+	var ratelimiter ratelimit.Limiter
+	if params.Config.Auth.RateLimit.IsEnabled() {
+		l, lerr := ratelimit.New(ratelimit.Config{Window: params.Config.Auth.RateLimit.Window}, cache.Params{
 			Config:             params.Config,
 			RedisClientFactory: params.RedisClientFactory,
 		})
 		if lerr != nil {
 			slog.Warn("login rate limiter disabled", "err", lerr)
 		} else {
-			loginRateLimiter = l
+			ratelimiter = l
 		}
 	}
+	e.Use(middlewares.SignupRateLimit(params.Config, ratelimiter))
 	e.Use(authn.AuthnWithConfig(authn.Config{
-		Skipper:          genSkipper(),
-		Config:           params.Config,
-		TokenSvc:         params.TokenSvc,
-		PasswordSvc:      params.PasswordSvc,
-		UserRepository:   params.UserRepository,
-		LoginRateLimiter: loginRateLimiter,
+		Skipper:        genSkipper(),
+		Config:         params.Config,
+		TokenSvc:       params.TokenSvc,
+		PasswordSvc:    params.PasswordSvc,
+		UserRepository: params.UserRepository,
+		RateLimiter:    ratelimiter,
 	}))
 	e.Use(authz.AuthzWithConfig(authz.Config{
 		Skipper:    genAuthzSkipper(),
@@ -211,7 +212,7 @@ func etagSkipper(c *gin.Context) bool {
 	return reqPath != consts.APIV1 && !strings.HasPrefix(reqPath, consts.APIV1+"/")
 }
 
-var skipAuthns = []string{"get:/api/v1/users/token", "get:/api/v1/users/signup", "get:/api/v1/users/create"}
+var skipAuthns = []string{"get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create"}
 
 func genSkipper() authn.Skipper {
 	var oauth2 = reflect.TypeFor[config.ConfigurationAuthOauth2]()
@@ -230,7 +231,7 @@ func genSkipper() authn.Skipper {
 	}
 }
 
-var skipAuthzs = []string{"post:/api/v1/users/login", "get:/api/v1/users/token", "get:/api/v1/users/signup", "get:/api/v1/users/create"}
+var skipAuthzs = []string{"post:/api/v1/users/login", "get:/api/v1/users/token", "post:/api/v1/users/signup", "post:/api/v1/users/create"}
 
 func genAuthzSkipper() authz.Skipper {
 	var oauth2 = reflect.TypeFor[config.ConfigurationAuthOauth2]()

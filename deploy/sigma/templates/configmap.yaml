@@ -192,11 +192,11 @@ data:
         # Leave empty to generate a key on first start and store it in the
         # settings table; later starts reuse it. A configured key always wins.
         privateKey: {{ .Values.config.auth.jwt.privateKey | default "" | quote }}
-      loginRateLimit:
-        enabled: {{ .Values.config.auth.loginRateLimit.enabled | default false }}
-        maxFailures: {{ .Values.config.auth.loginRateLimit.maxFailures | default 5 }}
-        window: {{ .Values.config.auth.loginRateLimit.window | default "5m" | quote }}
-        delay: {{ .Values.config.auth.loginRateLimit.delay | default "1s" | quote }}
+      ratelimit:
+        enabled: {{ .Values.config.auth.ratelimit.enabled | default false }}
+        maxFailures: {{ .Values.config.auth.ratelimit.maxFailures | default 5 }}
+        window: {{ .Values.config.auth.ratelimit.window | default "5m" | quote }}
+        delay: {{ .Values.config.auth.ratelimit.delay | default "1s" | quote }}
       credentialKey: {{ .Values.config.auth.credentialKey | default "" | quote }}
     scm:
       providers:

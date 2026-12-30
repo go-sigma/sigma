@@ -42,10 +42,13 @@ func TestSignup(t *testing.T) {
 	recorder, c := newUserContext()
 
 	(&handler{
-		Config: &config.Configuration{Auth: config.ConfigurationAuth{Jwt: config.ConfigurationAuthJwt{
-			Ttl:        time.Minute,
-			RefreshTTL: time.Hour,
-		}}},
+		Config: &config.Configuration{Auth: config.ConfigurationAuth{
+			Signup: config.ConfigurationAuthSignup{Enabled: true},
+			Jwt: config.ConfigurationAuthJwt{
+				Ttl:        time.Minute,
+				RefreshTTL: time.Hour,
+			},
+		}},
 		UserSvc: service,
 	}).Signup(c, &request)
 	c.Writer.WriteHeaderNow()
@@ -68,13 +71,30 @@ func TestSignupServiceError(t *testing.T) {
 	recorder, c := newUserContext()
 
 	(&handler{
-		Config: &config.Configuration{Auth: config.ConfigurationAuth{Jwt: config.ConfigurationAuthJwt{
-			Ttl:        time.Minute,
-			RefreshTTL: time.Hour,
-		}}},
+		Config: &config.Configuration{Auth: config.ConfigurationAuth{
+			Signup: config.ConfigurationAuthSignup{Enabled: true},
+			Jwt: config.ConfigurationAuthJwt{
+				Ttl:        time.Minute,
+				RefreshTTL: time.Hour,
+			},
+		}},
 		UserSvc: service,
 	}).Signup(c, &request)
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
+}
+
+func TestSignupDisabled(t *testing.T) {
+	recorder, c := newUserContext()
+	(&handler{
+		Config: &config.Configuration{},
+	}).Signup(c, &api.PostUserSignupRequest{
+		Username: "sigma",
+		Password: "Admin@123",
+		Email:    "sigma@example.test",
+	})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusForbidden, recorder.Code)
 }

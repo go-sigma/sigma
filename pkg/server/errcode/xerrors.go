@@ -47,6 +47,8 @@ var (
 	HTTPErrCodeNotAcceptable = ErrCode{HTTPStatusCode: http.StatusNotAcceptable, Code: "NOT_ACCEPTABLE", Title: "Not acceptable"}
 	// HTTPErrCodeConflict is a conflict error.
 	HTTPErrCodeConflict = ErrCode{HTTPStatusCode: http.StatusConflict, Code: "CONFLICT", Title: "Conflict"}
+	// HTTPErrCodeTooManyRequests is a rate limit error.
+	HTTPErrCodeTooManyRequests = ErrCode{HTTPStatusCode: http.StatusTooManyRequests, Code: "TOO_MANY_REQUESTS", Title: "Too many requests"}
 	// HTTPErrCodePaginationInvalid is a pagination invalid error.
 	HTTPErrCodePaginationInvalid = ErrCode{HTTPStatusCode: http.StatusBadRequest, Code: "PAGINATION_INVALID", Title: "Pagination invalid"}
 	// HTTPErrCodeBadGateway is a bad gateway error.

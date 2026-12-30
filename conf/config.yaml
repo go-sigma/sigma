@@ -251,6 +251,9 @@ auth:
   anonymous:
     # anonymous will disabled if auth.anonymous.enabled set false
     enabled: true
+  signup:
+    # allow public self-registration through POST /api/v1/users/signup
+    enabled: false
   admin:
     username: sigma
     # leave empty to generate a random password on first start; it is printed in the logs
@@ -278,14 +281,14 @@ auth:
       enabled: false
       clientId: "4df6efcf8c319efb73e8116c72d881c559ccaf822096220a13cee3047b05ed70"
       clientSecret: "94ceddf22fc1560f33caec6be32c9c61a91719bd2df3b5127ccd43187192f95b"
-  # throttle failed logins by username: once maxFailures is reached, each
-  # authentication attempt is delayed by delay instead of being rejected
-  loginRateLimit:
+  # throttle authentication and signup attempts: once maxFailures is reached in
+  # the window, login attempts are delayed by delay and signup is rejected with 429
+  ratelimit:
     enabled: true
     maxFailures: 5
-    # failure counter window; it resets after this with no failures
+    # counter window; it resets after this with no failures
     window: 5m
-    # fixed delay applied to every authentication attempt after maxFailures
+    # fixed delay applied to login authentication attempts after maxFailures
     delay: 1s
   # master key used to encrypt source code credentials at rest.
   # when empty, sigma generates one on first start and stores it in the settings table.

@@ -348,9 +348,9 @@ config:
       # base64 encoded Ed25519 private key.
       # when empty, sigma generates one on first start and stores it in the database.
       privateKey: ""
-    loginRateLimit:
-      # throttle failed logins per username; when enabled, once maxFailures is
-      # reached each authentication attempt is delayed by delay instead of rejected
+    ratelimit:
+      # throttle authentication and signup attempts; when enabled, once maxFailures
+      # is reached login attempts are delayed and signup is rejected with 429
       enabled: true
       maxFailures: 5
       window: 5m

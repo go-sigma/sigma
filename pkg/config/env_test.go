@@ -43,7 +43,7 @@ func TestEnvCatalogNames(t *testing.T) {
 		"SIGMA_DAEMON_BUILDER_TLSVERIFY":      "daemon.builder.tlsVerify",
 		"SIGMA_DAEMON_BUILDER_EXTRA_HOSTS":    "daemon.builder.extra_hosts",
 		"SIGMA_DAEMON_SIZERECONCILE_INTERVAL": "daemon.sizeReconcile.interval",
-		"SIGMA_AUTH_LOGINRATELIMIT_WINDOW":    "auth.loginRateLimit.window",
+		"SIGMA_AUTH_RATELIMIT_WINDOW":         "auth.ratelimit.window",
 		"SIGMA_STORAGE_S3_FORCEPATHSTYLE":     "storage.s3.forcePathStyle",
 		"SIGMA_HTTP_TIMEOUT_READHEADER":       "http.timeout.readHeader",
 		"SIGMA_TRACE_SAMPLERATIO":             "trace.sampleRatio",
@@ -118,9 +118,10 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 		"SIGMA_AUTH_ADMIN_USERNAME=sigma",
 		"SIGMA_AUTH_ADMIN_PASSWORD=secret",
 		"SIGMA_AUTH_JWT_PRIVATEKEY=private-key",
-		"SIGMA_AUTH_LOGINRATELIMIT_WINDOW=10m",
+		"SIGMA_AUTH_RATELIMIT_WINDOW=10m",
 		"SIGMA_AUTH_OAUTH2_GITHUB_CLIENTSECRET=github-secret",
 		"SIGMA_AUTH_CREDENTIALKEY=credential-key",
+		"SIGMA_AUTH_SIGNUP_ENABLED=true",
 		"SIGMA_REPLICATION_ORIGINSECRET=replication-secret",
 		"SIGMA_UPLOAD_MAXSIZE=2048",
 		"SIGMA_UPLOAD_SESSIONTTL=12h",
@@ -172,9 +173,10 @@ func TestApplyEnvOverridesEnablesEverySection(t *testing.T) {
 	require.Equal(t, "sigma", cfg.Auth.Admin.Username)
 	require.Equal(t, "secret", cfg.Auth.Admin.Password)
 	require.Equal(t, "private-key", cfg.Auth.Jwt.PrivateKey)
-	require.Equal(t, 10*time.Minute, cfg.Auth.LoginRateLimit.Window)
+	require.Equal(t, 10*time.Minute, cfg.Auth.RateLimit.Window)
 	require.Equal(t, "github-secret", cfg.Auth.Oauth2.Github.ClientSecret)
 	require.Equal(t, "credential-key", cfg.Auth.CredentialKey)
+	require.True(t, cfg.Auth.Signup.Enabled)
 	require.True(t, cfg.Trace.Enabled)
 	require.InDelta(t, 0.25, cfg.Trace.SampleRatio, 1e-9)
 	require.True(t, cfg.Analytics.Enabled)
@@ -186,12 +188,12 @@ func TestApplyEnvOverridesAcceptsAlternateSpellings(t *testing.T) {
 	err := cfg.applyEnvOverrides([]string{
 		"SIGMA_DAEMON_BUILDER_TLS_VERIFY=false",
 		"sigma_daemon_builder_enabled=true",
-		"SIGMA_AUTH_LOGIN_RATE_LIMIT_MAX_FAILURES=9",
+		"SIGMA_AUTH_RATE_LIMIT_MAX_FAILURES=9",
 	})
 	require.NoError(t, err)
 	require.False(t, cfg.Daemon.Builder.TLSVerifyEnabled())
 	require.True(t, cfg.Daemon.Builder.Enabled)
-	require.Equal(t, 9, cfg.Auth.LoginRateLimit.MaxFailures)
+	require.Equal(t, 9, cfg.Auth.RateLimit.MaxFailures)
 }
 
 func TestApplyEnvOverridesKeepsFileValues(t *testing.T) {

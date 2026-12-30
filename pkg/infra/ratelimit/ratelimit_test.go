@@ -31,7 +31,7 @@ func newTestLimiter(t *testing.T, window time.Duration) Limiter {
 	cfg.Cache.WithDefaults()
 	cfg.Cache.Type = enums.CacherTypeInmemory
 	cfg.Cache.Prefix = "test-cache"
-	limiter, err := New(&config.ConfigurationAuthLoginRateLimit{Window: window}, cache.Params{Config: cfg})
+	limiter, err := New(Config{Window: window}, cache.Params{Config: cfg})
 	require.NoError(t, err)
 	return limiter
 }
