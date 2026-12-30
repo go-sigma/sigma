@@ -118,17 +118,17 @@ func (mr *MockUserServiceMockRecorder) ResetPassword(ctx, userID, password any) 
 }
 
 // SelfResetPassword mocks base method.
-func (m *MockUserService) SelfResetPassword(ctx context.Context, userID, password string) error {
+func (m *MockUserService) SelfResetPassword(ctx context.Context, userID, currentPassword, password string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SelfResetPassword", ctx, userID, password)
+	ret := m.ctrl.Call(m, "SelfResetPassword", ctx, userID, currentPassword, password)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // SelfResetPassword indicates an expected call of SelfResetPassword.
-func (mr *MockUserServiceMockRecorder) SelfResetPassword(ctx, userID, password any) *gomock.Call {
+func (mr *MockUserServiceMockRecorder) SelfResetPassword(ctx, userID, currentPassword, password any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SelfResetPassword", reflect.TypeOf((*MockUserService)(nil).SelfResetPassword), ctx, userID, password)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SelfResetPassword", reflect.TypeOf((*MockUserService)(nil).SelfResetPassword), ctx, userID, currentPassword, password)
 }
 
 // SelfUpdate mocks base method.

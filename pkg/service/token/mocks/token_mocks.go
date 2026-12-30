@@ -70,6 +70,20 @@ func (mr *MockServiceMockRecorder) Revoke(ctx, id, expireAt any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Revoke", reflect.TypeOf((*MockService)(nil).Revoke), ctx, id, expireAt)
 }
 
+// RevokeUser mocks base method.
+func (m *MockService) RevokeUser(ctx context.Context, uid string, before time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeUser", ctx, uid, before)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RevokeUser indicates an expected call of RevokeUser.
+func (mr *MockServiceMockRecorder) RevokeUser(ctx, uid, before any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeUser", reflect.TypeOf((*MockService)(nil).RevokeUser), ctx, uid, before)
+}
+
 // Validate mocks base method.
 func (m *MockService) Validate(ctx context.Context, token string) (string, string, time.Time, error) {
 	m.ctrl.T.Helper()

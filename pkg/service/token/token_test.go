@@ -204,6 +204,40 @@ func TestNew(t *testing.T) {
 	}
 }
 
+func TestRevokeUserInvalidatesOlderTokens(t *testing.T) {
+	miniRedis := miniredis.RunT(t)
+	privateKeyString := newEd25519PrivateKeyString(t)
+	tokenSvc, err := NewService(service{
+		Config: &config.Configuration{
+			Redis: config.ConfigurationRedis{URL: "redis://" + miniRedis.Addr()},
+			Cache: config.ConfigurationCache{Type: enums.CacherTypeRedis},
+			Auth: config.ConfigurationAuth{
+				Jwt: config.ConfigurationAuthJwt{
+					PrivateKey: privateKeyString,
+					Ttl:        time.Hour,
+					RefreshTTL: 24 * time.Hour,
+				},
+			},
+		},
+		RedisClientFactory: func() (redis.UniversalClient, error) {
+			return redis.NewClient(&redis.Options{Addr: miniRedis.Addr()}), nil
+		},
+	})
+	require.NoError(t, err)
+
+	oldToken, err := tokenSvc.New("user-1", time.Hour)
+	require.NoError(t, err)
+	time.Sleep(2 * time.Millisecond)
+	require.NoError(t, tokenSvc.RevokeUser(t.Context(), "user-1", time.Now()))
+	newToken, err := tokenSvc.New("user-1", time.Hour)
+	require.NoError(t, err)
+
+	_, _, _, err = tokenSvc.Validate(t.Context(), oldToken)
+	require.ErrorIs(t, err, ErrRevoked)
+	_, _, _, err = tokenSvc.Validate(t.Context(), newToken)
+	require.NoError(t, err)
+}
+
 func TestRevokeUsesTokenExpiry(t *testing.T) {
 	miniRedis := miniredis.RunT(t)
 	privateKeyString := newEd25519PrivateKeyString(t)

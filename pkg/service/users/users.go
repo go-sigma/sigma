@@ -57,8 +57,8 @@ type Service interface {
 	ResetPassword(ctx context.Context, userID string, password string) error
 	// SelfUpdate updates the current user's profile.
 	SelfUpdate(ctx context.Context, userID string, req api.PutUserSelfRequest) error
-	// SelfResetPassword resets the current user's password.
-	SelfResetPassword(ctx context.Context, userID string, password string) error
+	// SelfResetPassword verifies the current password, resets the password and revokes existing tokens.
+	SelfResetPassword(ctx context.Context, userID string, currentPassword string, password string) error
 }
 
 type service struct {
@@ -317,14 +317,25 @@ func (s *service) SelfUpdate(ctx context.Context, userID string, req api.PutUser
 	})
 }
 
-func (s *service) SelfResetPassword(ctx context.Context, userID string, password string) error {
-	return query.Q.Transaction(func(tx *query.Query) error {
-		repoUser := repouser.NewUser(tx)
-		pwdHash, err := s.SvcPassword.Hash(password)
-		if err != nil {
-			slog.Error("hash password failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(err.Error())
+func (s *service) SelfResetPassword(ctx context.Context, userID string, currentPassword string, password string) error {
+	userObj, err := s.RepoUser.Get(ctx, userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errcode.HTTPErrCodeUnauthorized.Detail("Current password is not correct")
 		}
+		slog.Error("get user failed", "err", err, "id", userID)
+		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
+	}
+	if userObj.Password == nil || !s.SvcPassword.Verify(currentPassword, *userObj.Password) {
+		return errcode.HTTPErrCodeUnauthorized.Detail("Current password is not correct")
+	}
+	pwdHash, err := s.SvcPassword.Hash(password)
+	if err != nil {
+		slog.Error("hash password failed", "err", err)
+		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
+	}
+	err = query.Q.Transaction(func(tx *query.Query) error {
+		repoUser := repouser.NewUser(tx)
 		err = repoUser.UpdateByID(ctx, userID, map[string]any{
 			query.User.Password.ColumnName().String():               pwdHash,
 			query.User.PasswordChangeRequired.ColumnName().String(): false,
@@ -335,4 +346,12 @@ func (s *service) SelfResetPassword(ctx context.Context, userID string, password
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if err = s.SvcToken.RevokeUser(ctx, userID, time.Now()); err != nil {
+		slog.Error("revoke user tokens failed", "err", err, "id", userID)
+		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
+	}
+	return nil
 }

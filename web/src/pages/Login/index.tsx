@@ -37,7 +37,7 @@ import {
 } from "@/interfaces";
 import { UserRole } from "@/interfaces/enums";
 import { cn } from "@/lib/utils";
-import { resetSessionExpired } from "@/utils/session";
+import { clearSession, resetSessionExpired } from "@/utils/session";
 
 export default function Login({ localServer }: { localServer: string }) {
   const { t } = useTranslation();
@@ -115,7 +115,10 @@ export default function Login({ localServer }: { localServer: string }) {
           return;
         }
         axios
-          .put(localServer + "/api/v1/users/self/reset-password", { password: newPassword })
+          .put(localServer + "/api/v1/users/self/reset-password", {
+            current_password: password,
+            password: newPassword,
+          })
           .then((updateResponse) => {
             if (updateResponse?.status !== 204) {
               const errorcode = updateResponse?.data as IHTTPError;
@@ -126,8 +129,11 @@ export default function Login({ localServer }: { localServer: string }) {
               });
               return;
             }
+            clearSession();
+            setMustChangePassword(false);
+            setNewPassword("");
+            setConfirmPassword("");
             Notification({ level: "success", title: t("login.passwordChanged"), message: "" });
-            navigate("/home");
           })
           .catch((err) => {
             const errorcode = err.response?.data as IHTTPError;

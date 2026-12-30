@@ -86,6 +86,7 @@ const enUS = {
   "common.namespace": "Namespace",
   "common.namespaces": "Namespaces",
   "common.next": "Next",
+  "common.currentPassword": "Current password",
   "common.password": "Password",
   "common.previous": "Previous",
   "common.private": "Private",
