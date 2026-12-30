@@ -45,6 +45,7 @@ redis:
 cache:
   # the cache type available is: redis, inmemory
   # please attention in multi-node mode, you should use redis
+  # when server and distribution run as separate processes, redis is required so token revocations are shared
   type: inmemory
   # cache key prefix
   prefix: sigma-cache
