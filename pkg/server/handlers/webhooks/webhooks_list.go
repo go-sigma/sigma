@@ -67,7 +67,7 @@ func (h *handler) ListWebhook(c *gin.Context, req *api.ListWebhookRequest) {
 		}
 	} else {
 		namespaceID := ptr.To(req.NamespaceID)
-		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthRead)
+		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthManage)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("namespace not found", "err", err, "NamespaceID", namespaceID)
@@ -100,7 +100,6 @@ func (h *handler) ListWebhook(c *gin.Context, req *api.ListWebhookRequest) {
 			ID:              string(webhookObj.ID),
 			NamespaceID:     ulid.StringPtr(webhookObj.NamespaceID),
 			URL:             webhookObj.URL,
-			Secret:          webhookObj.Secret,
 			SslVerify:       webhookObj.SslVerify,
 			RetryTimes:      webhookObj.RetryTimes,
 			RetryDuration:   webhookObj.RetryDuration,
