@@ -153,7 +153,13 @@ func NewGinServer(params GinServerParams) (*gin.Engine, error) {
 	if params.Config.Log.Level == enums.LogLevelDebug || params.Config.Log.Level == enums.LogLevelTrace {
 		ginpprof.Register(e, consts.PprofPath)
 	}
-	e.Use(middlewares.RedirectRepository(params.Config))
+	e.Use(middlewares.RedirectRepository(middlewares.RedirectRepositoryConfig{
+		Config:         params.Config,
+		TokenSvc:       params.TokenSvc,
+		PasswordSvc:    params.PasswordSvc,
+		UserRepository: params.UserRepository,
+		Authorizer:     params.Authorizer,
+	}))
 	var loginRateLimiter ratelimit.Limiter
 	if params.Config.Auth.LoginRateLimit.IsEnabled() {
 		l, lerr := ratelimit.New(&params.Config.Auth.LoginRateLimit, cache.Params{
