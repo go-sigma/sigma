@@ -213,6 +213,13 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 	if req.NamespaceLimit != nil {
 		updates[query.User.NamespaceLimit.ColumnName().String()] = req.NamespaceLimit
 	}
+	if req.Status != nil {
+		err = s.SvcToken.RevokeUser(ctx, userID, time.Now())
+		if err != nil {
+			slog.Error("revoke user tokens failed", "err", err, "id", userID)
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Revoke user tokens failed: %v", err))
+		}
+	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoUser := repouser.NewUser(tx)
 		err = repoUser.UpdateByID(ctx, string(userObj.ID), updates)
