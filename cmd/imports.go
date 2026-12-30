@@ -40,6 +40,7 @@ import (
 	_ "github.com/go-sigma/sigma/pkg/background/daemon/replication"
 	_ "github.com/go-sigma/sigma/pkg/background/daemon/scan"
 	_ "github.com/go-sigma/sigma/pkg/background/daemon/scan/vulngrype"
+	_ "github.com/go-sigma/sigma/pkg/background/daemon/uploadcleanup"
 	_ "github.com/go-sigma/sigma/pkg/background/daemon/webhook"
 
 	_ "github.com/go-sigma/sigma/pkg/infra/counter/inmemory"

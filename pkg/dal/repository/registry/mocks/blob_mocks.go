@@ -246,6 +246,21 @@ func (mr *MockBlobMockRecorder) UploadGetLastPart(ctx, uploadID any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadGetLastPart", reflect.TypeOf((*MockBlob)(nil).UploadGetLastPart), ctx, uploadID)
 }
 
+// UploadListExpiredIDs mocks base method.
+func (m *MockBlob) UploadListExpiredIDs(ctx context.Context, before int64, limit int) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UploadListExpiredIDs", ctx, before, limit)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UploadListExpiredIDs indicates an expected call of UploadListExpiredIDs.
+func (mr *MockBlobMockRecorder) UploadListExpiredIDs(ctx, before, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadListExpiredIDs", reflect.TypeOf((*MockBlob)(nil).UploadListExpiredIDs), ctx, before, limit)
+}
+
 // UploadTotalEtagsByUploadID mocks base method.
 func (m *MockBlob) UploadTotalEtagsByUploadID(ctx context.Context, uploadID string) ([]string, error) {
 	m.ctrl.T.Helper()
@@ -259,6 +274,36 @@ func (m *MockBlob) UploadTotalEtagsByUploadID(ctx context.Context, uploadID stri
 func (mr *MockBlobMockRecorder) UploadTotalEtagsByUploadID(ctx, uploadID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadTotalEtagsByUploadID", reflect.TypeOf((*MockBlob)(nil).UploadTotalEtagsByUploadID), ctx, uploadID)
+}
+
+// UploadTotalSizeByNamespace mocks base method.
+func (m *MockBlob) UploadTotalSizeByNamespace(ctx context.Context, namespace string) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UploadTotalSizeByNamespace", ctx, namespace)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UploadTotalSizeByNamespace indicates an expected call of UploadTotalSizeByNamespace.
+func (mr *MockBlobMockRecorder) UploadTotalSizeByNamespace(ctx, namespace any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadTotalSizeByNamespace", reflect.TypeOf((*MockBlob)(nil).UploadTotalSizeByNamespace), ctx, namespace)
+}
+
+// UploadTotalSizeByRepository mocks base method.
+func (m *MockBlob) UploadTotalSizeByRepository(ctx context.Context, repository string) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UploadTotalSizeByRepository", ctx, repository)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UploadTotalSizeByRepository indicates an expected call of UploadTotalSizeByRepository.
+func (mr *MockBlobMockRecorder) UploadTotalSizeByRepository(ctx, repository any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadTotalSizeByRepository", reflect.TypeOf((*MockBlob)(nil).UploadTotalSizeByRepository), ctx, repository)
 }
 
 // UploadTotalSizeByUploadID mocks base method.

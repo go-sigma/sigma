@@ -155,16 +155,27 @@ func (s *quotaUsageRepository) SyncGlobal(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 
-	var row struct {
+	var blobRow struct {
 		Total int64
 	}
 	if err := s.tx.UnderlyingDB().WithContext(ctx).
 		Table("blobs").
 		Select("COALESCE(SUM(size), 0) AS total").
 		Where("deleted_at = 0").
-		Scan(&row).Error; err != nil {
+		Scan(&blobRow).Error; err != nil {
 		return 0, err
 	}
+	var uploadRow struct {
+		Total int64
+	}
+	if err := s.tx.UnderlyingDB().WithContext(ctx).
+		Table("blob_uploads").
+		Select("COALESCE(SUM(size), 0) AS total").
+		Where("deleted_at = 0").
+		Scan(&uploadRow).Error; err != nil {
+		return 0, err
+	}
+	row := struct{ Total int64 }{Total: blobRow.Total + uploadRow.Total}
 
 	err = s.tx.Transaction(func(tx *query.Query) error {
 		// Ensure the singleton row exists, then lock it before comparing the

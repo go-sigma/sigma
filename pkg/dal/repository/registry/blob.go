@@ -46,6 +46,12 @@ type Blob interface {
 	UploadTotalEtagsByUploadID(ctx context.Context, uploadID string) ([]string, error)
 	// UploadDeleteByUploadID deletes all blob upload parts with the specified upload ID
 	UploadDeleteByUploadID(ctx context.Context, uploadID string) error
+	// UploadTotalSizeByRepository gets the total pending upload size for the repository
+	UploadTotalSizeByRepository(ctx context.Context, repository string) (int64, error)
+	// UploadTotalSizeByNamespace gets the total pending upload size for repositories in the namespace
+	UploadTotalSizeByNamespace(ctx context.Context, namespace string) (int64, error)
+	// UploadListExpiredIDs lists upload IDs whose latest part was updated before the given time
+	UploadListExpiredIDs(ctx context.Context, before int64, limit int) ([]string, error)
 	// FindWithLastPull finds blobs older than the given pull or update time with cursor pagination
 	FindWithLastPull(ctx context.Context, before int64, last string, limit int64) ([]*models.Blob, error)
 	// FindDeletableWithCursor finds blobs that are not referenced by any live artifact with cursor pagination
@@ -143,6 +149,58 @@ func (s *blobRepository) UploadDeleteByUploadID(ctx context.Context, uploadID st
 		Where(s.tx.BlobUpload.UploadID.Eq(uploadID)).
 		Delete()
 	return err
+}
+
+// UploadTotalSizeByRepository gets the total pending upload size for the repository.
+func (s *blobRepository) UploadTotalSizeByRepository(ctx context.Context, repository string) (int64, error) {
+	var row struct {
+		Total int64
+	}
+	err := s.tx.UnderlyingDB().WithContext(ctx).
+		Table("blob_uploads").
+		Select("COALESCE(SUM(size), 0) AS total").
+		Where("repository = ? AND deleted_at = 0", repository).
+		Scan(&row).Error
+	return row.Total, err
+}
+
+// UploadTotalSizeByNamespace gets the total pending upload size for repositories in the namespace.
+func (s *blobRepository) UploadTotalSizeByNamespace(ctx context.Context, namespace string) (int64, error) {
+	var row struct {
+		Total int64
+	}
+	err := s.tx.UnderlyingDB().WithContext(ctx).
+		Table("blob_uploads").
+		Select("COALESCE(SUM(size), 0) AS total").
+		Where("repository LIKE ? AND deleted_at = 0", namespace+"/%").
+		Scan(&row).Error
+	return row.Total, err
+}
+
+// UploadListExpiredIDs lists upload IDs whose latest part was updated before the given time.
+func (s *blobRepository) UploadListExpiredIDs(ctx context.Context, before int64, limit int) ([]string, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+	var rows []struct {
+		UploadID string
+	}
+	err := s.tx.UnderlyingDB().WithContext(ctx).
+		Table("blob_uploads").
+		Select("upload_id").
+		Where("deleted_at = 0").
+		Group("upload_id").
+		Having("MAX(updated_at) < ?", before).
+		Limit(limit).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.UploadID)
+	}
+	return ids, nil
 }
 
 // FindWithLastPull finds blobs older than the given pull or update time with cursor pagination
