@@ -72,12 +72,21 @@ func TestQuotaUsageRepositorySyncGlobal(t *testing.T) {
 	}
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobOne))
 	require.NoError(t, fixture.BlobRepository.Create(ctx, blobTwo))
+	require.NoError(t, fixture.BlobRepository.UploadCreate(ctx, &models.BlobUpload{
+		ID:         ulid.NewString(),
+		UploadID:   "sync-upload",
+		PartNumber: 1,
+		Etag:       "etag",
+		Repository: "library/alpine",
+		FileID:     "file",
+		Size:       40,
+	}))
 
 	used, err := repoQuotaUsage.SyncGlobal(ctx)
 	require.NoError(t, err)
-	require.Equal(t, int64(150), used)
+	require.Equal(t, int64(190), used)
 
 	got, err := repoQuotaUsage.GetGlobal(ctx)
 	require.NoError(t, err)
-	require.Equal(t, int64(150), got)
+	require.Equal(t, int64(190), got)
 }

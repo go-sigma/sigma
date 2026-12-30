@@ -183,6 +183,12 @@ replication:
   # generate a random secret with: openssl rand -base64 32
   originSecret: ""
 
+upload:
+  # maximum total size of one blob upload session, in bytes or a human-readable size (for example 10Gi); 0 means unlimited
+  maxSize: 10737418240
+  # inactive upload sessions are rejected on access and cleaned up in the background after this duration
+  sessionTTL: 24h
+
 # daemon task config
 daemon:
   builder:
@@ -573,6 +579,13 @@ analytics:
 | `trace.protocol`    | `SIGMA_TRACE_PROTOCOL`    | `""`    |
 | `trace.sampleRatio` | `SIGMA_TRACE_SAMPLERATIO` | `0`     |
 | `trace.serviceName` | `SIGMA_TRACE_SERVICENAME` | `""`    |
+
+#### upload
+
+| config path          | environment variable          | default      |
+| -------------------- | ----------------------------- | ------------ |
+| `upload.maxSize`     | `SIGMA_UPLOAD_MAXSIZE`        | `10737418240` |
+| `upload.sessionTTL`  | `SIGMA_UPLOAD_SESSIONTTL`     | `24h`        |
 
 #### workqueue
 

@@ -57,6 +57,21 @@ func (mr *MockDistributionUploadServiceMockRecorder) CanMountBlob(ctx, sourceRep
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CanMountBlob", reflect.TypeOf((*MockDistributionUploadService)(nil).CanMountBlob), ctx, sourceRepository, digestStr)
 }
 
+// CleanupExpiredUploads mocks base method.
+func (m *MockDistributionUploadService) CleanupExpiredUploads(ctx context.Context, limit int) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CleanupExpiredUploads", ctx, limit)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CleanupExpiredUploads indicates an expected call of CleanupExpiredUploads.
+func (mr *MockDistributionUploadServiceMockRecorder) CleanupExpiredUploads(ctx, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CleanupExpiredUploads", reflect.TypeOf((*MockDistributionUploadService)(nil).CleanupExpiredUploads), ctx, limit)
+}
+
 // DeleteUpload mocks base method.
 func (m *MockDistributionUploadService) DeleteUpload(ctx context.Context, uploadID, repositoryName string) error {
 	m.ctrl.T.Helper()

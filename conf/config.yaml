@@ -205,6 +205,12 @@ replication:
   # generate a random secret with: openssl rand -base64 32
   originSecret: ""
 
+upload:
+  # maximum total size of one blob upload session, in bytes or a human-readable size (for example 10Gi); 0 means unlimited
+  maxSize: 10737418240
+  # inactive upload sessions are rejected on access and cleaned up in the background after this duration
+  sessionTTL: 24h
+
 # daemon task config
 daemon:
   gc:

@@ -63,6 +63,8 @@ type Service interface {
 	GetUpload(ctx context.Context, uploadID string, repositoryName string) (*models.BlobUpload, error)
 	// DeleteUpload cancels an upload session for the given repository.
 	DeleteUpload(ctx context.Context, uploadID string, repositoryName string) error
+	// CleanupExpiredUploads aborts and removes upload sessions inactive past the TTL.
+	CleanupExpiredUploads(ctx context.Context, limit int) (int, error)
 }
 
 type service struct {
@@ -72,6 +74,7 @@ type service struct {
 	RepoBlob     reporegistry.Blob
 	RepoRegistry reporegistry.Repository
 	RepoNs       reponamespace.Namespace
+	QuotaUsage   reporegistry.QuotaUsage
 	Storage      storage.StorageDriver
 }
 
@@ -87,6 +90,148 @@ func (s *service) globalCapacity() int64 {
 	return s.Config.Storage.Capacity.Bytes()
 }
 
+func (s *service) quotaUsage() reporegistry.QuotaUsage {
+	if s.QuotaUsage != nil {
+		return s.QuotaUsage
+	}
+	return reporegistry.NewQuotaUsage()
+}
+
+func (s *service) releaseGlobal(ctx context.Context, delta int64) {
+	if delta <= 0 {
+		return
+	}
+	if err := s.quotaUsage().ReleaseGlobal(ctx, delta); err != nil {
+		slog.Error("release global upload reservation failed", "err", err, "delta", delta)
+	}
+}
+
+func (s *service) uploadMaxSize() int64 {
+	if s.Config == nil || s.Config.Upload.MaxSize.Bytes() <= 0 {
+		return 0
+	}
+	return s.Config.Upload.MaxSize.Bytes()
+}
+
+func (s *service) uploadSessionTTL() time.Duration {
+	if s.Config == nil {
+		return 0
+	}
+	return s.Config.Upload.SessionTTL
+}
+
+// uploadQuotaReader enforces the remaining upload session/scope allowance and reserves
+// global physical capacity for every chunk read from the request body.
+type uploadQuotaReader struct {
+	ctx       context.Context
+	reader    io.Reader
+	quota     reporegistry.QuotaUsage
+	capacity  int64
+	remaining int64
+	read      int64
+	reserved  int64
+	err       error
+}
+
+func (r *uploadQuotaReader) Read(p []byte) (int, error) {
+	if r.err != nil {
+		return 0, r.err
+	}
+	if r.read >= r.remaining {
+		var probe [1]byte
+		n, err := r.reader.Read(probe[:])
+		if n > 0 {
+			r.err = errcode.HTTPErrCodeBadRequest.Detail("upload session size or quota exceeded")
+			return 0, r.err
+		}
+		return 0, err
+	}
+	if int64(len(p)) > r.remaining-r.read {
+		p = p[:int(r.remaining-r.read)]
+	}
+	n, err := r.reader.Read(p)
+	if n > 0 {
+		if reserveErr := r.quota.ReserveGlobal(r.ctx, int64(n), r.capacity); reserveErr != nil {
+			r.err = reserveErr
+			return 0, reserveErr
+		}
+		r.reserved += int64(n)
+		r.read += int64(n)
+	}
+	return n, err
+}
+
+func (s *service) newUploadQuotaReader(ctx context.Context, body io.Reader, remaining int64) *uploadQuotaReader {
+	return &uploadQuotaReader{
+		ctx:       ctx,
+		reader:    body,
+		quota:     s.quotaUsage(),
+		capacity:  s.globalCapacity(),
+		remaining: remaining,
+	}
+}
+
+// uploadAdditionalLimit returns the maximum additional bytes the current upload session may
+// receive based on the session cap, namespace quota, repository quota and pending uploads.
+func (s *service) uploadAdditionalLimit(ctx context.Context, repositoryName string, sizeBefore int64) (int64, error) {
+	limit := int64(1<<62 - 1)
+	if maxSize := s.uploadMaxSize(); maxSize > 0 {
+		remaining := maxSize - sizeBefore
+		if remaining <= 0 {
+			return 0, errcode.HTTPErrCodeBadRequest.Detail("upload session size limit exceeded")
+		}
+		limit = min(limit, remaining)
+	}
+	_, namespaceName, _, _, err := sigmareference.Parse(repositoryName)
+	if err == nil && s.RepoNs != nil && s.RepoBlob != nil {
+		namespaceObj, getErr := s.RepoNs.GetByName(ctx, namespaceName)
+		if getErr == nil && namespaceObj.SizeLimit > 0 {
+			pending, pendingErr := s.RepoBlob.UploadTotalSizeByNamespace(ctx, namespaceName)
+			if pendingErr != nil {
+				return 0, errcode.DSErrCodeUnknown
+			}
+			remaining := namespaceObj.SizeLimit - namespaceObj.Size - pending
+			if remaining <= 0 {
+				return 0, errcode.GenDSErrCodeResourceSizeQuotaExceedNamespace(namespaceObj.Name, namespaceObj.Size+pending, namespaceObj.SizeLimit, 1)
+			}
+			limit = min(limit, remaining)
+		}
+	}
+	if s.RepoRegistry != nil && s.RepoBlob != nil {
+		repositoryObj, getErr := s.RepoRegistry.GetByName(ctx, repositoryName)
+		if getErr == nil && repositoryObj.SizeLimit > 0 {
+			pending, pendingErr := s.RepoBlob.UploadTotalSizeByRepository(ctx, repositoryName)
+			if pendingErr != nil {
+				return 0, errcode.DSErrCodeUnknown
+			}
+			remaining := repositoryObj.SizeLimit - repositoryObj.Size - pending
+			if remaining <= 0 {
+				return 0, errcode.GenDSErrCodeResourceSizeQuotaExceedRepository(repositoryObj.Name, repositoryObj.Size+pending, repositoryObj.SizeLimit, 1)
+			}
+			limit = min(limit, remaining)
+		}
+	}
+	return limit, nil
+}
+
+// abortUploadSession aborts the storage upload, deletes upload rows and releases the
+// global capacity reserved by the session's parts.
+func (s *service) abortUploadSession(ctx context.Context, uploadObj *models.BlobUpload) error {
+	total, err := s.RepoBlob.UploadTotalSizeByUploadID(ctx, uploadObj.UploadID)
+	if err != nil {
+		return err
+	}
+	srcPath := fmt.Sprintf("%s/%s", consts.BlobUploads, uploadObj.FileID)
+	if err = s.Storage.AbortUpload(ctx, srcPath, uploadObj.UploadID); err != nil {
+		return err
+	}
+	if err = s.RepoBlob.UploadDeleteByUploadID(ctx, uploadObj.UploadID); err != nil {
+		return err
+	}
+	s.releaseGlobal(ctx, total)
+	return nil
+}
+
 // createBlobAndReserve creates the blob row and reserves its global capacity in
 // one transaction. The row exists before the object is moved into place, so
 // SUM(blobs.size) always includes reserved bytes and SyncGlobal cannot erase an
@@ -98,6 +243,31 @@ func (s *service) createBlobAndReserve(ctx context.Context, blob *models.Blob) e
 		}
 		return reporegistry.NewBlob(tx).Create(ctx, blob)
 	})
+}
+
+// createBlobFromUpload creates the blob row and removes the reserved upload part rows in
+// one transaction. The bytes were already reserved while the upload parts were written, so
+// the global counter does not change at commit.
+func (s *service) createBlobFromUpload(ctx context.Context, blob *models.Blob, uploadID string) error {
+	return query.Q.Transaction(func(tx *query.Query) error {
+		if err := reporegistry.NewBlob(tx).Create(ctx, blob); err != nil {
+			return err
+		}
+		return reporegistry.NewBlob(tx).UploadDeleteByUploadID(ctx, uploadID)
+	})
+}
+
+// discardCommittedUpload removes the temporary object of an already committed multipart
+// upload, deletes its rows and releases the reserved global capacity.
+func (s *service) discardCommittedUpload(ctx context.Context, uploadObj *models.BlobUpload, srcPath string, totalSize int64) {
+	if err := s.Storage.Delete(ctx, srcPath); err != nil {
+		slog.Warn("delete discarded upload object failed", "err", err, "path", srcPath)
+	}
+	if err := s.RepoBlob.UploadDeleteByUploadID(ctx, uploadObj.UploadID); err != nil {
+		slog.Error("delete discarded upload rows failed", "err", err, "upload_id", uploadObj.UploadID)
+		return
+	}
+	s.releaseGlobal(ctx, totalSize)
 }
 
 // deleteBlobObjectUnlessPresent removes the final object after a failed
@@ -268,6 +438,16 @@ func (s *service) getUploadForRepository(ctx context.Context, uploadID, reposito
 		slog.Warn("blob upload repository mismatch", "uploadID", uploadID, "repository", repositoryName)
 		return nil, errcode.DSErrCodeBlobUploadUnknown
 	}
+	if ttl := s.uploadSessionTTL(); ttl > 0 {
+		lastActivity := max(uploadObj.CreatedAt, uploadObj.UpdatedAt)
+		if lastActivity > 0 && time.Now().UnixMilli()-lastActivity > ttl.Milliseconds() {
+			slog.Info("blob upload session expired", "uploadID", uploadID)
+			if err := s.abortUploadSession(ctx, uploadObj); err != nil {
+				slog.Error("cleanup expired blob upload failed", "err", err, "upload_id", uploadID)
+			}
+			return nil, errcode.DSErrCodeBlobUploadUnknown
+		}
+	}
 	return uploadObj, nil
 }
 
@@ -283,17 +463,28 @@ func (s *service) PatchUpload(ctx context.Context, uploadID string, body io.Read
 		slog.Error("get blob upload record failed", "err", err)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
+	remaining, err := s.uploadAdditionalLimit(ctx, repositoryName, sizeBefore)
+	if err != nil {
+		return 0, 0, err
+	}
 
-	counterReader := counter.NewCounter(body)
+	quotaReader := s.newUploadQuotaReader(ctx, body, remaining)
 
 	path := fmt.Sprintf("%s/%s", consts.BlobUploads, uploadObj.FileID)
-	etag, err := s.Storage.UploadPart(ctx, path, uploadObj.UploadID, uploadObj.PartNumber+1, counterReader)
+	etag, err := s.Storage.UploadPart(ctx, path, uploadObj.UploadID, uploadObj.PartNumber+1, quotaReader)
 	if err != nil {
+		s.releaseGlobal(ctx, quotaReader.reserved)
+		if quotaReader.err != nil {
+			if e, ok := errcode.AsType[errcode.ErrCode](quotaReader.err); ok {
+				return 0, 0, e
+			}
+			return 0, 0, quotaReader.err
+		}
 		slog.Error("upload part failed", "err", err)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 
-	size := counterReader.Count()
+	size := quotaReader.read
 	err = s.RepoBlob.UploadCreate(ctx, &models.BlobUpload{
 		ID:         ulid.NewString(),
 		PartNumber: uploadObj.PartNumber + 1,
@@ -304,6 +495,7 @@ func (s *service) PatchUpload(ctx context.Context, uploadID string, body io.Read
 		Size:       size,
 	})
 	if err != nil {
+		s.releaseGlobal(ctx, quotaReader.reserved)
 		slog.Error("save blob upload record failed", "err", err)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
@@ -331,9 +523,8 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 	if exist {
-		err = s.Storage.AbortUpload(ctx, srcPath, uploadObj.UploadID)
-		if err != nil {
-			slog.Error("abort upload failed", "err", err)
+		if err = s.abortUploadSession(ctx, uploadObj); err != nil {
+			slog.Error("abort duplicate upload failed", "err", err)
 			return 0, 0, errcode.DSErrCodeUnknown
 		}
 		return 0, 0, nil
@@ -357,19 +548,25 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 	}
 
 	var sizeUploaded int64
-	if contentLength > 0 {
-		if err = s.checkScopeAdmission(ctx, repositoryName, sizeBefore+contentLength); err != nil {
-			return 0, 0, err
-		}
-	}
 	if contentLength != 0 {
-		counterReader := counter.NewCounter(body)
-		etag, err := s.Storage.UploadPart(ctx, srcPath, uploadObj.UploadID, uploadObj.PartNumber+1, counterReader)
+		remaining, limitErr := s.uploadAdditionalLimit(ctx, repositoryName, sizeBefore)
+		if limitErr != nil {
+			return 0, 0, limitErr
+		}
+		quotaReader := s.newUploadQuotaReader(ctx, body, remaining)
+		etag, err := s.Storage.UploadPart(ctx, srcPath, uploadObj.UploadID, uploadObj.PartNumber+1, quotaReader)
 		if err != nil {
+			s.releaseGlobal(ctx, quotaReader.reserved)
+			if quotaReader.err != nil {
+				if e, ok := errcode.AsType[errcode.ErrCode](quotaReader.err); ok {
+					return 0, 0, e
+				}
+				return 0, 0, quotaReader.err
+			}
 			slog.Error("upload part failed", "err", err, "uploadID", uploadObj.UploadID)
 			return 0, 0, errcode.DSErrCodeUnknown
 		}
-		size := counterReader.Count()
+		size := quotaReader.read
 		etags = append(etags, strings.Trim(etag, "\""))
 		err = s.RepoBlob.UploadCreate(ctx, &models.BlobUpload{
 			ID:         ulid.NewString(),
@@ -381,6 +578,7 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 			Size:       size,
 		})
 		if err != nil {
+			s.releaseGlobal(ctx, quotaReader.reserved)
 			slog.Error("create blob upload record failed", "err", err)
 			return 0, 0, errcode.DSErrCodeUnknown
 		}
@@ -414,15 +612,18 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 	srcPathReader, err := s.Storage.Reader(ctx, srcPath)
 	if err != nil {
 		slog.Error("get blob upload failed", "err", err, "srcPath", srcPath)
+		s.discardCommittedUpload(ctx, uploadObj, srcPath, totalSize)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 	srcPathHash, err := hash.Reader(srcPathReader, dgest.Algorithm().String())
 	if err != nil {
 		slog.Error("hash blob upload failed", "err", err, "srcPath", srcPath)
+		s.discardCommittedUpload(ctx, uploadObj, srcPath, totalSize)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 	if fmt.Sprintf("%s:%s", dgest.Algorithm().String(), srcPathHash) != dgest.String() {
 		slog.Error("hash blob upload mismatch", "srcPath", srcPath, "srcPathHash", fmt.Sprintf("%s:%s", dgest.Algorithm().String(), srcPathHash), "targetHash", dgest.String())
+		s.discardCommittedUpload(ctx, uploadObj, srcPath, totalSize)
 		return 0, 0, errcode.DSErrCodeBlobUploadDigestMismatch
 	}
 
@@ -430,14 +631,16 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 	err = s.Storage.Move(ctx, srcPath, destPath)
 	if err != nil {
 		slog.Error("move blob failed", "err", err, "path", srcPath, "digest", dgest.String(), "dest", destPath)
+		s.discardCommittedUpload(ctx, uploadObj, srcPath, totalSize)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 
-	// Create the row and reserve capacity only after the object is in place, so
-	// the blob is not visible to concurrent Exists/FindByDigests calls while it
-	// is still being uploaded.
-	if err = s.createBlobAndReserve(ctx, blobObj); err != nil {
+	// Create the row and remove the upload rows together; the upload bytes were
+	// already reserved in the global quota as parts were written.
+	if err = s.createBlobFromUpload(ctx, blobObj, uploadID); err != nil {
 		s.deleteBlobObjectUnlessPresent(ctx, dgest)
+		s.discardCommittedUpload(ctx, uploadObj, srcPath, totalSize)
+		slog.Error("create blob from upload failed", "err", err)
 		return 0, 0, err
 	}
 
@@ -446,12 +649,6 @@ func (s *service) PutUpload(ctx context.Context, uploadID string, digestStr stri
 	err = s.Storage.Delete(ctx, srcPath)
 	if err != nil {
 		slog.Error("delete blob upload failed", "err", err)
-		return 0, 0, errcode.DSErrCodeUnknown
-	}
-
-	err = s.RepoBlob.UploadDeleteByUploadID(ctx, uploadID)
-	if err != nil {
-		slog.Error("delete blob upload record failed", "err", err)
 		return 0, 0, errcode.DSErrCodeUnknown
 	}
 
@@ -469,16 +666,41 @@ func (s *service) DeleteUpload(ctx context.Context, uploadID string, repositoryN
 	if err != nil {
 		return err
 	}
-	srcPath := fmt.Sprintf("%s/%s", consts.BlobUploads, uploadObj.FileID)
-	err = s.Storage.AbortUpload(ctx, srcPath, uploadObj.UploadID)
-	if err != nil {
+	if err = s.abortUploadSession(ctx, uploadObj); err != nil {
 		slog.Error("abort upload failed", "err", err)
 		return errcode.DSErrCodeUnknown
 	}
-	err = s.RepoBlob.UploadDeleteByUploadID(ctx, uploadID)
-	if err != nil {
-		slog.Error("delete blob upload record failed", "err", err)
-		return errcode.DSErrCodeUnknown
-	}
 	return nil
+}
+
+// CleanupExpiredUploads aborts and removes upload sessions inactive past the TTL.
+func (s *service) CleanupExpiredUploads(ctx context.Context, limit int) (int, error) {
+	ttl := s.uploadSessionTTL()
+	if ttl <= 0 {
+		return 0, nil
+	}
+	if limit <= 0 {
+		limit = 100
+	}
+	before := time.Now().Add(-ttl).UnixMilli()
+	uploadIDs, err := s.RepoBlob.UploadListExpiredIDs(ctx, before, limit)
+	if err != nil {
+		return 0, err
+	}
+	cleaned := 0
+	for _, uploadID := range uploadIDs {
+		uploadObj, getErr := s.RepoBlob.UploadGetLastPart(ctx, uploadID)
+		if getErr != nil {
+			if !errors.Is(getErr, gorm.ErrRecordNotFound) {
+				slog.Error("get expired blob upload failed", "err", getErr, "upload_id", uploadID)
+			}
+			continue
+		}
+		if abortErr := s.abortUploadSession(ctx, uploadObj); abortErr != nil {
+			slog.Error("cleanup expired blob upload failed", "err", abortErr, "upload_id", uploadID)
+			continue
+		}
+		cleaned++
+	}
+	return cleaned, nil
 }

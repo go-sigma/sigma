@@ -42,6 +42,9 @@ const (
 
 	defaultProxyRetryCount        = 3
 	defaultDatabaseConnectTimeout = 10 * time.Second
+
+	defaultUploadMaxSize    int64 = 10 << 30 // 10Gi
+	defaultUploadSessionTTL       = 24 * time.Hour
 )
 
 var configuration = &Configuration{}
@@ -69,6 +72,7 @@ type Configuration struct {
 	Storage     ConfigurationStorage     `yaml:"storage"`
 	Proxy       ConfigurationProxy       `yaml:"proxy"`
 	Replication ConfigurationReplication `yaml:"replication"`
+	Upload      ConfigurationUpload      `yaml:"upload"`
 	Daemon      ConfigurationDaemon      `yaml:"daemon"`
 	Auth        ConfigurationAuth        `yaml:"auth"`
 	Scm         ConfigurationScm         `yaml:"scm"`
@@ -91,6 +95,7 @@ func (c *Configuration) WithDefaults() {
 	c.Database.WithDefaults()
 	c.Scm.WithDefaults()
 	c.Proxy.WithDefaults()
+	c.Upload.WithDefaults()
 }
 
 // ConfigurationAudit configures HTTP audit recording.
@@ -706,6 +711,24 @@ type ConfigurationReplication struct {
 	// OriginSecret is the shared HMAC secret used to sign and verify replication origin headers.
 	// When empty, replication origin headers are ignored.
 	OriginSecret string `yaml:"originSecret"`
+}
+
+// ConfigurationUpload configures blob upload session limits.
+type ConfigurationUpload struct {
+	// MaxSize is the maximum total size of one blob upload session. 0 means unlimited.
+	MaxSize ByteSize `yaml:"maxSize"`
+	// SessionTTL is how long an inactive upload session is kept before it is rejected and cleaned up.
+	SessionTTL time.Duration `yaml:"sessionTTL"`
+}
+
+// WithDefaults applies default upload session limits.
+func (c *ConfigurationUpload) WithDefaults() {
+	if c.MaxSize == 0 {
+		c.MaxSize = ByteSize(defaultUploadMaxSize)
+	}
+	if c.SessionTTL == 0 {
+		c.SessionTTL = defaultUploadSessionTTL
+	}
 }
 
 // ConfigurationDaemonGc configures the garbage collection daemon, including retention, schedule, batch sizes and lock behaviour.
