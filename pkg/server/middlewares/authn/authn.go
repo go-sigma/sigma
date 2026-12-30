@@ -186,7 +186,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				return
 			}
 			uri := req.URL.Path
-			if strings.HasPrefix(uri, "/v2") || uri == "/api/v1/users/self" {
+			if strings.HasPrefix(uri, "/v2") || strings.HasPrefix(uri, consts.APIV1+"/users/self") {
 				c.Header(consts.HeaderWWWAuthenticate, genWwwAuthenticate(config.Config, req.Host, scheme(c)))
 				if isDistribution {
 					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)

@@ -66,6 +66,32 @@ var privateKeyString = func() string {
 	return base64.StdEncoding.EncodeToString(pemBytes)
 }()
 
+func TestAuthnRejectsAnonymousOnSelfPrefix(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repoUser := repousermocks.NewMockUser(ctrl)
+	cfg := &config.Configuration{
+		Auth: config.ConfigurationAuth{
+			Anonymous: config.ConfigurationAuthAnonymous{Enabled: true},
+		},
+	}
+	middleware := AuthnWithConfig(Config{
+		Config:         cfg,
+		TokenSvc:       tokenmocks.NewMockService(ctrl),
+		PasswordSvc:    passwordmocks.NewMockService(ctrl),
+		UserRepository: repoUser,
+	})
+	router := gin.New()
+	router.Use(middleware)
+	router.PUT("/api/v1/users/self", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.PUT("/api/v1/users/self/reset-password", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	for _, target := range []string{"/api/v1/users/self", "/api/v1/users/self/reset-password"} {
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPut, target, nil))
+		require.Equal(t, http.StatusUnauthorized, recorder.Code)
+	}
+}
+
 func TestGenWwwAuthenticate(t *testing.T) {
 	logger.SetLevel("debug")
 
