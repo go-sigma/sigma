@@ -78,6 +78,11 @@ func Serve(digCon *dig.Container) error {
 	if err != nil {
 		return err
 	}
+	if serverConfig.WithoutDistribution {
+		if err = app.ValidateSharedTokenRevocationCache(cfg); err != nil {
+			return err
+		}
+	}
 
 	if !serverConfig.WithoutDistribution {
 		err = handlers.InitializeDistribution(digCon)
