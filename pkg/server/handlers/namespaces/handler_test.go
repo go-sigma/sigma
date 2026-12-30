@@ -74,7 +74,8 @@ func newNamespacesTestRouter(h handler, user *models.User) *gin.Engine {
 }
 
 type fakeAuthorizer struct {
-	namespace func(ctx context.Context, user models.User, namespaceID string, auth enums.Auth) (bool, error)
+	namespace     func(ctx context.Context, user models.User, namespaceID string, auth enums.Auth) (bool, error)
+	namespaceRole func(ctx context.Context, user models.User, namespaceID string) (*enums.NamespaceRole, error)
 }
 
 var _ authz.Authorizer = fakeAuthorizer{}
@@ -90,8 +91,11 @@ func (f fakeAuthorizer) Namespace(ctx context.Context, user models.User, namespa
 	return f.namespace(ctx, user, namespaceID, auth)
 }
 
-func (f fakeAuthorizer) NamespaceRole(context.Context, models.User, string) (*enums.NamespaceRole, error) {
-	return nil, nil
+func (f fakeAuthorizer) NamespaceRole(ctx context.Context, user models.User, namespaceID string) (*enums.NamespaceRole, error) {
+	if f.namespaceRole == nil {
+		return nil, nil
+	}
+	return f.namespaceRole(ctx, user, namespaceID)
 }
 
 func (f fakeAuthorizer) NamespacesRole(context.Context, models.User, []string) (map[string]*enums.NamespaceRole, error) {

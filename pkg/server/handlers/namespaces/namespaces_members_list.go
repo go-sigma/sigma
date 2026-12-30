@@ -15,14 +15,18 @@
 package namespaces
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 // ListNamespaceMembers handles the list namespace members request
@@ -43,6 +47,21 @@ import (
 //	@Failure	500				{object}	errcode.ErrCode
 func (h *handler) ListNamespaceMembers(c *gin.Context, req *api.ListNamespaceMemberRequest) {
 	ctx := c.Request.Context()
+
+	user, ok := utils.GetFromCtx[*models.User](c, consts.ContextUser)
+	if !ok {
+		slog.Error("get user from context failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized)
+		return
+	}
+	if user.Role != enums.UserRoleAdmin && user.Role != enums.UserRoleRoot {
+		role, err := h.Authorizer.NamespaceRole(ctx, *user, req.NamespaceID)
+		if err != nil || role == nil {
+			slog.Warn("list namespace members denied for non-member", "err", err, "user_id", user.ID, "namespace_id", req.NamespaceID)
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+			return
+		}
+	}
 
 	namespaceMemberObjs, total, err := h.NsSvc.ListNamespaceMembers(ctx, req.NamespaceID, req.Name, req.Pagination, req.Sortable)
 	if err != nil {
