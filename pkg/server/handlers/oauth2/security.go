@@ -26,7 +26,6 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/consts"
-	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 const (
@@ -111,23 +110,21 @@ func parseOrigin(raw string) (string, bool) {
 	return scheme + "://" + strings.ToLower(u.Host), true
 }
 
-func (h *handler) allowedRedirectOrigin(c *gin.Context, raw string) (string, bool) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" && h.Config != nil {
-		trimmed = h.Config.HTTP.Endpoint
-	}
-	origin, ok := parseOrigin(trimmed)
-	if !ok {
+func (h *handler) allowedRedirectOrigin(_ *gin.Context, raw string) (string, bool) {
+	if h.Config == nil {
 		return "", false
 	}
-	if h.Config != nil {
-		if configured, valid := parseOrigin(h.Config.HTTP.Endpoint); valid && configured == origin {
-			return origin, true
-		}
+	configured, valid := parseOrigin(h.Config.HTTP.Endpoint)
+	if !valid {
+		return "", false
 	}
-	requestOrigin, valid := parseOrigin(utils.Scheme(c) + "://" + c.Request.Host)
-	if valid && requestOrigin == origin {
-		return origin, true
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return configured, true
 	}
-	return "", false
+	origin, ok := parseOrigin(trimmed)
+	if !ok || origin != configured {
+		return "", false
+	}
+	return origin, true
 }
