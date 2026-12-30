@@ -37,7 +37,7 @@
     "dayjs": "^1.11.23",
     "human-format": "^1.4.0",
     "lodash-es": "^4.18.1",
-    "lucide-react": "^1.96.0",
+    "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
