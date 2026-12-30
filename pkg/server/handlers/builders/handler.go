@@ -65,8 +65,8 @@ func Initialize(e *gin.Engine, h handler) error {
 		builderGroup.GET("/:builder_id/runners/", server.WrapRequest(h.ListRunners))
 		builderGroup.POST("/:builder_id/runners/run", server.WrapRequest(h.PostRunnerRun))
 		builderGroup.GET("/:builder_id/runners/:runner_id", server.WrapRequest(h.GetRunner))
-		builderGroup.GET("/:builder_id/runners/:runner_id/stop", server.WrapRequest(h.GetRunnerStop))
-		builderGroup.GET("/:builder_id/runners/:runner_id/rerun", server.WrapRequest(h.GetRunnerRerun))
+		builderGroup.POST("/:builder_id/runners/:runner_id/stop", server.WrapRequest(h.GetRunnerStop))
+		builderGroup.POST("/:builder_id/runners/:runner_id/rerun", server.WrapRequest(h.GetRunnerRerun))
 		builderGroup.GET("/:builder_id/runners/:runner_id/log", server.WrapRequest(h.GetRunnerLog))
 	}
 	return nil

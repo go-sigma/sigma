@@ -25,14 +25,14 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
-// GetRunnerStop handles GET .../builders/:builder_id/runners/:runner_id/stop; it cancels the running runner and returns 204, or an error code describing the failure.
+// GetRunnerStop handles POST .../builders/:builder_id/runners/:runner_id/stop; it cancels the running runner and returns 204, or an error code describing the failure.
 //
 //	@Summary	Stop a builder runner
 //	@security	BasicAuth
 //	@Tags		Builder
 //	@Accept		json
 //	@Produce	json
-//	@Router		/namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/stop [get]
+//	@Router		/namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/stop [post]
 //	@Param		namespace_id	path	string	true	"Namespace ID"
 //	@Param		repository_id	path	string	true	"Repository ID"
 //	@Param		builder_id		path	string	true	"Builder ID"

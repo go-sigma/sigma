@@ -129,7 +129,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   let rerunAction = () => {
     axios
-      .get(
+      .post(
         localServer +
           `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/rerun`,
       )
@@ -154,7 +154,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   let stopAction = () => {
     axios
-      .get(
+      .post(
         localServer +
           `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${builderObj?.id}/runners/${runnerId}/stop`,
       )

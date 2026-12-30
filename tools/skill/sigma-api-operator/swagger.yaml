@@ -5526,7 +5526,7 @@ paths:
       tags:
         - Builder
   /namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/rerun:
-    get:
+    post:
       consumes:
         - application/json
       parameters:
@@ -5575,7 +5575,7 @@ paths:
       tags:
         - Builder
   /namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/stop:
-    get:
+    post:
       consumes:
         - application/json
       parameters:

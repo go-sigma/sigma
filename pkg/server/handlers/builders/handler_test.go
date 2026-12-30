@@ -43,6 +43,10 @@ func TestInitialize(t *testing.T) {
 		require.Len(t, routes, 8)
 		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/"))
 		require.True(t, hasRoute(routes, http.MethodGet, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/:builder_id/runners/:runner_id/log"))
+		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/:builder_id/runners/:runner_id/stop"))
+		require.True(t, hasRoute(routes, http.MethodPost, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/:builder_id/runners/:runner_id/rerun"))
+		require.False(t, hasRoute(routes, http.MethodGet, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/:builder_id/runners/:runner_id/stop"))
+		require.False(t, hasRoute(routes, http.MethodGet, "/api/v1/namespaces/:namespace_id/repositories/:repository_id/builders/:builder_id/runners/:runner_id/rerun"))
 	}))
 }
 
