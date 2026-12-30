@@ -236,7 +236,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   const rerunRunner = (runner: IBuilderRunnerItem) => {
     axios
-      .get(
+      .post(
         localServer +
           `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${runner.builder_id}/runners/${runner.id}/rerun`,
       )
@@ -261,7 +261,7 @@ export default function ({ localServer }: { localServer: string }) {
 
   const stopRunner = (runner: IBuilderRunnerItem) => {
     axios
-      .get(
+      .post(
         localServer +
           `/api/v1/namespaces/${repositoryObj?.namespace_id}/repositories/${repository_id}/builders/${runner.builder_id}/runners/${runner.id}/stop`,
       )

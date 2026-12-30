@@ -25,14 +25,14 @@ import (
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
-// GetRunnerRerun handles GET .../builders/:builder_id/runners/:runner_id/rerun; it starts a new run from the original runner's spec and returns the new runner id with 200, or an error code on failure.
+// GetRunnerRerun handles POST .../builders/:builder_id/runners/:runner_id/rerun; it starts a new run from the original runner's spec and returns the new runner id with 200, or an error code on failure.
 //
 //	@Summary	Rerun a builder runner
 //	@security	BasicAuth
 //	@Tags		Builder
 //	@Accept		json
 //	@Produce	json
-//	@Router		/namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/rerun [get]
+//	@Router		/namespaces/{namespace_id}/repositories/{repository_id}/builders/{builder_id}/runners/{runner_id}/rerun [post]
 //	@Param		namespace_id	path		string	true	"Namespace ID"
 //	@Param		repository_id	path		string	true	"Repository ID"
 //	@Param		builder_id		path		string	true	"Builder ID"
