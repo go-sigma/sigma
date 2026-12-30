@@ -25,6 +25,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api"
+	"github.com/go-sigma/sigma/pkg/api/enums"
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repouser "github.com/go-sigma/sigma/pkg/dal/repository/user"
 	repousermocks "github.com/go-sigma/sigma/pkg/dal/repository/user/mocks"
@@ -158,4 +159,51 @@ func TestSignupUsesAccessAndRefreshTTL(t *testing.T) {
 	require.Equal(t, request.Username, user.Username)
 	require.Equal(t, "access-token", accessToken)
 	require.Equal(t, "refresh-token", refreshToken)
+}
+
+func TestUpdateUserRevokesTokensOnStatusChange(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+	ctrl := gomock.NewController(t)
+	tokenSvc := tokenmocks.NewMockService(ctrl)
+	repoUser := repouser.NewUser()
+	userID := ulid.NewString()
+	require.NoError(t, repoUser.Create(ctx, &models.User{
+		ID:       userID,
+		Username: "bob",
+		Status:   enums.UserStatusActive,
+	}))
+	svc := &service{RepoUser: repoUser, SvcToken: tokenSvc}
+
+	inactive := enums.UserStatusInactive
+	tokenSvc.EXPECT().RevokeUser(gomock.Any(), string(userID), gomock.Any()).Return(nil)
+	require.NoError(t, svc.UpdateUser(ctx, string(userID), api.PutUserRequest{Status: &inactive}))
+
+	updated, err := repoUser.Get(ctx, string(userID))
+	require.NoError(t, err)
+	require.Equal(t, enums.UserStatusInactive, updated.Status)
+}
+
+func TestUpdateUserStatusFailsClosedWhenRevocationFails(t *testing.T) {
+	require.NotNil(t, testkit.InitRepository(t))
+	ctx := t.Context()
+	ctrl := gomock.NewController(t)
+	tokenSvc := tokenmocks.NewMockService(ctrl)
+	repoUser := repouser.NewUser()
+	userID := ulid.NewString()
+	require.NoError(t, repoUser.Create(ctx, &models.User{
+		ID:       userID,
+		Username: "carol",
+		Status:   enums.UserStatusActive,
+	}))
+	svc := &service{RepoUser: repoUser, SvcToken: tokenSvc}
+
+	inactive := enums.UserStatusInactive
+	tokenSvc.EXPECT().RevokeUser(gomock.Any(), string(userID), gomock.Any()).Return(errors.New("revocation store unavailable"))
+	err := svc.UpdateUser(ctx, string(userID), api.PutUserRequest{Status: &inactive})
+	require.Error(t, err)
+
+	updated, err := repoUser.Get(ctx, string(userID))
+	require.NoError(t, err)
+	require.Equal(t, enums.UserStatusActive, updated.Status)
 }
