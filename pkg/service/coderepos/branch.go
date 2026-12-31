@@ -30,6 +30,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/scm"
 )
 
 // branchesPerPage is the page size used when paging through the provider branch API.
@@ -129,8 +130,12 @@ func listScmBranches(ctx context.Context, provider enums.Provider, baseURL, toke
 		var err error
 		switch provider {
 		case enums.ProviderGithub:
+			client, cerr := scm.NewGitHubClient(github.NewTokenClient(ctx, token), baseURL)
+			if cerr != nil {
+				return failed(cerr)
+			}
 			var rs []*github.Branch
-			rs, _, err = github.NewTokenClient(ctx, token).Repositories.ListBranches(ctx, owner, name,
+			rs, _, err = client.Repositories.ListBranches(ctx, owner, name,
 				&github.BranchListOptions{Page: page, PerPage: branchesPerPage})
 			for _, r := range rs {
 				names = append(names, r.GetName())

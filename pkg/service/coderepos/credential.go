@@ -34,6 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/scm"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -308,7 +309,11 @@ func fetchScmAccount(ctx context.Context, provider enums.Provider, baseURL, toke
 	}
 	switch provider {
 	case enums.ProviderGithub:
-		userObj, _, err := github.NewTokenClient(ctx, token).Users.Get(ctx, "")
+		client, err := scm.NewGitHubClient(github.NewTokenClient(ctx, token), baseURL)
+		if err != nil {
+			return nil, invalid(err)
+		}
+		userObj, _, err := client.Users.Get(ctx, "")
 		if err != nil {
 			return nil, invalid(err)
 		}

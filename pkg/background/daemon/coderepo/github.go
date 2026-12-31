@@ -25,11 +25,15 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/scm"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
-func (cr codeRepository) github(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential) error {
-	client := github.NewTokenClient(ctx, credential.Token)
+func (cr codeRepository) github(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential, baseURL string) error {
+	client, err := scm.NewGitHubClient(github.NewTokenClient(ctx, credential.Token), baseURL)
+	if err != nil {
+		return fmt.Errorf("create github client failed: %v", err)
+	}
 
 	userObj, _, err := client.Users.Get(ctx, "")
 	if err != nil {

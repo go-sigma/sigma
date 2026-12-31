@@ -15,6 +15,8 @@
 package coderepos
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -257,4 +259,33 @@ func TestListCodeRepositoryProviders(t *testing.T) {
 	require.False(t, providers[1].Linked)
 	require.False(t, providers[1].HasCredential)
 	require.Equal(t, enums.ScmCredentialTypeNone, providers[1].CredentialType)
+}
+
+func TestFetchScmAccountUsesConfiguredGitHubBaseURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v3/user" || r.Header.Get("Authorization") != "Bearer token" {
+			t.Errorf("unexpected request: path=%s auth=%s", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		_, _ = w.Write([]byte(`{"id":42,"login":"alice"}`))
+	}))
+	t.Cleanup(server.Close)
+
+	account, err := fetchScmAccount(t.Context(), enums.ProviderGithub, server.URL, "token")
+	require.NoError(t, err)
+	require.Equal(t, "42", account.ID)
+	require.Equal(t, "alice", account.Username)
+}
+
+func TestListScmBranchesUsesConfiguredGitHubBaseURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v3/repos/owner/repo/branches" {
+			t.Errorf("unexpected request path: %s", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`[{"name":"main"},{"name":"dev"}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	branches, err := listScmBranches(t.Context(), enums.ProviderGithub, server.URL, "token", "owner", "repo")
+	require.NoError(t, err)
+	require.Equal(t, []string{"main", "dev"}, branches)
 }
