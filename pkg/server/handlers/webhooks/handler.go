@@ -25,6 +25,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server"
 	svcwebhook "github.com/go-sigma/sigma/pkg/service/webhooks"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
 // Handler is the interface for the webhook handlers
@@ -70,7 +71,7 @@ func (h *handler) getWebhook(c *gin.Context, id string) (*models.Webhook, error)
 		return nil, err
 	}
 	if webhookObj.NamespaceID != nil {
-		c.Set(consts.ContextNamespaceID, string(*webhookObj.NamespaceID))
+		c.Set(consts.ContextNamespaceID, string(ptr.To(webhookObj.NamespaceID)))
 	}
 	return webhookObj, nil
 }
