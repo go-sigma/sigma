@@ -55,7 +55,7 @@ func (h *handler) Providers(c *gin.Context) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List providers failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list providers failed: %v", err))
 		return
 	}
 	resp := make([]any, 0, len(providers))

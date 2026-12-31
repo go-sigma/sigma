@@ -53,7 +53,7 @@ func SignupRateLimit(cfg *config.Configuration, limiter ratelimit.Limiter) gin.H
 			if window := cfg.Auth.RateLimit.Window; window > 0 {
 				c.Header("Retry-After", strconv.Itoa(int(window.Seconds())))
 			}
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeTooManyRequests, "Too many signup attempts")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeTooManyRequests, "too many signup attempts")
 			c.Abort()
 			return
 		}

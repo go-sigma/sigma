@@ -62,7 +62,7 @@ func (s *service) GetCodeRepositoryBranch(ctx context.Context, userID string, pr
 	if slices.Contains(branches, name) {
 		return name, nil
 	}
-	return "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Branch %s not found", name))
+	return "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("branch %s not found", name))
 }
 
 // scmTarget resolves everything needed to call a provider API for one code repository: the
@@ -76,41 +76,41 @@ func (s *service) scmTarget(ctx context.Context, userID string, provider enums.P
 	user3rdPartyObj, err := s.RepoUser.GetUser3rdPartyByProvider(ctx, userID, provider)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("No %s account is linked", provider.String()))
+			return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("no %s account is linked", provider.String()))
 		}
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
-		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
+		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdparty by provider failed: %v", err))
 	}
 
 	codeRepositoryObj, err := s.RepoCode.Get(ctx, codeRepositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository %s not found", codeRepositoryID))
+			return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("code repository %s not found", codeRepositoryID))
 		}
 		slog.Error("get code repository failed", "err", err, "id", codeRepositoryID)
-		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository failed: %v", err))
+		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get code repository failed: %v", err))
 	}
 	// A repository id is user input: never talk to a provider with another account's binding.
 	if codeRepositoryObj.User3rdPartyID != user3rdPartyObj.ID {
-		return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository %s not found", codeRepositoryID))
+		return nil, "", "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("code repository %s not found", codeRepositoryID))
 	}
 
 	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("No credential is configured for %s", provider.String()))
+			return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("no credential is configured for %s", provider.String()))
 		}
 		slog.Error("get code repository credential failed", "err", err, "provider", provider.String())
-		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository credential failed: %v", err))
+		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get code repository credential failed: %v", err))
 	}
 	if credentialObj.Type != enums.ScmCredentialTypeToken || credentialObj.Token == nil || *credentialObj.Token == "" {
 		return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf(
-			"Listing %s branches requires a token credential", provider.String()))
+			"listing %s branches requires a token credential", provider.String()))
 	}
 	token, err := s.SvcCredential.Open(ptr.To(credentialObj.Token))
 	if err != nil {
 		slog.Error("decrypt code repository credential failed", "err", err, "provider", provider.String())
-		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail("Decrypt code repository credential failed")
+		return nil, "", "", errcode.HTTPErrCodeInternalError.Detail("decrypt code repository credential failed")
 	}
 
 	return codeRepositoryObj, token, scmProvider.BaseURL, nil
@@ -120,7 +120,7 @@ func (s *service) scmTarget(ctx context.Context, userID string, provider enums.P
 func listScmBranches(ctx context.Context, provider enums.Provider, baseURL, token, owner, name string) ([]string, error) {
 	failed := func(err error) ([]string, error) {
 		slog.Error("list scm branches failed", "err", err, "provider", provider.String(), "owner", owner, "repo", name)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List branches failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list branches failed: %v", err))
 	}
 
 	var branches []string

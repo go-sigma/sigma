@@ -51,7 +51,7 @@ func (h *handler) UpdateGcTagRule(c *gin.Context, req *api.UpdateGcTagRuleReques
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update gc tag rule failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update gc tag rule failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -80,7 +80,7 @@ func (h *handler) CreateGcTagRunner(c *gin.Context, req *api.CreateGcTagRunnerRe
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create gc tag runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create gc tag runner failed: %v", err))
 		return
 	}
 	c.Status(http.StatusCreated)
@@ -112,7 +112,7 @@ func (h *handler) ListGcTagRunners(c *gin.Context, req *api.ListGcTagRunnersRequ
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc tag runners failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc tag runners failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(runnerObjs))
@@ -172,7 +172,7 @@ func (h *handler) ListGcTagRecords(c *gin.Context, req *api.ListGcTagRecordsRequ
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc tag records failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc tag records failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(recordObjs))

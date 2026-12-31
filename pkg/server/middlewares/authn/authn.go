@@ -124,7 +124,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				if isDistribution {
 					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 				} else {
-					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Basic auth failed")
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "basic auth failed")
 				}
 				c.Abort()
 				return
@@ -140,7 +140,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				if isDistribution {
 					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 				} else {
-					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Username or password is not correct")
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "username or password is not correct")
 				}
 				c.Abort()
 				return
@@ -155,7 +155,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 				if isDistribution {
 					errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 				} else {
-					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Username or password is not correct")
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "username or password is not correct")
 				}
 				c.Abort()
 				return
@@ -239,7 +239,7 @@ func AuthnWithConfig(config Config) gin.HandlerFunc {
 			if isDistribution {
 				errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 			} else {
-				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "User is inactive")
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "user is inactive")
 			}
 			c.Abort()
 			return

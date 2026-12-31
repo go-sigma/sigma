@@ -71,25 +71,25 @@ func (s *service) ListTags(ctx context.Context, namespaceID, repositoryID string
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 		}
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found: %v", repositoryID, err))
+			return nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("repository %s not found: %v", repositoryID, err))
 		}
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository(%s) find failed: %v", repositoryID, err))
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("repository %s find failed: %v", repositoryID, err))
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return nil, 0, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return nil, 0, errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	tags, total, err := s.RepoTag.ListTag(ctx, string(repositoryObj.ID), name, artifactTypes, pagination, sort)
 	if err != nil {
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List tag from db failed: %v", err))
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list tag from db failed: %v", err))
 	}
 	return tags, total, nil
 }
@@ -98,25 +98,25 @@ func (s *service) ListTagNames(ctx context.Context, namespaceID, repositoryID, l
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found: %v", repositoryID, err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("repository %s not found: %v", repositoryID, err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository(%s) find failed: %v", repositoryID, err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("repository %s find failed: %v", repositoryID, err))
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return nil, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return nil, errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	tags, err := s.RepoTag.ListTagNames(ctx, string(repositoryObj.ID), last, limit)
 	if err != nil {
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List tag from db failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list tag from db failed: %v", err))
 	}
 	return tags, nil
 }
@@ -125,9 +125,9 @@ func (s *service) GetTag(ctx context.Context, id string) (*models.Tag, error) {
 	tag, err := s.RepoTag.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Tag not found: %v", err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("tag not found: %v", err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get tag from db failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get tag from db failed: %v", err))
 	}
 	return tag, nil
 }
@@ -136,18 +136,18 @@ func (s *service) GetArtifactRaw(ctx context.Context, digestStr string) ([]byte,
 	dgst, err := digest.Parse(digestStr)
 	if err != nil {
 		slog.Error("parse artifact digest failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Parse artifact digest failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("parse artifact digest failed: %v", err))
 	}
 	reader, err := s.Storage.Reader(ctx, utils.GenManifestPathByDigest(dgst))
 	if err != nil {
 		slog.Error("read artifact raw failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Read artifact raw failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("read artifact raw failed: %v", err))
 	}
 	defer reader.Close()
 	raw, err := io.ReadAll(reader)
 	if err != nil {
 		slog.Error("read artifact raw failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Read artifact raw failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("read artifact raw failed: %v", err))
 	}
 	return raw, nil
 }
@@ -156,37 +156,37 @@ func (s *service) DeleteTag(ctx context.Context, namespaceID, repositoryID, id s
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found: %v", repositoryID, err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("repository %s not found: %v", repositoryID, err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository(%s) find failed: %v", repositoryID, err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("repository %s find failed: %v", repositoryID, err))
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	tagObj, err := s.RepoTag.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Tag(%s) not found: %v", id, err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("tag %s not found: %v", id, err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get tag from db failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get tag from db failed: %v", err))
 	}
 	if tagObj.RepositoryID != repositoryObj.ID {
-		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Tag(%s) not found", id))
+		return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("tag %s not found", id))
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		return reporegistry.NewTag(tx).DeleteByID(ctx, id)
 	})
 	if err != nil {
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete tag failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete tag failed: %v", err))
 	}
 	if invalidator, ok := s.RepoRegistry.(reporegistry.RepositoryCacheInvalidator); ok {
 		if err = invalidator.InvalidateRepositoryID(ctx, string(repositoryObj.ID)); err != nil {

@@ -66,7 +66,7 @@ func (h *handler) DeleteNamespace(c *gin.Context, req *api.DeleteNamespaceReques
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", req.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return
 	}
 

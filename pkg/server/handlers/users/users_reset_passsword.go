@@ -48,7 +48,7 @@ func (h *handler) ResetPassword(c *gin.Context, req *api.PostUserResetPasswordPa
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Reset password failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("reset password failed: %v", err))
 		return
 	}
 

@@ -55,7 +55,7 @@ func (h *handler) UpdateGcBlobRule(c *gin.Context, req *api.UpdateGcBlobRuleRequ
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update gc blob rule failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update gc blob rule failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -91,7 +91,7 @@ func (h *handler) CreateGcBlobRunner(c *gin.Context, req *api.CreateGcBlobRunner
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create gc blob runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create gc blob runner failed: %v", err))
 		return
 	}
 	c.Status(http.StatusCreated)
@@ -123,7 +123,7 @@ func (h *handler) ListGcBlobRunners(c *gin.Context, req *api.ListGcBlobRunnersRe
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc blob runners failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc blob runners failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(runnerObjs))
@@ -183,7 +183,7 @@ func (h *handler) ListGcBlobRecords(c *gin.Context, req *api.ListGcBlobRecordsRe
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc blob records failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc blob records failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(recordObjs))

@@ -51,11 +51,11 @@ func (h *handler) Put(c *gin.Context, req *api.PutUserRequest) {
 	// A user must not be able to change their own status or role.
 	if string(user.ID) == req.UserID {
 		if req.Status != nil {
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Cannot update your own status")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "cannot update your own status")
 			return
 		}
 		if req.Role != nil {
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Cannot update your own role")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "cannot update your own role")
 			return
 		}
 	}
@@ -66,7 +66,7 @@ func (h *handler) Put(c *gin.Context, req *api.PutUserRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update user failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update user failed: %v", err))
 		return
 	}
 

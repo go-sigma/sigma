@@ -57,7 +57,7 @@ func (h *handler) GetBranch(c *gin.Context, req *api.GetCodeRepositoryBranchRequ
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get branch failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("get branch failed: %v", err))
 		return
 	}
 	c.JSON(http.StatusOK, api.CodeRepositoryBranchItem{Name: branch})

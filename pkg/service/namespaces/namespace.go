@@ -145,10 +145,10 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 	_, err := s.RepoNs.GetByName(ctx, req.Name)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		slog.Error("get namespace by name failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace by name failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace by name failed: %v", err))
 	}
 	if err == nil {
-		return nil, errcode.HTTPErrCodeConflict.Detail("Namespace already exists")
+		return nil, errcode.HTTPErrCodeConflict.Detail("namespace already exists")
 	}
 	var avatar *string
 	if req.Avatar != nil && *req.Avatar != "" {
@@ -186,7 +186,7 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 		err = nsRepo.Create(ctx, namespaceObj)
 		if err != nil {
 			slog.Error("create namespace failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create namespace failed: %v", err))
 		}
 		if len(proxyRoutes) > 0 {
 			for _, route := range proxyRoutes {
@@ -194,14 +194,14 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 			}
 			if err = repoendpoint.NewEndpoint(tx).CreateNamespaceEndpoints(ctx, proxyRoutes); err != nil {
 				slog.Error("create namespace proxy routes failed", "err", err)
-				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace proxy routes failed: %v", err))
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create namespace proxy routes failed: %v", err))
 			}
 		}
 		nmRepo := reponamespace.NewNamespaceMember(tx)
 		_, err = nmRepo.AddNamespaceMember(ctx, userID, ptr.To(namespaceObj), enums.NamespaceRoleAdmin)
 		if err != nil {
 			slog.Error("add namespace member failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Add namespace member failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("add namespace member failed: %v", err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),
@@ -211,7 +211,7 @@ func (s *service) CreateNamespace(ctx context.Context, userID string, req api.Po
 		})
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})
@@ -327,19 +327,19 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.UpdateByID(ctx, string(namespaceObj.ID), updates)
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("update namespace failed: %v", err))
 		}
 		if proxyConfigChanged {
 			proxyRepo := repoendpoint.NewEndpoint(tx)
 			if err = proxyRepo.DeleteNamespaceEndpoints(ctx, string(namespaceObj.ID)); err != nil {
-				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete namespace proxy routes failed: %v", err))
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete namespace proxy routes failed: %v", err))
 			}
 			for _, route := range proxyRoutes {
 				route.NamespaceID = namespaceObj.ID
 				route.ID = ulid.NewString()
 			}
 			if err = proxyRepo.CreateNamespaceEndpoints(ctx, proxyRoutes); err != nil {
-				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create namespace proxy routes failed: %v", err))
+				return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create namespace proxy routes failed: %v", err))
 			}
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
@@ -349,7 +349,7 @@ func (s *service) UpdateNamespace(ctx context.Context, userID string, id string,
 			Payload:      utils.MustMarshal(req),
 		})
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})
@@ -380,16 +380,16 @@ func (s *service) DeleteNamespace(ctx context.Context, userID string, id string)
 	namespaceObj, err := s.RepoNs.Get(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found", id))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found", id))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace(%s) failed", id))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace(%s) failed", id))
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		nsRepo := reponamespace.NewNamespace(tx)
 		err = nsRepo.DeleteByID(ctx, id)
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) delete failed: %v", id, err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s delete failed: %v", id, err))
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonWebhook, api.DaemonWebhookPayload{
 			NamespaceID:  ulid.StringPtr(&namespaceObj.ID),
@@ -398,7 +398,7 @@ func (s *service) DeleteNamespace(ctx context.Context, userID string, id string)
 			Payload:      utils.MustMarshal(namespaceObj),
 		})
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})
@@ -428,18 +428,18 @@ func (s *service) AddNamespaceMember(ctx context.Context, userID string, namespa
 
 	_, err = s.RepoNsMember.GetNamespaceMember(ctx, namespaceID, targetUserID)
 	if err == nil {
-		return nil, errcode.HTTPErrCodeConflict.Detail("User already have role in namespace")
+		return nil, errcode.HTTPErrCodeConflict.Detail("user already have role in namespace")
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace member failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace member failed: %v", err))
 	}
 
 	roleCount, err := s.RepoNsMember.CountNamespaceMember(ctx, targetUserID, namespaceID)
 	if err != nil {
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Count namespace role failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("count namespace role failed: %v", err))
 	}
 	if roleCount >= consts.MaxNamespaceMember {
-		return nil, errcode.HTTPErrCodeBadRequest.Detail("Max namespace role quota exceeds")
+		return nil, errcode.HTTPErrCodeBadRequest.Detail("max namespace role quota exceeds")
 	}
 
 	var namespaceMemberObj *models.NamespaceMember
@@ -447,7 +447,7 @@ func (s *service) AddNamespaceMember(ctx context.Context, userID string, namespa
 		nmRepo := reponamespace.NewNamespaceMember(tx)
 		namespaceMemberObj, err = nmRepo.AddNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj), role)
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Add namespace role for user failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("add namespace role for user failed: %v", err))
 		}
 		return nil
 	})
@@ -461,17 +461,17 @@ func (s *service) UpdateNamespaceMember(ctx context.Context, userID string, name
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace not found: %v", err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace not found: %v", err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Find namespace failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("find namespace failed: %v", err))
 	}
 
 	existingMember, err := s.RepoNsMember.GetNamespaceMember(ctx, namespaceID, targetUserID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail("User not have role in namespace")
+			return errcode.HTTPErrCodeNotFound.Detail("user not have role in namespace")
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace member failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace member failed: %v", err))
 	}
 
 	if role == existingMember.Role {
@@ -482,7 +482,7 @@ func (s *service) UpdateNamespaceMember(ctx context.Context, userID string, name
 		nmRepo := reponamespace.NewNamespaceMember(tx)
 		err = nmRepo.UpdateNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj), role)
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update namespace role for user failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("update namespace role for user failed: %v", err))
 		}
 		return nil
 	})
@@ -496,16 +496,16 @@ func (s *service) DeleteNamespaceMember(ctx context.Context, userID string, name
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace not found: %v", err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace not found: %v", err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Find namespace failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("find namespace failed: %v", err))
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		nmRepo := reponamespace.NewNamespaceMember(tx)
 		err = nmRepo.DeleteNamespaceMember(ctx, targetUserID, ptr.To(namespaceObj))
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete namespace role for user failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete namespace role for user failed: %v", err))
 		}
 		return nil
 	})
@@ -519,9 +519,9 @@ func (s *service) GetNamespaceMember(ctx context.Context, namespaceID string, us
 	member, err := s.RepoNsMember.GetNamespaceMember(ctx, namespaceID, userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get namespace role from db not found: %v", err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("get namespace role from db not found: %v", err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace role from db failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace role from db failed: %v", err))
 	}
 	return member, nil
 }

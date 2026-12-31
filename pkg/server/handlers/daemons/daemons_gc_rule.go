@@ -62,7 +62,7 @@ func (h *handler) ListGcRules(c *gin.Context, req *api.ListGcRulesRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc rules failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc rules failed: %v", err))
 		return
 	}
 	items := make([]api.DaemonGcRuleItem, 0, len(ruleObjs))

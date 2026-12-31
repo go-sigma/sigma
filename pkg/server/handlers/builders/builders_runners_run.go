@@ -55,7 +55,7 @@ func (h *handler) PostRunnerRun(c *gin.Context, req *api.PostRunnerRun) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Run builder runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("run builder runner failed: %v", err))
 		return
 	}
 	c.JSON(http.StatusCreated, api.RunOrRerunRunnerResponse{

@@ -90,7 +90,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 	userSignedObj, err := s.tryGetUser(ctx, authorization)
 	if err != nil {
 		slog.Error("get user failed", "err", err)
-		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user failed: %v", err))
+		return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user failed: %v", err))
 	}
 
 	var conf *oauth2.Config
@@ -158,7 +158,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 		ghClient, err := scm.NewGitHubClient(s.scmBaseURL(provider), ghOpts...)
 		if err != nil {
 			slog.Error("create github client failed", "err", err)
-			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create github client failed: %v", err))
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create github client failed: %v", err))
 		}
 		user, _, err := ghClient.Users.Get(ctx, "")
 		if err != nil {
@@ -177,12 +177,12 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 		}, gitlab.WithBaseURL(s.scmBaseURL(provider)))
 		if err != nil {
 			slog.Error("create gitlab client failed", "err", err)
-			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gitlab client failed: %v", err))
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create gitlab client failed: %v", err))
 		}
 		user, _, err := glClient.Users.CurrentUser()
 		if err != nil {
 			slog.Error("get user info failed", "err", err)
-			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user info failed: %v", err))
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user info failed: %v", err))
 		}
 		userInfo = api.Oauth2UserInfo{
 			Provider: provider,
@@ -196,12 +196,12 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 			gitea.SetContext(ctx))
 		if err != nil {
 			slog.Error("create gitea client failed", "err", err)
-			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gitea client failed: %v", err))
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create gitea client failed: %v", err))
 		}
 		user, _, err := gtClient.GetMyUserInfo()
 		if err != nil {
 			slog.Error("get user info failed", "err", err)
-			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user info failed: %v", err))
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user info failed: %v", err))
 		}
 		userInfo = api.Oauth2UserInfo{
 			Provider: provider,
@@ -225,7 +225,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 
 	if user3rdPartyObj != nil && userSignedObj != nil && user3rdPartyObj.UserID != userSignedObj.ID {
 		slog.Error("user already bound to another account", "user_id", user3rdPartyObj.UserID, "signed", userSignedObj.ID)
-		return "", "", "", "", "", errcode.HTTPErrCodeConflict.Detail("User already bound to another account")
+		return "", "", "", "", "", errcode.HTTPErrCodeConflict.Detail("user already bound to another account")
 	}
 
 	// OAuth tokens are no longer persisted: SCM credentials are configured
@@ -257,7 +257,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				err = repoTxUser.Create(ctx, userSignedObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
-					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
+					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create user failed: %v", err))
 				}
 				user3rdPartyObj = &models.User3rdParty{
 					ID:        ulid.NewString(),
@@ -268,7 +268,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				err = repoTxUser.CreateUser3rdParty(ctx, user3rdPartyObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
-					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
+					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create user failed: %v", err))
 				}
 				user3rdPartyObj.User = ptr.To(userSignedObj)
 				return nil
@@ -288,7 +288,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 				err = repoTxUser.CreateUser3rdParty(ctx, user3rdPartyObj)
 				if err != nil {
 					slog.Error("create user failed", "err", err)
-					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
+					return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create user failed: %v", err))
 				}
 				user3rdPartyObj.User = ptr.To(userSignedObj)
 				return nil
@@ -358,20 +358,20 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 		user, err := s.RepoUser.GetByUsername(ctx, username)
 		if err != nil {
 			slog.Error("get user by username failed", "err", err)
-			return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user by username failed: %v", err))
+			return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user by username failed: %v", err))
 		}
 		uid = string(user.ID)
 
 		verify := s.SvcPassword.Verify(pwd, ptr.To(user.Password))
 		if !verify {
 			slog.Error("verify password failed")
-			return nil, errcode.HTTPErrCodeUnauthorized.Detail("Verify password failed")
+			return nil, errcode.HTTPErrCodeUnauthorized.Detail("verify password failed")
 		}
 	case strings.HasPrefix(authorization, "Bearer"):
 		_, uid, _, err = s.SvcToken.Validate(ctx, strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer")))
 		if err != nil {
 			slog.Error("validate token failed", "err", err)
-			return nil, errcode.HTTPErrCodeUnauthorized.Detail(fmt.Sprintf("Validate token failed: %v", err))
+			return nil, errcode.HTTPErrCodeUnauthorized.Detail(fmt.Sprintf("validate token failed: %v", err))
 		}
 	default:
 		return nil, nil
@@ -380,7 +380,7 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 	userObj, err := s.RepoUser.Get(ctx, uid)
 	if err != nil {
 		slog.Error("get user failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user failed: %v", err))
 	}
 	if err = ensureUserActive(userObj); err != nil {
 		slog.Error("user is inactive", "userID", userObj.ID)
@@ -392,7 +392,7 @@ func (s *service) tryGetUser(ctx context.Context, authorization string) (*models
 
 func ensureUserActive(user *models.User) error {
 	if user != nil && user.Status == enums.UserStatusInactive {
-		return errcode.HTTPErrCodeUnauthorized.Detail("User is inactive")
+		return errcode.HTTPErrCodeUnauthorized.Detail("user is inactive")
 	}
 	return nil
 }

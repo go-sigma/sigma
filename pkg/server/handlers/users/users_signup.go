@@ -39,7 +39,7 @@ func (h *handler) Signup(c *gin.Context, req *api.PostUserSignupRequest) {
 	ctx := c.Request.Context()
 
 	if h.Config == nil || !h.Config.Auth.Signup.Enabled {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Registration is disabled")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "registration is disabled")
 		return
 	}
 

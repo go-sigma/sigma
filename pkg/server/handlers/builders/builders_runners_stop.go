@@ -54,7 +54,7 @@ func (h *handler) GetRunnerStop(c *gin.Context, req *api.GetRunnerStop) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Stop builder runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("stop builder runner failed: %v", err))
 		return
 	}
 

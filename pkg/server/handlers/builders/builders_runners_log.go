@@ -53,7 +53,7 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 		return
 	}
 	if user.Role == enums.UserRoleAnonymous {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Anonymous users cannot access build logs")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "anonymous users cannot access build logs")
 		return
 	}
 	if !h.requireBuilderForRepository(c, req.RepositoryID, req.BuilderID) {
@@ -67,11 +67,11 @@ func (h *handler) GetRunnerLog(c *gin.Context, req *api.GetRunnerLog) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Builder runner find failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("builder runner find failed: %v", err))
 		return
 	}
 	if string(runnerObj.BuilderID) != req.BuilderID {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder runner not found")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "builder runner not found")
 		return
 	}
 

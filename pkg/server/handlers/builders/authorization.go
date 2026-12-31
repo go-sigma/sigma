@@ -59,7 +59,7 @@ func (h *handler) resolveAuthorizedRepository(c *gin.Context, namespaceID, repos
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "user_id", user.ID, "repository_id", repositoryObj.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return nil, false
 	}
 	return user, true
@@ -70,7 +70,7 @@ func (h *handler) requireBuilderForRepository(c *gin.Context, repositoryID, buil
 	builderObj, err := h.BuilderSvc.GetBuilderByRepositoryID(c.Request.Context(), repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder not found")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "builder not found")
 			return false
 		}
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
@@ -81,7 +81,7 @@ func (h *handler) requireBuilderForRepository(c *gin.Context, repositoryID, buil
 		return false
 	}
 	if builderObj == nil || string(builderObj.ID) != builderID {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Builder not found")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "builder not found")
 		return false
 	}
 	return true

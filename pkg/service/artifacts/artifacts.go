@@ -65,20 +65,20 @@ func (s *service) ResolveRepository(ctx context.Context, namespaceName, reposito
 	namespaceObj, err := s.RepoNs.GetByName(ctx, namespaceName)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found", namespaceName))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found", namespaceName))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get namespace(%s) failed: %v", namespaceName, err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get namespace(%s) failed: %v", namespaceName, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.GetByName(ctx, repositoryName)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found", repositoryName))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("repository %s not found", repositoryName))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository(%s) failed: %v", repositoryName, err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get repository(%s) failed: %v", repositoryName, err))
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return nil, errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return nil, errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 	return repositoryObj, nil
 }
@@ -86,11 +86,11 @@ func (s *service) ResolveRepository(ctx context.Context, namespaceName, reposito
 func (s *service) ListArtifacts(ctx context.Context, repositoryID string, pagination api.Pagination) ([]*models.Artifact, int64, error) {
 	artifactObjs, err := s.RepoArtifact.ListArtifact(ctx, repositoryID, pagination)
 	if err != nil {
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List artifact from db failed: %v", err))
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list artifact from db failed: %v", err))
 	}
 	total, err := s.RepoArtifact.CountArtifact(ctx, repositoryID)
 	if err != nil {
-		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Count artifact from db failed: %v", err))
+		return nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("count artifact from db failed: %v", err))
 	}
 	return artifactObjs, total, nil
 }
@@ -99,9 +99,9 @@ func (s *service) GetArtifact(ctx context.Context, repositoryID string, digest s
 	artifactObj, err := s.RepoArtifact.GetByDigest(ctx, repositoryID, digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact not found: %v", err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("artifact not found: %v", err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get artifact failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get artifact failed: %v", err))
 	}
 	return artifactObj, nil
 }
@@ -110,9 +110,9 @@ func (s *service) DeleteArtifact(ctx context.Context, repositoryID string, diges
 	err := s.RepoArtifact.DeleteByDigest(ctx, repositoryID, digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact not found: %v", err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("artifact not found: %v", err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete artifact failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete artifact failed: %v", err))
 	}
 	return nil
 }

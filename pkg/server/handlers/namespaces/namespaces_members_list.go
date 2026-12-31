@@ -58,7 +58,7 @@ func (h *handler) ListNamespaceMembers(c *gin.Context, req *api.ListNamespaceMem
 		role, err := h.Authorizer.NamespaceRole(ctx, *user, req.NamespaceID)
 		if err != nil || role == nil {
 			slog.Warn("list namespace members denied for non-member", "err", err, "user_id", user.ID, "namespace_id", req.NamespaceID)
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 			return
 		}
 	}

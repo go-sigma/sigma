@@ -45,7 +45,7 @@ func (h *handler) Logout(c *gin.Context, req *api.PostUserLogoutRequest) {
 	jti, ok := jtiVal.(string)
 	if !ok || jti == "" {
 		slog.Error("get jti failed", "jti", jti)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Get jti failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "get jti failed")
 		return
 	}
 

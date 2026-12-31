@@ -79,22 +79,22 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 	namespaceObj, err := s.RepoNs.Get(ctx, req.NamespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", req.NamespaceID, err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", req.NamespaceID, err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", req.NamespaceID, err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", req.NamespaceID, err))
 	}
 
 	_, namespaceName, _, _, err := reference.Parse(req.Name)
 	if err != nil {
-		return nil, errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Repository name is invalid: %v", err))
+		return nil, errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("repository name is invalid: %v", err))
 	}
 	if namespaceName != namespaceObj.Name {
-		return nil, errcode.HTTPErrCodeBadRequest.Detail("Repository namespace does not match the request namespace")
+		return nil, errcode.HTTPErrCodeBadRequest.Detail("repository namespace does not match the request namespace")
 	}
 
 	existingRepositoryObj, err := s.RepoRegistry.GetByName(ctx, req.Name)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository by name failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get repository by name failed: %v", err))
 	}
 	if err == nil {
 		return existingRepositoryObj, nil
@@ -118,12 +118,12 @@ func (s *service) CreateRepository(ctx context.Context, userID string, req api.C
 		err = repoRegistry.Create(ctx, repositoryObj)
 		if err != nil {
 			slog.Error("repository create failed", "err", err, "repositoryObj", repositoryObj)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create repository failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create repository failed: %v", err))
 		}
 		err = s.produceRepositoryCreateWebhook(ctx, string(namespaceObj.ID), repositoryObj)
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})
@@ -144,15 +144,15 @@ func (s *service) ListRepositories(ctx context.Context, userID string, namespace
 		_, err := s.RepoNs.Get(ctx, namespaceID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+				return nil, nil, 0, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 			}
-			return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+			return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 		}
 	}
 
 	repositoryObjs, total, err := s.RepoRegistry.ListRepositoryWithAuth(ctx, namespaceID, userID, name, pagination, sort)
 	if err != nil {
-		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List repository failed: %v", err))
+		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list repository failed: %v", err))
 	}
 
 	repositoryIDs := make([]string, 0, len(repositoryObjs))
@@ -161,7 +161,7 @@ func (s *service) ListRepositories(ctx context.Context, userID string, namespace
 	}
 	builderMap, err := s.RepoBuilder.GetByRepositoryIDs(ctx, repositoryIDs)
 	if err != nil {
-		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Find builders with repository failed: %v", err))
+		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("find builders with repository failed: %v", err))
 	}
 	return repositoryObjs, builderMap, total, nil
 }
@@ -169,7 +169,7 @@ func (s *service) ListRepositories(ctx context.Context, userID string, namespace
 func (s *service) ListCatalog(ctx context.Context, userID, last string, limit int) ([]*models.Repository, error) {
 	repositoryObjs, err := s.RepoRegistry.ListCatalog(ctx, userID, last, limit)
 	if err != nil {
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List catalog failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list catalog failed: %v", err))
 	}
 	return repositoryObjs, nil
 }
@@ -178,9 +178,9 @@ func (s *service) GetRepository(ctx context.Context, id string) (*models.Reposit
 	repositoryObj, err := s.RepoRegistry.Get(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get repository by id not found: %v", err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("get repository by id not found: %v", err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository by id failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get repository by id failed: %v", err))
 	}
 	return repositoryObj, nil
 }
@@ -189,9 +189,9 @@ func (s *service) GetRepositoryByName(ctx context.Context, name string) (*models
 	repositoryObj, err := s.RepoRegistry.GetByName(ctx, name)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Get repository by name not found: %v", err))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("get repository by name not found: %v", err))
 		}
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get repository by name failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get repository by name failed: %v", err))
 	}
 	return repositoryObj, nil
 }
@@ -213,7 +213,7 @@ func (s *service) UpdateRepository(ctx context.Context, userID string, req api.U
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	if req.SizeLimit != nil && sizeLimitDecreased(repositoryObj.SizeLimit, ptr.To(req.SizeLimit)) {
@@ -237,7 +237,7 @@ func (s *service) UpdateRepository(ctx context.Context, userID string, req api.U
 	if len(updates) > 0 {
 		err = s.RepoRegistry.UpdateRepository(ctx, string(repositoryObj.ID), updates)
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository update failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("repository update failed: %v", err))
 		}
 	}
 	return nil
@@ -247,9 +247,9 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 		}
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.Get(ctx, id)
@@ -260,7 +260,7 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	err = query.Q.Transaction(func(tx *query.Query) error {
@@ -270,14 +270,14 @@ func (s *service) DeleteRepository(ctx context.Context, userID, namespaceID, id 
 		if err := reponamespace.NewNamespace(tx).UpdateByID(ctx, string(namespaceObj.ID), map[string]any{
 			"size_dirty": true,
 		}); err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Mark namespace size dirty failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("mark namespace size dirty failed: %v", err))
 		}
 		err = repoRegistry.DeleteByID(ctx, id)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Delete repository by id not found: %v", err))
+				return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("delete repository by id not found: %v", err))
 			}
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete repository by id failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete repository by id failed: %v", err))
 		}
 		return nil
 	})

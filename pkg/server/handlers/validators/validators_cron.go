@@ -41,7 +41,7 @@ func (h *handler) ValidateCron(c *gin.Context, req *api.ValidateCronRequest) {
 	_, err := cron.ParseStandard(req.Cron)
 	if err != nil {
 		slog.Error("parse cron rule failed", "err", err)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("Parse cron rule failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("parse cron rule failed: %v", err))
 		return
 	}
 

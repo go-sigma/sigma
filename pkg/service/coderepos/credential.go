@@ -52,18 +52,18 @@ func (s *service) GetCodeRepositoryCredential(ctx context.Context, userID string
 	user3rdPartyObj, err := s.RepoUser.GetUser3rdPartyByProvider(ctx, userID, provider)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("No %s account is linked", provider.String()))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("no %s account is linked", provider.String()))
 		}
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdparty by provider failed: %v", err))
 	}
 	credentialObj, err := s.RepoCode.GetCloneCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("No credential is configured for %s", provider.String()))
+			return nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("no credential is configured for %s", provider.String()))
 		}
 		slog.Error("get code repository credential failed", "err", err, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository credential failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get code repository credential failed: %v", err))
 	}
 	return credentialObj, nil
 }
@@ -114,7 +114,7 @@ func (s *service) UpsertCodeRepositoryCredential(ctx context.Context, userID str
 		sealed, err := s.SvcCredential.Seal(*field.plain)
 		if err != nil {
 			slog.Error("seal code repository credential failed", "err", err, "field", field.name)
-			return errcode.HTTPErrCodeInternalError.Detail("Seal code repository credential failed")
+			return errcode.HTTPErrCodeInternalError.Detail("seal code repository credential failed")
 		}
 		*field.dst = &sealed
 	}
@@ -122,7 +122,7 @@ func (s *service) UpsertCodeRepositoryCredential(ctx context.Context, userID str
 	err = s.RepoCode.UpsertCredential(ctx, credentialObj)
 	if err != nil {
 		slog.Error("upsert code repository credential failed", "err", err, "provider", req.Provider.String())
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Upsert code repository credential failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("upsert code repository credential failed: %v", err))
 	}
 
 	// Only token credentials can list repositories; SSH and username/password are clone
@@ -141,15 +141,15 @@ func (s *service) DeleteCodeRepositoryCredential(ctx context.Context, userID str
 	user3rdPartyObj, err := s.RepoUser.GetUser3rdPartyByProvider(ctx, userID, provider)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("No %s account is linked", provider.String()))
+			return errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("no %s account is linked", provider.String()))
 		}
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdparty by provider failed: %v", err))
 	}
 	err = s.RepoCode.DeleteCredential(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("delete code repository credential failed", "err", err, "provider", provider.String())
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Delete code repository credential failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("delete code repository credential failed: %v", err))
 	}
 	return nil
 }
@@ -249,23 +249,23 @@ func (s *service) ensureUser3rdParty(ctx context.Context, userID string, provide
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		slog.Error("get user 3rdparty by provider failed", "err", err, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by provider failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdparty by provider failed: %v", err))
 	}
 
 	if account == nil || account.ID == "" {
 		return nil, errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf(
-			"No %s account is linked yet, use a token credential to link it", provider.String()))
+			"no %s account is linked yet, use a token credential to link it", provider.String()))
 	}
 
 	if existing, err := s.RepoUser.GetUser3rdPartyByAccountID(ctx, provider, account.ID); err == nil {
 		if string(existing.UserID) != userID {
 			slog.Error("account already bound to another user", "err", err, "provider", provider.String())
-			return nil, errcode.HTTPErrCodeConflict.Detail("This account is already bound to another user")
+			return nil, errcode.HTTPErrCodeConflict.Detail("this account is already bound to another user")
 		}
 		return existing, nil
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		slog.Error("get user 3rdparty by account id failed", "err", err, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdparty by account id failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdparty by account id failed: %v", err))
 	}
 
 	created, err := s.RepoUser.UpsertUser3rdPartyByAccountID(ctx, &models.User3rdParty{
@@ -276,10 +276,10 @@ func (s *service) ensureUser3rdParty(ctx context.Context, userID string, provide
 	})
 	if err != nil {
 		slog.Error("create user 3rdparty failed", "err", err, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user 3rdparty failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create user 3rdparty failed: %v", err))
 	}
 	if string(created.UserID) != userID {
-		return nil, errcode.HTTPErrCodeConflict.Detail("This account is already bound to another user")
+		return nil, errcode.HTTPErrCodeConflict.Detail("this account is already bound to another user")
 	}
 	return created, nil
 }
@@ -305,7 +305,7 @@ func (s *service) publishSync(ctx context.Context, user3rdPartyID string) {
 func fetchScmAccount(ctx context.Context, provider enums.Provider, baseURL, token string) (*scmAccount, error) {
 	invalid := func(err error) error {
 		slog.Error("validate scm credential failed", "err", err, "provider", provider.String())
-		return errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("Credential is invalid: %v", err))
+		return errcode.HTTPErrCodeBadRequest.Detail(fmt.Sprintf("credential is invalid: %v", err))
 	}
 	switch provider {
 	case enums.ProviderGithub:

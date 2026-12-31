@@ -91,7 +91,7 @@ func (s *service) GetArtifactLayers(ctx context.Context, namespaceID, repository
 	var manifestObj manifestRaw
 	if err = json.Unmarshal(manifestBytes, &manifestObj); err != nil {
 		slog.Error("decode artifact manifest failed", "err", err, "artifact_id", artifactObj.ID)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Decode artifact manifest failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("decode artifact manifest failed: %v", err))
 	}
 
 	var configObj imageConfigRaw
@@ -162,28 +162,28 @@ func (s *service) getArtifactWithReports(ctx context.Context, namespaceID, repos
 	namespaceObj, err := s.RepoNs.Get(ctx, namespaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 		}
-		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 	}
 
 	repositoryObj, err := s.RepoRegistry.Get(ctx, repositoryID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Repository(%s) not found: %v", repositoryID, err))
+			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("repository %s not found: %v", repositoryID, err))
 		}
-		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Repository(%s) find failed: %v", repositoryID, err))
+		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("repository %s find failed: %v", repositoryID, err))
 	}
 	if repositoryObj.NamespaceID != namespaceObj.ID {
-		return nil, "", errcode.HTTPErrCodeNotFound.Detail("Repository's namespace ref id not equal namespace id")
+		return nil, "", errcode.HTTPErrCodeNotFound.Detail("repository's namespace ref id not equal namespace id")
 	}
 
 	artifactObj, err := s.RepoArtifact.GetByDigestWithReports(ctx, string(repositoryObj.ID), digest)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Artifact(%s) not found: %v", digest, err))
+			return nil, "", errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("artifact %s not found: %v", digest, err))
 		}
-		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Artifact(%s) find failed: %v", digest, err))
+		return nil, "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("artifact %s find failed: %v", digest, err))
 	}
 	return artifactObj, namespaceObj.Name + "/" + repositoryObj.Name, nil
 }
@@ -193,12 +193,12 @@ func (s *service) readManifest(ctx context.Context, digestStr string) ([]byte, e
 	dgst, err := digest.Parse(digestStr)
 	if err != nil {
 		slog.Error("parse artifact digest failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Parse artifact digest failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("parse artifact digest failed: %v", err))
 	}
 	reader, err := s.Storage.Reader(ctx, utils.GenManifestPathByDigest(dgst))
 	if err != nil {
 		slog.Error("read artifact manifest failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Read artifact manifest failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("read artifact manifest failed: %v", err))
 	}
 	defer func() {
 		if closeErr := reader.Close(); closeErr != nil {
@@ -208,7 +208,7 @@ func (s *service) readManifest(ctx context.Context, digestStr string) ([]byte, e
 	manifestBytes, err := io.ReadAll(reader)
 	if err != nil {
 		slog.Error("read artifact manifest failed", "err", err, "digest", digestStr)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Read artifact manifest failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("read artifact manifest failed: %v", err))
 	}
 	return manifestBytes, nil
 }
