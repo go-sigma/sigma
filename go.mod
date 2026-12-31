@@ -30,7 +30,7 @@ require (
 	github.com/go-redsync/redsync/v4 v4.18.2
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/google/go-github/v74 v74.0.0
+	github.com/google/go-github/v94 v94.0.0
 	github.com/hako/durafmt v0.0.0-20210608085754-5c1018a4e16b
 	github.com/hibiken/asynq v0.26.0
 	github.com/jackc/pgx/v5 v5.14.1

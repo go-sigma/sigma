@@ -25,7 +25,7 @@ import (
 	"strings"
 
 	"code.gitea.io/sdk/gitea"
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v94/github"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
 	"go.uber.org/dig"
 	"golang.org/x/oauth2"
@@ -151,7 +151,11 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 
 	switch provider {
 	case enums.ProviderGithub:
-		ghClient, err := scm.NewGitHubClient(github.NewClient(client), s.scmBaseURL(provider))
+		var ghOpts []github.ClientOptionsFunc
+		if client.Transport != nil {
+			ghOpts = append(ghOpts, github.WithTransport(client.Transport))
+		}
+		ghClient, err := scm.NewGitHubClient(s.scmBaseURL(provider), ghOpts...)
 		if err != nil {
 			slog.Error("create github client failed", "err", err)
 			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create github client failed: %v", err))

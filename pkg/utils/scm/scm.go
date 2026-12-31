@@ -18,7 +18,7 @@ package scm
 import (
 	"strings"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v94/github"
 )
 
 // DefaultGithubBaseURL is the base URL of the hosted GitHub service.
@@ -29,14 +29,14 @@ func NormalizeBaseURL(baseURL string) string {
 	return strings.TrimRight(strings.TrimSpace(baseURL), "/")
 }
 
-// NewGitHubClient points the client at the GitHub Enterprise API when baseURL is not
-// the hosted github.com endpoint. The client is returned unchanged for the default host.
-func NewGitHubClient(client *github.Client, baseURL string) (*github.Client, error) {
+// NewGitHubClient builds a GitHub API client with the provided options, pointing it at the
+// GitHub Enterprise API when baseURL is not the hosted github.com endpoint.
+func NewGitHubClient(baseURL string, opts ...github.ClientOptionsFunc) (*github.Client, error) {
 	baseURL = NormalizeBaseURL(baseURL)
-	if baseURL == "" || baseURL == DefaultGithubBaseURL {
-		return client, nil
+	if baseURL != "" && baseURL != DefaultGithubBaseURL {
+		opts = append(opts, github.WithEnterpriseURLs(baseURL, baseURL))
 	}
-	return client.WithEnterpriseURLs(baseURL, baseURL)
+	return github.NewClient(opts...)
 }
 
 // GitHubOAuthURLs returns the OAuth authorize and token endpoints for baseURL.

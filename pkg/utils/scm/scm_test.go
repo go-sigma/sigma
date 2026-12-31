@@ -17,7 +17,6 @@ package scm
 import (
 	"testing"
 
-	"github.com/google/go-github/v74/github"
 	"github.com/stretchr/testify/require"
 )
 
@@ -32,11 +31,11 @@ func TestGitHubOAuthURLs(t *testing.T) {
 }
 
 func TestNewGitHubClient(t *testing.T) {
-	client, err := NewGitHubClient(github.NewClient(nil), "https://github.com/")
+	client, err := NewGitHubClient("https://github.com/")
 	require.NoError(t, err)
-	require.Equal(t, "https://api.github.com/", client.BaseURL.String())
+	require.Equal(t, "https://api.github.com/", client.BaseURL())
 
-	client, err = NewGitHubClient(github.NewClient(nil), "https://github.example.com/")
+	client, err = NewGitHubClient("https://github.example.com/")
 	require.NoError(t, err)
-	require.Equal(t, "https://github.example.com/api/v3/", client.BaseURL.String())
+	require.Equal(t, "https://github.example.com/api/v3/", client.BaseURL())
 }

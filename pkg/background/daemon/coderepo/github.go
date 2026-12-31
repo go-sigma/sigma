@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v94/github"
 
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
@@ -30,7 +30,7 @@ import (
 )
 
 func (cr codeRepository) github(ctx context.Context, user3rdPartyObj *models.User3rdParty, credential scmCredential, baseURL string) error {
-	client, err := scm.NewGitHubClient(github.NewTokenClient(ctx, credential.Token), baseURL)
+	client, err := scm.NewGitHubClient(baseURL, github.WithAuthToken(credential.Token))
 	if err != nil {
 		return fmt.Errorf("create github client failed: %v", err)
 	}
