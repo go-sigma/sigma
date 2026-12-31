@@ -56,7 +56,7 @@ func (h *handler) User3rdParty(c *gin.Context, req *api.GetCodeRepositoryUser3rd
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "Code repository find failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, "code repository find failed")
 		return
 	}
 

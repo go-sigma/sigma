@@ -51,7 +51,7 @@ func (h *handler) UpdateGcArtifactRule(c *gin.Context, req *api.UpdateGcArtifact
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update gc artifact rule failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update gc artifact rule failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -80,7 +80,7 @@ func (h *handler) CreateGcArtifactRunner(c *gin.Context, req *api.CreateGcArtifa
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create gc artifact runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create gc artifact runner failed: %v", err))
 		return
 	}
 	c.Status(http.StatusCreated)
@@ -112,7 +112,7 @@ func (h *handler) ListGcArtifactRunners(c *gin.Context, req *api.ListGcArtifactR
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc artifact runners failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc artifact runners failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(runnerObjs))
@@ -172,7 +172,7 @@ func (h *handler) ListGcArtifactRecords(c *gin.Context, req *api.ListGcArtifactR
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc artifact records failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc artifact records failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(recordObjs))

@@ -42,7 +42,7 @@ func (h *handler) GetPassword(c *gin.Context, req *api.ValidatePasswordRequest) 
 	err := pwdvalidate.Validate(req.Password, consts.PwdStrength)
 	if err != nil {
 		slog.Error("password strength is not enough", "err", err)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("Password strength is not enough: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("password strength is not enough: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)

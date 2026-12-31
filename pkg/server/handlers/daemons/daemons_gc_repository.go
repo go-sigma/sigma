@@ -51,7 +51,7 @@ func (h *handler) UpdateGcRepositoryRule(c *gin.Context, req *api.UpdateGcReposi
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update gc repository rule failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update gc repository rule failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -80,7 +80,7 @@ func (h *handler) CreateGcRepositoryRunner(c *gin.Context, req *api.CreateGcRepo
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create gc repository runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create gc repository runner failed: %v", err))
 		return
 	}
 	c.Status(http.StatusCreated)
@@ -112,7 +112,7 @@ func (h *handler) ListGcRepositoryRunners(c *gin.Context, req *api.ListGcReposit
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc repository runners failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc repository runners failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(runnerObjs))
@@ -172,7 +172,7 @@ func (h *handler) ListGcRepositoryRecords(c *gin.Context, req *api.ListGcReposit
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List gc repository records failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list gc repository records failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(recordObjs))

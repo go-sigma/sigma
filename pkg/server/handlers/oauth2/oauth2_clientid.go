@@ -52,7 +52,7 @@ func (h *handler) ClientID(c *gin.Context, req *api.Oauth2ClientIDRequest) {
 
 	state, err := newOAuthState()
 	if err != nil {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, "Generate OAuth2 state failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, "generate OAuth2 state failed")
 		return
 	}
 	setOAuthStateCookie(c, req.Provider, state)

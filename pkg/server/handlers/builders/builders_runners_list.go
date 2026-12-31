@@ -61,7 +61,7 @@ func (h *handler) ListRunners(c *gin.Context, req *api.ListBuilderRunnersRequest
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List builder runners failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list builder runners failed: %v", err))
 		return
 	}
 	var resp = make([]any, 0, len(runnerObjs))

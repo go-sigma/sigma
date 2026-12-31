@@ -66,16 +66,16 @@ func (h *handler) ListTag(c *gin.Context, req *api.ListTagRequest) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("namespace not found", "err", err, "NamespaceID", req.NamespaceID)
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, fmt.Sprintf("Namespace(%s) not found: %v", req.NamespaceID, err))
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, fmt.Sprintf("namespace %s not found: %v", req.NamespaceID, err))
 			return
 		}
 		slog.Error("namespace find failed", "err", err, "NamespaceID", req.NamespaceID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Namespace(%s) find failed: %v", req.NamespaceID, err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("namespace %s find failed: %v", req.NamespaceID, err))
 		return
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "RepositoryID", req.RepositoryID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return
 	}
 

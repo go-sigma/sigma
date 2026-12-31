@@ -104,7 +104,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 			if isDistribution {
 				errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 			} else {
-				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "User is inactive")
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "user is inactive")
 			}
 			c.Abort()
 			return
@@ -129,7 +129,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 				c.Next()
 				return
 			}
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "authorization failed")
 			c.Abort()
 			return
 		}
@@ -149,7 +149,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 					return
 				}
 				if !passed {
-					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
+					errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "authorization failed")
 					c.Abort()
 					return
 				}
@@ -176,7 +176,7 @@ func AuthzWithConfig(config Config) gin.HandlerFunc {
 			if isDistribution {
 				errcode.NewDSError(c, errcode.DSErrCodeUnauthorized)
 			} else {
-				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "Authorization failed")
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "authorization failed")
 			}
 			c.Abort()
 			return

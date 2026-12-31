@@ -89,13 +89,13 @@ func (s *service) ListCodeRepositories(ctx context.Context, userID string, provi
 	user3rdPartyObj, err := s.RepoUser.GetUser3rdPartyByProvider(ctx, userID, provider)
 	if err != nil {
 		slog.Error("get user 3rdParty by provider failed", "err", err, "Provider", provider.String())
-		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdParty by provider failed: %v", err))
+		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdParty by provider failed: %v", err))
 	}
 
 	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all owners failed", "err", err)
-		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List all owners failed: %v", err))
+		return nil, nil, 0, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list all owners failed: %v", err))
 	}
 
 	codeRepositoryObjs, total, err := s.RepoCode.ListWithPagination(ctx, userID, provider, owner, name, pagination, sort)
@@ -110,27 +110,27 @@ func (s *service) GetCodeRepository(ctx context.Context, userID string, provider
 	user3rdPartyObj, err := s.RepoUser.GetUser3rdPartyByProvider(ctx, userID, provider)
 	if err != nil {
 		slog.Error("get user 3rdParty by provider failed", "err", err, "Provider", provider.String())
-		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user 3rdParty by provider failed: %v", err))
+		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user 3rdParty by provider failed: %v", err))
 	}
 
 	ownerObjs, err := s.RepoCode.ListOwnersAll(ctx, string(user3rdPartyObj.ID))
 	if err != nil {
 		slog.Error("list all owners failed", "err", err)
-		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List all owners failed: %v", err))
+		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list all owners failed: %v", err))
 	}
 
 	codeRepositoryObj, err := s.RepoCode.Get(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("code repository not found", "err", err, "provider", provider.String(), "id", id)
-			return nil, nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository(%s) not found: %s", id, err))
+			return nil, nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("code repository(%s) not found: %s", id, err))
 		}
 		slog.Error("get code repository failed", "err", err, "repositoryID", id, "id", id)
-		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Code repository(%s) not found: %s", id, err))
+		return nil, nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("code repository(%s) not found: %s", id, err))
 	}
 	if codeRepositoryObj.User3rdPartyID != user3rdPartyObj.ID || codeRepositoryObj.User3rdParty.Provider != provider {
 		slog.Error("code repository not found", "err", err, "provider", provider.String(), "id", id)
-		return nil, nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("Code repository(%s) not found", id))
+		return nil, nil, errcode.HTTPErrCodeNotFound.Detail(fmt.Sprintf("code repository(%s) not found", id))
 	}
 	return codeRepositoryObj, ownerObjs, nil
 }
@@ -149,14 +149,14 @@ func (s *service) ResyncCodeRepositories(ctx context.Context, userID string, pro
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("code repository not found", "err", err, "userID", userID, "provider", provider.String())
-			return errcode.HTTPErrCodeNotFound.Detail("Code repository not found")
+			return errcode.HTTPErrCodeNotFound.Detail("code repository not found")
 		}
 		slog.Error("code repository find failed", "err", err, "userID", userID, "provider", provider.String())
-		return errcode.HTTPErrCodeNotFound.Detail("Code repository find failed")
+		return errcode.HTTPErrCodeNotFound.Detail("code repository find failed")
 	}
 	if user3rdPartyObj.CrLastUpdateStatus == enums.TaskCommonStatusDoing {
 		slog.Error("code repository status already is syncing", "provider", provider.String())
-		return errcode.HTTPErrCodeConflict.Detail(fmt.Sprintf("Code repository(%s) status already is syncing", provider.String()))
+		return errcode.HTTPErrCodeConflict.Detail(fmt.Sprintf("code repository(%s) status already is syncing", provider.String()))
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
 		repoUser := repouser.NewUser(tx)
@@ -166,7 +166,7 @@ func (s *service) ResyncCodeRepositories(ctx context.Context, userID string, pro
 			query.User3rdParty.CrLastUpdateMessage.ColumnName().String():   "",
 		})
 		if err != nil {
-			return errcode.HTTPErrCodeInternalError.Detail("Update user status failed")
+			return errcode.HTTPErrCodeInternalError.Detail("update user status failed")
 		}
 		err = s.Producer.Produce(ctx, enums.DaemonCodeRepository,
 			api.DaemonCodeRepositoryPayload{User3rdPartyID: string(user3rdPartyObj.ID)})
@@ -191,7 +191,7 @@ func (s *service) ListCodeRepositoryProviders(ctx context.Context, userID string
 	user3rdPartyObjs, err := s.RepoUser.ListUser3rdParty(ctx, userID)
 	if err != nil {
 		slog.Error("list providers failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("List providers failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("list providers failed: %v", err))
 	}
 	bindings := make(map[enums.Provider]*models.User3rdParty, len(user3rdPartyObjs))
 	for _, user3rdPartyObj := range user3rdPartyObjs {
@@ -227,7 +227,7 @@ func (s *service) ListCodeRepositoryProviders(ctx context.Context, userID string
 		if err != nil {
 			if !errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("get code repository credential failed", "err", err, "user_3rdparty_id", user3rdPartyObj.ID)
-				return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get code repository credential failed: %v", err))
+				return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get code repository credential failed: %v", err))
 			}
 			resp = append(resp, item)
 			continue
@@ -272,10 +272,10 @@ func (s *service) GetCodeRepositoryUser3rdParty(ctx context.Context, userID stri
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("code repository not found", "err", err, "userID", userID, "provider", provider.String())
-			return nil, errcode.HTTPErrCodeNotFound.Detail("Code repository not found")
+			return nil, errcode.HTTPErrCodeNotFound.Detail("code repository not found")
 		}
 		slog.Error("code repository find failed", "err", err, "userID", userID, "provider", provider.String())
-		return nil, errcode.HTTPErrCodeNotFound.Detail("Code repository find failed")
+		return nil, errcode.HTTPErrCodeNotFound.Detail("code repository find failed")
 	}
 	return user3rdPartyObj, nil
 }

@@ -68,7 +68,7 @@ func (h *handler) UpdateRepository(c *gin.Context, req *api.UpdateRepositoryRequ
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", req.NamespaceID, "RepositoryID", req.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api or resource")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api or resource")
 		return
 	}
 

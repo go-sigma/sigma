@@ -83,7 +83,7 @@ func (s *service) Login(ctx context.Context, userID string, ttl, refreshTTL time
 	})
 	if err != nil {
 		slog.Error("update user last login failed", "err", err)
-		return "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update user last login failed: %v", err))
+		return "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("update user last login failed: %v", err))
 	}
 
 	refreshToken, err := s.SvcToken.New(userID, refreshTTL)
@@ -121,7 +121,7 @@ func (s *service) Logout(ctx context.Context, tokens []string, jti string, jtiEx
 	}
 
 	if jti == "" {
-		return errcode.HTTPErrCodeUnauthorized.Detail("Get jti failed")
+		return errcode.HTTPErrCodeUnauthorized.Detail("get jti failed")
 	}
 	if existing, ok := expByID[jti]; !ok || jtiExp.After(existing) {
 		expByID[jti] = jtiExp
@@ -165,7 +165,7 @@ func (s *service) CreateUser(ctx context.Context, req api.PostUserRequest) error
 		err = repoUser.Create(ctx, &userObj)
 		if err != nil {
 			slog.Error("create user failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create user failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("create user failed: %v", err))
 		}
 		return nil
 	})
@@ -179,7 +179,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 	userObj, err := s.RepoUser.Get(ctx, userID)
 	if err != nil {
 		slog.Error("get user failed", "err", err, "id", userID)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get user failed: %v", err))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get user failed: %v", err))
 	}
 
 	updates := make(map[string]any, 5)
@@ -206,7 +206,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 		pwdHash, err := s.SvcPassword.Hash(ptr.To(req.Password))
 		if err != nil {
 			slog.Error("hash password failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Hash password failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("hash password failed: %v", err))
 		}
 		updates[query.User.Password.ColumnName().String()] = pwdHash
 	}
@@ -217,7 +217,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 		err = s.SvcToken.RevokeUser(ctx, userID, time.Now())
 		if err != nil {
 			slog.Error("revoke user tokens failed", "err", err, "id", userID)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Revoke user tokens failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("revoke user tokens failed: %v", err))
 		}
 	}
 	err = query.Q.Transaction(func(tx *query.Query) error {
@@ -225,7 +225,7 @@ func (s *service) UpdateUser(ctx context.Context, userID string, req api.PutUser
 		err = repoUser.UpdateByID(ctx, string(userObj.ID), updates)
 		if err != nil {
 			slog.Error("update user failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Update user failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("update user failed: %v", err))
 		}
 		return nil
 	})
@@ -245,7 +245,7 @@ func (s *service) Signup(ctx context.Context, req api.PostUserSignupRequest, ttl
 	_, err = s.RepoUser.GetByUsername(ctx, req.Username)
 	if err == nil {
 		slog.Error("username already exists")
-		return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail("Unable to complete signup")
+		return nil, "", "", errcode.HTTPErrCodeBadRequest.Detail("unable to complete signup")
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		slog.Error("get user by username failed", "err", err)
@@ -328,13 +328,13 @@ func (s *service) SelfResetPassword(ctx context.Context, userID string, currentP
 	userObj, err := s.RepoUser.Get(ctx, userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeUnauthorized.Detail("Current password is not correct")
+			return errcode.HTTPErrCodeUnauthorized.Detail("current password is not correct")
 		}
 		slog.Error("get user failed", "err", err, "id", userID)
 		return errcode.HTTPErrCodeInternalError.Detail(err.Error())
 	}
 	if userObj.Password == nil || !s.SvcPassword.Verify(currentPassword, *userObj.Password) {
-		return errcode.HTTPErrCodeUnauthorized.Detail("Current password is not correct")
+		return errcode.HTTPErrCodeUnauthorized.Detail("current password is not correct")
 	}
 	pwdHash, err := s.SvcPassword.Hash(password)
 	if err != nil {

@@ -55,7 +55,7 @@ func (h *handler) UpdateBuilder(c *gin.Context, req *api.UpdateBuilderRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Update builder failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("update builder failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)

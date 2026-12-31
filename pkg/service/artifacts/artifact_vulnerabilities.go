@@ -156,7 +156,7 @@ func (s *service) readVulnerabilityReport(ctx context.Context, path string) (*gr
 	reader, err := s.Storage.Reader(ctx, path)
 	if err != nil {
 		slog.Error("read vulnerability report failed", "err", err, "path", path)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Read vulnerability report failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("read vulnerability report failed: %v", err))
 	}
 	defer func() {
 		if closeErr := reader.Close(); closeErr != nil {
@@ -167,7 +167,7 @@ func (s *service) readVulnerabilityReport(ctx context.Context, path string) (*gr
 	gzipReader, err := gzip.NewReader(reader)
 	if err != nil {
 		slog.Error("decompress vulnerability report failed", "err", err, "path", path)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Decompress vulnerability report failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("decompress vulnerability report failed: %v", err))
 	}
 	defer func() {
 		if closeErr := gzipReader.Close(); closeErr != nil {
@@ -178,7 +178,7 @@ func (s *service) readVulnerabilityReport(ctx context.Context, path string) (*gr
 	var report grypeDocument
 	if err = json.UnmarshalRead(gzipReader, &report); err != nil {
 		slog.Error("decode vulnerability report failed", "err", err, "path", path)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Decode vulnerability report failed: %v", err))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("decode vulnerability report failed: %v", err))
 	}
 	return &report, nil
 }

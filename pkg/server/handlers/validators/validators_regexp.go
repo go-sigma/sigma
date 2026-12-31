@@ -41,7 +41,7 @@ func (h *handler) ValidateRegexp(c *gin.Context, req *api.ValidateRegexpRequest)
 	_, err := regexp.Compile(req.Regexp)
 	if err != nil {
 		slog.Error("parse regex failed", "err", err)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("Parse regex failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, fmt.Sprintf("parse regex failed: %v", err))
 		return
 	}
 

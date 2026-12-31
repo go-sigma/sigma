@@ -59,12 +59,12 @@ func (h *handler) GetRunner(c *gin.Context, req *api.GetRunner) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get builder runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("get builder runner failed: %v", err))
 		return
 	}
 	if string(runnerObj.BuilderID) != req.BuilderID {
 		slog.Error("get builder by id failed", "builder_id", runnerObj.BuilderID, "builder_id", req.BuilderID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "Get builder by id failed")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeForbidden, "get builder by id failed")
 		return
 	}
 

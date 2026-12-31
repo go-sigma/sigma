@@ -54,7 +54,7 @@ func (h *handler) CreateBuilder(c *gin.Context, req *api.CreateBuilderRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create builder failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create builder failed: %v", err))
 		return
 	}
 	c.Status(http.StatusCreated)

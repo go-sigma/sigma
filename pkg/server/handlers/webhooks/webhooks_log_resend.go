@@ -61,13 +61,13 @@ func (h *handler) GetWebhookLogResend(c *gin.Context, req *api.GetWebhookLogRese
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get webhook(%s) failed: %v", req.WebhookID, err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("get webhook(%s) failed: %v", req.WebhookID, err))
 		return
 	}
 
 	if webhookObj.NamespaceID == nil {
 		if !(user.Role == enums.UserRoleAdmin || user.Role == enums.UserRoleRoot) { // nolint: staticcheck
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 			return
 		}
 	} else {
@@ -76,16 +76,16 @@ func (h *handler) GetWebhookLogResend(c *gin.Context, req *api.GetWebhookLogRese
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				slog.Error("namespace not found", "err", err, "NamespaceID", namespaceID)
-				errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, fmt.Sprintf("Namespace(%s) not found: %v", namespaceID, err))
+				errcode.NewHTTPError(c, errcode.HTTPErrCodeNotFound, fmt.Sprintf("namespace %s not found: %v", namespaceID, err))
 				return
 			}
 			slog.Error("namespace find failed", "err", err, "NamespaceID", namespaceID)
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Namespace(%s) find failed: %v", namespaceID, err))
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("namespace %s find failed: %v", namespaceID, err))
 			return
 		}
 		if !authChecked {
 			slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", namespaceID)
-			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+			errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 			return
 		}
 	}
@@ -96,7 +96,7 @@ func (h *handler) GetWebhookLogResend(c *gin.Context, req *api.GetWebhookLogRese
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Resend webhook log failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("resend webhook log failed: %v", err))
 		return
 	}
 	c.Status(http.StatusNoContent)

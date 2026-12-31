@@ -41,12 +41,12 @@ func (h *handler) Callback(c *gin.Context, req *api.Oauth2CallbackRequest) {
 	ctx := c.Request.Context()
 
 	if !consumeOAuthState(c, req.Provider, req.State) {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 state")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "invalid OAuth2 state")
 		return
 	}
 	endpoint, ok := h.allowedRedirectOrigin(c, req.Endpoint)
 	if !ok {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 endpoint")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "invalid OAuth2 endpoint")
 		return
 	}
 

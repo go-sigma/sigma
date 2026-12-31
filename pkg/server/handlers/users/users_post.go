@@ -43,7 +43,7 @@ func (h *handler) Post(c *gin.Context, req *api.PostUserRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create user failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create user failed: %v", err))
 		return
 	}
 

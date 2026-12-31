@@ -56,7 +56,7 @@ func (h *handler) ListBranches(c *gin.Context, req *api.ListCodeRepositoryBranch
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("List branches failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("list branches failed: %v", err))
 		return
 	}
 	resp := make([]any, 0, len(branches))

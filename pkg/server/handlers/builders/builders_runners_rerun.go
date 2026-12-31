@@ -55,7 +55,7 @@ func (h *handler) GetRunnerRerun(c *gin.Context, req *api.GetRunnerStop) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Rerun builder runner failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("rerun builder runner failed: %v", err))
 		return
 	}
 	c.JSON(http.StatusOK, api.RunOrRerunRunnerResponse{

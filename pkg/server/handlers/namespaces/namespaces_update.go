@@ -68,7 +68,7 @@ func (h *handler) PutNamespace(c *gin.Context, req *api.UpdateNamespaceRequest) 
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", req.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return
 	}
 

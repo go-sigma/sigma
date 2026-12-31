@@ -68,7 +68,7 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", req.NamespaceID, "RepositoryID", req.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api or resource")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api or resource")
 		return
 	}
 
@@ -78,7 +78,7 @@ func (h *handler) GetRepository(c *gin.Context, req *api.GetRepositoryRequest) {
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Get repository failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("get repository failed: %v", err))
 		return
 	}
 	if string(repositoryObj.NamespaceID) != req.NamespaceID {

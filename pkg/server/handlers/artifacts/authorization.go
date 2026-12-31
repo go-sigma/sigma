@@ -59,7 +59,7 @@ func (h *handler) resolveAuthorizedRepository(c *gin.Context, namespaceName, rep
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "user_id", user.ID, "repository_id", repositoryObj.ID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api")
 		return nil, false
 	}
 	return repositoryObj, true

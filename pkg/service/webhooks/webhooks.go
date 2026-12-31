@@ -86,7 +86,7 @@ func (s *service) CreateWebhook(ctx context.Context, userID string, req api.Post
 	}
 	if total >= consts.MaxWebhooks {
 		slog.Error("reached the maximum webhooks", "total", total)
-		return errcode.HTTPErrCodeBadRequest.Detail("Reached the maximum webhooks")
+		return errcode.HTTPErrCodeBadRequest.Detail("reached the maximum webhooks")
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
@@ -114,7 +114,7 @@ func (s *service) CreateWebhook(ctx context.Context, userID string, req api.Post
 		err = repoWebhook.Create(ctx, webhookObj)
 		if err != nil {
 			slog.Error("create webhook failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail("Create webhook failed")
+			return errcode.HTTPErrCodeInternalError.Detail("create webhook failed")
 		}
 		return nil
 	})
@@ -129,10 +129,10 @@ func (s *service) GetWebhook(ctx context.Context, id string) (*models.Webhook, e
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook not found", "err", err, "id", id)
-			return nil, errcode.HTTPErrCodeNotFound.Detail("Webhook not found")
+			return nil, errcode.HTTPErrCodeNotFound.Detail("webhook not found")
 		}
 		slog.Error("get webhook failed", "err", err)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook(%s) failed", id))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook(%s) failed", id))
 	}
 	return webhookObj, nil
 }
@@ -142,10 +142,10 @@ func (s *service) UpdateWebhook(ctx context.Context, userID string, id string, r
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook not found", "err", err, "id", id)
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook not found")
 		}
 		slog.Error("get webhook failed", "err", err)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook(%s) failed", id))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook(%s) failed", id))
 	}
 
 	updates := make(map[string]any, 15)
@@ -191,7 +191,7 @@ func (s *service) UpdateWebhook(ctx context.Context, userID string, id string, r
 		err = repoWebhook.UpdateByID(ctx, id, updates)
 		if err != nil {
 			slog.Error("update webhook failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail("Update webhook failed")
+			return errcode.HTTPErrCodeInternalError.Detail("update webhook failed")
 		}
 		return nil
 	})
@@ -202,10 +202,10 @@ func (s *service) DeleteWebhook(ctx context.Context, userID string, id string) e
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook not found", "err", err, "id", id)
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook not found")
 		}
 		slog.Error("get webhook failed", "err", err)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook(%s) failed", id))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook(%s) failed", id))
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
@@ -213,7 +213,7 @@ func (s *service) DeleteWebhook(ctx context.Context, userID string, id string) e
 		err = repoWebhook.DeleteByID(ctx, id)
 		if err != nil {
 			slog.Error("delete webhook failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail("Delete webhook failed")
+			return errcode.HTTPErrCodeInternalError.Detail("delete webhook failed")
 		}
 		return nil
 	})
@@ -224,10 +224,10 @@ func (s *service) PingWebhook(ctx context.Context, userID string, webhookID stri
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook not found", "err", err, "WebhookID", webhookID)
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook not found")
 		}
 		slog.Error("get webhook failed", "err", err, "WebhookID", webhookID)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook(%s) failed", webhookID))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook(%s) failed", webhookID))
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
@@ -240,7 +240,7 @@ func (s *service) PingWebhook(ctx context.Context, userID string, webhookID stri
 		})
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})
@@ -251,13 +251,13 @@ func (s *service) GetWebhookLog(ctx context.Context, webhookID, webhookLogID str
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook log not found", "err", err, "id", webhookLogID)
-			return nil, errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+			return nil, errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 		}
 		slog.Error("get webhook log failed", "err", err, "id", webhookLogID)
-		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook log(%s) failed", webhookLogID))
+		return nil, errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook log(%s) failed", webhookLogID))
 	}
 	if string(webhookLogObj.WebhookID) != webhookID {
-		return nil, errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+		return nil, errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 	}
 	return webhookLogObj, nil
 }
@@ -267,21 +267,21 @@ func (s *service) DeleteWebhookLog(ctx context.Context, userID string, webhookID
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook not found", "err", err, "WebhookID", webhookID, "WebhookLogID", webhookLogID)
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook not found")
 		}
 		slog.Error("get webhook failed", "err", err, "WebhookID", webhookID, "WebhookLogID", webhookLogID)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook(%s) failed", webhookID))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook(%s) failed", webhookID))
 	}
 	webhookLogObj, err := s.RepoWebhook.GetLog(ctx, webhookLogID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 		}
 		slog.Error("get webhook log failed", "err", err, "WebhookID", webhookID, "WebhookLogID", webhookLogID)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook log(%s) failed", webhookLogID))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook log(%s) failed", webhookLogID))
 	}
 	if string(webhookLogObj.WebhookID) != webhookID {
-		return errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+		return errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
@@ -289,7 +289,7 @@ func (s *service) DeleteWebhookLog(ctx context.Context, userID string, webhookID
 		err = repoWebhook.DeleteLogByID(ctx, webhookLogID)
 		if err != nil {
 			slog.Error("delete webhook log failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail("Delete webhook log failed")
+			return errcode.HTTPErrCodeInternalError.Detail("delete webhook log failed")
 		}
 		return nil
 	})
@@ -304,13 +304,13 @@ func (s *service) ResendWebhookLog(ctx context.Context, userID string, webhookID
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.Error("webhook log not found", "err", err, "WebhookID", webhookID, "WebhookLogID", webhookLogID)
-			return errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+			return errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 		}
 		slog.Error("get webhook failed", "err", err, "WebhookID", webhookID, "WebhookLogID", webhookLogID)
-		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Get webhook log(%s) failed", webhookLogID))
+		return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("get webhook log(%s) failed", webhookLogID))
 	}
 	if string(webhookLogObj.WebhookID) != webhookID {
-		return errcode.HTTPErrCodeNotFound.Detail("Webhook log not found")
+		return errcode.HTTPErrCodeNotFound.Detail("webhook log not found")
 	}
 
 	return query.Q.Transaction(func(tx *query.Query) error {
@@ -322,7 +322,7 @@ func (s *service) ResendWebhookLog(ctx context.Context, userID string, webhookID
 		})
 		if err != nil {
 			slog.Error("webhook event produce failed", "err", err)
-			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Webhook event produce failed: %v", err))
+			return errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("webhook event produce failed: %v", err))
 		}
 		return nil
 	})

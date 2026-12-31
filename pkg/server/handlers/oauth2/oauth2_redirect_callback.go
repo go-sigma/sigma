@@ -38,12 +38,12 @@ import (
 //	@Failure	500	{object}	errcode.ErrCode
 func (h *handler) RedirectCallback(c *gin.Context, req *api.Oauth2CallbackRequest) {
 	if !validOAuthState(c, req.Provider, req.State) {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 state")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "invalid OAuth2 state")
 		return
 	}
 	origin, ok := h.allowedRedirectOrigin(c, req.Endpoint)
 	if !ok {
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "Invalid OAuth2 endpoint")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeBadRequest, "invalid OAuth2 endpoint")
 		return
 	}
 	query := url.Values{}

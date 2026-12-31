@@ -68,7 +68,7 @@ func (h *handler) CreateRepository(c *gin.Context, req *api.CreateRepositoryRequ
 	}
 	if !authChecked {
 		slog.Error("auth check failed", "UserID", user.ID, "NamespaceID", req.NamespaceID)
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "No permission with this api or resource")
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeUnauthorized, "no permission with this api or resource")
 		return
 	}
 
@@ -78,7 +78,7 @@ func (h *handler) CreateRepository(c *gin.Context, req *api.CreateRepositoryRequ
 			errcode.NewHTTPError(c, e)
 			return
 		}
-		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("Create repository failed: %v", err))
+		errcode.NewHTTPError(c, errcode.HTTPErrCodeInternalError, fmt.Sprintf("create repository failed: %v", err))
 		return
 	}
 
