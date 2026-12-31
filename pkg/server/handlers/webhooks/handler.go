@@ -22,8 +22,10 @@ import (
 	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/config"
 	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server"
 	svcwebhook "github.com/go-sigma/sigma/pkg/service/webhooks"
+	"github.com/go-sigma/sigma/pkg/utils/ptr"
 )
 
 // Handler is the interface for the webhook handlers
@@ -58,6 +60,20 @@ type handler struct {
 	WebhookSvc svcwebhook.Service
 	Authorizer authz.Authorizer
 	Config     *config.Configuration
+}
+
+// getWebhook loads the webhook and records its namespace id on the request
+// context so the audit middleware can attribute the operation to that
+// namespace. Global webhooks have no namespace and are left untouched.
+func (h *handler) getWebhook(c *gin.Context, id string) (*models.Webhook, error) {
+	webhookObj, err := h.WebhookSvc.GetWebhook(c.Request.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	if webhookObj.NamespaceID != nil {
+		c.Set(consts.ContextNamespaceID, string(ptr.To(webhookObj.NamespaceID)))
+	}
+	return webhookObj, nil
 }
 
 // Initialize registers the handler routes.

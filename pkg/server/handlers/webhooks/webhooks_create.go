@@ -25,6 +25,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/api"
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
@@ -57,6 +58,7 @@ func (h *handler) PostWebhook(c *gin.Context, req *api.PostWebhookRequest) {
 			return
 		}
 	} else {
+		c.Set(consts.ContextNamespaceID, *req.NamespaceID)
 		namespaceID := ptr.To(req.NamespaceID)
 		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthManage)
 		if err != nil {

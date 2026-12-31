@@ -66,6 +66,7 @@ func (h *handler) ListWebhook(c *gin.Context, req *api.ListWebhookRequest) {
 			return
 		}
 	} else {
+		c.Set(consts.ContextNamespaceID, *req.NamespaceID)
 		namespaceID := ptr.To(req.NamespaceID)
 		authChecked, err := h.Authorizer.Namespace(ctx, *user, namespaceID, enums.AuthManage)
 		if err != nil {

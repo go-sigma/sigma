@@ -58,6 +58,9 @@ func TestPutManifest(t *testing.T) {
 	require.Equal(t, http.StatusCreated, recorder.Code)
 	require.Equal(t, "/v2/"+testRepositoryName+"/manifests/"+testManifestDigest, recorder.Header().Get(consts.HeaderLocation))
 	require.Equal(t, testManifestDigest, recorder.Header().Get(consts.ContentDigest))
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, testNamespaceID, namespaceID)
 }
 
 func TestPutManifestReplicationOriginRequiresValidSignature(t *testing.T) {

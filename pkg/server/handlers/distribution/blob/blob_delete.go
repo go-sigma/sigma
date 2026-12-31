@@ -25,6 +25,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/distribution/reference"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/server/validators"
@@ -61,6 +62,7 @@ func (h *handler) DeleteBlob(c *gin.Context) {
 		errcode.NewDSError(c, errcode.DSErrCodeNameUnknown)
 		return
 	}
+	c.Set(consts.ContextNamespaceID, string(namespaceObj.ID))
 
 	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {

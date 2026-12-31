@@ -64,6 +64,8 @@ const (
 	ContextTokenExp = "token-exp"
 	// ContextUser represents user in context
 	ContextUser = "ctx-user"
+	// ContextNamespaceID represents the resolved namespace id in context for audit logging
+	ContextNamespaceID = "ctx-namespace-id"
 	// HotNamespace top hot namespaces
 	HotNamespace = 3
 	// WebhookSecretHeader is the HTTP header carrying the hex-encoded HMAC-SHA256 signature of a webhook payload.

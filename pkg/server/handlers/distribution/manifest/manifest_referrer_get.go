@@ -23,6 +23,8 @@ import (
 	"github.com/opencontainers/go-digest"
 	imgspecv1 "github.com/opencontainers/image-spec/specs-go/v1"
 
+	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/distribution/reference"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 )
 
@@ -37,6 +39,12 @@ func (h *handler) GetReferrer(c *gin.Context) {
 		slog.Error("digest is invalid", "err", err, "ref", ref)
 		errcode.NewDSError(c, errcode.DSErrCodeDigestInvalid)
 		return
+	}
+
+	if _, namespace, _, _, err := reference.Parse(repository); err == nil {
+		if namespaceObj, lookupErr := h.ManifestSvc.GetNamespaceByName(ctx, namespace); lookupErr == nil {
+			c.Set(consts.ContextNamespaceID, string(namespaceObj.ID))
+		}
 	}
 
 	artifactType := c.Query("artifactType")

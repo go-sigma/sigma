@@ -55,7 +55,7 @@ func (h *handler) DeleteWebhookLog(c *gin.Context, req *api.DeleteWebhookLogRequ
 		return
 	}
 
-	webhookObj, err := h.WebhookSvc.GetWebhook(ctx, req.WebhookID)
+	webhookObj, err := h.getWebhook(c, req.WebhookID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

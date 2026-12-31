@@ -67,6 +67,7 @@ func (h *handler) DeleteManifest(c *gin.Context) {
 		errcode.NewDSError(c, errcode.DSErrCodeNameUnknown)
 		return
 	}
+	c.Set(consts.ContextNamespaceID, string(namespaceObj.ID))
 
 	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthManage)
 	if err != nil {

@@ -27,6 +27,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	repositoriesmocks "github.com/go-sigma/sigma/pkg/service/repositories/mocks"
 	tagsmocks "github.com/go-sigma/sigma/pkg/service/tags/mocks"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 func TestListTagsReturnsPageAndLink(t *testing.T) {
@@ -48,6 +49,9 @@ func TestListTagsReturnsPageAndLink(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.JSONEq(t, `{"name":"library/alpine","tags":["v2","v3"]}`, recorder.Body.String())
 	require.Equal(t, `<http://registry.example.com/v2/library/alpine/tags/list?last=v3&n=2>; rel="next"`, recorder.Header().Get("Link"))
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, "namespace-1", namespaceID)
 }
 
 func TestListTagsNoLinkOnLastPage(t *testing.T) {

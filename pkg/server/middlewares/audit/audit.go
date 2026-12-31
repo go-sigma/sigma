@@ -157,6 +157,9 @@ func isListGet(c *gin.Context) bool {
 }
 
 func namespaceIDFromContext(c *gin.Context) *string {
+	if namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID); ok && namespaceID != "" {
+		return &namespaceID
+	}
 	namespaceID := c.Param("namespace_id")
 	if namespaceID == "" {
 		return nil
