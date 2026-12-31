@@ -37,6 +37,7 @@ import (
 	svcupload "github.com/go-sigma/sigma/pkg/service/distribution/upload"
 	uploadmocks "github.com/go-sigma/sigma/pkg/service/distribution/upload/mocks"
 	"github.com/go-sigma/sigma/pkg/storage"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 func newUploadContext(t *testing.T, method, target string, body io.Reader) (*httptest.ResponseRecorder, *gin.Context) {
@@ -89,6 +90,9 @@ func TestFactoryPostUploadWithQuery(t *testing.T) {
 	require.Equal(t, http.StatusAccepted, recorder.Code)
 	require.Equal(t, "upload-1", recorder.Header().Get(consts.UploadUUID))
 	require.Equal(t, "http://registry.example.com/v2/test/test/blobs/uploads/upload-1", recorder.Header().Get(consts.HeaderLocation))
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, "namespace-1", namespaceID)
 }
 
 // TestFactoryUploadSessionWithQuery ensures session routes still match when the client

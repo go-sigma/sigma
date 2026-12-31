@@ -56,7 +56,7 @@ func (h *handler) GetWebhook(c *gin.Context, req *api.GetWebhookRequest) {
 		return
 	}
 
-	webhookObj, err := h.WebhookSvc.GetWebhook(ctx, req.ID)
+	webhookObj, err := h.getWebhook(c, req.ID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

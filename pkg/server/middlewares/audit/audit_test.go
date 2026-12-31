@@ -216,6 +216,30 @@ func TestAuditSkipsAuditQueryRoutes(t *testing.T) {
 	require.Empty(t, repo.all())
 }
 
+func TestAuditUsesNamespaceIDFromContext(t *testing.T) {
+	repo := &recordingAuditRepository{}
+	router := testkit.NewGin()
+	router.Use(func(c *gin.Context) {
+		c.Set(consts.ContextUser, &models.User{ID: "user-1", Username: "sigma", Role: enums.UserRoleAdmin})
+		c.Next()
+	})
+	router.Use(mwaudit.AuditWithConfig(mwaudit.Config{AuditRepository: repo}))
+	router.PUT("/v2/library/alpine/manifests/latest", func(c *gin.Context) {
+		c.Set(consts.ContextNamespaceID, "ns-from-context")
+		c.Status(http.StatusCreated)
+	})
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPut, "/v2/library/alpine/manifests/latest", nil)
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusCreated, rec.Code)
+	records := repo.all()
+	require.Len(t, records, 1)
+	require.NotNil(t, records[0].NamespaceID)
+	require.Equal(t, "ns-from-context", string(*records[0].NamespaceID))
+}
+
 func TestAuditRedactsSensitiveQuery(t *testing.T) {
 	repo := &recordingAuditRepository{}
 	router := newRouter(repo, false)

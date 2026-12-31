@@ -28,6 +28,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/go-sigma/sigma/pkg/api/enums"
+	"github.com/go-sigma/sigma/pkg/consts"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils"
 )
@@ -66,6 +67,7 @@ func (h *handler) ListTags(c *gin.Context) {
 		errcode.NewDSError(c, errcode.DSErrCodeUnknown)
 		return
 	}
+	c.Set(consts.ContextNamespaceID, string(repositoryObj.NamespaceID))
 
 	authChecked, err := h.Authorizer.Repository(ctx, *user, string(repositoryObj.ID), enums.AuthRead)
 	if err != nil {

@@ -33,6 +33,8 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/models"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	webhooksmocks "github.com/go-sigma/sigma/pkg/service/webhooks/mocks"
+	"github.com/go-sigma/sigma/pkg/utils"
+	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
 func TestPostWebhook(t *testing.T) {
@@ -81,6 +83,9 @@ func TestPostWebhookWithNamespace(t *testing.T) {
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusCreated, recorder.Code)
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, "1", namespaceID)
 }
 
 func TestPostWebhookReturnsForbiddenForNonAdmin(t *testing.T) {
@@ -230,6 +235,35 @@ func TestListWebhookWithNamespace(t *testing.T) {
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, "1", namespaceID)
+}
+
+func TestGetWebhookSetsNamespaceInContext(t *testing.T) {
+	namespaceID := ulid.ID("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+	ctrl := gomock.NewController(t)
+	serviceObj := webhooksmocks.NewMockWebhookService(ctrl)
+	serviceObj.EXPECT().
+		GetWebhook(gomock.Any(), "1").
+		Return(&models.Webhook{
+			ID:          "1",
+			NamespaceID: &namespaceID,
+			URL:         "http://example.com/hook",
+			CreatedAt:   1,
+			UpdatedAt:   1,
+		}, nil)
+
+	recorder, c := newWebhooksContext(t)
+	(&handler{WebhookSvc: serviceObj, Authorizer: fakeAuthorizer{namespace: func(context.Context, models.User, string, enums.Auth) (bool, error) {
+		return true, nil
+	}}}).GetWebhook(c, &api.GetWebhookRequest{ID: "1"})
+	c.Writer.WriteHeaderNow()
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	recordedNamespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, string(namespaceID), recordedNamespaceID)
 }
 
 func TestListWebhookReturnsInternalError(t *testing.T) {

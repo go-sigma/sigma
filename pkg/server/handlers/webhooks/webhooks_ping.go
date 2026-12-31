@@ -54,7 +54,7 @@ func (h *handler) GetWebhookPing(c *gin.Context, req *api.GetWebhookPingRequest)
 		return
 	}
 
-	webhookObj, err := h.WebhookSvc.GetWebhook(ctx, req.WebhookID)
+	webhookObj, err := h.getWebhook(c, req.WebhookID)
 	if err != nil {
 		if e, ok := errcode.AsType[errcode.ErrCode](err); ok {
 			errcode.NewHTTPError(c, e)

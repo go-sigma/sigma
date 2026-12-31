@@ -24,7 +24,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/go-sigma/sigma/pkg/consts"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	manifestmocks "github.com/go-sigma/sigma/pkg/service/distribution/manifest/mocks"
+	"github.com/go-sigma/sigma/pkg/utils"
 )
 
 const referrerDigest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -32,6 +35,7 @@ const referrerDigest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 func TestGetReferrer(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := manifestmocks.NewMockDistributionManifestService(ctrl)
+	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	svc.EXPECT().GetReferrer(gomock.Any(), "library/alpine", referrerDigest, []string{"application/example", "application/other"}).Return([]byte(`{"manifests":[]}`), nil)
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
@@ -41,6 +45,9 @@ func TestGetReferrer(t *testing.T) {
 	c.Writer.WriteHeaderNow()
 
 	require.Equal(t, http.StatusOK, recorder.Code)
+	namespaceID, ok := utils.GetFromCtx[string](c, consts.ContextNamespaceID)
+	require.True(t, ok)
+	require.Equal(t, "namespace-1", namespaceID)
 	require.Equal(t, imgspecv1.MediaTypeImageIndex, recorder.Header().Get("Content-Type"))
 	require.Equal(t, "application/example,application/other", recorder.Header().Get("OCI-Filters-Applied"))
 	require.JSONEq(t, `{"manifests":[]}`, recorder.Body.String())

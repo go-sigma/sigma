@@ -26,6 +26,7 @@ import (
 
 	"github.com/go-sigma/sigma/pkg/authz"
 	"github.com/go-sigma/sigma/pkg/config"
+	"github.com/go-sigma/sigma/pkg/dal/models"
 	repoaudit "github.com/go-sigma/sigma/pkg/dal/repository/audit"
 	reponamespace "github.com/go-sigma/sigma/pkg/dal/repository/namespace"
 	reporegistry "github.com/go-sigma/sigma/pkg/dal/repository/registry"
@@ -87,6 +88,7 @@ func TestFactory(t *testing.T) {
 func TestFactoryReferrersWithQuery(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	svc := manifestmocks.NewMockDistributionManifestService(ctrl)
+	svc.EXPECT().GetNamespaceByName(gomock.Any(), "library").Return(&models.Namespace{ID: "namespace-1"}, nil)
 	svc.EXPECT().GetReferrer(gomock.Any(), "library/alpine", referrerDigest, []string{"application/example"}).Return([]byte(`{"manifests":[]}`), nil)
 
 	recorder := httptest.NewRecorder()

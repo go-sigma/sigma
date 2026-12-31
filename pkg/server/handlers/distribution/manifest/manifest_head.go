@@ -62,6 +62,7 @@ func (h *handler) HeadManifest(c *gin.Context) {
 		errcode.NewDSError(c, errcode.DSErrCodeNameUnknown)
 		return
 	}
+	c.Set(consts.ContextNamespaceID, string(namespaceObj.ID))
 
 	authChecked, err := h.Authorizer.Namespace(ctx, *user, string(namespaceObj.ID), enums.AuthRead)
 	if err != nil {
