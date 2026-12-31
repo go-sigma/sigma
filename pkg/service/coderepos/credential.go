@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"code.gitea.io/sdk/gitea"
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v94/github"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
 	"gorm.io/gorm"
 
@@ -34,6 +34,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/dal/query"
 	"github.com/go-sigma/sigma/pkg/server/errcode"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/scm"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -308,7 +309,11 @@ func fetchScmAccount(ctx context.Context, provider enums.Provider, baseURL, toke
 	}
 	switch provider {
 	case enums.ProviderGithub:
-		userObj, _, err := github.NewTokenClient(ctx, token).Users.Get(ctx, "")
+		client, err := scm.NewGitHubClient(baseURL, github.WithAuthToken(token))
+		if err != nil {
+			return nil, invalid(err)
+		}
+		userObj, _, err := client.Users.Get(ctx, "")
 		if err != nil {
 			return nil, invalid(err)
 		}

@@ -203,7 +203,7 @@ func (cr codeRepository) runner(ctx context.Context, payload api.DaemonCodeRepos
 
 	switch user3rdPartyObj.Provider {
 	case enums.ProviderGithub:
-		return cr.github(ctx, user3rdPartyObj, credential)
+		return cr.github(ctx, user3rdPartyObj, credential, scmProvider.BaseURL)
 	case enums.ProviderGitlab:
 		return cr.gitlab(ctx, user3rdPartyObj, credential, scmProvider.BaseURL)
 	case enums.ProviderGitea:

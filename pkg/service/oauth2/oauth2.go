@@ -25,7 +25,7 @@ import (
 	"strings"
 
 	"code.gitea.io/sdk/gitea"
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v94/github"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
 	"go.uber.org/dig"
 	"golang.org/x/oauth2"
@@ -42,6 +42,7 @@ import (
 	"github.com/go-sigma/sigma/pkg/service/password"
 	"github.com/go-sigma/sigma/pkg/service/token"
 	"github.com/go-sigma/sigma/pkg/utils/ptr"
+	"github.com/go-sigma/sigma/pkg/utils/scm"
 	"github.com/go-sigma/sigma/pkg/utils/ulid"
 )
 
@@ -95,12 +96,13 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 	var conf *oauth2.Config
 	switch provider {
 	case enums.ProviderGithub:
+		authURL, tokenURL := scm.GitHubOAuthURLs(s.scmBaseURL(provider))
 		conf = &oauth2.Config{
 			ClientID:     s.Config.Auth.Oauth2.Github.ClientID,
 			ClientSecret: s.Config.Auth.Oauth2.Github.ClientSecret,
 			Endpoint: oauth2.Endpoint{
-				AuthURL:  "https://github.com/login/oauth/authorize",    // #nosec G101 -- public OAuth endpoint, not a credential
-				TokenURL: "https://github.com/login/oauth/access_token", // #nosec G101 -- public OAuth endpoint, not a credential
+				AuthURL:  authURL,
+				TokenURL: tokenURL,
 			},
 		}
 	case enums.ProviderGitlab:
@@ -149,7 +151,16 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 
 	switch provider {
 	case enums.ProviderGithub:
-		user, _, err := github.NewClient(client).Users.Get(ctx, "")
+		var ghOpts []github.ClientOptionsFunc
+		if client.Transport != nil {
+			ghOpts = append(ghOpts, github.WithTransport(client.Transport))
+		}
+		ghClient, err := scm.NewGitHubClient(s.scmBaseURL(provider), ghOpts...)
+		if err != nil {
+			slog.Error("create github client failed", "err", err)
+			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create github client failed: %v", err))
+		}
+		user, _, err := ghClient.Users.Get(ctx, "")
 		if err != nil {
 			slog.Error("get user info failed", "err", err)
 			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(err.Error())
@@ -163,7 +174,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 	case enums.ProviderGitlab:
 		glClient, err := gitlab.NewAuthSourceClient(gitlab.OAuthTokenSource{
 			TokenSource: oauth2.StaticTokenSource(&oauth2.Token{AccessToken: oauth2Token.AccessToken}),
-		})
+		}, gitlab.WithBaseURL(s.scmBaseURL(provider)))
 		if err != nil {
 			slog.Error("create gitlab client failed", "err", err)
 			return "", "", "", "", "", errcode.HTTPErrCodeInternalError.Detail(fmt.Sprintf("Create gitlab client failed: %v", err))
@@ -313,7 +324,7 @@ func (s *service) Callback(ctx context.Context, provider enums.Provider, code st
 // self-hosted, so it returns "" when no scm.providers entry is configured.
 func (s *service) scmBaseURL(provider enums.Provider) string {
 	if scmProvider, ok := s.Config.ScmProvider(provider); ok && scmProvider.BaseURL != "" {
-		return scmProvider.BaseURL
+		return scm.NormalizeBaseURL(scmProvider.BaseURL)
 	}
 	switch provider {
 	case enums.ProviderGithub:
